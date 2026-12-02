@@ -1,18 +1,34 @@
 # Cute Little Co Spy AI — Implementation Plan
 
-**Version:** 2.3.1 · **Date:** 2026-12-02 · **Owner:** Project manager (Claude Code)
+**Version:** 2.3.2 · **Date:** 2026-12-02 · **Owner:** Project manager (Claude Code)
 **Status:** **proposed planning baseline — awaiting product-owner approval of v2.3 (action A6).**
 The approval must explicitly reference **v2.3**. Phase 0 does not begin until A6 is given.
-Approving v2.3 does **not** approve every open decision: **A18** (D41–D43), **A19** (D40),
-**A20** (D46) and **A21** (D47) stay separately tracked and are **Gate 0** items, not Phase 0
-entry items. See `open-items.md` §6 for the full classification.
+Approving v2.3 adopts the recorded resolutions of **C1–C8 and C11** and no more: **C9** (residency,
+**A4**), **C10 / D40** (**A19**), **D41–D43** (**A18**), **D46** (**A20**) and **D47**'s design
+consequence (**A21**) are explicitly **outside** its scope. §10.1.1 gives the four tiers;
+`open-items.md` §6 classifies every open action.
+
+**Verified repository baseline (2026-12-02).** Commit **`08bb76c`**
+(`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`) is the initial commit and is contained in
+`origin/main`; `HEAD` = `origin/main` = **`7551fc1`**; **338 files tracked**; working tree clean; no
+unpushed commits. Action **A13 is closed** and risk **R15 is retired**.
+
+**Schedule:** the original Wed 2 Dec → Thu 10 Dec P0 window **lapsed un-started** because the entry
+criteria were not met. P0 keeps its seven working days and is rebaselined in §10.3 (conflict
+**C11**): **Gate 0 Thu 17 Dec 2026**, **R1 Thu 4 Feb 2027**, **R2 Thu 18 Mar 2027** — a one-week
+shift that preserves the 42 working days to R1.
 **Supersedes:** plan v2.2, plan v2.1, and the plan v3 that was lost on 30 November (ADR 0009).
 **Constitution:** this plan depends on constitution **1.4.0**, whose publication is conflict **C7**.
 
-**v2.3.1** is a consistency pass only — no scope, phase, date or work package changed. It restates
-every approval reference against v2.3, aligns the AI-provider scope with the product owner's
-selection of all three providers (**D26**, **D46**), records the dark-mode requirement (**D47**),
-and separates Phase 0 entry criteria from Gate 0 exit criteria in §10.
+**v2.3.1** was a consistency pass only — no scope, phase, date or work package changed. It restated
+every approval reference against v2.3, aligned the AI-provider scope with the product owner's
+selection of all three providers (**D26**, **D46**), recorded the dark-mode requirement (**D47**),
+and separated Phase 0 entry criteria from Gate 0 exit criteria in §10.
+
+**v2.3.2** changes **no scope and no phase duration**. It resolves the A6 approval-scope
+contradiction (§10.1.1), records the verified Git baseline, and **rebaselines the calendar** by one
+working week (§10.3, conflict **C11**) because the original P0 window lapsed before its entry
+criteria were met.
 
 ## 0. How to read this
 
@@ -61,7 +77,7 @@ focused documents so that each can be reviewed and changed on its own.
 | Environments | dev, prod | **dev, staging, prod** with promotion and restore testing (D29) |
 | Delivery | strictly sequential phases | **hybrid**: database leads, then end-to-end slices, with parallel tracks (D12) |
 | Calendar | mixed, several weekend dates | **Saudi Sun–Thu**; all milestones on Thursdays (D31) |
-| Releases | one date | **R1 Thu 28 Jan, R2 Thu 11 Mar** (D32) |
+| Releases | one date | **two tiers, R1 then R2** (D32). The dates are rebaselined to **Thu 4 Feb** and **Thu 18 Mar 2027** by C11 — see §10.3 |
 
 Decisions retained unchanged: D2 (Next.js 14.2.35 pinned), D5–D11, D22, and the stack as a whole —
 Next.js, FastAPI, Supabase, Bunny Magic Containers, `eu-central-1`.
@@ -84,7 +100,7 @@ three local implementers, and the consequences both produced.
 | Supabase surface | Not specified | **Data API disabled**, `anon` holds no privileges in `public` (**D41**, proposed) |
 | Auth emails | "bilingual" | **One bilingual template** for Supabase-sent mail; API-owned mail localised per recipient (**D42**, proposed) |
 | P0 work packages | P0.1–P0.8 | Adds **P0.9–P0.11**: `api_user`, the first platform admin, and the repository's own initial commit and branch protection |
-| Risks | R1–R12 | Adds **R13** (three local models, one GPU), **R14** (review load), **R15** (zero commits) |
+| Risks | R1–R12 | Adds **R13** (three local models, one GPU), **R14** (review load), **R15** (nothing in version control — **retired 2 Dec**, see §9) |
 
 ## 2. Scope
 
@@ -168,17 +184,21 @@ column names the accountable author, not a suggestion.
 
 P0.9–P0.11 are new in v2.3. They are not optional extras: `api_user` is the connection identity the
 whole API design depends on (D18), the platform admin is the only account that can create a tenant,
-and the repository had **zero commits** until 2 December, so nothing built so far was in version
-control, CI had never run, and no pull request was possible. **P0.11's first half is now done:**
-commit `08bb76c` (338 files) is pushed to `origin/main`. What remains in P0.11 is `gh` (**A14**) and
-branch protection (**A17**), and A17 needs the P0.2 CI workflow to exist before its required checks
-can be named.
+and, until 2 December, the repository had no commits at all — so nothing built so far was in version
+control, CI had never run, and no pull request was possible.
+
+**That is no longer the case.** P0.11's first half is **done and verified**: commit `08bb76c`, 338
+files tracked, contained in `origin/main`, `HEAD` = `origin/main` = `7551fc1`, working tree clean.
+What remains in P0.11 is `gh` (**A14**, non-blocking for P0) and branch protection (**A17**), and
+A17 needs the P0.2 CI workflow to exist before its required status checks can be named.
 
 Implementer involvement in P0 is deliberately near-zero: there is no router to fill in, tokens
 arrive on Thu 3 Dec, and every remaining item is on Principle IX's never-delegate list. Delegation
 starts in P1.
 
-### P1 — Foundation vertical · Sun 13 Dec → Thu 24 Dec (10 working days)
+### P1 — Foundation vertical · **Sun 20 Dec 2026 → Thu 31 Dec 2026** (10 working days)
+
+*Rebaselined by C11 (§10.3); was Sun 13 Dec → Thu 24 Dec.*
 
 | WP | Work | Track |
 |---|---|---|
@@ -197,7 +217,9 @@ behind an existing router and schema; GLM-5.3 writes screens from an approved de
 Super VL writes test bodies, fixtures, seeds and translations. pgTAP stays with Claude Code in every
 phase, because it is the proof of tenant isolation rather than an ordinary test layer.
 
-### P2 — Data core vertical · Sun 27 Dec → Thu 14 Jan (15 working days)
+### P2 — Data core vertical · **Sun 3 Jan 2027 → Thu 21 Jan 2027** (15 working days)
+
+*Rebaselined by C11 (§10.3); was Sun 27 Dec → Thu 14 Jan.*
 
 | WP | Work | Track |
 |---|---|---|
@@ -213,7 +235,9 @@ phase, because it is the proof of tenant isolation rather than an ordinary test 
 | P2.10 | Seeds: two tenants plus one suspended, a user per role, assignments, and a production-scale set (20 competitors, 50k records) for staging | A/E |
 | P2.11 | Tests: transition matrix, no-approved-on-insert sweep, self-approval per role, field scope, parser golden files, AI eval, load test | E |
 
-### P3 — Intelligence and release · Sun 17 Jan → Thu 28 Jan (10 working days)
+### P3 — Intelligence and release · **Sun 24 Jan 2027 → Thu 4 Feb 2027** (10 working days)
+
+*Rebaselined by C11 (§10.3); was Sun 17 Jan → Thu 28 Jan. Gate 3 is **R1**.*
 
 | WP | Work | Track |
 |---|---|---|
@@ -226,7 +250,9 @@ phase, because it is the proof of tenant isolation rather than an ordinary test 
 | P3.7 | Production: promotion of the staging image, custom domain and TLS, CDN, monitoring and alerts, **restore from backup verified and timed**, runbook | E |
 | P3.8 | Pilot: tenant created, onboarding rehearsed on staging, feature flags, 48-hour rollback decision point scheduled | E |
 
-### P4 — MVP completion · Sun 31 Jan → Thu 11 Mar (30 working days)
+### P4 — MVP completion · **Sun 7 Feb 2027 → Thu 18 Mar 2027** (30 working days)
+
+*Rebaselined by C11 (§10.3); was Sun 31 Jan → Thu 11 Mar. Gate 4 is **R2**.*
 
 Pilot feedback first, then the R2 list in `roadmap.md` §2: sales and campaigns UI, AI insights,
 analytical dashboards, research-project workspace, report builder, the D15-deferred items,
@@ -311,7 +337,7 @@ architecture documents. **No Spec Kit command is run before A6.**
 | # | Risk | Impact | Mitigation |
 |---|---|---|---|
 | R1 | **Next.js 14 receives no security patches**; a new CVE in 14.x will have no official fix | High | Accepted by D2 with compensating controls: authorization never relies on middleware, RLS on every query, weekly advisory review, upgrade trigger in the constitution, upgrade as its own spec |
-| R2 | **Scope versus 42 working days** to Jan 28 | High | The R1/R2 split (D32). If it is rejected, the date moves rather than the test coverage |
+| R2 | **Scope versus 42 working days** to R1 (now Thu 4 Feb 2027 under C11; the 42 working days are unchanged) | High | The R1/R2 split (D32). If it is rejected, the date moves rather than the test coverage. The C11 rebaseline moved the date **without** changing capacity, so it gives no scope relief |
 | R3 | Review load from mapped imports makes the queue unusable | Medium | Bulk approval per upload after spot-checking the mapping; never for field submissions |
 | R4 | AI extraction quality on Arabic and scanned PDFs | Medium | Samples by Thu 3 Dec (A1), eval harness, human review, prompt iteration |
 | R5 | Staging blocked on the Pro upgrade | High for Gate 1 | Action A3 due Thu 17 Dec; until then verification stays on dev and Gate 1 exit is partial |
@@ -325,6 +351,7 @@ architecture documents. **No Spec Kit command is run before A6.**
 | R13 | **Three local models cannot be resident on one GPU.** A 30B-class coder at Q4 holds 16–20 GB before the KV cache; Ollama unloads one model to serve another, so "three implementers" does not mean three-way parallelism | Medium — throughput, not correctness | Treat delegation as sequential by default, one resident model at a time; keep task files small; A16 settles whether two layers can run concurrently; R10's fallback still applies if VRAM is under ~16 GB |
 | R14 | **Three implementers multiply review load** on the one accountable reviewer | Medium | Stack-layer ownership keeps diffs separable and single-concern; `/sparc:reviewer` absorbs the mechanical pass (D45); the two-strike rule stops a weak task consuming three review cycles |
 | R15 | ~~Nothing is in version control.~~ **RETIRED 2 Dec.** A13 executed: commit `08bb76c`, 338 files, pushed to `origin/main`. History, remote backup and a basis for CI now exist | ~~High, live~~ → **closed** | Closed by A13. The residual item is **A17** (branch protection), which needs the P0.2 CI workflow to exist before its required checks can be named |
+| **R19** | **The planning calendar asserted no Saudi public holidays, and that was wrong.** Founding Day is 22 February and **Mon 22 Feb 2027 is a working day** in the Sun–Thu week; **Ramadan 1448 is expected to begin in Feb 2027** with statutory reduced hours, and **Eid al-Fitr is expected around mid-March 2027** — possibly on or beside the rebaselined R2 date | **Medium, and confined.** All three fall **after R1 (Thu 4 Feb 2027)**, so P0–P3, Gates 0–3 and the 42-working-day capacity are **unaffected**. Only **P4 and R2** are exposed | **A22** — confirm the official holiday calendar and the Ramadan working-hours policy by Thu 14 Jan 2027, then recount P4's 30 working days before Gate 3. Exact Eid dates come from official announcement and are not assertable in advance |
 
 ## 10. Phase 0 entry criteria and Gate 0 exit criteria
 
@@ -335,20 +362,36 @@ Phase 0 is not the same as having *completed* Gate 0.
 
 | # | Entry condition | Closes with |
 |---|---|---|
-| E1 | **Plan v2.3 approved by the product owner, explicitly naming v2.3**, including the conflict resolutions C1–C10 it carries | **A6** |
+| E1 | **Plan v2.3 approved by the product owner, explicitly naming v2.3**, adopting the recorded resolutions of **C1–C8 and C11** (see §10.1.1 for what that does and does not include) | **A6** |
 | E2 | **Constitution 1.4.0 published and ratified.** It carries the rules every P0 work package depends on — `api_user` (D18), the five-value enum (D36), the audit split (D37), the `anon`/Data-API baseline, Principle IX's delegation limits | **C7** |
 | E3 | **The decision baseline is settled**: the ID crosswalk adopted and the lost-v3 position accepted, with D13 and D16 left Reserved | **C1, C2** |
-| E4 | **The release split and dates accepted**, or replaced by a product-owner alternative | **C6 / D32** |
-| E5 | ~~An initial commit exists and is pushed~~ · **PASS — 2 Dec.** Commit `08bb76c`, 338 files, pushed to `origin/main` | **A13 — closed** |
+| E4 | **The release split and the rebaselined dates accepted**, or replaced by a product-owner alternative | **C6 / D32 · C11** |
+| E5 | ~~An initial commit exists and is pushed~~ · **PASS — verified 2 Dec.** Commit `08bb76c` (`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`), contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files tracked; working tree clean | **A13 — closed** |
 
-**E5 is met. E1–E4 remain, and all four are the product owner's.**
+**E5 is met and verified. E1–E4 remain, and all four are the product owner's.**
 
-Conflicts **C3** (the January 9 gate), **C4** (the O5 collision), **C5** (pilot dates), **C8**
-(design deadline) and **C9** (residency) carry recommendations but are **not** Phase 0 entry
-conditions: C3, C4 and C5 affect later milestones, C8 affects Track C's start inside P0, and C9 is
-the customer-data gate (**A4**).
+#### 10.1.1 What A6's approval covers — the four tiers
 
-### 10.2 Gate 0 exit criteria — Thu 10 Dec
+A6 previously read "including conflicts C1–C10", while this section listed C3, C4, C5, C8 and C9 as
+non-blocking. Both statements were true of different things and together they read as a
+contradiction. The distinction is between a conflict that **blocks entry** and one whose
+recommendation is simply **adopted with the baseline**. Resolved as four explicit tiers:
+
+| Tier | Items | What approval means | Blocks Phase 0 entry? |
+|---|---|---|---|
+| **1 — Must be explicitly approved before Phase 0 starts** | **A6** (the plan itself) · **C1** ID crosswalk · **C2** lost-v3 baseline · **C6 / D32** release split · **C11** rebaselined calendar · **C7** constitution 1.4.0 | Each is named in the approval and confirmed on its own. P0 work packages depend directly on all of them | **YES** |
+| **2 — Recommendations adopted as part of the planning baseline** | **C3** Gate 3 = a single dated gate, not Jan 9 · **C4** O5 = design deliverables, pilot customers → A9 · **C5** internal pilot on staging, customer pilot on production after Gate 3 · **C8** tokens and type scale first, full screen set later | A6 adopts the resolution already written into the plan and roadmap. They are calendar and identifier restatements that no P0 work package depends on, so they do not gate the start — but they are **not** thereby closed silently: each keeps its own row and status in `open-items.md` §3, and the product owner may amend any of them | No |
+| **3 — Required before Gate 0 exit** | **C10 / D40** (**A19**) · **D41, D42, D43** (**A18**) · **D46** (**A20**) · **D47** design consequence (**A21**) | Explicitly **outside** A6's scope. Gate 0 cannot be signed off until each is decided | No — but Gate 0 cannot close |
+| **4 — Required before customer data is loaded** | **C9 / D30 residency** (**A4**) | Explicitly **outside** A6's scope. The EU/Frankfurt region selection does **not** satisfy it | No — but no customer data may be loaded |
+
+**C9 and C10 are therefore not in A6's scope.** A6 adopts C1–C8 and C11; C9 remains the
+customer-data gate and C10 remains a Gate 0 item. Nothing in tiers 2, 3 or 4 is closed by A6 alone.
+
+One item in tier 2 needs attention on its own timetable rather than at approval: **C8**, because the
+design-token deliverable (**A8**) is the Gate 0 criterion with the longest external lead time and
+**D47** has widened it to two themes.
+
+### 10.2 Gate 0 exit criteria — Thu 17 Dec 2026 (rebaselined; see §10.3)
 
 The engineering criteria and their evidence are in `roadmap.md` §3 and
 `design/p0-monorepo-and-ci.md` §11. On top of those, Gate 0 sign-off needs these decisions closed,
@@ -362,9 +405,78 @@ The engineering criteria and their evidence are in `roadmap.md` §3 and
 | X4 | **D47** design consequence confirmed: dark and light token sets delivered in A8 | **A21** |
 | X5 | Domain, DNS and Resend records live; Resend keys entered | **A2, A5** |
 | X6 | Design tokens approved | **A8** |
-| X7 | Branch protection active on `main` with the required status checks | **A17** (depends on E5) |
+| X7 | Branch protection active on `main` with the required status checks | **A17** (E5 is met, so this is now unblocked once P0.2 exists) |
 
 `open-items.md` §6 classifies every open action against these two lists.
+
+### 10.3 Schedule rebaseline — conflict C11
+
+**The original window has already lapsed.** P0 was planned as Wed 2 Dec → Thu 10 Dec (7 working
+days). The entry criteria E1–E4 were not met on Wed 2 Dec and are still open, so **no P0 work
+package has started and Dec 2 was not a P0 working day.** Holding Thu 10 Dec would mean either
+starting without approval or compressing seven days of work into fewer — and the compression would
+land on testing, which is the one thing this plan will not trade.
+
+**P0 keeps its full seven working days.** Only its position on the calendar moves.
+
+**The rule.** P0 day 1 is the **first Saudi working day after all five entry criteria are
+recorded**. Saudi working week Sun–Thu (D31); Fri and Sat are non-working.
+
+| Entry criteria recorded | P0 day 1 | P0 day 7 → Gate 0 |
+|---|---|---|
+| Thu 3 Dec | Sun 6 Dec | Mon 14 Dec |
+| Sun 6 Dec | Mon 7 Dec | Tue 15 Dec |
+| Mon 7 Dec | Tue 8 Dec | Wed 16 Dec |
+| **Tue 8 Dec** | **Wed 9 Dec** | **Thu 17 Dec** ← lands on a Thursday |
+| Wed 9 Dec | Thu 10 Dec | Sun 20 Dec |
+| Thu 10 Dec | Sun 13 Dec | Mon 21 Dec |
+
+**Recommended baseline: Gate 0 on Thu 17 Dec 2026**, whether approval lands on Thu 3 Dec or as late
+as Tue 8 Dec. Three reasons, not one:
+
+1. **D31 requires every milestone to fall on a Thursday**, and every downstream phase must start on
+   a Sunday. Thu 17 Dec is the only Gate 0 date in the table that satisfies both.
+2. **Approval earlier than Tue 8 Dec buys float, not an earlier gate.** Gate 0's email criterion
+   depends on **A2** (registrar access plus SPF, DKIM and DMARC published, then Resend domain
+   verification) and **A5** (keys); its token criterion depends on **A8**, now two complete theme
+   sets under **D47**. All three were due Thu 3 Dec, all three are open, and DNS propagation and
+   domain verification are external lead times that engineering cannot compress. An approval on Thu
+   3 Dec gives a Sun 6 Dec start and **10 working days of window for 7 working days of work** — the
+   3 days of float sit against exactly those dependencies.
+3. **It preserves the delivery capacity the plan was costed on.** Wed 9 Dec → R1 is **42 working
+   days**, identical to the original Dec 2 → Thu 28 Jan figure.
+
+**Tue 8 Dec is therefore a hard decision deadline.** Approval after Tue 8 Dec moves every date in
+the cascade by a further week.
+
+#### The rebaselined cascade
+
+Every phase keeps its original duration. Nothing is shortened, and no test layer is removed.
+
+| Phase | Working days | Was | **Rebaselined** | Gate |
+|---|---|---|---|---|
+| **P0** Foundations and contracts | 7 | Wed 2 Dec → Thu 10 Dec | **start per the rule above → Thu 17 Dec 2026** | Gate 0 |
+| **P1** Foundation vertical | 10 | Sun 13 Dec → Thu 24 Dec | **Sun 20 Dec 2026 → Thu 31 Dec 2026** | Gate 1 |
+| **P2** Data core vertical | 15 | Sun 27 Dec → Thu 14 Jan | **Sun 3 Jan 2027 → Thu 21 Jan 2027** | Gate 2 |
+| **P3** Intelligence and release | 10 | Sun 17 Jan → Thu 28 Jan | **Sun 24 Jan 2027 → Thu 4 Feb 2027** | **Gate 3 — R1** |
+| **P4** MVP completion | 30 | Sun 31 Jan → Thu 11 Mar | **Sun 7 Feb 2027 → Thu 18 Mar 2027** | **Gate 4 — R2** |
+
+| Milestone | Was | **Rebaselined** |
+|---|---|---|
+| Internal pilot on staging | Sun 17 Jan | **Sun 24 Jan 2027** |
+| **R1 — Pilot Core live** | Thu 28 Jan | **Thu 4 Feb 2027** |
+| Customer pilot on production | Sun 31 Jan | **Sun 7 Feb 2027** |
+| **R2 — MVP Complete** | Thu 11 Mar | **Thu 18 Mar 2027** |
+
+**R1 and R2 each move by exactly seven calendar days — one working week.** Every gate still falls on
+a Thursday and every phase still starts on a Sunday, so D31 holds. The 42 working days to R1 are
+unchanged, so the scope-versus-capacity position in risk **R2** is unchanged: this rebaseline buys
+no scope relief, it only tells the truth about when the clock started.
+
+**This supersedes the dates inside D32** (R1 Thu 28 Jan, R2 Thu 11 Mar), which assumed a Wed 2 Dec
+start that did not happen. D32's two-tier *structure* is unchanged and still needs approval under
+C6. The date change is recorded separately as **conflict C11** so that approving C6 is not mistaken
+for approving a January 28 R1 that is no longer reachable.
 
 ## 11. Change log
 
@@ -376,4 +488,5 @@ The engineering criteria and their evidence are in `roadmap.md` §3 and
 | v3 | 30 Nov | Hybrid delivery and data-access decisions — **lost**; see ADR 0009. ADR 0001 survives |
 | 2.2 | 2 Dec | Six roles with assignment scope, field operations, research projects, provider-independent AI with chat, universal review lifecycle, authoritative invitations, three environments, hybrid parallel delivery, Saudi calendar, R1/R2 releases, architecture document set, traceability matrix |
 | 2.3 | 2 Dec | The P0 design set as design of record (D35); three local implementers split by stack layer (D44) with `/sparc:reviewer` as the first review pass (D45); the six schema and workflow corrections D36–D39, D41, D42; region-only assignment scope in P1 (D40, C10); work packages P0.9–P0.11; risks R13–R15; actions A13–A19 |
-| **2.3.1** | **2 Dec** | Consistency pass, no scope change. All approval references restated against **v2.3**; constitution pinned to **1.4.0** throughout; §10 split into Phase 0 **entry** criteria and Gate 0 **exit** criteria; AI-provider scope aligned with the product owner's selection of all three providers (**D26**, **D46**) and the R2 deferral removed from P4; dark-mode default recorded (**D47**) in P0.7; P2.6 widened to all three adapters |
+| 2.3.1 | 2 Dec | Consistency pass, no scope change. All approval references restated against **v2.3**; constitution pinned to **1.4.0** throughout; §10 split into Phase 0 **entry** criteria and Gate 0 **exit** criteria; AI-provider scope aligned with the product owner's selection of all three providers (**D26**, **D46**) and the R2 deferral removed from P4; dark-mode default recorded (**D47**) in P0.7; P2.6 widened to all three adapters |
+| **2.3.2** | **2 Dec** | Final consistency correction. No scope, phase duration or work package changed. **§10.1.1** added, resolving the contradiction between A6 "including C1–C10" and C3/C4/C5/C8/C9 being non-blocking, as four explicit tiers — C9 and C10 are now stated to be outside A6's scope. **§10.3** added: the verified Git baseline replaces every zero-commit statement, and the calendar is **rebaselined one working week** as conflict **C11** because the Wed 2 Dec → Thu 10 Dec P0 window lapsed un-started. Gate 0 **Thu 17 Dec 2026**, Gate 1 **Thu 31 Dec**, Gate 2 **Thu 21 Jan 2027**, R1 **Thu 4 Feb**, R2 **Thu 18 Mar**. All phase durations and the 42 working days to R1 are unchanged; risk R15 retired |

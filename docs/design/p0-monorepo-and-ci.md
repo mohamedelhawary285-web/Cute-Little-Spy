@@ -252,7 +252,8 @@ see the shape; the tests exist so CI can refuse the merge.
 
 ## 11. Gate 0 evidence map
 
-Gate 0 (Thu 10 Dec, `roadmap.md` §3) has six exit criteria. This is where each one's evidence comes
+Gate 0 (**Thu 17 Dec 2026** after the C11 rebaseline — was Thu 10 Dec; `roadmap.md` §3) has six
+engineering exit criteria. This is where each one's evidence comes
 from, and what it depends on.
 
 | Gate 0 criterion | Evidence | From | External dependency |
@@ -284,9 +285,25 @@ split between Phase 0 entry and Gate 0 exit is in `../implementation-plan.md` §
 
 ## 12. Schedule reality
 
-P0 is 7 working days for eight work packages, and the critical path runs
-P0.1 → P0.3/P0.4 → P0.6, because the OpenAPI freeze depends on the tables existing — that is the
-rule, not a side effect. P0.2 and P0.7 run alongside it. The two things that can stop the gate are
-both external: **A6** gates the start (approval is due Thu 3 Dec while P0 nominally starts Wed 2
-Dec, so one day is already at risk), and **A2 + A5** gate the email criterion. Neither is in
-engineering's hands, and neither can be recovered by doing the engineering faster.
+P0 is 7 working days for eleven work packages (P0.9–P0.11 were added in plan v2.3), and the
+critical path runs P0.1 → P0.3/P0.4 → P0.6, because the OpenAPI freeze depends on the tables
+existing — that is the rule, not a side effect. P0.2 and P0.7 run alongside it.
+
+**The window was rebaselined on 2 December (conflict C11).** The original Wed 2 Dec → Thu 10 Dec
+window **lapsed un-started**: the Phase 0 entry criteria were not met on Wed 2 Dec and four of the
+five are still open. P0 keeps all seven working days; its day 1 is now the first Saudi working day
+after those criteria are recorded, and **Gate 0 is Thu 17 Dec 2026**, firm provided approval lands
+on or before **Tue 8 Dec**. Arithmetic in `../implementation-plan.md` §10.3.
+
+The things that can stop the gate are all external, and none can be recovered by doing the
+engineering faster:
+
+- **A6** gates the start, now due **Tue 8 Dec**.
+- **A2 + A5** gate the email criterion — A2 includes DNS propagation and Resend domain
+  verification, which are lead times rather than tasks.
+- **A8 + A21** gate the token criterion, now covering **two complete themes** (D47).
+- **A17** gates branch protection, and it cannot run until **P0.2** exists, because the required
+  status checks *are* the CI job names. **A13 is done**, so P0.2 is A17's only remaining dependency.
+
+An approval earlier than Tue 8 Dec does not move Gate 0 forward; it converts into float against
+A2, A5 and A8, which is where the residual risk actually sits.

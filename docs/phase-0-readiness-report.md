@@ -1,7 +1,9 @@
 # Phase 0 Readiness Report
 
-**Version:** 1.0 · **Date:** 2026-12-02 · **Audit scope:** the whole repository and its Git state,
-all 48 project documents, the constitution, and the four P0 design documents
+**Version:** 1.1 · **Date:** 2026-12-02 · **Audit scope:** the whole repository and its Git state,
+all project documents, the constitution, and the four P0 design documents
+**v1.1** re-verified the Git baseline directly (§5.1), resolved the A6 approval-scope contradiction
+(§3.8) and **rebaselined the schedule** (§9.1, conflict **C11**).
 **Audited by:** Claude Code, as release-readiness auditor
 **For:** the product owner
 
@@ -28,8 +30,14 @@ never written back into the documents they corrected. All of that is now resolve
 assigned.
 
 **One thing now blocks the start of Phase 0, and it is not technical:** the product owner's approval
-of plan v2.3 (**A6**), together with the three conflicts that ride on it (C1, C2, C6) and the
-constitution's publication (C7).
+of plan v2.3 (**A6**), together with the four conflicts that ride on it (**C1, C2, C6** and the new
+**C11**) and the constitution's publication (**C7**).
+
+**The schedule has been rebaselined.** The Wed 2 Dec → Thu 10 Dec Phase 0 window lapsed before its
+entry criteria were met, so §9.1 moves the programme one working week: **Gate 0 Thu 17 Dec 2026**,
+**R1 Thu 4 Feb 2027**, **R2 Thu 18 Mar 2027**. Every phase keeps its full duration and the 42
+working days to R1 are unchanged — nothing was compressed to protect a date. **Tue 8 Dec is the
+hard deadline** for the approvals if Gate 0 is to hold at Thu 17 Dec.
 
 **The audit's most urgent finding has been fixed.** The repository had **zero commits**: the plan,
 the entire architecture set and all four P0 design documents — roughly 4,900 lines of design work —
@@ -37,10 +45,12 @@ existed only as working-tree files on one Windows machine, with no history, no r
 copy. That was not a theoretical risk; it is exactly how plan v3 was lost on 30 November, and §5
 confirms that loss is permanently unrecoverable for the same reason.
 
-**Action A13 was executed during this audit.** Commit `08bb76c`, 338 files, 60,321 insertions,
-pushed to `origin/main`, verified: local `HEAD` and `origin/main` are the same object, and the
-pushed constitution reads 1.4.0. Risk **R15** is retired, and A13 is the one action this audit could
-close with evidence.
+**Action A13 was executed during this audit and has been re-verified.** Commit **`08bb76c`**
+(`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`) exists and is **contained in `origin/main`**;
+`HEAD` = `origin/main` = **`7551fc1`**; **338 files tracked**; **0 unpushed commits**; working tree
+**clean**; and the constitution read back out of `origin/main` is **1.4.0**. Risk **R15** is
+retired, and A13 is the one action this audit could close with evidence. §5.1 is the baseline of
+record and every other statement in this report defers to it.
 
 ---
 
@@ -57,7 +67,7 @@ close with evidence.
 | **P0 design verification** | All four documents verified. **Thirteen §9 findings** traced; all thirteen now carried by the documents they correct, with a disposition table in each design document |
 | **Decision-status integrity** | Seven decisions whose registry status contradicted their ADR reconciled. D35, D44 and D45 **downgraded** from Accepted to Proposed — the audit removed approval claims rather than adding them |
 | **Architecture consistency** | 11 architecture documents updated; three contract-stability marker errors corrected; two missing requirements recorded (**D47** theme, responsive scope) |
-| **Repository audit** | Git state, branches, remote, ignore rules and 333 candidate files audited. Secret scan clean. **A13 executed**: commit `08bb76c`, 338 files, pushed to `origin/main` and verified |
+| **Repository audit** | Git state, branches, remote and ignore rules audited; secret scan clean over all candidate files. **A13 executed and re-verified**: `08bb76c` contained in `origin/main`, `HEAD` = `origin/main` = `7551fc1`, 338 files tracked, working tree clean. §5.1 is the baseline of record |
 | **Quality assurance** | Link validation (0 broken hyperlinks), stale-version sweep, approval-status sweep, provider-scope sweep, region sweep, ID sweep. No Spec Kit command run; no implementation started |
 
 **New documents created:** this report, the execution checklist, the approval register, the document
@@ -74,10 +84,40 @@ expects one).
 |---|---|---|
 | Plan v2.3 told the reader specs are "written only after **v2.2** is approved" | `implementation-plan.md` §7 | Restated against **v2.3**, with "no Spec Kit command before A6" |
 | Roadmap's P0 entry condition read "**v2.2** approved" | `roadmap.md` §3 | Restated as all five entry conditions, with a note that A18–A21 are Gate 0 items |
-| A6 asked for approval of "plan **v2.2**, including conflicts C1–**C9**" | `open-items.md` §4 | Restated: plan **v2.3**, conflicts **C1–C10**, with an explicit statement of what approval does *not* cover |
+| A6 asked for approval of "plan **v2.2**, including conflicts C1–**C9**" | `open-items.md` §4 | Restated: plan **v2.3**, adopting **C1–C8 and C11**, with **C9 and C10 named as outside its scope** and an explicit statement of what approval does *not* cover (§3.8) |
 | The P0 CI design's status line read "A6 (plan **v2.2** approval)" | `design/p0-monorepo-and-ci.md` | Restated against v2.3 |
 | Entry and exit criteria were mixed in one list headed "Approval needed before Phase 0" | `implementation-plan.md` §10 | Split into **§10.1 Phase 0 entry** (5 conditions, E1–E5) and **§10.2 Gate 0 exit** (7 conditions, X1–X7) |
 | Approving the plan appeared to approve everything | plan, project plan, registry | All three now state that A18, A19, A20 and A21 survive A6 |
+
+### 3.8 The A6 approval-scope contradiction — resolved
+
+**The contradiction.** A6 read *"approve plan v2.3, including conflicts **C1–C10**"*, while the
+plan's §10.1 listed **C3, C4, C5, C8 and C9** as **not** Phase 0 entry conditions. Read together,
+the two statements said both that A6 covers all ten conflicts and that five of them do not matter
+for entry. A product owner could reasonably have concluded either that signing A6 silently closed
+the residency question (C9) and the Gate 1 scope change (C10), or that C3–C5 needed separate
+sign-off before anything could start. Neither is right.
+
+**The distinction that was missing** is between a conflict that **blocks entry** and one whose
+recommendation is merely **adopted with the baseline**. Both are "approved by A6" in a loose sense,
+but only the first stops work. Resolved as **four explicit tiers**, now stated identically in
+`implementation-plan.md` §10.1.1, `open-items.md` §6.1, the execution checklist §1 and the approval
+register §1:
+
+| Tier | Items | Blocks Phase 0 entry? | Closed by A6? |
+|---|---|---|---|
+| **1 — Explicitly approved before Phase 0 starts** | **A6** · **C1** ID crosswalk · **C2** lost-v3 baseline · **C6 / D32** release split · **C11** rebaselined calendar · **C7** constitution 1.4.0 | **YES** — every P0 work package depends directly on these | Yes, each named in the approval |
+| **2 — Recommendations adopted as part of the baseline** | **C3** Gate 3 date · **C4** O5 identifier collision · **C5** pilot dates · **C8** design-deliverable split | No — calendar and identifier restatements that no P0 work package depends on | **Adopted, not closed.** Each keeps its own row and status in `open-items.md` §3 and may be amended |
+| **3 — Required before Gate 0 exit** | **C10 / D40** (A19) · **D41, D42, D43** (A18) · **D46** (A20) · **D47** design consequence (A21) | No, but Gate 0 cannot be signed off | **No — explicitly outside A6's scope** |
+| **4 — Required before customer data is loaded** | **C9 / D30 residency** (A4) | No, but no customer data may be loaded | **No — explicitly outside A6's scope** |
+
+**A6's wording is therefore corrected to "adopts C1–C8 and C11".** C9 and C10 are named as outside
+it. Nothing in tiers 2, 3 or 4 is closed by A6 alone, and **no decision was closed silently** by
+this correction — every one of the eleven conflicts still carries its own status row.
+
+One tier-2 item needs attention ahead of A6 rather than with it: **C8**. It is non-blocking by
+scope, but the design-token deliverable (**A8**) is immediate, **D47** has widened it to two
+complete themes, and it is the Gate 0 criterion with the longest external lead time.
 
 Remaining "v2.2" references are **historical and correct** — change-log rows, "added in plan v2.2"
 provenance notes on feature briefs, and the v2.1→v2.2 comparison table. Those are evidence, not
@@ -98,7 +138,10 @@ internally consistent.
 2. **The copy staged in git's index is the unfilled Spec Kit template** — `[CONSTITUTION_VERSION]`,
    `[RATIFICATION_DATE]` placeholders. The staged copy differs from the working tree by 268
    insertions and 35 deletions. It is not a 1.3.0 document; it is a blank.
-3. **There is no history to hold one.** With zero commits there is no reflog and no prior object.
+3. **There was no history to hold one.** At the time of the investigation the repository had no
+   commits, so there was no reflog and no prior object either. The initial commit has since recorded
+   the working tree, so `origin/main` now carries the real 1.4.0 — verified by reading the file out
+   of the remote branch.
 4. **The architecture depends on 1.4.0 specifically.** `api_user` (D18), the five-value enum (D36),
    the two-table audit split (D37), the `anon`/Data-API baseline, the three-implementer delegation
    model (D44, D45) — every one of these cites a rule that **only 1.4.0 states**. P0.3 and P0.4
@@ -136,9 +179,11 @@ product owner's ratification, and it is a Phase 0 **entry** condition.
 
 ### 3.4 Lost plan v3 — recorded, bounded, not invented
 
-C2 now records the **confirmed recovery limitation**: with zero commits there is no history, no
-reflog and no dangling object, and the memory store is empty, so recovery is **impossible by any
-technical means** rather than merely difficult. ADR 0001 is the only surviving artefact of v3.
+C2 now records the **confirmed recovery limitation**: at the time v3 was lost, and right up to the
+initial commit, the repository had no commits — so there was no history, no reflog and no dangling
+object — and the memory store is empty. Recovery is therefore **impossible by any technical means**
+rather than merely difficult. ADR 0001 is the only surviving artefact of v3. The commit made on
+2 December preserves everything from that point forward but cannot reach back.
 
 **D13 and D16 stay Reserved permanently** unless the product owner recalls them. ADR 0009 gained a
 "Recovery limitation" section making this explicit, and noting that the condition which made the
@@ -281,44 +326,72 @@ than assumed.
 
 ## 5. Repository audit results
 
+### 5.1 Current verified state — 2026-12-02
+
+Re-verified directly against `git status`, `git log`, `git rev-parse HEAD`,
+`git rev-parse origin/main` and `git branch -vv`. This table, and `open-items.md` §6.2, are the
+**single source of truth** for Git status; every other statement in this report defers to them.
+
+| Check | Verified result |
+|---|---|
+| **Commits** | **TWO.** `08bb76c` (initial) and `7551fc1` (A13 status record) |
+| **Initial commit `08bb76c`** | **Exists and is pushed.** Full SHA `08bb76c0a3d4e5b8210f6001c1f204f753b72a51`; `git merge-base --is-ancestor 08bb76c origin/main` succeeds, so it is contained in the remote branch |
+| `HEAD` | `7551fc16732687b6d271f0f4c9eeb087c875f6a2` |
+| `origin/main` | `7551fc16732687b6d271f0f4c9eeb087c875f6a2` — **identical to `HEAD`** |
+| Branch | `main`, tracking `origin/main`, **up to date**; **0 unpushed commits** |
+| Working tree | **Clean** — nothing to commit |
+| Tracked files at `HEAD` | **338** |
+| Remote | `origin` → `https://github.com/mohamedelhawary285-web/Cute-Little-Spy.git`, fetch and push |
+| Constitution as pushed | **1.4.0** — confirmed by reading the file out of `origin/main`, not the working tree |
+| **Backup / recovery evidence** | **Present.** Two commits on a configured remote. Risk **R15** retired |
+| **A13** | **CLOSED, verified** |
+
+### 5.2 State before the commit — historical
+
+Recorded because it is the evidence for risk R15, conflict C2 and the C7 investigation. **None of
+it describes the repository today.**
+
+| Check | State on 2 Dec, before `08bb76c` |
+|---|---|
+| Commits | **Zero.** `git log`: *"your current branch 'main' does not have any commits yet"* |
+| Branch | `main`, no upstream tracking — nothing to track |
+| Uncommitted files | **333** (30 staged, the rest untracked) |
+| **Staged anomaly** | `.specify/memory/constitution.md` was staged as the **unfilled Spec Kit template** while the working tree held the real 1.4.0. A `git commit` of the index alone would have committed a **blank constitution** as the project's founding document. Avoided by committing the working tree — confirmed afterwards by reading 1.4.0 back out of `origin/main` |
+| Secrets | **Clean.** A scan for OpenAI/Anthropic/Resend/GitHub/AWS key formats, JWTs and private-key headers across all 333 candidate files found **nothing**. No `.env` file present |
+| Backup / recovery evidence | **None.** No commit, no remote copy, no archive. ~4,900 lines of design work on one machine |
+
+### 5.3 Unchanged findings — still true today
+
 | Check | Result |
 |---|---|
-| **Commits** | **ZERO.** `git log`: *"your current branch 'main' does not have any commits yet"* |
-| Branch | `main`, no upstream tracking (nothing to track) |
-| Remote | `origin` → `https://github.com/mohamedelhawary285-web/Cute-Little-Spy.git`, fetch and push configured |
-| Uncommitted files | **333** (30 staged, the rest untracked) |
-| Staged anomaly | `.specify/memory/constitution.md` is staged as the **unfilled Spec Kit template** while the working tree holds the real 1.4.0 — a `git commit` of the index alone would have committed a blank constitution. Resolved by committing the working tree |
-| **Secrets** | **Clean.** A scan for OpenAI/Anthropic/Resend/GitHub/AWS key formats, JWTs and private-key headers across all 333 candidate files found **nothing**. No `.env` file present |
 | `.gitignore` | **Present and unusually good** — 11 KB, secrets sections deliberately first and broad, with an explicit "generated but tracked" section protecting the files CI drift-checks, and a considered split between tracked shared config and ignored runtime state |
 | `.claude/settings.json` | Tracked **intentionally** (the ignore file says so). Inspected: hook command definitions only, no secrets |
 | `.claude-flow/protector-mod/alerts.jsonl` | Present and **empty** (0 bytes) |
-| **README** | **MISSING.** `design/p0-monorepo-and-ci.md` §1 expects `README.md` at the root. Created in this pass |
-| **GitHub Actions** | **MISSING** — no `.github/` directory at all. Expected: `.github/workflows/ci.yml` and `deploy.yml` are **P0.2** deliverables, so this is correct for today |
-| **CI checks** | None have ever run, because there is no commit and no workflow |
-| **Branch protection** | Not configured, and **not yet configurable**: the required status checks are the CI job names, and no workflow exists to produce them. Depends on A13 then A17 |
-| **Backup / recovery evidence** | **None.** No commit, no remote copy, no archive. ~4,900 lines of design work exist on one machine |
+| **README** | Was **missing**; `design/p0-monorepo-and-ci.md` §1 expects `README.md` at the root. **Created and committed** in this pass |
+| **GitHub Actions** | **Still absent** — no `.github/` directory. Correct for today: `.github/workflows/ci.yml` and `deploy.yml` are **P0.2** deliverables |
+| **CI checks** | **Still none have run.** A commit now exists, but no workflow does |
+| **Branch protection** | **Still not configured, and still not yet configurable**: the required status checks *are* the CI job names, and no workflow exists to produce them. **A13 no longer blocks it** — its only remaining dependency is **P0.2** |
 
-### 5.1 A13 — readiness to execute
+### 5.4 A13 — what was executed
 
-The mission authorised the initial commit if the repository is safe and a remote is configured.
-**Both conditions hold.**
+Your readiness instruction authorised the initial commit if the repository was safe and a remote was
+configured. Both held, so it was executed.
 
-1. **Files ready to commit:** 333. `docs/` (48 files), `.specify/` (21), `.claude/` (245 — shared
-   agent, command, helper and skill definitions, tracked by deliberate `.gitignore` policy),
-   `.claude-flow/` (15 config and policy files), `CLAUDE.md`, `.mcp.json`, `.gitignore`,
-   `.agents/`, `.swarm/schema.sql`.
+1. **Files committed:** 338. `docs/` (51 files after the readiness package), `.specify/` (21),
+   `.claude/` (245 — shared agent, command, helper and skill definitions, tracked by deliberate
+   `.gitignore` policy), `.claude-flow/` (15 config and policy files), `CLAUDE.md`, `.mcp.json`,
+   `.gitignore`, `README.md`, `.agents/`, `.swarm/schema.sql`.
 2. **Secrets and sensitive configuration:** scanned, clean. `.mcp.json` holds only an `npx`
    invocation and non-secret environment flags.
 3. **Generated files, caches and local credentials:** excluded by the existing ignore rules, which
    already cover `.claude/settings.local.json`, `.claude-flow/{data,logs,sessions,metrics,learning}`
    and `.swarm/memory.db*`.
-4. **Commit prepared:** working tree, not the index — the staged blank constitution must not be
-   what lands.
-5. **Executed:** see §B of the final report. Nothing was force-pushed and no history was
-   overwritten, because there was none to overwrite.
+4. **The working tree was committed, not the index** — see the staged anomaly in §5.2.
+5. **Pushed and verified.** Nothing was force-pushed and no history was overwritten, because there
+   was none to overwrite. A second commit, `7551fc1`, records A13's closure across the trackers.
 
-Branch protection and other GitHub settings were **not** changed: that needs authorisation the
-mission withheld, and the exact recommended configuration is in the execution checklist instead.
+Branch protection and other GitHub settings were **not** changed: that needs authorisation your
+instruction withheld. The exact recommended configuration is in the execution checklist (P0.11c).
 
 ---
 
@@ -331,10 +404,15 @@ mission withheld, and the exact recommended configuration is in the execution ch
 | 1 | **A6** — plan v2.3 approval, naming v2.3 | Product owner | Open |
 | 2 | **C7** — publish constitution 1.4.0 | Product owner | Open |
 | 3 | **C1, C2** — adopt the ID crosswalk and the lost-v3 baseline | Product owner | Open |
-| 4 | **C6** — accept the R1/R2 split and dates | Product owner | Open |
-| 5 | ~~**A13** — the initial commit~~ | Claude Code | **PASS** — `08bb76c` pushed 2 Dec |
+| 4 | **C6** — accept the R1/R2 split | Product owner | Open |
+| 5 | **C11** — accept the rebaselined calendar (**new**; see §9.1) | Product owner | Open |
+| 6 | ~~**A13** — the initial commit~~ | Claude Code | **PASS, verified** — `08bb76c` in `origin/main` |
 
-**All four remaining blockers are the product owner's, and none requires engineering work.**
+**All five remaining blockers are the product owner's, and none requires engineering work.** C11 is
+new in this pass and rides with C6 and A6.
+
+**C9 and C10 are not blockers** and are explicitly outside A6's scope: C9 gates **customer data**
+(A4) and C10 is a **Gate 0** item (A19). See §3.8.
 
 ### 6.2 Technical blockers
 
@@ -357,7 +435,7 @@ working day away, and **D47 has widened it**.
 
 Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
 
-**Blocking the start:** A6 · C7 · C1+C2 · C6. *(A13 is closed.)*
+**Blocking the start:** A6 · C7 · C1+C2 · C6 · **C11**. *(A13 is closed and verified.)*
 **Before Gate 0:** A18 (D41, D42, D43) · A19 (D40) · A20 (D46) · A21 (D47).
 **Before customer data:** A4 (C9).
 
@@ -368,8 +446,9 @@ Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
 | # | Risk | Status after this audit |
 |---|---|---|
 | **R15** | **Nothing is in version control** | **RETIRED.** Was live and was this audit's most urgent finding. Confirmed by `git log`, then closed by executing **A13**: commit `08bb76c`, 338 files, pushed to `origin/main` and verified. The residual item is **A17** (branch protection), which must wait for the P0.2 CI workflow so its required checks exist to be named |
-| **R2** | Scope versus 42 working days to Jan 28 | Unchanged. The R1/R2 split (C6) is the mitigation; if rejected, the recommendation is to move the date rather than the test coverage |
-| **R16 (new)** | **The design-token deliverable is now wider than its deadline.** A8 is due Thu 3 Dec — tomorrow — and D47 has just added a second complete theme to it, on top of C8 already flagging the date as tight | Decide **C8 and A21 together, today**. Recommended: tokens and the type scale for **both themes** on Thu 3 Dec (enough to unblock Track C), full screen set by Thu 10 Dec |
+| **R2** | Scope versus **42 working days to R1** (now Thu 4 Feb 2027) | **Unchanged in substance.** The C11 rebaseline moved the window without changing its length, so it gives **no scope relief**. The R1/R2 split (C6) is the mitigation; if rejected, the recommendation is still to move the date rather than the test coverage |
+| **R16 (new)** | **The design-token deliverable is wider than its deadline.** A8 is immediate and **D47** has added a second complete theme to it, on top of **C8** already flagging the date as tight. A8 is the Gate 0 criterion with the longest external lead time | Decide **C8 and A21 together, and sooner than A6** — C8 is a tier-2 item by scope but urgent by date. Recommended: tokens and the EN/AR type scale for **both themes** on **Thu 3 Dec** (enough to unblock Track C), full screen set by **Gate 0, Thu 17 Dec**. The C11 rebaseline gives this risk real float rather than none |
+| **R19 (new)** | **The calendar asserted no Saudi public holidays in the window, and that was wrong** — for the original plan as much as the rebaselined one. Founding Day is 22 February and **Mon 22 Feb 2027 is a working day**; Ramadan 1448 is expected to begin Feb 2027 with statutory reduced hours, and Eid al-Fitr around mid-March 2027, possibly on or beside R2 | **Confined, and that is the good news.** All three fall **after R1 (Thu 4 Feb 2027)**, so P0–P3, Gates 0–3 and the 42-working-day capacity stand. Only **P4 and R2** are exposed. Action **A22**: confirm the official holiday calendar and Ramadan hours by Thu 14 Jan 2027, then recount P4 before Gate 3 |
 | **R17 (new)** | **Three AI providers widen P2.6 and A10.** If A20 is approved, the eval harness runs per provider and three accounts are needed rather than one | Adapter work is genuinely small (one thin HTTP client per provider behind one Protocol). The real dependency is **A10's lead time** — three accounts by Thu 17 Dec |
 | **R18 (new)** | **Seven decisions carried a status their own ADRs contradicted.** Left unchecked, work would have proceeded on "approved" decisions nobody approved | Resolved. The registry now defers to each ADR per decision, and the audit **removed** approval claims rather than adding them. The general mitigation is that `open-items.md` stays the single registry and ADR status lines are now per decision |
 | **R6 / C9** | PDPL residency forces a hosting change | Unchanged, and now **recorded more honestly**: the region selection no longer reads as a partial answer to the compliance question |
@@ -384,16 +463,90 @@ All five, from `implementation-plan.md` §10.1:
 
 | # | Condition | Closes with |
 |---|---|---|
-| **E1** | Plan **v2.3** approved, explicitly naming v2.3, including C1–C10 | A6 |
+| **E1** | Plan **v2.3** approved, explicitly naming v2.3, **adopting C1–C8 and C11**; C9 and C10 are outside its scope (§3.8) | A6 |
 | **E2** | Constitution **1.4.0** published and ratified | C7 |
 | **E3** | Decision baseline settled; D13 and D16 left Reserved | C1, C2 |
-| **E4** | Release split and dates accepted | C6 / D32 |
-| **E5** | ~~An initial commit exists and is pushed~~ · **PASS** — `08bb76c`, pushed 2 Dec | A13 — **closed** |
+| **E4** | Release **split** accepted, **and the rebaselined dates accepted** | C6 / D32 · **C11** |
+| **E5** | ~~An initial commit exists and is pushed~~ · **PASS, re-verified** — `08bb76c` contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files; clean tree | A13 — **closed** |
 
-**E5 is met; E1–E4 remain, and all four are yours.** Nothing else gates the start. In particular
-**A18, A19, A20, A21, A14, A15, A16, A3, A4, A9, A10 and A11 do not.**
+**E5 is met and verified; E1–E4 remain, and all four are yours.** Nothing else gates the start. In
+particular **A18, A19, A20, A21, A14, A15, A16, A3, A4, A9, A10 and A11 do not**, and neither do
+**C9** or **C10**, which are explicitly outside A6's scope (§3.8).
 
-## 10. Exact conditions for Gate 0 exit — Thu 10 Dec
+**E4 now carries C11 as well as C6**: accepting the two-tier release structure and accepting the
+rebaselined dates are two different things, and the plan keeps them separate so that approving the
+split is not mistaken for approving a Thu 28 Jan R1 that is no longer reachable.
+
+### 9.1 Schedule rebaseline — conflict C11
+
+**The original window lapsed un-started.** P0 was planned as Wed 2 Dec → Thu 10 Dec (7 working
+days). On Wed 2 Dec the entry criteria E1–E4 were not met, and four of the five are still open, so
+**no P0 work package began and Dec 2 was not a P0 working day.** Keeping Thu 10 Dec would have meant
+either starting without approval or compressing seven working days into fewer — and that compression
+lands on testing, which this plan will not trade.
+
+**P0 keeps all seven working days.** Only its position moves.
+
+**The rule:** P0 day 1 = the **first Saudi working day after all five entry criteria are recorded**
+(Sun–Thu; Fri and Sat non-working, per D31).
+
+| Entry criteria recorded | P0 day 1 | P0 day 7 → Gate 0 |
+|---|---|---|
+| Thu 3 Dec | Sun 6 Dec | Mon 14 Dec |
+| Sun 6 Dec | Mon 7 Dec | Tue 15 Dec |
+| Mon 7 Dec | Tue 8 Dec | Wed 16 Dec |
+| **Tue 8 Dec** | **Wed 9 Dec** | **Thu 17 Dec 2026** ← the recommended baseline |
+| Wed 9 Dec | Thu 10 Dec | Sun 20 Dec |
+| Thu 10 Dec | Sun 13 Dec | Mon 21 Dec |
+
+**Recommended: Gate 0 on Thu 17 Dec 2026.** Three reasons:
+
+1. **It is the only date in the table that satisfies the project's own calendar rules.** D31 requires
+   every milestone to fall on a Thursday, and every downstream phase must start on a Sunday. No
+   other Gate 0 candidate does both.
+2. **Approval earlier than Tue 8 Dec buys float, not an earlier gate.** Gate 0's email criterion
+   waits on **A2** (registrar access, SPF/DKIM/DMARC published, then Resend domain verification) and
+   **A5**; its token criterion waits on **A8**, now two complete theme sets under **D47**. All three
+   were due Thu 3 Dec, all three are open, and DNS propagation and domain verification are external
+   lead times engineering cannot compress. A Thu 3 Dec approval gives a Sun 6 Dec start and **10
+   working days of window for 7 working days of work** — the 3 days of float sit precisely where the
+   risk is (**R16**).
+3. **It preserves the capacity the plan was costed on.** Wed 9 Dec → R1 is **42 working days**,
+   identical to the original Dec 2 → Thu 28 Jan figure.
+
+**Tue 8 Dec is a hard decision deadline.** Approval after it moves every date below by a further
+working week.
+
+#### The cascade
+
+Every phase keeps its original duration. No test layer was removed and no gate criterion was
+weakened to recover the date.
+
+| Phase | Working days | Was | **Rebaselined** | Gate |
+|---|---|---|---|---|
+| **P0** Foundations and contracts | 7 | Wed 2 Dec → Thu 10 Dec | **per the rule above → Thu 17 Dec 2026** | Gate 0 |
+| **P1** Foundation vertical | 10 | Sun 13 Dec → Thu 24 Dec | **Sun 20 Dec → Thu 31 Dec 2026** | Gate 1 |
+| **P2** Data core vertical | 15 | Sun 27 Dec → Thu 14 Jan | **Sun 3 Jan → Thu 21 Jan 2027** | Gate 2 |
+| **P3** Intelligence and release | 10 | Sun 17 Jan → Thu 28 Jan | **Sun 24 Jan → Thu 4 Feb 2027** | **Gate 3 — R1** |
+| **P4** MVP completion | 30 | Sun 31 Jan → Thu 11 Mar | **Sun 7 Feb → Thu 18 Mar 2027** | **Gate 4 — R2** |
+
+| Milestone | Was | **Rebaselined** |
+|---|---|---|
+| Internal pilot on staging | Sun 17 Jan | **Sun 24 Jan 2027** |
+| **R1 — Pilot Core live** | Thu 28 Jan | **Thu 4 Feb 2027** |
+| Customer pilot on production | Sun 31 Jan | **Sun 7 Feb 2027** |
+| **R2 — MVP Complete** | Thu 11 Mar | **Thu 18 Mar 2027** |
+
+**R1 and R2 each move by exactly seven calendar days.** Every gate still falls on a Thursday, every
+phase still starts on a Sunday, and the 42 working days to R1 are unchanged.
+
+**This buys no scope relief.** Risk **R2** — scope versus 42 working days — is exactly as it was;
+the rebaseline only states honestly when the clock started. It **supersedes the dates inside D32**
+(R1 Thu 28 Jan, R2 Thu 11 Mar), which assumed a Wed 2 Dec start that did not happen. D32's two-tier
+*structure* is unchanged and still needs approval under C6. The date change is tracked separately as
+**C11** so that approving C6 cannot be mistaken for approving a January 28 R1.
+
+## 10. Exact conditions for Gate 0 exit — Thu 17 Dec 2026
 
 Engineering criteria (`roadmap.md` §3, evidence mapped in `design/p0-monorepo-and-ci.md` §11):
 

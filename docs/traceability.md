@@ -1,7 +1,9 @@
 # Requirements Traceability Matrix
 
-**Version:** 1.2 · **Date:** 2026-12-02 · Tier: **R1** = Pilot Core (Thu 28 Jan) ·
-**R2** = MVP Complete (Thu 11 Mar) · **R3** = post-MVP. Tier assignment is proposed (D32, C6).
+**Version:** 1.3 · **Date:** 2026-12-02 · Tier: **R1** = Pilot Core (**Thu 4 Feb 2027**) ·
+**R2** = MVP Complete (**Thu 18 Mar 2027**) · **R3** = post-MVP. Tier assignment is proposed
+(D32, C6); the **dates are rebaselined by C11** (they were Thu 28 Jan and Thu 11 Mar, which assumed
+a Wed 2 Dec Phase 0 start that did not happen).
 FB = `docs/feature-briefs/`. Architecture references are files in `docs/architecture/`.
 
 **v1.2 (2 Dec)** adds rows **29** (AI provider coverage — previously traceable nowhere, which is

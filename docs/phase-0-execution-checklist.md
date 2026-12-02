@@ -1,7 +1,17 @@
 # Phase 0 Execution Checklist
 
-**Version:** 1.0 · **Date:** 2026-12-02 · **Phase 0 window:** Wed 2 Dec → Thu 10 Dec
-(7 Saudi working days) · **For:** the product owner and Claude Code
+**Version:** 1.1 · **Date:** 2026-12-02 · **For:** the product owner and Claude Code
+**Phase 0 window — rebaselined (conflict C11):** day 1 is the **first Saudi working day after all
+five entry criteria in §1 are recorded**; duration **7 Saudi working days**, unchanged.
+**Gate 0: Thu 17 Dec 2026**, firm provided approval lands on or before **Tue 8 Dec**.
+
+*The original Wed 2 Dec → Thu 10 Dec window **lapsed un-started** — the entry criteria were not met
+on Wed 2 Dec and four of the five are still open. Arithmetic and the full cascade are in
+`implementation-plan.md` §10.3.*
+
+**Verified repository baseline (2026-12-02):** commit `08bb76c` is contained in `origin/main`;
+`HEAD` = `origin/main` = `7551fc1`; **338 files tracked**; working tree clean; 0 unpushed commits.
+`open-items.md` §6.2 is the baseline of record.
 
 In execution order. **No task in §2 onward starts until every row in §1 is PASS.**
 Design of record: `design/p0-monorepo-and-ci.md`, `design/p0-core-schema.md`,
@@ -16,16 +26,22 @@ Owner **CC** = Claude Code · **PO** = product owner · **CD** = Claude Design.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **E1** | Approve plan **v2.3**, explicitly naming the version, including conflicts C1–C10 | PO | — | A written approval, dated, naming v2.3 | The approval names v2.3, not v2.2; it states that A18–A21 remain open | `implementation-plan.md` status line updated to *approved*, with the date; recorded in `open-items.md` A6 | **Yes** |
+| **E1** | Approve plan **v2.3**, explicitly naming the version. It adopts **C1–C8 and C11**; **C9 and C10 are outside its scope** (four tiers: `implementation-plan.md` §10.1.1) | PO | — | A written approval, dated, naming v2.3 | The approval names v2.3, not v2.2; it states that **C9, C10, A18, A19, A20 and A21 remain open**; it does not read as closing C3, C4, C5 or C8 | `implementation-plan.md` status line updated to *approved*, with the date; recorded in `open-items.md` A6 | **Yes** |
 | **E2** | Publish and ratify constitution **1.4.0** | PO | — | `.specify/memory/constitution.md` ratified at 1.4.0 | 1.4.0 is the only version referenced anywhere; 1.3.0 recorded as skipped | `grep -rn "1\.3\.0" docs/` returns only historical notes; C7 closed | **Yes** |
 | **E3** | Adopt the decision-ID crosswalk and the lost-v3 baseline; leave D13 and D16 Reserved | PO | — | C1 and C2 marked approved | No ID denotes two decisions; D13 and D16 remain Reserved | `open-items.md` §2 and §3 statuses | **Yes** |
-| **E4** | Accept the R1/R2 release split and dates, or name the alternative | PO | — | C6 / D32 marked approved | R1 Thu 28 Jan 2027, R2 Thu 11 Mar 2027 — or the stated alternative | `roadmap.md` §2 tier assignment confirmed | **Yes** |
+| **E4** | Accept the R1/R2 release split (**C6 / D32**) **and the rebaselined calendar (C11)** | PO | — | C6, D32 and C11 marked approved | Two-tier structure accepted, and the dates accepted as **R1 Thu 4 Feb 2027, R2 Thu 18 Mar 2027** — or the stated alternative. Approving the split is **not** the same as approving a Thu 28 Jan R1, which is no longer reachable | `roadmap.md` §2 and §5 confirmed | **Yes** |
 | **E5** | ~~Initial commit and push~~ · **PASS, 2 Dec** | CC | — | Commit `08bb76c`, 338 files, 60,321 insertions, pushed to `origin/main` | **Met.** `git log` shows the commit; `git rev-parse HEAD` equals `git rev-parse origin/main`; the pushed constitution reads **1.4.0**, not the template; working tree clean | Verified as stated | Done |
 
 **Gate:** all five PASS → Phase 0 starts. Any FAIL → Phase 0 does not start, whatever the calendar
 says.
 
-**Current position: E5 PASS · E1–E4 open, all four the product owner's.**
+**Current position: E5 PASS (verified) · E1–E4 open, all four the product owner's.**
+
+**Approval timing drives every date below.** Approval on or before **Tue 8 Dec** holds Gate 0 at
+Thu 17 Dec; later than that and the whole cascade moves another working week. Approval *earlier*
+than Tue 8 Dec does not pull Gate 0 forward — it buys float against **A2**, **A5** and **A8**, whose
+external lead times (DNS propagation, Resend domain verification, two theme token sets) are what
+Gate 0's email and token criteria actually wait on.
 
 ---
 
@@ -123,9 +139,9 @@ and §7 are its design.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **P0.11a** | Initial commit and push | CC on instruction | E5 | A pushed `main` | Done — see §1 E5 | `git log` | **Yes** |
+| **P0.11a** | ~~Initial commit and push~~ | CC | — | **DONE** — commit `08bb76c`, 338 files, contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; working tree clean | Met and verified; see §1 E5 and `open-items.md` §6.2 | `git log`, `git rev-parse HEAD`, `git rev-parse origin/main`, `git branch -vv` — all consistent | Done |
 | **P0.11b** | Install and authenticate the **GitHub CLI** (`gh`) — **A14** | PO | — | `gh auth status` succeeding | Not needed by any P0 task; unblocks PR, issue, milestone and board automation in P1 | `gh auth status` | **Yes** |
-| **P0.11c** | **Branch protection on `main`** — **A17**. Required status checks: `py-lint`, `py-types`, `py-test`, `web-lint`, `web-types`, `web-test`, `db`, `db-forward-only`, `contract`, `client-drift`, `schema-docs-drift`, `secrets`. Plus **linear history** and **no force push**. `e2e` becomes required at **Gate 1** | **PO** (GitHub settings authorisation) | P0.11a, P0.2a | Protection active | The checks must **exist** before they can be required, so this follows P0.2a. A direct push to `main` is refused | GitHub branch-protection settings; attempt one direct push and confirm refusal | **Yes** |
+| **P0.11c** | **Branch protection on `main`** — **A17**. Required status checks: `py-lint`, `py-types`, `py-test`, `web-lint`, `web-types`, `web-test`, `db`, `db-forward-only`, `contract`, `client-drift`, `schema-docs-drift`, `secrets`. Plus **linear history** and **no force push**. `e2e` becomes required at **Gate 1** | **PO** (GitHub settings authorisation) | **P0.2a** (P0.11a is done) | Protection active | The checks must **exist** before they can be required, so this follows P0.2a. A direct push to `main` is refused | GitHub branch-protection settings; attempt one direct push and confirm refusal | **Yes** |
 
 ---
 
@@ -144,7 +160,7 @@ and §7 are its design.
 
 ---
 
-## 4. Gate 0 exit requirements — Thu 10 Dec
+## 4. Gate 0 exit requirements — Thu 17 Dec 2026
 
 | # | Exit condition | Evidence | Depends on | PO? |
 |---|---|---|---|---|
@@ -176,14 +192,47 @@ nothing added in P0 being changed.
 Also not P0: the staging environment (**A3**, needs Pro) · local implementer setup (**A15**) and the
 VRAM question (**A16**) — implementer involvement in P0 is near-zero by design, and delegation
 starts in **P1** · the PDPL confirmation (**A4**), which gates **customer data** · pilot customers
-(**A9**) · the scheduled-reports decision (**A11**).
+(**A9**, now due Thu 14 Jan 2027) · the scheduled-reports decision (**A11**, now due Thu 21 Jan
+2027 with Gate 2). Both rebaselined by **C11**.
 
-## 6. Schedule reality
+## 6. Schedule reality — rebaselined
 
-P0 is **7 working days** for eleven work packages. Both things that can stop the gate are external
-and cannot be recovered by working faster:
+P0 is **7 working days** for eleven work packages, unchanged. What changed is where those seven days
+sit, because the original window lapsed before its entry criteria were met.
 
-- **A6 gates the start.** Approval is due **Thu 3 Dec** while P0 nominally begins **Wed 2 Dec**, so
-  one day is already at risk.
-- **A2 and A5 gate the email criterion**, and **A8 plus A21 gate the token criterion** — A8 is due
-  tomorrow and D47 has just widened it (conflict **C8**).
+**The rule:** P0 day 1 = the first Saudi working day after all five §1 entry criteria are recorded.
+
+| Entry criteria recorded | P0 day 1 | Gate 0 |
+|---|---|---|
+| Thu 3 Dec | Sun 6 Dec | Mon 14 Dec |
+| Sun 6 Dec | Mon 7 Dec | Tue 15 Dec |
+| Mon 7 Dec | Tue 8 Dec | Wed 16 Dec |
+| **Tue 8 Dec** | **Wed 9 Dec** | **Thu 17 Dec** ← the recommended baseline |
+| Thu 10 Dec | Sun 13 Dec | Mon 21 Dec |
+
+**Gate 0 is set to Thu 17 Dec 2026** because it is the only date in that table that lands on a
+Thursday (**D31**) and lets P1 start on a Sunday. **Tue 8 Dec is the hard deadline** to hold it.
+
+### What can still stop the gate — all external, none recoverable by working faster
+
+- **A6 gates the start**, now due **Tue 8 Dec**. Until it is recorded, no work package begins and
+  the gate date floats.
+- **A2 and A5 gate the email criterion (X-d).** A2 needs registrar access, SPF, DKIM and DMARC
+  published, *then* Resend domain verification — DNS propagation is a lead time, not a task.
+- **A8 and A21 gate the token criterion (X-f).** A8 is **immediate** and **D47** widened it to two
+  complete themes; conflict **C8** needs an answer separately from A6, sooner than Tue 8 Dec.
+- **A17 gates X-i**, and it cannot be done until **P0.2** exists, because the required status checks
+  *are* the CI job names. A13 is already done, so A17's only remaining dependency is P0.2.
+
+An approval earlier than Tue 8 Dec does **not** move Gate 0 earlier — it converts into float
+against A2, A5 and A8. On a Thu 3 Dec approval the window holds 10 working days for 7 days of work,
+and those 3 days sit exactly where the external risk is.
+
+### Downstream, if Gate 0 holds at Thu 17 Dec
+
+P1 **Sun 20 Dec → Thu 31 Dec** · P2 **Sun 3 Jan → Thu 21 Jan 2027** ·
+P3 **Sun 24 Jan → Thu 4 Feb 2027 (R1)** · P4 **Sun 7 Feb → Thu 18 Mar 2027 (R2)**.
+Internal pilot on staging **Sun 24 Jan**; customer pilot **Sun 7 Feb**.
+
+**42 working days of delivery to R1 — identical to the original plan.** Every phase keeps its full
+duration and no test layer was removed to recover the date.

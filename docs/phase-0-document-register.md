@@ -1,7 +1,24 @@
 # Project Document Register
 
-**Version:** 1.0 · **Date:** 2026-12-02 · **Purpose:** the authoritative list of project documents,
+**Version:** 1.1 · **Date:** 2026-12-02 · **Purpose:** the authoritative list of project documents,
 their versions, status and dependencies — so that "which document wins" is never a judgement call.
+
+**Verified repository baseline (2026-12-02).** Commit `08bb76c` is contained in `origin/main`;
+`HEAD` = `origin/main` = `7551fc1`; **338 files tracked**; working tree clean; 0 unpushed commits.
+**`open-items.md` §6.2 is the single source of truth for Git status**, and every document defers to
+it. Action **A13** is closed; risk **R15** is retired.
+
+**Two normative cross-document tables**, stated identically wherever they appear:
+`open-items.md` **§6.1** — the four approval tiers (what A6 covers) · `open-items.md` **§6.2** — the
+Git baseline. `implementation-plan.md` **§10.3** carries the schedule rebaseline (**C11**).
+
+**Rebaselined schedule of record (conflict C11, pending approval with A6 and C6).** P0 day 1 is the
+first Saudi working day after all five entry criteria are recorded; duration 7 working days,
+unchanged. **Gate 0 Thu 17 Dec 2026** (firm if approval lands by **Tue 8 Dec**) · Gate 1 **Thu 31
+Dec 2026** · Gate 2 **Thu 21 Jan 2027** · Gate 3 / **R1 Thu 4 Feb 2027** · Gate 4 / **R2 Thu 18 Mar
+2027** · internal pilot **Sun 24 Jan 2027** · customer pilot **Sun 7 Feb 2027**. The 42 working days
+to R1 are unchanged from the original plan. **A6's scope:** it adopts **C1–C8 and C11**; **C9** and
+**C10** are explicitly outside it.
 
 **Precedence, highest first:**
 
@@ -24,31 +41,31 @@ resolved (D12 = hybrid delivery, because an accepted ADR outranks a plan table).
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
 | `.specify/memory/constitution.md` | **1.4.0** | Ten non-negotiable principles, technology constraints, workflow and governance | **Final candidate — publication pending C7.** The only constitution content that exists; 1.3.0 was never published | Ratification by the product owner |
-| `docs/open-items.md` | **1.2** | **Authoritative** registry: D1–D47, C1–C10, A1–A21, the Phase-0 blocking classification | **Current** | Nothing — it is the root of the decision tree |
+| `docs/open-items.md` | **1.3** | **Authoritative** registry: **D1–D47, C1–C11, A1–A21**, the Phase-0 blocking classification (§6), the **approval tiers (§6.1)** and the **verified Git baseline (§6.2)** | **Current** | Nothing — it is the root of the decision tree |
 
 ## 2. Planning
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/implementation-plan.md` | **2.3.1** | The spine: scope, delivery method, phases P0–P4, work packages, test strategy, specs to write, operational checklists, risks, Phase 0 entry and Gate 0 exit criteria | **Proposed baseline — awaiting A6** | Constitution 1.4.0; `open-items.md` |
-| `docs/project-plan.md` | **2.3.1** | One-screen summary of the plan for stakeholders | **Proposed** — mirrors the plan | `implementation-plan.md` |
-| `docs/roadmap.md` | **1.2** | Calendar, capacity, releases R1/R2/R3, phase entry and exit criteria, the five parallel tracks, milestones, realism | **Proposed** — tier assignment pending C6 | `implementation-plan.md`; D31, D32 |
-| `docs/traceability.md` | **1.2** | Requirement → database → API → frontend → tests → acceptance → release tier, for 30 requirements | **Proposed** — tiers pending C6 | feature briefs; architecture set |
+| `docs/implementation-plan.md` | **2.3.2** | The spine: scope, delivery method, phases P0–P4, work packages, test strategy, specs to write, operational checklists, risks, **Phase 0 entry (§10.1) and the four approval tiers (§10.1.1)**, **Gate 0 exit (§10.2)** and the **schedule rebaseline (§10.3)** | **Proposed baseline — awaiting A6** | Constitution 1.4.0; `open-items.md` |
+| `docs/project-plan.md` | **2.3.2** | One-screen summary of the plan for stakeholders | **Proposed** — mirrors the plan | `implementation-plan.md` |
+| `docs/roadmap.md` | **1.3** | Calendar, capacity, releases R1/R2/R3, phase entry and exit criteria, the five parallel tracks, milestones, realism — **all dates rebaselined by C11** | **Proposed** — tier assignment pending C6, dates pending **C11** | `implementation-plan.md` §10.3; D31, D32 |
+| `docs/traceability.md` | **1.2** | Requirement → database → API → frontend → tests → acceptance → release tier, for 30 requirements | **Proposed** — tiers pending C6; **tier dates** pending C11 | feature briefs; architecture set |
 
 ## 3. Phase 0 readiness package — new, 2 December
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/phase-0-readiness-report.md` | 1.0 | The audit: what was found, what was corrected, the repository audit, P0 design verification, remaining blockers, risks, entry and exit conditions | **Current** | the whole set |
-| `docs/phase-0-execution-checklist.md` | 1.0 | Every P0 task in execution order with owner, dependencies, deliverable, acceptance criteria, verification method and whether it needs approval | **Current** | the P0 design set |
-| `docs/phase-0-product-owner-approvals.md` | 1.0 | The approval register: eleven decisions, each with its current position, recommendation, alternatives, consequences and the exact approval needed | **Current** | `open-items.md` |
-| `docs/phase-0-document-register.md` | 1.0 | This file | **Current** | — |
+| `docs/phase-0-readiness-report.md` | **1.1** | The audit: findings, corrections, the **verified repository state (§5.1)** against its **pre-commit history (§5.2)**, the **A6 scope resolution (§3.8)**, P0 design verification, blockers, risks, and the **schedule rebaseline (§9.1)** | **Current** | the whole set |
+| `docs/phase-0-execution-checklist.md` | **1.1** | Every P0 task in execution order with owner, dependencies, deliverable, acceptance criteria, verification method and whether it needs approval; **§6 carries the approval-date-to-Gate-0 mapping** | **Current** | the P0 design set; `implementation-plan.md` §10.3 |
+| `docs/phase-0-product-owner-approvals.md` | **1.1** | The approval register: **twelve** decisions, each with its current position, recommendation, alternatives, consequences and the exact approval needed; **§1.0 states the four tiers** | **Current** | `open-items.md` §6.1 |
+| `docs/phase-0-document-register.md` | **1.1** | This file | **Current** | — |
 
 ## 4. P0 design of record (D35)
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/design/p0-monorepo-and-ci.md` | **1.0.1** | Repository layout, toolchain pinning, workspaces, the Python 3.15 wheel check, containers, the 13-job CI pipeline, the three guards, the design-token handoff, generated schema docs, the Gate 0 evidence map, schedule reality | **Verified; design only until A6** | constitution §Tech Constraints, §VII–§IX |
+| `docs/design/p0-monorepo-and-ci.md` | **1.0.1** | Repository layout, toolchain pinning, workspaces, the Python 3.15 wheel check, containers, the 13-job CI pipeline, the three guards, the design-token handoff (**two themes**, D47), generated schema docs, the Gate 0 evidence map, schedule reality | **Verified; design only until A6.** Its Gate 0 date is **Thu 17 Dec** per C11 | constitution §Tech Constraints, §VII–§IX |
 | `docs/design/p0-core-schema.md` | **1.0** | Migration order (12), house rules, schemas and the privilege baseline, enums, generic triggers, the nine authorization helpers, the audit tables, `api_user` | **Verified; design only until A6** | constitution §I, §VI, §VIII, §X |
 | `docs/design/p0-foundation-tables.md` | **1.0** | The eight foundation tables with full DDL and policies, `app.accept_invitation`, the 13-file pgTAP suite, 8 findings + their disposition | **Verified; design only until A6** | `p0-core-schema.md` |
 | `docs/design/p0-auth-and-contract.md` | **1.0** | Supabase auth configuration, per-message email localisation, the request pipeline, the 15-slug problem catalogue, OpenAPI structure and the freeze, the generated client, 5 findings + their disposition | **Verified; design only until A6** | constitution §VI |
@@ -110,7 +127,7 @@ would erase the history of the change.
 |---|---|---|---|
 | `docs/ai-dev-workflow.md` | **2.0** | How Claude Code and the three local implementers divide the work: roles, per-layer file ownership, the never-delegate list, the delegation loop, worktree concurrency, the one-GPU capacity reality, model setup, per-phase assignment | **Current.** Supersedes v1.0, which described a single implementer. Depends on D44, D45 (pending A6 and C7) and on A15 for the two unconfirmed model tags |
 | `CLAUDE.md` (root) | — | Claude Code / Ruflo configuration: rules, coordination, swarm and routing, memory, agents, build and test | Current — tooling configuration, not a project-governance document |
-| `README.md` (root) | 1.0 | Repository orientation and setup | **Created 2 Dec** — the repository had none, and `design/p0-monorepo-and-ci.md` §1 expects one |
+| `README.md` (root) | 1.0 | Repository orientation and setup | **Created 2 Dec and committed** — the repository had none, and `design/p0-monorepo-and-ci.md` §1 expects one |
 
 ---
 
@@ -125,7 +142,9 @@ would erase the history of the change.
 | **Plan v2.2** | Superseded by v2.3 | **Keep its provenance notes.** Feature briefs and `database.md` carry "added in plan v2.2" markers; the plan's §1 keeps the v2.1→v2.2 comparison. These are evidence of what changed and when, not stale references |
 | **Constitution 1.1.0, 1.2.0 (×2)** | Not on disk; referenced in ADR 0001 and in 1.4.0's change report | **Keep the references.** Two documents were both numbered 1.2.0 — that collision **is** conflict C7 and is part of the record |
 | **Constitution 1.3.0** | **Never existed as a file.** Only the "1.3.0 → 1.4.0" line in 1.4.0's report | **Record as skipped.** `open-items.md` C7 and the constitution's report both now say so, so a future reader does not go looking for it |
-| **Spec Kit constitution template staged in git's index** | `.specify/memory/constitution.md` in the index, with `[CONSTITUTION_VERSION]` placeholders | **Replaced by the commit of the working tree.** Committing the index alone would have committed a blank constitution — this is the one genuine trap the repository audit found |
+| **Spec Kit constitution template that had been staged in git's index** | Was `.specify/memory/constitution.md` in the index, with `[CONSTITUTION_VERSION]` placeholders | **Resolved.** The commit deliberately recorded the **working tree**, so `origin/main` now carries the real **1.4.0** — verified by reading the file back out of the remote branch. Committing the index alone would have made a blank constitution the project's founding document; this was the one genuine trap the repository audit found |
+| **The original Wed 2 Dec → Thu 10 Dec Phase 0 window** | Superseded by the rebaseline in `implementation-plan.md` §10.3 | **Keep as the "was" column.** It lapsed un-started because its entry criteria were never met, and conflict **C11** records both the original dates and the replacements, so the slip is auditable rather than quietly overwritten |
+| **D32's original dates (R1 Thu 28 Jan, R2 Thu 11 Mar 2027)** | Superseded by **C11**; D32's two-tier *structure* is untouched | **Keep D32 and C11 as separate rows.** They are deliberately not merged, so that approving the release split under C6 cannot be mistaken for approving a Thu 28 Jan R1 that is no longer reachable |
 | **Legacy open items O1–O8** | `open-items.md` §5 crosswalk | **Keep the crosswalk.** External updates still refer to O5 and O8; the mapping is what makes those readable |
 | **`ai-dev-workflow.md` v1.0** | Superseded by v2.0, which states so in its header | **Keep the supersession note.** The single-implementer model is referenced by D23, which D44 extends rather than replaces |
 

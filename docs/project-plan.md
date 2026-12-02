@@ -1,10 +1,15 @@
 # Cute Little Co Spy AI — Project Plan (MVP)
 
-**Owner:** Project manager (Claude Code) · **Version:** 2.3.1 · **Date:** 2026-12-02
+**Owner:** Project manager (Claude Code) · **Version:** 2.3.2 · **Date:** 2026-12-02
 **Status:** **proposed baseline — awaiting product-owner approval of plan v2.3 (A6)**, which must
 name v2.3 explicitly. A18, A19, A20 and A21 are **Gate 0** items and are tracked separately; they
 do not gate the start of Phase 0. · **Calendar:** Saudi Sun–Thu
-**R1 Pilot Core:** Thu 28 Jan 2027 · **R2 MVP Complete:** Thu 11 Mar 2027
+**R1 Pilot Core:** **Thu 4 Feb 2027** · **R2 MVP Complete:** **Thu 18 Mar 2027**
+*(rebaselined one working week by conflict **C11**; were Thu 28 Jan and Thu 11 Mar, which assumed a
+Wed 2 Dec Phase 0 start that did not happen)*
+
+**Repository baseline:** commit `08bb76c` is in `origin/main`; `HEAD` = `origin/main` = `7551fc1`;
+338 files tracked; working tree clean. **A13 closed, risk R15 retired** — `open-items.md` §6.2.
 
 This page is the one-screen summary. The plan itself is `docs/implementation-plan.md`.
 
@@ -32,13 +37,16 @@ run in parallel; frontend work integrates only against frozen API contracts.
 
 | Phase | Dates | Delivers | Gate |
 |---|---|---|---|
-| P0 Foundations and contracts | Wed 2 → Thu 10 Dec | Scaffold, CI, core schema with RLS, auth + Resend, frozen foundation contract, design tokens, **`api_user` and the first platform admin, initial commit and branch protection** | Thu 10 Dec |
-| P1 Foundation vertical | Sun 13 → Thu 24 Dec | Invitations, members, roles, regions, **region** assignments (store scope follows in P2 — D40), bilingual shell, staging | Thu 24 Dec |
-| P2 Data core vertical | Sun 27 Dec → Thu 14 Jan | Companies, competitors, pricing, locations, uploads and mapping, AI extraction, review lifecycle, field operations, projects | Thu 14 Jan |
-| P3 Intelligence and release | Sun 17 → Thu 28 Jan | Comparison, executive dashboard, AI assistant, exports and one report, platform admin, hardening, production | **Thu 28 Jan — R1** |
-| P4 MVP completion | Sun 31 Jan → Thu 11 Mar | Pilot feedback, sales and campaigns UI, AI insights, analytical dashboards, project workspace, report builder | **Thu 11 Mar — R2** |
+| P0 Foundations and contracts | **start per C11 → Thu 17 Dec** | Scaffold, CI, core schema with RLS, auth + Resend, frozen foundation contract, design tokens (**both themes**), **`api_user` and the first platform admin, branch protection** (the initial commit is **done**) | **Thu 17 Dec** |
+| P1 Foundation vertical | **Sun 20 → Thu 31 Dec** | Invitations, members, roles, regions, **region** assignments (store scope follows in P2 — D40), bilingual shell, staging | **Thu 31 Dec** |
+| P2 Data core vertical | **Sun 3 → Thu 21 Jan 2027** | Companies, competitors, pricing, locations, uploads and mapping, AI extraction, review lifecycle, field operations, projects | **Thu 21 Jan** |
+| P3 Intelligence and release | **Sun 24 Jan → Thu 4 Feb 2027** | Comparison, executive dashboard, AI assistant, exports and one report, platform admin, hardening, production | **Thu 4 Feb — R1** |
+| P4 MVP completion | **Sun 7 Feb → Thu 18 Mar 2027** | Pilot feedback, sales and campaigns UI, AI insights, analytical dashboards, project workspace, report builder | **Thu 18 Mar — R2** |
 
-Internal pilot on staging from Sun 17 Jan; customer pilot on production from Sun 31 Jan.
+Internal pilot on staging from **Sun 24 Jan 2027**; customer pilot on production from **Sun 7 Feb
+2027**. Every phase keeps its original duration — the rebaseline moved the window, not the work, so
+the 42 working days to R1 are unchanged and no testing was shortened (`implementation-plan.md`
+§10.3).
 
 ## Environments
 
@@ -85,19 +93,25 @@ transition, prompts, secrets, CI/CD or pgTAP. One writer per layer, each in its 
 
 ## What needs the product owner
 
-Ten conflicts are open in `docs/open-items.md` §3. Three block the start of P0: the R1/R2 release
-split (C6), the decision-ID reconciliation after the loss of plan v3 (C1, C2), and publishing the
-constitution at **1.4.0** (C7 — 1.4.0 is the only version that exists on disk; 1.3.0 was never
-published). C10 — region-only assignment scope in P1 — affects the **Gate 1** exit criterion, not
-the start.
+**Eleven** conflicts are open in `docs/open-items.md` §3. **Four block the start of P0:** the R1/R2
+release split (C6), the decision-ID reconciliation after the loss of plan v3 (C1, C2), the
+**rebaselined calendar (C11)**, and publishing the constitution at **1.4.0** (C7 — 1.4.0 is the only
+version that exists on disk; 1.3.0 was never published).
 
 **Phase 0 cannot start until five things hold** (`docs/implementation-plan.md` §10.1): plan **v2.3**
 approved naming v2.3 (A6), constitution 1.4.0 published (C7), the decision baseline settled (C1,
-C2), the release split accepted (C6), and an initial commit pushed (A13 — **done**, `08bb76c`).
-**Only the four product-owner items remain.** Everything else —
-including A18, A19, A20 and A21 — belongs to the **Gate 0 exit** checklist in §10.2.
+C2), the release split and rebaselined dates accepted (C6, C11), and an initial commit pushed
+(A13 — **done and verified**, `08bb76c`). **Only the four product-owner items remain.**
 
-Twenty-one actions were open; **A13 is now closed** (commit `08bb76c`, pushed 2 Dec), so the
-repository finally has history and a remote backup. Four remain due **Thu 3 Dec**: sample files
-(A1), the domain and DNS (A2), the Resend keys (A5) and **approval of the plan itself (A6)** — which
-is now the only action blocking the start of Phase 0.
+**What A6's approval covers** (four tiers, `docs/implementation-plan.md` §10.1.1): it adopts the
+resolutions of **C1–C8 and C11**. Of those, only **C1, C2, C6 and C11** gate the start; **C3, C4, C5
+and C8** are recommendations adopted with the baseline and are *not* closed by it. **C9**
+(residency — the customer-data gate, A4) and **C10 / D40** (a Gate 0 item, A19) are explicitly
+**outside** A6's scope, as are **D41–D43** (A18), **D46** (A20) and **D47**'s design deliverable
+(A21) — all of which belong to the **Gate 0 exit** checklist in §10.2.
+
+Twenty-one actions were open; **A13 is now closed and verified**, so the repository finally has
+history and a remote backup. Three remain due **Thu 3 Dec**: sample files (A1), the domain and DNS
+(A2) and the Resend keys (A5). **A6 is now due Tue 8 Dec** — the hard deadline for holding Gate 0 on
+Thu 17 Dec — and it is the only action blocking the start of Phase 0. **C8** needs an answer sooner
+than that, because the design-token deliverable is immediate and **D47** widened it to two themes.

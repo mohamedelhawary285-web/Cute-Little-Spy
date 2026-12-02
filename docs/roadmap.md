@@ -1,8 +1,21 @@
 # Roadmap
 
-**Version:** 1.2 · **Date:** 2026-12-02 (Wed) · Calendar: **Saudi working week, Sunday–Thursday**
-(D31). Friday and Saturday are non-working. No Saudi public holiday falls between Dec 2 2026 and
-Mar 11 2027; 1 January is not a public holiday in Saudi Arabia.
+**Version:** 1.3 · **Date:** 2026-12-02 (Wed) · Calendar: **Saudi working week, Sunday–Thursday**
+(D31). Friday and Saturday are non-working. 1 January is not a public holiday in Saudi Arabia.
+
+> **Public-holiday claim withdrawn — action A22, risk R19.** Earlier revisions of this file stated
+> that *"no Saudi public holiday falls between Dec 2 2026 and Mar 11 2027"*. **That is not correct,
+> and it was not correct for the original plan either.** **Saudi Founding Day is 22 February**, an
+> annual public holiday, and **Mon 22 Feb 2027 is a working day** in the Sun–Thu week. Separately,
+> **Ramadan 1448 is expected to begin in February 2027** — bringing statutory reduced working hours
+> — with **Eid al-Fitr expected around mid-March 2027**, which may land on or beside the rebaselined
+> R2 date. Exact Eid dates are set by official announcement and are not assertable in advance here.
+>
+> **What this does and does not affect.** Every date up to and including **R1 (Thu 4 Feb 2027)** is
+> clear: Founding Day, Ramadan and Eid all fall *after* R1, so **P0–P3, Gates 0–3 and the capacity
+> arithmetic in §1 are unaffected**. The exposure is confined to **P4 and R2**. Action **A22** asks
+> the product owner to confirm the official holiday calendar and the Ramadan working-hours policy so
+> that P4's 30 working days can be recounted before Gate 3.
 
 **Every previously circulated deadline fell on a weekend.** Dec 4 is a Friday, Dec 11 is a Friday,
 Jan 9 is a Saturday and Jan 29 is a Friday. All dates below are restated to the preceding Thursday
@@ -12,21 +25,28 @@ and flagged in `open-items.md` §3 for confirmation.
 
 | Window | Working days (Sun–Thu) |
 |---|---|
-| Dec 2 → Thu Jan 28 | **42** |
-| Dec 2 → Thu Jan 7 | 27 |
-| Dec 2 → Thu Mar 11 | 72 |
+| ~~Dec 2 → Thu Jan 28~~ *(original, lapsed)* | 42 |
+| **Wed Dec 9 → Thu Feb 4 2027 — rebaselined to R1 (C11)** | **42** |
+| Wed Dec 9 → Thu Mar 18 2027 — rebaselined to R2 | 72 |
+
+**The rebaseline preserves capacity exactly.** The original plan counted 42 working days from
+Wed 2 Dec to R1; the rebaselined window counts the same **42** from Wed 9 Dec to Thu 4 Feb 2027.
+The one-week shift (conflict **C11**) moves *when* the work happens, not *how much* fits. Risk R2
+is therefore unchanged, and §6's realism assessment stands as written.
 
 ## 2. Releases
 
 | | **R1 — Pilot Core** | **R2 — MVP Complete** | **R3 — Post-MVP** |
 |---|---|---|---|
-| Date | **Thu 28 Jan 2027** | **Thu 11 Mar 2027** | not scheduled |
+| Date | **Thu 4 Feb 2027** | **Thu 18 Mar 2027** | not scheduled |
+| *(was, before C11)* | *Thu 28 Jan 2027* | *Thu 11 Mar 2027* | — |
 | Audience | one invited pilot tenant | pilot tenants + first customers | — |
 | Gate | Gate 3 | Gate 4 | — |
 
-R1/R2 scope split is a **recommendation requiring product-owner approval** (conflict C6). Nothing
-is removed from the product; items move between releases. See `traceability.md` for the tier of
-every requirement.
+R1/R2 scope split is a **recommendation requiring product-owner approval** (conflict C6), and its
+**dates come from conflict C11** (the schedule rebaseline), which rides with C6 and A6. Nothing is
+removed from the product; items move between releases. See `traceability.md` for the tier of every
+requirement.
 
 **v1.2 changes (consistency pass, 2 Dec):** P0 entry restated against plan **v2.3** and split from
 the Gate 0 exit list · AI providers moved from R2 back into R1 to match the product owner's
@@ -68,17 +88,26 @@ KML/GeoJSON import · mobile app · public API.
 Delivery is **hybrid** (D12): the database leads, then each phase ships a thin end-to-end slice.
 Within a phase, the tracks in §4 run in parallel.
 
-### P0 — Foundations and contracts · Wed Dec 2 → Thu Dec 10 · 7 working days
+### P0 — Foundations and contracts · **start per the C11 rule → Thu Dec 17 2026** · 7 working days
+
+*Rebaselined by conflict **C11**. The original Wed Dec 2 → Thu Dec 10 window **lapsed un-started**:
+the entry criteria below were not met on Wed Dec 2 and are still open, so Dec 2 was not a P0 working
+day. P0 day 1 is the first Saudi working day after all five entry criteria are recorded; the
+duration stays **7 working days**. Gate 0 holds at **Thu Dec 17** provided approval lands on or
+before **Tue Dec 8** — later than that and every date below moves another week. Arithmetic in
+`implementation-plan.md` §10.3.*
 **Entry (all five, `implementation-plan.md` §10.1):** plan **v2.3** approved by the product owner,
 naming v2.3 explicitly (**A6**) · constitution **1.4.0** published (**C7**) · the decision baseline
 settled (**C1, C2**) · the release split accepted (**C6**) · an initial commit pushed
 (**A13 — done 2 Dec**, `08bb76c`).
-A18, A19, A20 and A21 are **Gate 0 exit** items and do **not** gate the start.
+A18, A19, A20 and A21 are **Gate 0 exit** items and do **not** gate the start. Neither do **C9**
+(residency — the customer-data gate, A4) or **C10 / D40** (a Gate 0 item, A19), both of which are
+explicitly **outside** A6's scope (`implementation-plan.md` §10.1.1).
 **Work:** monorepo scaffold, CI (lint, types, pytest, pgTAP, Vitest); core schema — tenants,
 profiles, memberships, invitations, platform_admins, regions, user_assignments, audit_log — with
 RLS and tests; helper functions; auth configuration and Resend SMTP; OpenAPI skeleton with the
 foundation endpoints marked `stable`; design tokens and the EN/AR type scale from Claude Design.
-**Exit (Gate 0, Thu Dec 10):** migrations apply clean on dev from scratch · pgTAP green including
+**Exit (Gate 0, Thu Dec 17 2026):** migrations apply clean on dev from scratch · pgTAP green including
 cross-tenant, composite-FK, `anon`-has-no-grants and `api_user`-shape tests · Supabase advisors zero
 errors · a test invite received in the recipient's language, and magic-link and password-reset
 emails received through Resend as the bilingual template (D42) · foundation OpenAPI frozen into
@@ -92,19 +121,23 @@ supported alternative, per A8 as extended by A21.
 
 Evidence for each criterion, and what it depends on, is in `design/p0-monorepo-and-ci.md` §11.
 
-### P1 — Foundation vertical · Sun Dec 13 → Thu Dec 24 · 10 working days
+### P1 — Foundation vertical · **Sun Dec 20 2026 → Thu Dec 31 2026** · 10 working days
+
+*Rebaselined by C11; was Sun Dec 13 → Thu Dec 24.*
 **Entry:** Gate 0 passed; design tokens approved; foundation contract frozen.
 **Work:** invitation workflow end to end (create, email, accept, resend, revoke, expire);
 membership activation; members, roles, regions and assignments administration; bilingual app shell
 with tenant switcher and role-driven navigation; sign-in, forgot/reset password, invite acceptance
 screens; audit log; staging environment stood up.
-**Exit (Gate 1, Thu Dec 24):** a person can be invited, accept, sign in, switch tenant and see a
+**Exit (Gate 1, Thu Dec 31 2026):** a person can be invited, accept, sign in, switch tenant and see a
 role-appropriate shell in EN and AR, on **staging** · role matrix tests green for the six roles ·
 **region** assignment scope enforced at API and SQL, with `scope_type: "location"` refused with 422
 (D40, conflict C10 — store scope arrives in P2 with the `locations` table) · rollback exercised once
 on staging.
 
-### P2 — Data core vertical · Sun Dec 27 → Thu Jan 14 · 15 working days
+### P2 — Data core vertical · **Sun Jan 3 2027 → Thu Jan 21 2027** · 15 working days
+
+*Rebaselined by C11; was Sun Dec 27 → Thu Jan 14.*
 **Entry:** Gate 1 passed; data-module contracts frozen.
 **Work:** our company and competitors; products, features, pricing, promotions; locations and
 photos; regions wired to stores, which is where **store-level assignment scope** lands (D40);
@@ -112,37 +145,41 @@ uploads with mapping templates and preview; PDF and image
 ingestion; AI extraction and summaries; the complete review lifecycle including corrections; field
 operations (visits, observations, photo capture, submit, correction loop); research projects schema
 and API.
-**Exit (Gate 2, Thu Jan 14):** a Field Supervisor submits a visit with observations and photos from
+**Exit (Gate 2, Thu Jan 21 2027):** a Field Supervisor submits a visit with observations and photos from
 an assigned store; an Analyst reviews, requests a correction, then approves; an approved
 observation appears as a price record — all on staging, in both languages · no code path writes
 `approved` on insert · self-approval blocked for every role · Pro plan active and staging at
 production scale · load test within targets.
 
-### P3 — Intelligence and release · Sun Jan 17 → Thu Jan 28 · 10 working days
+### P3 — Intelligence and release · **Sun Jan 24 2027 → Thu Feb 4 2027** · 10 working days
+
+*Rebaselined by C11; was Sun Jan 17 → Thu Jan 28.*
 **Entry:** Gate 2 passed; approved data present in staging.
 **Work:** unified market comparison; executive dashboard; AI Assistant chat with citations and
 history; CSV/XLSX export across lists; one PDF report; platform super-admin screens including AI
 configuration; hardening (security scan, Arabic QA, accessibility, performance); production
 promotion; restore test; pilot onboarding rehearsal.
-**Exit (Gate 3 / R1, Thu Jan 28):** full test suite green in EN and AR · ZAP baseline with no high
+**Exit (Gate 3 / R1, Thu Feb 4 2027):** full test suite green in EN and AR · ZAP baseline with no high
 findings · restore from backup verified and timed · production running the same image as staging ·
 runbook complete · pilot tenant created and rehearsed on staging · product-owner release sign-off.
 
-### P4 — MVP completion · Sun Jan 31 → Thu Mar 11 · 30 working days
+### P4 — MVP completion · **Sun Feb 7 2027 → Thu Mar 18 2027** · 30 working days
+
+*Rebaselined by C11; was Sun Jan 31 → Thu Mar 11.*
 **Entry:** R1 live; pilot feedback flowing.
 **Work:** the R2 list above, pilot feedback fixes first.
-**Exit (Gate 4 / R2, Thu Mar 11):** R2 scope complete and tested · pilot must-fix list closed ·
+**Exit (Gate 4 / R2, Thu Mar 18 2027):** R2 scope complete and tested · pilot must-fix list closed ·
 scheduled reports decision recorded.
 
 ## 4. Parallel tracks
 
 | Track | Owner (accountable) | Implementer | Starts | Depends on | Rule |
 |---|---|---|---|---|---|
-| **A — Database and contracts** | Claude Code | **none** — Principle IX | Dec 2 | nothing | Leads every phase. A table is not "done" until RLS and its tests exist |
-| **B — Backend** | Claude Code | **Qwen Code** (Python/API layer) | Dec 3 | A's tables for the slice | Claude Code writes auth, tenancy, scope, the transition function and the LLM adapter; Qwen Code writes endpoint bodies behind an existing router and schema. An endpoint is marked `stable` only when its contract will not change |
-| **C — Frontend design system and shell** | Claude Design → Claude Code | **GLM-5.3** (frontend layer) | Dec 3 | design tokens only | **No API dependency.** Components are built against fixtures and the OpenAPI mock, so this track never waits on B |
-| **D — Integration** | Claude Code | **GLM-5.3**, data access by Claude Code | Dec 13 | endpoints marked `stable` | May integrate **only** against `stable` endpoints. Integrating against a `draft` contract is the thing this rule exists to prevent |
-| **E — CI and test automation** | Claude Code | **Nemotron 3.5 Super VL** (test bodies, fixtures, seeds); CI config and pgTAP never delegated | Dec 2 | nothing | Continuous; every gate's evidence is produced by CI, not by hand |
+| **A — Database and contracts** | Claude Code | **none** — Principle IX | **P0 day 1** | nothing | Leads every phase. A table is not "done" until RLS and its tests exist |
+| **B — Backend** | Claude Code | **Qwen Code** (Python/API layer) | **P0 day 2** | A's tables for the slice | Claude Code writes auth, tenancy, scope, the transition function and the LLM adapter; Qwen Code writes endpoint bodies behind an existing router and schema. An endpoint is marked `stable` only when its contract will not change |
+| **C — Frontend design system and shell** | Claude Design → Claude Code | **GLM-5.3** (frontend layer) | **P0 day 2** | design tokens only | **No API dependency.** Components are built against fixtures and the OpenAPI mock, so this track never waits on B |
+| **D — Integration** | Claude Code | **GLM-5.3**, data access by Claude Code | **P1 day 1 (Sun 20 Dec)** | endpoints marked `stable` | May integrate **only** against `stable` endpoints. Integrating against a `draft` contract is the thing this rule exists to prevent |
+| **E — CI and test automation** | Claude Code | **Nemotron 3.5 Super VL** (test bodies, fixtures, seeds); CI config and pgTAP never delegated | **P0 day 1** | nothing | Continuous; every gate's evidence is produced by CI, not by hand |
 
 One writer per layer, each in its own worktree; file scopes and the never-delegated list are in
 `ai-dev-workflow.md` §2 and §3. Delegation is **sequential by default** — three local models cannot
@@ -157,27 +194,33 @@ tables and RLS behind it exist.
 
 | Milestone | Date | Note |
 |---|---|---|
-| **Initial commit pushed** | **Wed 2 Dec 2026 — DONE** | Action **A13** closed one day early: commit `08bb76c`, 338 files, pushed to `origin/main`. Risk R15 retired |
-| Gate 0 — foundations | Thu 10 Dec 2026 | restated from Fri Dec 11 |
-| Design tokens + sign-in/app-shell screens | Thu 3 Dec 2026 | restated from Fri Dec 4; one working day away — see conflict C8 |
-| Gate 1 — foundation vertical | Thu 24 Dec 2026 | new |
-| Gate 2 — data core | Thu 14 Jan 2027 | new |
-| **Internal pilot on staging** | Sun 17 Jan 2027 | replaces "pilot Jan 12" (C5) |
-| Gate 3 — **R1 Pilot Core live** | Thu 28 Jan 2027 | restated from Fri Jan 29 |
-| **Customer pilot on production** | Sun 31 Jan 2027 | controlled release, invite-only |
-| Gate 4 — **R2 MVP Complete** | Thu 11 Mar 2027 | new |
+| **Initial commit pushed** | **Wed 2 Dec 2026 — DONE** | Action **A13** closed one day early and **verified**: commit `08bb76c`, contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files tracked; working tree clean. Risk R15 retired. `open-items.md` §6.2 is the baseline of record |
+| Gate 0 — foundations | **Thu 17 Dec 2026** | rebaselined by **C11** (was Thu 10 Dec, itself restated from Fri Dec 11). Firm if approval lands by **Tue 8 Dec** |
+| Design tokens (**both themes**, D47) + EN/AR type scale | Thu 3 Dec 2026 | restated from Fri Dec 4; **immediate** — see conflict **C8**, which needs an answer separately from A6 |
+| Full sign-in / app-shell screen set | **Thu 17 Dec 2026** | with Gate 0 under C11 (was Thu 10 Dec) |
+| Gate 1 — foundation vertical | **Thu 31 Dec 2026** | rebaselined by C11 (was Thu 24 Dec) |
+| Gate 2 — data core | **Thu 21 Jan 2027** | rebaselined by C11 (was Thu 14 Jan) |
+| **Internal pilot on staging** | **Sun 24 Jan 2027** | replaces "pilot Jan 12" (C5); rebaselined by C11 (was Sun 17 Jan) |
+| Gate 3 — **R1 Pilot Core live** | **Thu 4 Feb 2027** | rebaselined by C11 (was Thu 28 Jan, itself restated from Fri Jan 29) |
+| **Customer pilot on production** | **Sun 7 Feb 2027** | controlled release, invite-only; rebaselined by C11 (was Sun 31 Jan) |
+| Gate 4 — **R2 MVP Complete** | **Thu 18 Mar 2027** | rebaselined by C11 (was Thu 11 Mar) |
 
 ## 6. Realism
 
-42 working days remain to Jan 28. The scope confirmed on 30 November was already tight for that
+**42 working days of delivery remain to R1, now Thu 4 Feb 2027** — the same 42 the original Jan 28
+plan was costed on, because conflict **C11** shifted the window without changing its length. The
+rebaseline therefore gives **no scope relief whatsoever**; everything below stands unchanged.
+
+The scope confirmed on 30 November was already tight for that
 window; this revision adds the six-role model with assignment scoping, field operations, research
-projects, AI chat, a reports module and a third environment. Delivering all of it by Jan 28 at the
+projects, AI chat, a reports module and a third environment. Delivering all of it by R1 at the
 quality the constitution requires — proven tenant isolation, an enforced approval lifecycle,
 bilingual UI — is not credible.
 
-The recommendation is therefore the two-tier release in §2: **R1 on Thu Jan 28** with the core
-that a pilot customer actually exercises, and **R2 on Thu Mar 11** with the rest. The alternative,
-if the full scope must ship together, is a single release around **Thu Mar 11** and no pilot in
+The recommendation is therefore the two-tier release in §2: **R1 on Thu Feb 4 2027** with the core
+that a pilot customer actually exercises, and **R2 on Thu Mar 18 2027** with the rest. The
+alternative, if the full scope must ship together, is a single release around **Thu Mar 18** and no
+pilot in
 January — which costs six weeks of customer feedback. Keeping both the full scope and the January
 date is the one option not recommended: the first things to suffer would be the cross-tenant tests
 and the approval integrity rules, which are the two places where a defect is unrecoverable.
