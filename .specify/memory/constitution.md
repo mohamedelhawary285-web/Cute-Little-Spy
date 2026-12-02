@@ -14,9 +14,15 @@ Sync Impact Report
 - Placement note: the user's amendment request put the five-value enum and the audit split under
   Principle I. The enum and the audit tables are stated in I as isolation mechanics, and VI
   carries the append-only audit rule under its own table names, so the two read together.
-- Proposed decisions carried but NOT yet approved: D40 (region-only assignment scope in P1,
-  conflict C10), D41 (Data API disabled), D42 (bilingual auth email), D43 (pgtap in production).
-  Actions A18 and A19 close them. Principle text marks them as proposed where it depends on them.
+- **RATIFIED 2026-12-02** by the product owner (conflict **C7**): *"I ratify constitution 1.4.0 as
+  published. Version 1.3.0 is recorded as skipped."* This version is in force from that date. The
+  evidence of record is `docs/open-items.md` §7.1.
+- Decisions that this file carried as *proposed* when it was written are now **approved**, by the
+  product owner on 2026-12-02: D40 (region-only assignment scope in P1, conflict C10, action A19),
+  D41 (Data API disabled), D42 (bilingual auth email) and D43 (pgtap in production) — the three of
+  action A18. The principle text that depended on them no longer qualifies them, because the
+  decisions are made. Nothing in the normative text changed except the removal of those two
+  "pending" qualifiers; no principle, rule or version changed with them.
 - Previous note retained: two different constitutions were published as 1.2.0 on 2026-11-30
   (conflict C7); 1.3.0 carried both sets of rules and 1.4.0 continues them.
 - Conflict C7, investigated 2026-12-02 during the Phase-0 readiness audit: this file at **1.4.0**
@@ -32,7 +38,9 @@ Sync Impact Report
   row**, which read "OpenAI and Gemini interface-ready" and so contradicted **D26** — the product
   owner's confirmed selection of all three providers, recorded 2026-12-02. The row now names
   Anthropic, OpenAI and Gemini as the selected providers with Anthropic as the default, and states
-  that "default" is not "only implemented". The R1 implementation depth is D46, pending action A20.
+  that "default" is not "only implemented". The R1 implementation depth is D46, **approved by the
+  product owner on 2026-12-02 (action A20)**: all three providers implemented and adapter-tested in
+  R1, Anthropic the default.
 - Why that edit does **not** bump the version: 1.4.0 has never been ratified, so this is an edit to
   an unpublished candidate rather than an amendment to a constitution in force, and the Governance
   amendment rule applies to the latter. Minting a 1.4.1 to supersede a never-published 1.4.0 would
@@ -83,7 +91,7 @@ company to define its market position.
   to `anon` by default, so the first migration MUST revoke those default privileges and `usage` on
   `public`, and a test MUST assert the absence over the whole catalogue rather than per table.
   Because the browser never queries Postgres, the **Data API MUST be disabled** (exposed schemas:
-  none) in every environment — proposed as D41, pending action A18.
+  none) in every environment (**D41**, approved 2026-12-02).
 - Membership roles are a **five-value** enum: Company Owner, Company Admin, Analyst, Field
   Supervisor, Viewer. Platform Super Admin is a row in `platform_admins` and MUST NOT be
   representable as a membership (D36).
@@ -164,7 +172,7 @@ company to define its market position.
   Supabase Auth itself sends (magic link, password reset, confirmation, email change) is requested
   by someone who is not signed in, so it MUST ship as a single bilingual template — English and
   Arabic in one message, the Arabic part in an RTL container — rather than defaulting to English
-  only (proposed as D42, pending action A18).
+  only (**D42**, approved 2026-12-02).
 
 ### VII. Simplicity
 
@@ -301,4 +309,6 @@ docs/           plan, architecture, roadmap, traceability, decision records
   PATCH for wording) and records a decision in `docs/decisions/`.
 - Every `/speckit-analyze` run checks plans and tasks against these principles.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-30 | **Last Amended**: 2026-12-02
+**Version**: 1.4.0 | **Constitution first ratified**: 2026-11-30 |
+**1.4.0 ratified**: 2026-12-02 by the product owner (conflict C7; 1.3.0 skipped, never published) |
+**Last Amended**: 2026-12-02

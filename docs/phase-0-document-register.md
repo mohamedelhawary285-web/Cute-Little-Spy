@@ -1,7 +1,11 @@
 # Project Document Register
 
-**Version:** 1.1 · **Date:** 2026-12-02 · **Purpose:** the authoritative list of project documents,
+**Version:** 1.2 · **Date:** 2026-12-02 · **Purpose:** the authoritative list of project documents,
 their versions, status and dependencies — so that "which document wins" is never a judgement call.
+
+**v1.2 records the product owner's approvals of 2026-12-02.** Every *Proposed* status below that
+those approvals closed now reads **Accepted** or **Approved**, each citing the action that closed
+it. Evidence of record: `open-items.md` §7.1.
 
 **Verified repository baseline (2026-12-02).** Commit `08bb76c` is contained in `origin/main`;
 `HEAD` = `origin/main` = `7551fc1`; **338 files tracked**; working tree clean; 0 unpushed commits.
@@ -12,13 +16,14 @@ it. Action **A13** is closed; risk **R15** is retired.
 `open-items.md` **§6.1** — the four approval tiers (what A6 covers) · `open-items.md` **§6.2** — the
 Git baseline. `implementation-plan.md` **§10.3** carries the schedule rebaseline (**C11**).
 
-**Rebaselined schedule of record (conflict C11, pending approval with A6 and C6).** P0 day 1 is the
-first Saudi working day after all five entry criteria are recorded; duration 7 working days,
-unchanged. **Gate 0 Thu 17 Dec 2026** (firm if approval lands by **Tue 8 Dec**) · Gate 1 **Thu 31
+**Schedule of record (conflict C11, APPROVED 2 Dec 2026 with A6 and C6).** The entry criteria were
+recorded on Wed 2 Dec, so **P0 Day 1 is Thu 3 Dec 2026**; duration 7 working days, unchanged, ending
+Sun 13 Dec. **Gate 0 Thu 17 Dec 2026** — firm, with **4 working days of float** · Gate 1 **Thu 31
 Dec 2026** · Gate 2 **Thu 21 Jan 2027** · Gate 3 / **R1 Thu 4 Feb 2027** · Gate 4 / **R2 Thu 18 Mar
 2027** · internal pilot **Sun 24 Jan 2027** · customer pilot **Sun 7 Feb 2027**. The 42 working days
-to R1 are unchanged from the original plan. **A6's scope:** it adopts **C1–C8 and C11**; **C9** and
-**C10** are explicitly outside it.
+to R1 are unchanged from the original plan; the float brings the real P0-Day-1-to-R1 window to 46.
+**A6's scope:** it adopted **C1–C8 and C11**; **C9** and **C10** were explicitly outside it, and
+**C10 was closed separately by A19 on the same day**. **C9 / A4 remains open.**
 
 **Precedence, highest first:**
 
@@ -40,25 +45,25 @@ resolved (D12 = hybrid delivery, because an accepted ADR outranks a plan table).
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `.specify/memory/constitution.md` | **1.4.0** | Ten non-negotiable principles, technology constraints, workflow and governance | **Final candidate — publication pending C7.** The only constitution content that exists; 1.3.0 was never published | Ratification by the product owner |
-| `docs/open-items.md` | **1.3** | **Authoritative** registry: **D1–D47, C1–C11, A1–A21**, the Phase-0 blocking classification (§6), the **approval tiers (§6.1)** and the **verified Git baseline (§6.2)** | **Current** | Nothing — it is the root of the decision tree |
+| `.specify/memory/constitution.md` | **1.4.0** | Ten non-negotiable principles, technology constraints, workflow and governance | **RATIFIED and in force — 2026-12-02** (conflict **C7**, closed). The only constitution content that exists; 1.3.0 recorded as skipped, never published | — |
+| `docs/open-items.md` | **1.4** | **Authoritative** registry: **D1–D47, C1–C11, A1–A22**, the Phase-0 blocking classification (§6), the **approval tiers (§6.1)**, the **verified Git baseline (§6.2)** and the **approvals of record (§7.1, §7.2)** | **Current** | Nothing — it is the root of the decision tree |
 
 ## 2. Planning
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/implementation-plan.md` | **2.3.2** | The spine: scope, delivery method, phases P0–P4, work packages, test strategy, specs to write, operational checklists, risks, **Phase 0 entry (§10.1) and the four approval tiers (§10.1.1)**, **Gate 0 exit (§10.2)** and the **schedule rebaseline (§10.3)** | **Proposed baseline — awaiting A6** | Constitution 1.4.0; `open-items.md` |
-| `docs/project-plan.md` | **2.3.2** | One-screen summary of the plan for stakeholders | **Proposed** — mirrors the plan | `implementation-plan.md` |
-| `docs/roadmap.md` | **1.3** | Calendar, capacity, releases R1/R2/R3, phase entry and exit criteria, the five parallel tracks, milestones, realism — **all dates rebaselined by C11** | **Proposed** — tier assignment pending C6, dates pending **C11** | `implementation-plan.md` §10.3; D31, D32 |
-| `docs/traceability.md` | **1.2** | Requirement → database → API → frontend → tests → acceptance → release tier, for 30 requirements | **Proposed** — tiers pending C6; **tier dates** pending C11 | feature briefs; architecture set |
+| `docs/implementation-plan.md` | **2.3.2** | The spine: scope, delivery method, phases P0–P4, work packages, test strategy, specs to write, operational checklists, risks, **Phase 0 entry (§10.1) and the four approval tiers (§10.1.1)**, **Gate 0 exit (§10.2)** and the **schedule rebaseline (§10.3)** | **APPROVED PLANNING BASELINE — 2026-12-02 (A6)**, naming v2.3. The version stays 2.3.2: the approval names this content | Constitution 1.4.0; `open-items.md` |
+| `docs/project-plan.md` | **2.3.2** | One-screen summary of the plan for stakeholders | **Approved** — mirrors the plan | `implementation-plan.md` |
+| `docs/roadmap.md` | **1.4** | Calendar, capacity, releases R1/R2/R3, phase entry and exit criteria, the five parallel tracks, milestones, realism — **all dates rebaselined by C11** | **Approved — 2026-12-02.** Tier assignment approved (**C6**) and dates approved (**C11**) | `implementation-plan.md` §10.3; D31, D32 |
+| `docs/traceability.md` | **1.4** | Requirement → database → API → frontend → tests → acceptance → release tier, for 30 requirements | **Approved — 2026-12-02.** Tiers approved (**C6**) and tier dates approved (**C11**) | feature briefs; architecture set |
 
 ## 3. Phase 0 readiness package — new, 2 December
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
 | `docs/phase-0-readiness-report.md` | **1.1** | The audit: findings, corrections, the **verified repository state (§5.1)** against its **pre-commit history (§5.2)**, the **A6 scope resolution (§3.8)**, P0 design verification, blockers, risks, and the **schedule rebaseline (§9.1)** | **Current** | the whole set |
-| `docs/phase-0-execution-checklist.md` | **1.1** | Every P0 task in execution order with owner, dependencies, deliverable, acceptance criteria, verification method and whether it needs approval; **§6 carries the approval-date-to-Gate-0 mapping** | **Current** | the P0 design set; `implementation-plan.md` §10.3 |
-| `docs/phase-0-product-owner-approvals.md` | **1.1** | The approval register: **twelve** decisions, each with its current position, recommendation, alternatives, consequences and the exact approval needed; **§1.0 states the four tiers** | **Current** | `open-items.md` §6.1 |
+| `docs/phase-0-execution-checklist.md` | **1.2** | Every P0 task in execution order with owner, dependencies, deliverable, acceptance criteria, verification method and whether it needs approval; **§1 records all five entry criteria PASS** and **§6 the fixed P0 window** | **Current** | the P0 design set; `implementation-plan.md` §10.3 |
+| `docs/phase-0-product-owner-approvals.md` | **1.2** | The approval register: every decision with its position, recommendation, alternatives, consequences, the exact approval needed and **the decision the product owner gave on 2026-12-02**; **§0 is the summary, §1.0 the four tiers** | **Current** | `open-items.md` §6.1, §7.1 |
 | `docs/phase-0-document-register.md` | **1.1** | This file | **Current** | — |
 
 ## 4. P0 design of record (D35)
@@ -91,19 +96,23 @@ disposition tables are §10 of the latter two documents.
 
 ## 6. Decision records
 
-| ADR | Decisions | Status | Closes with |
+**All eleven ADRs are now Accepted.** The one thing inside an ADR that is still open is the
+**residency / legal basis** in ADR 0007, which is conflict **C9** and action **A4**, and it gates
+customer data rather than any phase.
+
+| ADR | Decisions | Status | Closed by |
 |---|---|---|---|
 | `0001-plan-v3-hybrid-delivery.md` | D12, D14–D21 | **Accepted** (30 Nov) — the only surviving artefact of plan v3 | — |
-| `0002-role-model-and-assignment-scope.md` | D24 | Proposed | A6 |
+| `0002-role-model-and-assignment-scope.md` | D24 | **Accepted** — PO 2 Dec (A6) | — |
 | `0003-research-projects-as-containers.md` | D25 | **Accepted** — PO 2 Dec | — |
-| `0004-provider-independent-ai.md` | D3 (revised), D26, D46 | **Accepted** for the selection (D26); **D46 Proposed** | A20 |
-| `0005-universal-review-lifecycle.md` | D14 (part), D27 | Proposed | A6 |
-| `0006-authoritative-invitation-workflow.md` | D20, D21, D28 | Proposed | A6 |
-| `0007-three-environments-and-residency.md` | D1, D29, D30 | **Accepted** for the region (D30); environments and residency **Proposed** | A6; A4 for residency |
-| `0008-staged-releases-r1-r2.md` | D31, D32 | Proposed — **blocks P0** | C6 / A6 |
-| `0009-decision-registry-and-lost-plan-v3.md` | D34 | Proposed; carries the confirmed recovery limitation | C1, C2 / A6 |
-| `0010-p0-foundation-design.md` | D35–D39, D41–D43 | **Partly accepted (forced)**: D36–D39. **Proposed**: D35, D41, D42, D43 | A6 for D35; A18 for D41–D43 |
-| `0011-three-local-implementers.md` | D44, D45 | Proposed | A6 **and** C7 |
+| `0004-provider-independent-ai.md` | D3 (revised), D26, D46 | **Accepted** in full — the selection (D26) and the R1 depth (D46), PO 2 Dec (A20) | — |
+| `0005-universal-review-lifecycle.md` | D14 (part), D27 | **Accepted** — PO 2 Dec (A6) | — |
+| `0006-authoritative-invitation-workflow.md` | D20, D21, D28, D39 | **Accepted** — PO 2 Dec (A6) | — |
+| `0007-three-environments-and-residency.md` | D1, D29, D30 | **Accepted** for the region (D30, PO 2 Dec) and the three-environment model (D1, D29, A6). **The residency/legal basis is still open** | **A4 / C9** for residency |
+| `0008-staged-releases-r1-r2.md` | D31, D32 | **Accepted** — structure PO 2 Dec (**C6**), dates PO 2 Dec (**C11**) | — |
+| `0009-decision-registry-and-lost-plan-v3.md` | D34 | **Accepted** — PO 2 Dec (**C1, C2**); D13 and D16 Reserved permanently. Carries the confirmed recovery limitation | — |
+| `0010-p0-foundation-design.md` | D35–D39, D41–D43 | **Accepted** — D36–D39 accepted (forced); **D35** PO 2 Dec (A6); **D41, D42, D43** PO 2 Dec (A18) | — |
+| `0011-three-local-implementers.md` | D44, D45 | **Accepted** — PO 2 Dec (A6 **and** C7). Delegation still starts in P1, after A15 | — |
 
 ## 7. Feature briefs — functional requirements
 

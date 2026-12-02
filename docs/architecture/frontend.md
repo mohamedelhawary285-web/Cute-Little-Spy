@@ -41,7 +41,8 @@ session. No React Compiler (a Next.js 16 feature); memoize by hand where profili
 ## 3a. Theme: dark by default, light supported (D47)
 
 - **Dark mode is the default theme.** Light mode is fully supported, not a degraded fallback.
-- Both themes come from the **design tokens** (action A8, extended by A21): one token set per
+- Both themes come from the **design tokens** (action A8, extended by **A21**, confirmed
+  2026-12-02): one token set per
   theme, emitted as CSS custom properties under `:root` and a `[data-theme="light"]` selector, in
   the same build that emits the RTL overrides. A component never branches on the theme, and a raw
   hex value in a component is a lint failure in both themes alike.

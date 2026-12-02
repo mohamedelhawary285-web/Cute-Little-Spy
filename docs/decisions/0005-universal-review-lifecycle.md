@@ -1,6 +1,7 @@
 # 0005 — One review lifecycle for every data source
 
-**Status:** Proposed · **Date:** 2026-12-02 · **Decisions:** D14 (superseded in part), D27
+**Status:** **Accepted** · **Date:** 2026-12-02 · **Decisions:** D14 (superseded in part), D27
+**Approved by the product owner on 2026-12-02** as part of plan v2.3 (action **A6**).
 
 ## Context
 

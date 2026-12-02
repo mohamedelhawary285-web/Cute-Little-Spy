@@ -105,7 +105,8 @@ the foreign key. The consequences, all of them deliberate:
 - Nothing is dropped. Store scope moves to P2 with the table it depends on. This is a sequencing
   consequence of hybrid delivery, not a scope cut.
 
-Pending product-owner approval as action **A19**.
+**Approved by the product owner on 2026-12-02** as action **A19** (decision **D40**, conflict
+**C10**, both closed).
 
 Scope resolution, used by both API and RLS:
 

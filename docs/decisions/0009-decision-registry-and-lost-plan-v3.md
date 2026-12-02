@@ -1,6 +1,8 @@
 # 0009 — A single decision registry, and the loss of plan v3
 
-**Status:** Proposed · **Date:** 2026-12-02 · **Decision:** D34
+**Status:** **Accepted** · **Date:** 2026-12-02 · **Decision:** D34
+**Approved by the product owner on 2026-12-02** (conflicts **C1** and **C2**, with action A6). The
+crosswalk in §2 of the registry is adopted and **D13 and D16 stay Reserved permanently.**
 
 ## Context
 

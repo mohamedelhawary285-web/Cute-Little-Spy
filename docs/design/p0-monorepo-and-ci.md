@@ -219,7 +219,8 @@ start on day two.
 - **Input:** `apps/web/design/tokens.json` in W3C DTCG format — colour, spacing, radius, shadow,
   and the **EN/AR type scale** as two font stacks (Latin, IBM Plex Sans Arabic) with per-locale
   line-height and letter-spacing, because Arabic needs more leading at the same optical size.
-  **Two colour sets: dark (the default) and light (D47, action A21).** Both arrive in A8 — a second
+  **Two colour sets: dark (the default) and light (D47, action A21, confirmed 2026-12-02).** Both
+  arrive in A8 — a second
   theme added after components exist is a repaint of every screen.
 - **Build:** `pnpm gen:tokens` emits `src/styles/tokens.css` (CSS custom properties: a `:root`
   block carrying the **dark** defaults, a `[data-theme="light"]` block, and a `[dir="rtl"]` block
@@ -263,7 +264,7 @@ from, and what it depends on.
 | Supabase advisors zero errors | advisor run on the dev project, output filed with the gate record | P0.3–P0.5 | — |
 | Test invite, magic link and password reset through Resend, in both languages | three received emails, captured; `p0-auth-and-contract.md` §3 defines what "both languages" means per email type | P0.5 | **A2** (DNS, SPF, DKIM, DMARC) and **A5** (keys), both due Thu 3 Dec |
 | Foundation OpenAPI frozen | `contracts/openapi.foundation.json` committed, `contract` job green | P0.6 | — |
-| Design tokens approved | `tokens.json` merged, generated CSS committed, **both themes present** (D47) | P0.7 | **A8** (Claude Design), due Thu 3 Dec; **A21** confirms the two-theme scope |
+| Design tokens approved | `tokens.json` merged, generated CSS committed, **both themes present** (D47) | P0.7 | **A8** (Claude Design), due Thu 3 Dec — still open; **A21 confirmed the two-theme scope on 2026-12-02** |
 
 Two Gate 0 prerequisites are **not** in the plan's P0 work-package list, and are added here:
 
@@ -280,7 +281,8 @@ Both belong in the gate checklist as explicit rows. **Both are now in the plan**
 is therefore closed.
 
 Four further Gate 0 sign-off rows are decisions rather than engineering, and none of them gates the
-**start** of Phase 0: **A18** (D41, D42, D43), **A19** (D40), **A20** (D46) and **A21** (D47). The
+**start** of Phase 0: **A18** (D41, D42, D43), **A19** (D40), **A20** (D46) and **A21** (D47) —
+**all four of which the product owner gave on 2026-12-02**, so these criteria are cleared. The
 split between Phase 0 entry and Gate 0 exit is in `../implementation-plan.md` §10.
 
 ## 12. Schedule reality
@@ -289,21 +291,24 @@ P0 is 7 working days for eleven work packages (P0.9–P0.11 were added in plan v
 critical path runs P0.1 → P0.3/P0.4 → P0.6, because the OpenAPI freeze depends on the tables
 existing — that is the rule, not a side effect. P0.2 and P0.7 run alongside it.
 
-**The window was rebaselined on 2 December (conflict C11).** The original Wed 2 Dec → Thu 10 Dec
-window **lapsed un-started**: the Phase 0 entry criteria were not met on Wed 2 Dec and four of the
-five are still open. P0 keeps all seven working days; its day 1 is now the first Saudi working day
-after those criteria are recorded, and **Gate 0 is Thu 17 Dec 2026**, firm provided approval lands
-on or before **Tue 8 Dec**. Arithmetic in `../implementation-plan.md` §10.3.
+**The window was rebaselined on 2 December (conflict C11), and then fixed the same day.** The
+original Wed 2 Dec → Thu 10 Dec window **lapsed un-started**: the Phase 0 entry criteria were not
+met at the start of Wed 2 Dec. They were **all recorded that day**, so P0 keeps all seven working
+days and **P0 Day 1 is Thu 3 Dec 2026** — Thu 3, Sun 6, Mon 7, Tue 8, Wed 9, Thu 10, Sun 13 Dec —
+with **Gate 0 Thu 17 Dec 2026** and **4 working days of float**. Arithmetic in
+`../implementation-plan.md` §10.3.
 
 The things that can stop the gate are all external, and none can be recovered by doing the
 engineering faster:
 
-- **A6** gates the start, now due **Tue 8 Dec**.
+- ~~**A6** gates the start~~ — **closed 2 Dec.** The start is authorised and the gate date is
+  fixed.
 - **A2 + A5** gate the email criterion — A2 includes DNS propagation and Resend domain
   verification, which are lead times rather than tasks.
-- **A8 + A21** gate the token criterion, now covering **two complete themes** (D47).
+- **A8** gates the token criterion, now covering **two complete themes** (D47); **A21 confirmed
+  that scope on 2026-12-02**, so only A8's delivery remains.
 - **A17** gates branch protection, and it cannot run until **P0.2** exists, because the required
   status checks *are* the CI job names. **A13 is done**, so P0.2 is A17's only remaining dependency.
 
-An approval earlier than Tue 8 Dec does not move Gate 0 forward; it converts into float against
-A2, A5 and A8, which is where the residual risk actually sits.
+The early approval did not move Gate 0 forward; it converted into **4 working days of float**
+against A2, A5 and A8, which is where the residual risk actually sits.

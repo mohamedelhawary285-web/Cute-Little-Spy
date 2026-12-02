@@ -409,11 +409,12 @@ document that now carries the correction, so a reviewer can check it rather than
 | 9.2 | `audit_log` split into two tables | **Closed** | `../architecture/database.md` §1 · `../architecture/security.md` §6 · registry **D37** |
 | 9.3 | `app.has_membership(tenant)` is needed | **Closed** | `../architecture/multi-tenancy.md` §4, with the "data policies use `is_member`" rule · registry **D38** |
 | 9.4 | Membership creation on acceptance cannot run under the caller's RLS | **Closed** | `../architecture/invitations.md` §2 and §3, with the two-call split spelled out · registry **D39** |
-| 9.5 | Store-level assignments cannot ship in P1 | **Closed in the documents; the decision is still open** | `../architecture/roles-and-permissions.md` §3 · `../implementation-plan.md` P1.3 · `../roadmap.md` Gate 1 · registry **D40 / C10**, pending **A19** |
+| 9.5 | Store-level assignments cannot ship in P1 | **Closed — documents and decision both** | `../architecture/roles-and-permissions.md` §3 · `../implementation-plan.md` P1.3 · `../roadmap.md` Gate 1 · registry **D40 / C10**, **approved 2026-12-02 (A19)** |
 | 9.6 | `anon` is granted new tables by default on Supabase | **Closed** | `../architecture/database.md` §10 · `../architecture/security.md` §1 (T1, T1b) · `../architecture/multi-tenancy.md` §7 |
 | 9.7 | Two environment-specific bootstrap steps missing from P0 | **Closed** | `../implementation-plan.md` work packages **P0.9** and **P0.10** · `../roadmap.md` §3 Gate 0 exit |
 | 9.8 | `GET /fx-rates` wrongly marked `S` in the identity block | **Closed** | `../architecture/api-contracts.md` §1.1 and the market-data block — now `D` until P2.3 |
 
-**On shipping `pgtap` to production** (§8): recorded as **D43**, status Proposed, closing with
-action **A18**. `../architecture/database.md` now names the extension list and points here for the
+**On shipping `pgtap` to production** (§8): recorded as **D43**, **Accepted — approved by the
+product owner on 2026-12-02 under action A18**, in the plain form: installed by migration in every
+environment, production included, with **no production-only drop migration**. `../architecture/database.md` now names the extension list and points here for the
 reasoning and the one supportable variation.

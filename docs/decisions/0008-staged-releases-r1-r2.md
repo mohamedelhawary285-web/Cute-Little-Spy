@@ -1,6 +1,8 @@
 # 0008 — Two release tiers instead of one fixed date
 
-**Status:** Proposed (blocks P0) · **Date:** 2026-12-02 · **Decisions:** D31, D32
+**Status:** **Accepted** · **Date:** 2026-12-02 · **Decisions:** D31, D32
+**Approved by the product owner on 2026-12-02**: the two-tier structure under conflict **C6**, and
+the rebaselined dates under conflict **C11** — **R1 Thu 4 Feb 2027**, **R2 Thu 18 Mar 2027**.
 
 > **Dates rebaselined by conflict C11 (2 Dec).** This ADR decides the two-tier **structure**, which
 > is unchanged. Its dates assumed a Wed 2 Dec Phase 0 start that **did not happen** — the entry
@@ -50,4 +52,6 @@ tier of every requirement.
   original 28
   January is not recommended, because the first work to be compressed would be the cross-tenant
   tests and the approval-integrity rules, where a defect is unrecoverable.
-- This ADR requires product-owner approval before P0 begins (conflict C6, action A6).
+- This ADR required product-owner approval before P0 could begin, and **it was given on 2026-12-02**:
+  the two-tier structure under conflict **C6** and the rebaselined dates under conflict **C11**, both
+  approved explicitly and separately (`../open-items.md` §7.1).

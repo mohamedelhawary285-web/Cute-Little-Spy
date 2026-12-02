@@ -12,7 +12,7 @@ region from the residency approval that is still outstanding.
 | # | Threat | Primary control | Backstop |
 |---|---|---|---|
 | T1 | A user reads another tenant's data | RLS on every tenant table, evaluated from `memberships` | API tenant resolution; composite FKs; **the migration-1 privilege baseline that revokes `anon`'s default grants and `usage on public`, asserted over the whole catalogue by pgTAP `010_grants`** (`database.md` §10) |
-| T1b | **An anonymous internet request reaches a table directly through PostgREST** | **The Supabase Data API is disabled — exposed schemas: none — in all three projects (D41, proposed, action A18)**, so there is no public database endpoint to defend. Safe because D10 means the browser never queries Postgres | The `anon` privilege baseline above; RLS on every table, which stays load-bearing regardless |
+| T1b | **An anonymous internet request reaches a table directly through PostgREST** | **The Supabase Data API is disabled — exposed schemas: none — in all three projects (D41, approved 2026-12-02, action A18)**, so there is no public database endpoint to defend. Safe because D10 means the browser never queries Postgres | The `anon` privilege baseline above; RLS on every table, which stays load-bearing regardless |
 | T2 | A stale or forged token keeps revoked access | membership read from the database per request (D19) | tenant status check; ≤30 s cache with invalidation |
 | T3 | A Field Supervisor reaches stores outside their assignment | `require_scope()` in the API | RLS `app.in_assigned_scope()` |
 | T4 | Someone approves their own submission | approval service check | database trigger on the transition |
@@ -85,7 +85,7 @@ Platform Super Admin reads both tables.
 ## 7. Transport and application hardening
 
 **The Supabase Data API is off.** Exposed schemas are set to **none** in all three projects
-(**D41**, proposed — action A18), so PostgREST serves no endpoint. This follows from **D10**: the
+(**D41**, approved 2026-12-02 under action A18), so PostgREST serves no endpoint. This follows from **D10**: the
 browser never queries Postgres and Supabase JS is used for authentication only, which touches the
 `auth` schema. Switching it back on would re-expose every table in `public` to an anonymous,
 internet-facing endpoint and would make RLS the only remaining control, so it is a decision, never

@@ -1,9 +1,20 @@
 # Phase 0 Readiness Report
 
-**Version:** 1.1 · **Date:** 2026-12-02 · **Audit scope:** the whole repository and its Git state,
+**Version:** 1.2 · **Date:** 2026-12-02 · **Audit scope:** the whole repository and its Git state,
 all project documents, the constitution, and the four P0 design documents
 **v1.1** re-verified the Git baseline directly (§5.1), resolved the A6 approval-scope contradiction
 (§3.8) and **rebaselined the schedule** (§9.1, conflict **C11**).
+**v1.2 records the outcome:** the product owner gave **all five entry approvals and all four Gate 0
+decisions on Wed 2 Dec 2026**. This report is an audit of a point in time and its findings are kept
+as written; the status lines that the approvals changed are marked. Evidence of record:
+`open-items.md` §7.1.
+
+> ## ✅ OUTCOME — the audit's blockers are closed
+>
+> **Phase 0 is authorised. P0 Day 1 is Thu 3 Dec 2026.** A6, C7, C1, C2, C6 and C11 approved;
+> A18, A19, A20 and A21 given with them. **C9 / A4 (PDPL and residency) remains open** and still
+> gates customer data. A2, A5, A8 and A17 remain open and are now the only items that can move
+> Gate 0.
 **Audited by:** Claude Code, as release-readiness auditor
 **For:** the product owner
 
@@ -15,7 +26,7 @@ all project documents, the constitution, and the four P0 design documents
 
 ## 1. Overall readiness status
 
-### READY AFTER PRODUCT OWNER APPROVALS
+### READY AFTER PRODUCT OWNER APPROVALS → **APPROVALS GIVEN 2 DEC 2026; PHASE 0 AUTHORISED**
 
 The documentation set is in better shape than its own trackers claimed. The four P0 design
 documents all exist and are implementation-ready — detailed enough to write migrations from, with
@@ -29,15 +40,17 @@ contradicted their own ADRs, and thirteen design findings that had been correctl
 never written back into the documents they corrected. All of that is now resolved or explicitly
 assigned.
 
-**One thing now blocks the start of Phase 0, and it is not technical:** the product owner's approval
+**One thing blocked the start of Phase 0, and it was not technical:** the product owner's approval
 of plan v2.3 (**A6**), together with the four conflicts that ride on it (**C1, C2, C6** and the new
-**C11**) and the constitution's publication (**C7**).
+**C11**) and the constitution's publication (**C7**). **All five were given on Wed 2 Dec 2026**, so
+nothing blocks the start now.
 
-**The schedule has been rebaselined.** The Wed 2 Dec → Thu 10 Dec Phase 0 window lapsed before its
-entry criteria were met, so §9.1 moves the programme one working week: **Gate 0 Thu 17 Dec 2026**,
-**R1 Thu 4 Feb 2027**, **R2 Thu 18 Mar 2027**. Every phase keeps its full duration and the 42
-working days to R1 are unchanged — nothing was compressed to protect a date. **Tue 8 Dec is the
-hard deadline** for the approvals if Gate 0 is to hold at Thu 17 Dec.
+**The schedule has been rebaselined, and approved.** The Wed 2 Dec → Thu 10 Dec Phase 0 window
+lapsed before its entry criteria were met, so §9.1 moves the programme one working week:
+**Gate 0 Thu 17 Dec 2026**, **R1 Thu 4 Feb 2027**, **R2 Thu 18 Mar 2027**. Every phase keeps its
+full duration and the 42 working days to R1 are unchanged — nothing was compressed to protect a
+date. The **Tue 8 Dec** deadline for the approvals was met on **Wed 2 Dec**, so **P0 Day 1 is
+Thu 3 Dec 2026** and the P0 window carries **4 working days of float**.
 
 **The audit's most urgent finding has been fixed.** The repository had **zero commits**: the plan,
 the entire architecture set and all four P0 design documents — roughly 4,900 lines of design work —
@@ -228,14 +241,20 @@ the direction that removes approval claims rather than adding them:
 | Decision | Was | Now | Reason |
 |---|---|---|---|
 | D36, D37, D38, D39 | Accepted (forced) | **Accepted (forced)** — unchanged | Genuine forced consequences of constitution §I and §VI. ADR 0010's status line now says so per decision instead of a blanket "Proposed" |
-| **D35** | Accepted | **Proposed**, closes with A6 | Adopting a design set is a choice, not a forced consequence |
-| **D44, D45** | Accepted | **Proposed**, close with A6 **and C7** | Both are stated by constitution 1.4.0 Principle IX, which is **unpublished**. They cannot be in force before the document that states them |
+| **D35** | Accepted | **Proposed**, closes with A6 → **Accepted 2 Dec on the actual approval** | Adopting a design set is a choice, not a forced consequence. The audit removed an unevidenced claim; the approval then supplied the evidence |
+| **D44, D45** | Accepted | **Proposed**, close with A6 **and C7** → **Accepted 2 Dec**, when 1.4.0 was ratified | Both are stated by constitution 1.4.0 Principle IX, which was **unpublished** at the time of the audit. They could not be in force before the document that states them — and from 2 Dec that document is in force |
+
+**This is the part of the audit worth remembering.** Three decisions were *downgraded* from Accepted
+to Proposed because nothing evidenced the approval, and six days of calendar were not spent arguing
+about it: the product owner was asked, and answered. All three are now Accepted **on evidence**
+(`open-items.md` §7.1) rather than on assumption. Delegation under D44/D45 still does not begin
+until **P1**, and **A15** must complete first.
 
 ### 3.7 Two missing requirements recorded
 
 | Requirement | Finding | Recorded as |
 |---|---|---|
-| **Dark mode default, light mode supported** | **Absent from every document.** A search for "dark mode", "light mode" and "theme" across all 48 documents and the constitution returned only unrelated hits (a `messaging.theme` column, a marketing "theme/tagline" field). This was a requirement with no home at all | **D47**, Accepted as a requirement on the product owner's statement; design deliverable pending **A21**. Written into `frontend.md` §3a, `database.md` §1 (`profiles.theme`), `api-contracts.md` (`PATCH /me`), `design/p0-monorepo-and-ci.md` §9 (two token sets, `[data-theme="light"]`), the plan's P0.7, the roadmap's R1 list and traceability row 30 |
+| **Dark mode default, light mode supported** | **Absent from every document.** A search for "dark mode", "light mode" and "theme" across all 48 documents and the constitution returned only unrelated hits (a `messaging.theme` column, a marketing "theme/tagline" field). This was a requirement with no home at all | **D47**, Accepted as a requirement on the product owner's statement; **design deliverable confirmed under A21 on 2 Dec**, so A8 now delivers two complete token sets. Written into `frontend.md` §3a, `database.md` §1 (`profiles.theme`), `api-contracts.md` (`PATCH /me`), `design/p0-monorepo-and-ci.md` §9 (two token sets, `[data-theme="light"]`), the plan's P0.7, the roadmap's R1 list and traceability row 30 |
 | **Responsive Field Supervisor experience** | Only partially covered: FB-011 mentioned a tablet and `frontend.md` tested "desktop and tablet". Nothing said the field screens must work on a **phone**, which is what a supervisor actually carries into a store | `frontend.md` §3b, a per-surface responsive table making the field screens **phone-first**, with Playwright and visual regression exercising that journey at a phone viewport |
 
 ---
@@ -292,8 +311,8 @@ has one final signature with a P0 body and a documented P2 replacement.
 
 **Dependencies and acceptance criteria are explicit.** `p0-monorepo-and-ci.md` §11 maps each Gate 0
 criterion to its evidence and its external dependency, and §12 states plainly that the two things
-which can stop the gate are both external (A6 gates the start; A2 and A5 gate the email criterion)
-and that neither can be recovered by working faster.
+which can stop the gate are both external (A6 gated the start, and is now closed; A2 and A5 gate
+the email criterion) and that neither can be recovered by working faster.
 
 ### 4.2 The thirteen findings — all now applied
 
@@ -395,24 +414,25 @@ instruction withheld. The exact recommended configuration is in the execution ch
 
 ---
 
-## 6. Remaining blockers
+## 6. Remaining blockers — **all Phase-0 blockers closed 2 Dec 2026**
 
-### 6.1 Blocking Phase 0 start
+### 6.1 Blocking Phase 0 start — **NONE REMAIN**
 
 | # | Blocker | Owner | Status |
 |---|---|---|---|
-| 1 | **A6** — plan v2.3 approval, naming v2.3 | Product owner | Open |
-| 2 | **C7** — publish constitution 1.4.0 | Product owner | Open |
-| 3 | **C1, C2** — adopt the ID crosswalk and the lost-v3 baseline | Product owner | Open |
-| 4 | **C6** — accept the R1/R2 split | Product owner | Open |
-| 5 | **C11** — accept the rebaselined calendar (**new**; see §9.1) | Product owner | Open |
+| 1 | **A6** — plan v2.3 approval, naming v2.3 | Product owner | **CLOSED — approved Wed 2 Dec**, naming v2.3 (v2.3.2) |
+| 2 | **C7** — publish constitution 1.4.0 | Product owner | **CLOSED — ratified Wed 2 Dec**; 1.3.0 skipped |
+| 3 | **C1, C2** — adopt the ID crosswalk and the lost-v3 baseline | Product owner | **CLOSED — adopted Wed 2 Dec**; D13 and D16 Reserved permanently |
+| 4 | **C6** — accept the R1/R2 split | Product owner | **CLOSED — approved Wed 2 Dec** |
+| 5 | **C11** — accept the rebaselined calendar (see §9.1) | Product owner | **CLOSED — approved Wed 2 Dec** on the stated dates |
 | 6 | ~~**A13** — the initial commit~~ | Claude Code | **PASS, verified** — `08bb76c` in `origin/main` |
 
-**All five remaining blockers are the product owner's, and none requires engineering work.** C11 is
-new in this pass and rides with C6 and A6.
+**All five were the product owner's and none required engineering work. All five were given on
+Wed 2 Dec 2026**, six days inside the Tue 8 Dec deadline, which is why P0 Day 1 is **Thu 3 Dec**
+and the window carries 4 working days of float.
 
-**C9 and C10 are not blockers** and are explicitly outside A6's scope: C9 gates **customer data**
-(A4) and C10 is a **Gate 0** item (A19). See §3.8.
+**C9 and C10 were not blockers** and were explicitly outside A6's scope: C9 gates **customer data**
+(A4) and **remains open**; C10 was a **Gate 0** item and was **closed on 2 Dec by A19**. See §3.8.
 
 ### 6.2 Technical blockers
 
@@ -427,17 +447,31 @@ no `.github/workflows/` (P0.2) and no `apps/` tree (P0.1).
 
 **A1** sample files · **A2** domain, DNS and Resend DNS records · **A5** Resend keys · **A8** design
 tokens, now covering two themes. A2, A5 and A8 are Gate 0 criteria. **C8** already flags A8 as one
-working day away, and **D47 has widened it**.
+working day away, and **D47 has widened it** — a widening the product owner confirmed under **A21**
+on 2 Dec.
+
+**These four are now the critical path to Gate 0**, because every decision ahead of them is made.
+The product owner reported on 2 Dec that A1, A2, A5 and A8 are in progress. A2 is the one with a
+lead time nobody can compress: registrar access, then SPF, DKIM and DMARC published, then Resend
+domain verification, then DNS propagation.
 
 ---
 
 ## 7. Product owner decisions required
 
-Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
+Eleven were required; **ten were given on Wed 2 Dec 2026** and one remains. In full in
+`phase-0-product-owner-approvals.md` §0. In brief:
 
-**Blocking the start:** A6 · C7 · C1+C2 · C6 · **C11**. *(A13 is closed and verified.)*
-**Before Gate 0:** A18 (D41, D42, D43) · A19 (D40) · A20 (D46) · A21 (D47).
-**Before customer data:** A4 (C9).
+**Blocking the start:** ~~A6 · C7 · C1+C2 · C6 · C11~~ — **all approved 2 Dec.** *(A13 was already
+closed and verified.)*
+**Before Gate 0:** ~~A18 (D41, D42, D43) · A19 (D40) · A20 (D46) · A21 (D47)~~ — **all four given
+2 Dec**, two weeks early.
+**Before customer data: A4 (C9) — STILL OPEN.** It is the only product-owner *decision* left, and
+it gates customer data rather than any phase. Selecting EU/Frankfurt did not close it.
+
+**Not decisions, but still the product owner's, and now the only things that can move Gate 0:**
+**A2**, **A5** (email criterion X-d) · **A8** (token criterion X-f) · **A17** (branch protection,
+X-i) · plus **A10**, which **D46 widened from one AI provider account to three**.
 
 ---
 
@@ -461,17 +495,18 @@ Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
 
 All five, from `implementation-plan.md` §10.1:
 
-| # | Condition | Closes with |
-|---|---|---|
-| **E1** | Plan **v2.3** approved, explicitly naming v2.3, **adopting C1–C8 and C11**; C9 and C10 are outside its scope (§3.8) | A6 |
-| **E2** | Constitution **1.4.0** published and ratified | C7 |
-| **E3** | Decision baseline settled; D13 and D16 left Reserved | C1, C2 |
-| **E4** | Release **split** accepted, **and the rebaselined dates accepted** | C6 / D32 · **C11** |
-| **E5** | ~~An initial commit exists and is pushed~~ · **PASS, re-verified** — `08bb76c` contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files; clean tree | A13 — **closed** |
+| # | Condition | Closes with | Status |
+|---|---|---|---|
+| **E1** | Plan **v2.3** approved, explicitly naming v2.3, **adopting C1–C8 and C11**; C9 and C10 are outside its scope (§3.8) | A6 | **PASS — 2 Dec** |
+| **E2** | Constitution **1.4.0** published and ratified | C7 | **PASS — 2 Dec** |
+| **E3** | Decision baseline settled; D13 and D16 left Reserved | C1, C2 | **PASS — 2 Dec**, Reserved *permanently* |
+| **E4** | Release **split** accepted, **and the rebaselined dates accepted** | C6 / D32 · **C11** | **PASS — 2 Dec**, both separately |
+| **E5** | ~~An initial commit exists and is pushed~~ · `08bb76c` contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files; clean tree | A13 — **closed** | **PASS, re-verified** |
 
-**E5 is met and verified; E1–E4 remain, and all four are yours.** Nothing else gates the start. In
-particular **A18, A19, A20, A21, A14, A15, A16, A3, A4, A9, A10 and A11 do not**, and neither do
-**C9** or **C10**, which are explicitly outside A6's scope (§3.8).
+**All five PASS, recorded Wed 2 Dec 2026. Nothing gates the start.** In particular **A18, A19, A20,
+A21, A14, A15, A16, A3, A4, A9, A10 and A11 never did**, and neither did **C9** or **C10**, which
+were explicitly outside A6's scope (§3.8). Of those, A18–A21 are now closed as well; **A4 / C9
+remains open** and gates customer data.
 
 **E4 now carries C11 as well as C6**: accepting the two-tier release structure and accepting the
 rebaselined dates are two different things, and the plan keeps them separate so that approving the
@@ -479,27 +514,33 @@ split is not mistaken for approving a Thu 28 Jan R1 that is no longer reachable.
 
 ### 9.1 Schedule rebaseline — conflict C11
 
+> **Resolved the same day.** The product owner approved the rebaseline on **Wed 2 Dec**, so the
+> criteria were recorded that day and **P0 Day 1 is Thu 3 Dec 2026**: the seven working days are
+> Thu 3, Sun 6, Mon 7, Tue 8, Wed 9, Thu 10 and **Sun 13 Dec**, with **Gate 0 Thu 17 Dec 2026** and
+> **4 working days of float**. The analysis below is the reasoning the baseline was set on.
+
 **The original window lapsed un-started.** P0 was planned as Wed 2 Dec → Thu 10 Dec (7 working
-days). On Wed 2 Dec the entry criteria E1–E4 were not met, and four of the five are still open, so
-**no P0 work package began and Dec 2 was not a P0 working day.** Keeping Thu 10 Dec would have meant
-either starting without approval or compressing seven working days into fewer — and that compression
-lands on testing, which this plan will not trade.
+days). At the start of Wed 2 Dec the entry criteria E1–E4 were not met, so **no P0 work package
+began and Dec 2 was not a P0 working day** — it became the day the approvals were obtained. Keeping
+Thu 10 Dec would have meant either starting without approval or compressing seven working days into
+fewer — and that compression lands on testing, which this plan will not trade.
 
 **P0 keeps all seven working days.** Only its position moves.
 
 **The rule:** P0 day 1 = the **first Saudi working day after all five entry criteria are recorded**
 (Sun–Thu; Fri and Sat non-working, per D31).
 
-| Entry criteria recorded | P0 day 1 | P0 day 7 → Gate 0 |
-|---|---|---|
-| Thu 3 Dec | Sun 6 Dec | Mon 14 Dec |
-| Sun 6 Dec | Mon 7 Dec | Tue 15 Dec |
-| Mon 7 Dec | Tue 8 Dec | Wed 16 Dec |
-| **Tue 8 Dec** | **Wed 9 Dec** | **Thu 17 Dec 2026** ← the recommended baseline |
-| Wed 9 Dec | Thu 10 Dec | Sun 20 Dec |
-| Thu 10 Dec | Sun 13 Dec | Mon 21 Dec |
+| Entry criteria recorded | P0 day 1 | P0 day 7 | Gate 0 |
+|---|---|---|---|
+| **Wed 2 Dec — what happened** | **Thu 3 Dec** | **Sun 13 Dec** | **Thu 17 Dec 2026**, 4 days of float |
+| Thu 3 Dec | Sun 6 Dec | Mon 14 Dec | Thu 17 Dec 2026 |
+| Sun 6 Dec | Mon 7 Dec | Tue 15 Dec | Thu 17 Dec 2026 |
+| Mon 7 Dec | Tue 8 Dec | Wed 16 Dec | Thu 17 Dec 2026 |
+| **Tue 8 Dec — the deadline** | **Wed 9 Dec** | **Thu 17 Dec 2026** | **Thu 17 Dec 2026**, zero float |
+| Wed 9 Dec | Thu 10 Dec | Sun 20 Dec | would have slipped a week |
+| Thu 10 Dec | Sun 13 Dec | Mon 21 Dec | would have slipped a week |
 
-**Recommended: Gate 0 on Thu 17 Dec 2026.** Three reasons:
+**Recommended, and approved: Gate 0 on Thu 17 Dec 2026.** Three reasons:
 
 1. **It is the only date in the table that satisfies the project's own calendar rules.** D31 requires
    every milestone to fall on a Thursday, and every downstream phase must start on a Sunday. No
@@ -507,15 +548,15 @@ lands on testing, which this plan will not trade.
 2. **Approval earlier than Tue 8 Dec buys float, not an earlier gate.** Gate 0's email criterion
    waits on **A2** (registrar access, SPF/DKIM/DMARC published, then Resend domain verification) and
    **A5**; its token criterion waits on **A8**, now two complete theme sets under **D47**. All three
-   were due Thu 3 Dec, all three are open, and DNS propagation and domain verification are external
-   lead times engineering cannot compress. A Thu 3 Dec approval gives a Sun 6 Dec start and **10
-   working days of window for 7 working days of work** — the 3 days of float sit precisely where the
-   risk is (**R16**).
+   were due Thu 3 Dec, all three are still open, and DNS propagation and domain verification are
+   external lead times engineering cannot compress. **What actually happened:** the Wed 2 Dec
+   approval gives a Thu 3 Dec start and **11 working days of window for 7 working days of work** —
+   **4 working days of float**, sitting precisely where the risk is (**R16**).
 3. **It preserves the capacity the plan was costed on.** Wed 9 Dec → R1 is **42 working days**,
    identical to the original Dec 2 → Thu 28 Jan figure.
 
-**Tue 8 Dec is a hard decision deadline.** Approval after it moves every date below by a further
-working week.
+**Tue 8 Dec was a hard decision deadline, and it was met with six days to spare.** Approval after
+it would have moved every date below by a further working week; it did not.
 
 #### The cascade
 
@@ -524,7 +565,7 @@ weakened to recover the date.
 
 | Phase | Working days | Was | **Rebaselined** | Gate |
 |---|---|---|---|---|
-| **P0** Foundations and contracts | 7 | Wed 2 Dec → Thu 10 Dec | **per the rule above → Thu 17 Dec 2026** | Gate 0 |
+| **P0** Foundations and contracts | 7 | Wed 2 Dec → Thu 10 Dec | **Thu 3 Dec → Sun 13 Dec 2026**; Gate 0 **Thu 17 Dec 2026** | Gate 0 |
 | **P1** Foundation vertical | 10 | Sun 13 Dec → Thu 24 Dec | **Sun 20 Dec → Thu 31 Dec 2026** | Gate 1 |
 | **P2** Data core vertical | 15 | Sun 27 Dec → Thu 14 Jan | **Sun 3 Jan → Thu 21 Jan 2027** | Gate 2 |
 | **P3** Intelligence and release | 10 | Sun 17 Jan → Thu 28 Jan | **Sun 24 Jan → Thu 4 Feb 2027** | **Gate 3 — R1** |
@@ -543,8 +584,9 @@ phase still starts on a Sunday, and the 42 working days to R1 are unchanged.
 **This buys no scope relief.** Risk **R2** — scope versus 42 working days — is exactly as it was;
 the rebaseline only states honestly when the clock started. It **supersedes the dates inside D32**
 (R1 Thu 28 Jan, R2 Thu 11 Mar), which assumed a Wed 2 Dec start that did not happen. D32's two-tier
-*structure* is unchanged and still needs approval under C6. The date change is tracked separately as
-**C11** so that approving C6 cannot be mistaken for approving a January 28 R1.
+*structure* is unchanged. The date change was tracked separately as **C11** so that approving C6
+could not be mistaken for approving a January 28 R1 — and on 2 Dec the product owner approved
+**both**, separately and explicitly.
 
 ## 10. Exact conditions for Gate 0 exit — Thu 17 Dec 2026
 
@@ -563,7 +605,11 @@ Engineering criteria (`roadmap.md` §3, evidence mapped in `design/p0-monorepo-a
 9. Initial commit pushed **and branch protection active** with the required status checks (P0.11,
    A13 and A17).
 
-Decision criteria: **A18** (D41, D42, D43) · **A19** (D40) · **A20** (D46) · **A21** (D47).
+Decision criteria: ~~**A18** (D41, D42, D43) · **A19** (D40) · **A20** (D46) · **A21** (D47)~~ —
+**all four CLEARED on Wed 2 Dec 2026.**
 
-**Being ready to start is not having completed Gate 0.** Today the project is at neither: it is
-five approvals away from the start, and Gate 0 is seven working days of engineering beyond that.
+**Being ready to start is not having completed Gate 0.** The project is now past the start: the
+five entry approvals are given, **P0 Day 1 is Thu 3 Dec 2026**, and Gate 0 is seven working days of
+engineering plus four days of float beyond that. Of the nine engineering criteria above, criterion 4
+waits on **A2** and **A5** and criterion 6 on **A8** — the product owner's three open external
+actions, and the only remaining risk to the Thu 17 Dec date.

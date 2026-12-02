@@ -2,9 +2,9 @@
 
 **Version:** 1.1 · **Date:** 2026-12-02 · Supabase Postgres 17, `eu-central-1`.
 Extensions: `postgis`, `pgmq`, `pg_cron`, `pg_trgm`, `pgtap`, Vault. `pgtap` is created by
-migration 1 and therefore present in **every** environment including production (**D43**,
-proposed — action A18); `design/p0-foundation-tables.md` §8 explains why, and names the one
-supportable variation if the product owner prefers it absent from production.
+migration 1 and therefore present in **every** environment including production (**D43**, approved
+2026-12-02 under action A18, in the plain form — **no production-only drop migration**);
+`design/p0-foundation-tables.md` §8 explains why.
 Entities marked **NEW** were added in plan v2.2.
 
 **v1.1 (2 Dec)** applies the findings of the P0 design set: the five-value role enum (D36), the

@@ -8,11 +8,15 @@ tenant's own company against its competitors.
 English and Arabic throughout, including RTL. Six roles including field staff. Multi-currency.
 Tenant and platform administration. PDF, CSV and XLSX output.
 
-> **Status: pre-implementation.** No application code exists yet. The repository currently holds
-> the plan, the constitution, the architecture set and the Phase 0 design. Phase 0 does not begin
-> until the product owner's approvals in
-> [`docs/phase-0-product-owner-approvals.md`](docs/phase-0-product-owner-approvals.md) are given.
-> Start with [`docs/phase-0-readiness-report.md`](docs/phase-0-readiness-report.md).
+> **Status: Phase 0 authorised — P0 Day 1 is Thu 3 Dec 2026.** No application code exists yet; the
+> repository holds the plan, the constitution, the architecture set and the Phase 0 design. The
+> product owner gave **all five Phase 0 entry approvals and all four Gate 0 decisions on
+> Wed 2 Dec 2026** — recorded in
+> [`docs/phase-0-product-owner-approvals.md`](docs/phase-0-product-owner-approvals.md), with
+> [`docs/open-items.md`](docs/open-items.md) §7.1 as the evidence of record. **Gate 0: Thu 17 Dec
+> 2026.** One decision remains open and gates **customer data**, not any phase: the PDPL and
+> data-residency confirmation (**C9 / A4**).
+> Start with [`docs/phase-0-execution-checklist.md`](docs/phase-0-execution-checklist.md).
 
 ## Stack
 
@@ -50,7 +54,7 @@ docs/             plan, architecture, design, decisions, briefs
 | If you want | Read |
 |---|---|
 | Whether the project can start, and what is blocking it | [`docs/phase-0-readiness-report.md`](docs/phase-0-readiness-report.md) |
-| The decisions awaiting the product owner | [`docs/phase-0-product-owner-approvals.md`](docs/phase-0-product-owner-approvals.md) |
+| What the product owner approved, and what is still open | [`docs/phase-0-product-owner-approvals.md`](docs/phase-0-product-owner-approvals.md) |
 | Which document is authoritative on a question | [`docs/phase-0-document-register.md`](docs/phase-0-document-register.md) |
 | The non-negotiable rules | [`.specify/memory/constitution.md`](.specify/memory/constitution.md) |
 | Every decision, conflict and open action | [`docs/open-items.md`](docs/open-items.md) — **authoritative registry** |

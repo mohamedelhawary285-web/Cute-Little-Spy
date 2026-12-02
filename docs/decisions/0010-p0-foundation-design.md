@@ -1,17 +1,21 @@
 # 0010 — The P0 foundation design, and the six corrections it forced
 
-**Status:** **Partly accepted (forced), partly proposed** · **Date:** 2026-12-02 ·
+**Status:** **Accepted** · **Date:** 2026-12-02 ·
 **Decisions:** D35, D36, D37, D38, D39, D41, D42, D43
+**Approved by the product owner on 2026-12-02**: D35 with plan v2.3 (action **A6**), and D41, D42
+and D43 as the three operational decisions of action **A18**. Both actions are closed; the evidence
+of record is `../open-items.md` §7.1.
 
-| Decision | Status | Closes with |
+| Decision | Status | Closed by |
 |---|---|---|
 | D36, D37, D38, D39 | **Accepted (forced)** — each is a consequence of a rule constitution §I or §VI already makes non-negotiable, recorded for traceability rather than as a new choice | nothing; they are not choices |
-| D35 (this design set is the design of record) | **Proposed** | **A6** (plan v2.3 approval) |
-| D41 (Data API disabled), D42 (one bilingual auth template), D43 (`pgtap` in production) | **Proposed** | **A18** |
+| D35 (this design set is the design of record) | **Accepted** | **A6** — plan v2.3 approved 2 Dec 2026 |
+| D41 (Data API disabled), D42 (one bilingual auth template), D43 (`pgtap` in production) | **Accepted** | **A18** — approved 2 Dec 2026 |
 
-The earlier blanket "Proposed" conflicted with `../open-items.md` §1, which recorded D35–D39 as
-Accepted. The per-decision split above is the reconciliation: the four forced consequences stand on
-their own, and D35, D41, D42 and D43 do not.
+An earlier blanket "Proposed" conflicted with `../open-items.md` §1, which recorded D35–D39 as
+Accepted. The per-decision split above was the reconciliation; with A6 and A18 given, every row of
+it now reads Accepted, by two different routes that are kept distinct on purpose — four forced
+consequences, and four approved choices.
 
 ## Context
 
@@ -60,16 +64,17 @@ send the link, then complete acceptance once signed in with the same token. D21'
 exception is not widened, and `app.accept_invitation()` is a security-definer function the caller
 invokes, so the membership insert never needs a service-role write.
 
-**D41** (proposed). The Supabase Data API is disabled in all three projects and `anon` holds no
-privileges in `public`. This follows from D10: the browser never queries Postgres, so PostgREST
-serves no purpose and should not be an internet-facing surface defended only by RLS.
+**D41** (approved, A18, 2 Dec 2026). The Supabase Data API is disabled in all three projects and
+`anon` holds no privileges in `public`. This follows from D10: the browser never queries Postgres,
+so PostgREST serves no purpose and should not be an internet-facing surface defended only by RLS.
 
-**D42** (proposed). Supabase-sent auth email uses one bilingual template; API-owned email is
-localised per recipient. Moving auth email to the Resend API for true per-locale sending is a
-candidate for P1, not a P0 commitment.
+**D42** (approved, A18, 2 Dec 2026). Supabase-sent auth email uses one bilingual template;
+API-owned email is localised per recipient. Moving auth email to the Resend API for true per-locale
+sending is a candidate for P1, not a P0 commitment.
 
-**D43** (proposed). `pgtap` is installed by migration in every environment, so production's schema
-is the one CI proved. A production-only migration that drops it is the one supportable variation.
+**D43** (approved, A18, 2 Dec 2026). `pgtap` is installed by migration in every environment, so
+production's schema is the one CI proved. The product owner approved the plain form, with no
+production-only drop migration.
 
 ## Consequences
 
@@ -84,4 +89,5 @@ is the one CI proved. A production-only migration that drops it is the one suppo
   uploads-complete. Invitation acceptance is already idempotent by row lock and unique key.
 - A separate consequence large enough for its own entry: store-level assignment scope cannot exist
   in P1. That is D40 and conflict C10, not this ADR.
-- D41, D42 and D43 are action **A18** and must be answered before Gate 0 is signed off.
+- D41, D42 and D43 were action **A18**, approved on 2 December 2026, so P0.3a, P0.5a and P0.5c
+  carry no open decision. The Gate 0 criteria that depended on them are cleared.

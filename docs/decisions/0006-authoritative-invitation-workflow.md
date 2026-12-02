@@ -1,6 +1,7 @@
 # 0006 — The API owns invitations; `inviteUserByEmail` is not used
 
-**Status:** Proposed · **Date:** 2026-12-02 · **Decisions:** D20, D21, D28
+**Status:** **Accepted** · **Date:** 2026-12-02 · **Decisions:** D20, D21, D28, D39
+**Approved by the product owner on 2026-12-02** as part of plan v2.3 (action **A6**).
 
 ## Context
 

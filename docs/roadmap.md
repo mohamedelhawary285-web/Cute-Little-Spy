@@ -1,7 +1,19 @@
 # Roadmap
 
-**Version:** 1.3 · **Date:** 2026-12-02 (Wed) · Calendar: **Saudi working week, Sunday–Thursday**
+**Version:** 1.4 · **Date:** 2026-12-02 (Wed) · Calendar: **Saudi working week, Sunday–Thursday**
 (D31). Friday and Saturday are non-working. 1 January is not a public holiday in Saudi Arabia.
+
+> ## ✅ APPROVED — this calendar is the baseline
+>
+> The product owner approved the **two-tier release structure (C6)** and the **rebaselined calendar
+> (C11)** on **Wed 2 Dec 2026**, separately and explicitly, together with plan v2.3 (**A6**),
+> constitution 1.4.0 (**C7**) and the decision baseline (**C1, C2**). Evidence of record:
+> `open-items.md` §7.1.
+>
+> **P0 Day 1 = Thu 3 Dec 2026.** Gate 0 **Thu 17 Dec 2026** · Gate 1 **Thu 31 Dec 2026** ·
+> Gate 2 **Thu 21 Jan 2027** · Gate 3 / **R1 Thu 4 Feb 2027** · Gate 4 / **R2 Thu 18 Mar 2027**.
+> The early approval bought **4 working days of float** inside the P0 window; it did not move any
+> gate. The four Gate 0 decisions (**A18, A19, A20, A21**) were given the same day.
 
 > **Public-holiday claim withdrawn — action A22, risk R19.** Earlier revisions of this file stated
 > that *"no Saudi public holiday falls between Dec 2 2026 and Mar 11 2027"*. **That is not correct,
@@ -26,13 +38,19 @@ and flagged in `open-items.md` §3 for confirmation.
 | Window | Working days (Sun–Thu) |
 |---|---|
 | ~~Dec 2 → Thu Jan 28~~ *(original, lapsed)* | 42 |
-| **Wed Dec 9 → Thu Feb 4 2027 — rebaselined to R1 (C11)** | **42** |
-| Wed Dec 9 → Thu Mar 18 2027 — rebaselined to R2 | 72 |
+| Wed Dec 9 → Thu Feb 4 2027 — the C11 costing basis | 42 |
+| **Thu Dec 3 2026 → Thu Feb 4 2027 — actual, from P0 Day 1 to R1** | **46** |
+| Thu Dec 3 2026 → Thu Mar 18 2027 — actual, to R2 | 76 |
 
 **The rebaseline preserves capacity exactly.** The original plan counted 42 working days from
-Wed 2 Dec to R1; the rebaselined window counts the same **42** from Wed 9 Dec to Thu 4 Feb 2027.
-The one-week shift (conflict **C11**) moves *when* the work happens, not *how much* fits. Risk R2
-is therefore unchanged, and §6's realism assessment stands as written.
+Wed 2 Dec to R1; the C11 window counts the same **42** from Wed 9 Dec to Thu 4 Feb 2027. The
+one-week shift moves *when* the work happens, not *how much* fits.
+
+**The early approval added float, not scope.** Because the entry criteria were recorded on
+Wed 2 Dec rather than Tue 8 Dec, P0 starts on **Thu 3 Dec** and the real window to R1 is **46
+working days** — the costed 42 plus **4 working days of float** that sit inside the P0 window,
+against A2, A5 and A8. Those four days are a buffer on external dependencies, **not** budget for
+more scope: risk R2 is unchanged and §6's realism assessment stands as written.
 
 ## 2. Releases
 
@@ -43,16 +61,20 @@ is therefore unchanged, and §6's realism assessment stands as written.
 | Audience | one invited pilot tenant | pilot tenants + first customers | — |
 | Gate | Gate 3 | Gate 4 | — |
 
-R1/R2 scope split is a **recommendation requiring product-owner approval** (conflict C6), and its
-**dates come from conflict C11** (the schedule rebaseline), which rides with C6 and A6. Nothing is
-removed from the product; items move between releases. See `traceability.md` for the tier of every
-requirement.
+The R1/R2 scope split is **approved** (conflict **C6**, closed 2 Dec 2026), and its **dates are
+those of conflict C11**, approved the same day and separately. Nothing is removed from the product;
+items move between releases. See `traceability.md` for the tier of every requirement.
 
 **v1.2 changes (consistency pass, 2 Dec):** P0 entry restated against plan **v2.3** and split from
 the Gate 0 exit list · AI providers moved from R2 back into R1 to match the product owner's
 selection (**D26**, **D46**) · dark/light themes recorded in R1 (**D47**) · the R1 assignment line
 reconciled with **D40** (region scope at Gate 1, store scope at Gate 2) · the Gate 0 exit list now
 names the A18–A21 decisions.
+
+**v1.4 (2 Dec):** records the approvals. C6 and C11 **approved**; the P0 window fixed at **Thu 3 →
+Sun 13 Dec 2026**; the entry list marked all-PASS; the four Gate 0 decisions **A18–A21 closed**, so
+**D40, D41, D42, D43, D46 and D47 are all Accepted** and the §3 exit criteria that cite them carry
+no open decision. No scope moved between tiers and no date changed.
 
 **R1 contains:** tenancy and the six-role model with region assignments from Gate 1 and store
 assignments from Gate 2 (**D40**) · invitations ·
@@ -88,21 +110,24 @@ KML/GeoJSON import · mobile app · public API.
 Delivery is **hybrid** (D12): the database leads, then each phase ships a thin end-to-end slice.
 Within a phase, the tracks in §4 run in parallel.
 
-### P0 — Foundations and contracts · **start per the C11 rule → Thu Dec 17 2026** · 7 working days
+### P0 — Foundations and contracts · **Thu Dec 3 → Sun Dec 13 2026** · 7 working days · **Gate 0 Thu Dec 17 2026**
 
-*Rebaselined by conflict **C11**. The original Wed Dec 2 → Thu Dec 10 window **lapsed un-started**:
-the entry criteria below were not met on Wed Dec 2 and are still open, so Dec 2 was not a P0 working
-day. P0 day 1 is the first Saudi working day after all five entry criteria are recorded; the
-duration stays **7 working days**. Gate 0 holds at **Thu Dec 17** provided approval lands on or
-before **Tue Dec 8** — later than that and every date below moves another week. Arithmetic in
-`implementation-plan.md` §10.3.*
-**Entry (all five, `implementation-plan.md` §10.1):** plan **v2.3** approved by the product owner,
-naming v2.3 explicitly (**A6**) · constitution **1.4.0** published (**C7**) · the decision baseline
-settled (**C1, C2**) · the release split accepted (**C6**) · an initial commit pushed
-(**A13 — done 2 Dec**, `08bb76c`).
-A18, A19, A20 and A21 are **Gate 0 exit** items and do **not** gate the start. Neither do **C9**
-(residency — the customer-data gate, A4) or **C10 / D40** (a Gate 0 item, A19), both of which are
-explicitly **outside** A6's scope (`implementation-plan.md` §10.1.1).
+*Rebaselined by conflict **C11**, then fixed by the approvals of Wed 2 Dec. The original Wed Dec 2 →
+Thu Dec 10 window **lapsed un-started**: the entry criteria were not met at the start of Wed Dec 2,
+so Dec 2 was not a P0 working day — it was the day the approvals were obtained. P0 day 1 is the
+first Saudi working day after all five entry criteria are recorded, which makes it **Thu 3 Dec**.
+The seven working days are Thu 3, Sun 6, Mon 7, Tue 8, Wed 9, Thu 10 and **Sun 13 Dec**, and Gate 0
+stays at **Thu 17 Dec** with **4 working days of float**. Arithmetic in `implementation-plan.md`
+§10.3.*
+**Entry (all five, `implementation-plan.md` §10.1): ALL PASS, recorded Wed 2 Dec 2026.** Plan
+**v2.3** approved, naming v2.3 (**A6**) · constitution **1.4.0** ratified (**C7**) · the decision
+baseline settled, D13 and D16 Reserved permanently (**C1, C2**) · the release split and the
+rebaselined dates accepted (**C6, C11**) · an initial commit pushed (**A13 — done 2 Dec**,
+`08bb76c`).
+**A18, A19, A20 and A21 were Gate 0 exit items and never gated the start — and all four were given
+on Wed 2 Dec**, so no P0 work package waits on a decision. **C9** (residency — the customer-data
+gate, **A4**) was explicitly outside A6's scope and **remains open**; **C10 / D40** was also outside
+it and was **closed separately by A19** (`implementation-plan.md` §10.1.1).
 **Work:** monorepo scaffold, CI (lint, types, pytest, pgTAP, Vitest); core schema — tenants,
 profiles, memberships, invitations, platform_admins, regions, user_assignments, audit_log — with
 RLS and tests; helper functions; auth configuration and Resend SMTP; OpenAPI skeleton with the
@@ -113,11 +138,16 @@ errors · a test invite received in the recipient's language, and magic-link and
 emails received through Resend as the bilingual template (D42) · foundation OpenAPI frozen into
 `contracts/` · design tokens approved · **`api_user` created in dev (P0.9)** · **first platform
 admin created in dev (P0.10)** · **initial commit pushed and branch protection active with the
-required status checks (P0.11, actions A13 and A17)** · **the Gate 0 decisions closed: A18 (D41,
-D42, D43), A19 (D40), A20 (D46) and A21 (D47)**.
+required status checks (P0.11, actions A13 and A17)** · ~~**the Gate 0 decisions closed: A18 (D41,
+D42, D43), A19 (D40), A20 (D46) and A21 (D47)**~~ — **all four CLEARED on Wed 2 Dec 2026**.
 
-The design-token criterion covers **both themes** (D47): dark as the default and light as the
-supported alternative, per A8 as extended by A21.
+**Of the thirteen Gate 0 criteria, the four decision criteria are already met.** What remains is
+engineering evidence, the product owner's external actions (**A2**, **A5** for the email criterion;
+**A8** for tokens), the two scripts the product owner runs (P0.9, P0.10) and branch protection
+(**A17**, after P0.2).
+
+The design-token criterion covers **both themes** (D47, confirmed under A21 on 2 Dec): dark as the
+default and light as the supported alternative, per A8 as extended by A21.
 
 Evidence for each criterion, and what it depends on, is in `design/p0-monorepo-and-ci.md` §11.
 
@@ -195,8 +225,9 @@ tables and RLS behind it exist.
 | Milestone | Date | Note |
 |---|---|---|
 | **Initial commit pushed** | **Wed 2 Dec 2026 — DONE** | Action **A13** closed one day early and **verified**: commit `08bb76c`, contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files tracked; working tree clean. Risk R15 retired. `open-items.md` §6.2 is the baseline of record |
-| Gate 0 — foundations | **Thu 17 Dec 2026** | rebaselined by **C11** (was Thu 10 Dec, itself restated from Fri Dec 11). Firm if approval lands by **Tue 8 Dec** |
-| Design tokens (**both themes**, D47) + EN/AR type scale | Thu 3 Dec 2026 | restated from Fri Dec 4; **immediate** — see conflict **C8**, which needs an answer separately from A6 |
+| **P0 Day 1** | **Thu 3 Dec 2026** | the first Saudi working day after the entry criteria were recorded (Wed 2 Dec) |
+| Gate 0 — foundations | **Thu 17 Dec 2026** | rebaselined by **C11** (was Thu 10 Dec, itself restated from Fri Dec 11). **Firm — approved 2 Dec, six days inside the Tue 8 Dec deadline**, with 4 working days of float |
+| Design tokens (**both themes**, D47) + EN/AR type scale | Thu 3 Dec 2026 | restated from Fri Dec 4; **immediate, and now the longest-lead Gate 0 dependency** (action **A8**). Two themes confirmed under **A21**. Conflict **C8** is adopted but **not closed**, so its split — tokens and the type scale first, full screen set by Gate 0 — is still answerable |
 | Full sign-in / app-shell screen set | **Thu 17 Dec 2026** | with Gate 0 under C11 (was Thu 10 Dec) |
 | Gate 1 — foundation vertical | **Thu 31 Dec 2026** | rebaselined by C11 (was Thu 24 Dec) |
 | Gate 2 — data core | **Thu 21 Jan 2027** | rebaselined by C11 (was Thu 14 Jan) |
@@ -207,9 +238,12 @@ tables and RLS behind it exist.
 
 ## 6. Realism
 
-**42 working days of delivery remain to R1, now Thu 4 Feb 2027** — the same 42 the original Jan 28
-plan was costed on, because conflict **C11** shifted the window without changing its length. The
-rebaseline therefore gives **no scope relief whatsoever**; everything below stands unchanged.
+**46 working days of delivery remain to R1, now Thu 4 Feb 2027** — the 42 the original Jan 28 plan
+was costed on, plus the **4 working days of float** the early approval bought inside the P0 window.
+Conflict **C11** shifted the window without changing its length, and the early approval added a
+buffer rather than capacity: those four days are reserved for the external dependencies **A2**,
+**A5** and **A8**. The position therefore gives **no scope relief**; everything below stands
+unchanged.
 
 The scope confirmed on 30 November was already tight for that
 window; this revision adds the six-role model with assignment scoping, field operations, research
@@ -217,10 +251,10 @@ projects, AI chat, a reports module and a third environment. Delivering all of i
 quality the constitution requires — proven tenant isolation, an enforced approval lifecycle,
 bilingual UI — is not credible.
 
-The recommendation is therefore the two-tier release in §2: **R1 on Thu Feb 4 2027** with the core
-that a pilot customer actually exercises, and **R2 on Thu Mar 18 2027** with the rest. The
-alternative, if the full scope must ship together, is a single release around **Thu Mar 18** and no
-pilot in
-January — which costs six weeks of customer feedback. Keeping both the full scope and the January
-date is the one option not recommended: the first things to suffer would be the cross-tenant tests
-and the approval integrity rules, which are the two places where a defect is unrecoverable.
+The recommendation was therefore the two-tier release in §2 — and **the product owner approved it on
+Wed 2 Dec 2026**: **R1 on Thu Feb 4 2027** with the core that a pilot customer actually exercises,
+and **R2 on Thu Mar 18 2027** with the rest. The alternative that was declined, a single release
+around **Thu Mar 18** with no pilot in January, would have cost six weeks of customer feedback.
+Keeping both the full scope and the January date was the one option not recommended, and it was not
+chosen: the first things to suffer would have been the cross-tenant tests and the approval-integrity
+rules, which are the two places where a defect is unrecoverable.

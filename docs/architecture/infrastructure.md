@@ -24,7 +24,7 @@ Platform Super Admin territory only.
 | **Supabase Data API** | **off** — exposed schemas: none | **off** | **off** |
 | **`anon` privileges in `public`** | **none**, revoked by migration 1 and asserted by pgTAP | none | none |
 
-**The Data API is off in every environment (D41, proposed — action A18).** Decision D10 means the
+**The Data API is off in every environment (D41, approved 2026-12-02 under action A18).** Decision D10 means the
 browser never queries Postgres and Supabase JS is used for authentication only, so PostgREST serves
 no purpose in this product. Leaving it on would make every table's RLS load-bearing against an
 anonymous, internet-facing endpoint; setting exposed schemas to none removes that surface instead of

@@ -1,13 +1,19 @@
 # Phase 0 Execution Checklist
 
-**Version:** 1.1 · **Date:** 2026-12-02 · **For:** the product owner and Claude Code
-**Phase 0 window — rebaselined (conflict C11):** day 1 is the **first Saudi working day after all
-five entry criteria in §1 are recorded**; duration **7 Saudi working days**, unchanged.
-**Gate 0: Thu 17 Dec 2026**, firm provided approval lands on or before **Tue 8 Dec**.
+**Version:** 1.2 · **Date:** 2026-12-02 · **For:** the product owner and Claude Code
+**v1.2 records the product owner's approvals of 2026-12-02.** All five §1 entry criteria are
+**PASS**, and the four Gate 0 decision criteria (X-j to X-m) are **cleared**.
+
+> ## ✅ PHASE 0 AUTHORISED
+>
+> **P0 Day 1 = Thu 3 Dec 2026** — the first Saudi working day after the approvals were recorded on
+> Wed 2 Dec. Duration **7 Saudi working days**, unchanged: Thu 3, Sun 6, Mon 7, Tue 8, Wed 9,
+> Thu 10, Sun 13 Dec. **Gate 0 stays at the approved Thu 17 Dec 2026**, leaving **4 working days of
+> float** against A2, A5 and A8. Evidence of record: `open-items.md` §7.1.
 
 *The original Wed 2 Dec → Thu 10 Dec window **lapsed un-started** — the entry criteria were not met
-on Wed 2 Dec and four of the five are still open. Arithmetic and the full cascade are in
-`implementation-plan.md` §10.3.*
+at the start of Wed 2 Dec, which became the day they were obtained instead. Arithmetic and the full
+cascade are in `implementation-plan.md` §10.3.*
 
 **Verified repository baseline (2026-12-02):** commit `08bb76c` is contained in `origin/main`;
 `HEAD` = `origin/main` = `7551fc1`; **338 files tracked**; working tree clean; 0 unpushed commits.
@@ -26,22 +32,23 @@ Owner **CC** = Claude Code · **PO** = product owner · **CD** = Claude Design.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **E1** | Approve plan **v2.3**, explicitly naming the version. It adopts **C1–C8 and C11**; **C9 and C10 are outside its scope** (four tiers: `implementation-plan.md` §10.1.1) | PO | — | A written approval, dated, naming v2.3 | The approval names v2.3, not v2.2; it states that **C9, C10, A18, A19, A20 and A21 remain open**; it does not read as closing C3, C4, C5 or C8 | `implementation-plan.md` status line updated to *approved*, with the date; recorded in `open-items.md` A6 | **Yes** |
-| **E2** | Publish and ratify constitution **1.4.0** | PO | — | `.specify/memory/constitution.md` ratified at 1.4.0 | 1.4.0 is the only version referenced anywhere; 1.3.0 recorded as skipped | `grep -rn "1\.3\.0" docs/` returns only historical notes; C7 closed | **Yes** |
-| **E3** | Adopt the decision-ID crosswalk and the lost-v3 baseline; leave D13 and D16 Reserved | PO | — | C1 and C2 marked approved | No ID denotes two decisions; D13 and D16 remain Reserved | `open-items.md` §2 and §3 statuses | **Yes** |
-| **E4** | Accept the R1/R2 release split (**C6 / D32**) **and the rebaselined calendar (C11)** | PO | — | C6, D32 and C11 marked approved | Two-tier structure accepted, and the dates accepted as **R1 Thu 4 Feb 2027, R2 Thu 18 Mar 2027** — or the stated alternative. Approving the split is **not** the same as approving a Thu 28 Jan R1, which is no longer reachable | `roadmap.md` §2 and §5 confirmed | **Yes** |
+| **E1** | ~~Approve plan **v2.3**~~ · **PASS, 2 Dec** | PO | — | A written approval, dated, naming v2.3 | **Met.** The approval names **v2.3 (v2.3.2)**; it states that **C9, C10, A18, A19, A20 and A21 remain open and outside it**; and it confirms **C3, C4, C5 and C8 adopted but not closed** | `implementation-plan.md` status line reads *approved planning baseline*, dated; `open-items.md` A6 **closed**, §7.1 holds the evidence | Done |
+| **E2** | ~~Publish and ratify constitution **1.4.0**~~ · **PASS, 2 Dec** | PO | — | `.specify/memory/constitution.md` ratified at 1.4.0 | **Met.** *"I ratify constitution 1.4.0 as published. Version 1.3.0 is recorded as skipped."* The footer records the ratification date; the Sync Impact Report records it and clears the two "pending A18" qualifiers in Principles I and VI | `grep -rn "1\.3\.0" docs/` returns only historical notes; C7 **closed** | Done |
+| **E3** | ~~Adopt the decision-ID crosswalk and the lost-v3 baseline~~ · **PASS, 2 Dec** | PO | — | C1 and C2 marked approved | **Met.** The §2 crosswalk and plan v2.3 plus ADRs 0001–0011 adopted as the baseline; **D13 and D16 Reserved permanently** | `open-items.md` §2 and §3 statuses; ADR 0009 **Accepted** | Done |
+| **E4** | ~~Accept the R1/R2 split (**C6 / D32**) and the rebaselined calendar (**C11**)~~ · **PASS, 2 Dec** | PO | — | C6, D32 and C11 marked approved | **Met.** Both approved separately and explicitly: the two-tier structure, and the dates **Gate 0 Thu 17 Dec 2026 · R1 Thu 4 Feb 2027 · R2 Thu 18 Mar 2027** | `roadmap.md` §2 and §5 confirmed; ADR 0008 **Accepted** | Done |
 | **E5** | ~~Initial commit and push~~ · **PASS, 2 Dec** | CC | — | Commit `08bb76c`, 338 files, 60,321 insertions, pushed to `origin/main` | **Met.** `git log` shows the commit; `git rev-parse HEAD` equals `git rev-parse origin/main`; the pushed constitution reads **1.4.0**, not the template; working tree clean | Verified as stated | Done |
 
 **Gate:** all five PASS → Phase 0 starts. Any FAIL → Phase 0 does not start, whatever the calendar
 says.
 
-**Current position: E5 PASS (verified) · E1–E4 open, all four the product owner's.**
+**Current position: all five PASS, recorded Wed 2 Dec 2026. The gate is open and §2 may begin on
+P0 Day 1, Thu 3 Dec 2026.**
 
-**Approval timing drives every date below.** Approval on or before **Tue 8 Dec** holds Gate 0 at
-Thu 17 Dec; later than that and the whole cascade moves another working week. Approval *earlier*
-than Tue 8 Dec does not pull Gate 0 forward — it buys float against **A2**, **A5** and **A8**, whose
-external lead times (DNS propagation, Resend domain verification, two theme token sets) are what
-Gate 0's email and token criteria actually wait on.
+**What the early approval bought.** Approval landed on **Wed 2 Dec**, six days inside the Tue 8 Dec
+deadline. That did **not** pull Gate 0 forward — it bought **4 working days of float** against
+**A2**, **A5** and **A8**, whose external lead times (DNS propagation, Resend domain verification,
+two theme token sets) are what Gate 0's email and token criteria actually wait on. Those three
+actions are still open and are now the only things that can move Gate 0.
 
 ---
 
@@ -54,7 +61,7 @@ that is the rule, not a side effect. P0.2 and P0.7 run alongside it.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **P0.0** | **Python 3.15 wheel check.** Run `uv sync` on a clean 3.15 interpreter and confirm a binary wheel — not an sdist build — for the P0 set: `pydantic-core`, `asyncpg`, `cryptography`, `PyJWT`, `orjson`, `greenlet`. Also check `psycopg[binary]`, `Pillow`, `PyMuPDF`, `pandas`, `numpy`, `openpyxl`, `playwright` and record the result | CC | E1–E5 | A recorded wheel-availability result | **Decision rule, fixed in advance:** every member of the P0 set has a 3.15 wheel → stay on 3.15 and re-run on day one of P2. Any P0-set member lacks one → fall back to **3.14 for the whole repository** immediately and record a decision in `docs/decisions/` | The recorded output, filed with the gate record. Mixing interpreters across deployables is not an option: `py-core` is shared by `api` and `worker` | No |
+| **P0.0** | **Day 1, Thu 3 Dec. Python 3.15 wheel check.** Run `uv sync` on a clean 3.15 interpreter and confirm a binary wheel — not an sdist build — for the P0 set: `pydantic-core`, `asyncpg`, `cryptography`, `PyJWT`, `orjson`, `greenlet`. Also check `psycopg[binary]`, `Pillow`, `PyMuPDF`, `pandas`, `numpy`, `openpyxl`, `playwright` and record the result | CC | E1–E5 | A recorded wheel-availability result | **Decision rule, fixed in advance:** every member of the P0 set has a 3.15 wheel → stay on 3.15 and re-run on day one of P2. Any P0-set member lacks one → fall back to **3.14 for the whole repository** immediately and record a decision in `docs/decisions/` | The recorded output, filed with the gate record. Mixing interpreters across deployables is not an option: `py-core` is shared by `api` and `worker` | No |
 
 Resolves or triggers risk **R12** on day one rather than in January.
 
@@ -84,13 +91,13 @@ Migration order is fixed: `design/p0-core-schema.md` §2, twelve migrations.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **P0.3a** | Migration 1: schemas `app` and `audit`; extensions `postgis`, `pg_trgm`, `pgtap`, `pg_cron`; **the privilege baseline** that revokes `anon`'s default privileges on tables, sequences and functions plus `usage on schema public` | CC | P0.1, **A18/D43** for `pgtap`, **A18/D41** for the Data API pairing | One migration file | `anon` holds zero privileges catalogue-wide after it runs | pgTAP `010_grants` | **Yes** — D41, D43 |
+| **P0.3a** | Migration 1: schemas `app` and `audit`; extensions `postgis`, `pg_trgm`, `pgtap`, `pg_cron`; **the privilege baseline** that revokes `anon`'s default privileges on tables, sequences and functions plus `usage on schema public` | CC | P0.1 · **A18 closed 2 Dec**: D43 (`pgtap`) and D41 (the Data API pairing) are both approved | One migration file | `anon` holds zero privileges catalogue-wide after it runs | pgTAP `010_grants` | No — D41 and D43 decided |
 | **P0.3b** | Migration 2: the five enums. `app.member_role` has **five** values (D36). Never compared ordinally | CC | P0.3a | One migration | `member_role` has exactly five labels | pgTAP; `\dT+` | No |
 | **P0.3c** | Migration 3: generic triggers `app.tg_tenant_id_immutable`, `tg_set_updated_at`, `tg_append_only`, `tg_columns_immutable` | CC | P0.3a | One migration | Each raises on its violation | pgTAP `050_tenant_immutability`, `090_audit_append_only` | No |
 | **P0.3d** | Migration 4: the nine authorization helpers, **all PL/pgSQL** (never `language sql`), `stable`, `security definer`, `set search_path = ''`, execute granted only to `authenticated`. Includes **`app.has_membership`** (D38) | CC | P0.3c | One migration | Created before the tables they read, which is legal only because PL/pgSQL bodies are not resolved at creation | pgTAP `070_helpers` | No |
 | **P0.3e** | Migration 5: `audit_log` (`tenant_id NOT NULL`) **and `platform_audit_log`** (D37), with `audit.write` and `audit.write_platform`; append-only enforced three ways | CC | P0.3d | One migration | `UPDATE` and `DELETE` fail for owner, admin **and the table owner**; the action regex rejects a malformed action | pgTAP `090_audit_append_only` | No |
-| **P0.3f** | Migrations 6–12: `tenants`, `profiles` (+ the `auth.users` trigger), `memberships` (+ last-owner guard), `platform_admins`, `invitations` (+ column grants, `app.accept_invitation`), `regions` (+ cycle guard), `user_assignments` (+ the `location_id` CHECK). Every table: `tenant_id`, RLS, **exactly four named policies**, composite unique key, immutability trigger, explicit grants, leading tenant index, timestamps | CC | P0.3e, **A19/D40** for the `user_assignments` CHECK | Seven migrations | Every house rule in `p0-core-schema.md` §3 holds on every table | pgTAP `020_rls_coverage` counts policies catalogue-wide | **Yes** — D40 |
-| **P0.3g** | `profiles.theme` column (`dark` default / `light`) per **D47** | CC | P0.3f, **A21** | Part of migration 7 | Default is `dark` | pgTAP `110_profiles` | **Yes** — D47 |
+| **P0.3f** | Migrations 6–12: `tenants`, `profiles` (+ the `auth.users` trigger), `memberships` (+ last-owner guard), `platform_admins`, `invitations` (+ column grants, `app.accept_invitation`), `regions` (+ cycle guard), `user_assignments` (+ the `location_id` CHECK). Every table: `tenant_id`, RLS, **exactly four named policies**, composite unique key, immutability trigger, explicit grants, leading tenant index, timestamps | CC | P0.3e · **A19 closed 2 Dec**: D40 approved, so the `user_assignments` `CHECK (location_id is null)` is the agreed P0 shape | Seven migrations | Every house rule in `p0-core-schema.md` §3 holds on every table | pgTAP `020_rls_coverage` counts policies catalogue-wide | No — D40 decided |
+| **P0.3g** | `profiles.theme` column (`dark` default / `light`) per **D47** | CC | P0.3f · **A21 confirmed 2 Dec** | Part of migration 7 | Default is `dark` | pgTAP `110_profiles` | No — D47 confirmed |
 
 ### 2.5 P0.4 — Helpers and the privilege baseline
 
@@ -105,9 +112,9 @@ and §7 are its design.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **P0.5a** | Apply every row of `p0-auth-and-contract.md` §2 to the **dev** project: sign-ups disabled, anonymous sign-ins disabled, email confirmation required, 10-character password policy, leaked-password protection on, 3600 s magic-link lifetime, refresh-token rotation, **asymmetric JWT signing**, the four-entry redirect allow-list, MFA off but `aal` logged, lowest workable auth rate limits, **Data API exposed schemas: none** | CC | E1–E5, **A18/D41** | A reviewed checklist, applied and filed with the gate record | Every row applied and recorded. `config.toml` mirrors it for the local stack; the **hosted** project is dashboard/Management-API configured, so the deliverable is the filed checklist. A Management-API drift check is a **P1** candidate, explicitly not P0 | The filed checklist plus a dashboard screenshot per section | **Yes** — D41 |
+| **P0.5a** | Apply every row of `p0-auth-and-contract.md` §2 to the **dev** project: sign-ups disabled, anonymous sign-ins disabled, email confirmation required, 10-character password policy, leaked-password protection on, 3600 s magic-link lifetime, refresh-token rotation, **asymmetric JWT signing**, the four-entry redirect allow-list, MFA off but `aal` logged, lowest workable auth rate limits, **Data API exposed schemas: none** | CC | E1–E5 (all PASS) · **A18/D41 approved 2 Dec** | A reviewed checklist, applied and filed with the gate record | Every row applied and recorded. `config.toml` mirrors it for the local stack; the **hosted** project is dashboard/Management-API configured, so the deliverable is the filed checklist. A Management-API drift check is a **P1** candidate, explicitly not P0 | The filed checklist plus a dashboard screenshot per section | No — D41 decided |
 | **P0.5b** | Resend SMTP in Supabase (location 1 of three): `smtp.resend.com:465`, user `resend`, sender `no-reply@littlecutespy.app` | CC wires; **PO enters the password** | A5 | SMTP configured in dev | A test email leaves Supabase | The Gate 0 email test | **Yes** — key value |
-| **P0.5c** | **One bilingual template** per Supabase-sent auth email — English block, then an Arabic block in a `dir="rtl" lang="ar"` container, both carrying the same action link (D42). Localised API-owned templates for invitations | CC | A5, **A18/D42** | Four auth templates + the invitation template | Both blocks render correctly **in Gmail and Outlook web**; logical properties only, no layout left to the client | Received emails, captured | **Yes** — D42 |
+| **P0.5c** | **One bilingual template** per Supabase-sent auth email — English block, then an Arabic block in a `dir="rtl" lang="ar"` container, both carrying the same action link (D42). Localised API-owned templates for invitations | CC | A5 · **A18/D42 approved 2 Dec** | Four auth templates + the invitation template | Both blocks render correctly **in Gmail and Outlook web**; logical properties only, no layout left to the client | Received emails, captured | **Yes** — the Resend password (A5) only; D42 is decided |
 | **P0.5d** | `supabase/scripts/create_api_user.sql` — **P0.9** | CC writes; **PO runs it** with the password | P0.3a | One script plus a runbook entry | `api_user` exists with `login noinherit`, is a member of `authenticated` **and nothing else**, holds no `rolbypassrls`, and has the statement and idle timeouts set. The password cannot live in a migration | pgTAP `015_connection_role` asserts all four negatives | **Yes** — runs it |
 | **P0.5e** | `supabase/scripts/bootstrap_platform_admin.sql` — **P0.10** | CC writes; **PO runs it** with their user id | P0.3f | One script plus a runbook entry | Exactly one `platform_admins` row in dev. **Without it no tenant can be created in P1** | `select count(*) from platform_admins` | **Yes** — runs it |
 
@@ -126,7 +133,7 @@ and §7 are its design.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **P0.7a** | `apps/web/design/tokens.json` in W3C DTCG format: colour, spacing, radius, shadow, the **EN/AR type scale** as two font stacks (Latin, IBM Plex Sans Arabic) with per-locale line-height and letter-spacing, and **two colour sets — dark (default) and light** (D47) | **CD** | A8, **A21** | `tokens.json` | Both themes complete. Arabic carries more leading at the same optical size | Design review | **Yes** — A8, A21 |
+| **P0.7a** | `apps/web/design/tokens.json` in W3C DTCG format: colour, spacing, radius, shadow, the **EN/AR type scale** as two font stacks (Latin, IBM Plex Sans Arabic) with per-locale line-height and letter-spacing, and **two colour sets — dark (default) and light** (D47) | **CD** | A8 · **A21 confirmed 2 Dec** | `tokens.json` | Both themes complete. Arabic carries more leading at the same optical size | Design review | **Yes** — **A8** only; A21 is confirmed |
 | **P0.7b** | `pnpm gen:tokens` emits `src/styles/tokens.css` — a `:root` block of **dark** defaults, a `[data-theme="light"]` block, and a `[dir="rtl"]` block — plus `tailwind.preset.ts`. Output committed and drift-checked | CC | P0.7a | The token build | A raw hex or bare pixel value in a component is a **lint failure** | `web-lint`; a drift job like `client-drift` | No |
 
 ### 2.9 P0.8 — Generated schema documentation
@@ -173,10 +180,15 @@ and §7 are its design.
 | **X-g** | **`api_user` created in dev** | pgTAP `015_connection_role` green against dev | P0.5d, PO runs the script | **Yes** |
 | **X-h** | **First `platform_admins` row in dev** | One row, recorded in the runbook | P0.5e, PO runs the script | **Yes** |
 | **X-i** | **Initial commit pushed and branch protection active** with the required checks | `git log`; GitHub protection settings; one refused direct push | P0.11a, P0.11c, **A13**, **A17** | **Yes** |
-| **X-j** | **A18 closed** — D41, D42, D43 | Recorded decisions in `open-items.md` | PO | **Yes** |
-| **X-k** | **A19 closed** — D40 / C10, with Gate 1 reworded | Recorded decision | PO | **Yes** |
-| **X-l** | **A20 closed** — D46, R1 provider scope | Recorded decision | PO | **Yes** |
-| **X-m** | **A21 closed** — D47 design consequence | Recorded decision | PO | **Yes** |
+| ~~**X-j**~~ | **A18 closed** — D41, D42, D43 · **CLEARED 2 Dec** | `open-items.md` §7.1; ADR 0010 Accepted | — | Done |
+| ~~**X-k**~~ | **A19 closed** — D40 / C10, with Gate 1 reworded · **CLEARED 2 Dec** | `open-items.md` §7.1; `roadmap.md` Gate 1 | — | Done |
+| ~~**X-l**~~ | **A20 closed** — D46, R1 provider scope · **CLEARED 2 Dec** | `open-items.md` §7.1; ADR 0004 Accepted | — | Done |
+| ~~**X-m**~~ | **A21 closed** — D47 design consequence · **CLEARED 2 Dec** | `open-items.md` §7.1 | — | Done |
+
+**Four of the thirteen Gate 0 criteria — all four decision criteria — were cleared on Wed 2 Dec**,
+two weeks before the gate. What remains is engineering evidence (X-a, X-b, X-c, X-e), the product
+owner's external actions (**X-d** needs A2 and A5, **X-f** needs A8), the two scripts the product
+owner runs (**X-g**, **X-h**) and branch protection (**X-i**, needs **A17** and P0.2).
 
 **Gate 0 is signed off by the product owner**, with the evidence above filed as the gate record.
 
@@ -201,32 +213,37 @@ P0 is **7 working days** for eleven work packages, unchanged. What changed is wh
 sit, because the original window lapsed before its entry criteria were met.
 
 **The rule:** P0 day 1 = the first Saudi working day after all five §1 entry criteria are recorded.
+**They were recorded on Wed 2 Dec 2026**, so:
 
-| Entry criteria recorded | P0 day 1 | Gate 0 |
-|---|---|---|
-| Thu 3 Dec | Sun 6 Dec | Mon 14 Dec |
-| Sun 6 Dec | Mon 7 Dec | Tue 15 Dec |
-| Mon 7 Dec | Tue 8 Dec | Wed 16 Dec |
-| **Tue 8 Dec** | **Wed 9 Dec** | **Thu 17 Dec** ← the recommended baseline |
-| Thu 10 Dec | Sun 13 Dec | Mon 21 Dec |
+| | |
+|---|---|
+| Entry criteria recorded | **Wed 2 Dec 2026** |
+| **P0 Day 1** | **Thu 3 Dec 2026** |
+| The seven P0 working days | Thu 3 · Sun 6 · Mon 7 · Tue 8 · Wed 9 · Thu 10 · **Sun 13 Dec** |
+| **Gate 0** | **Thu 17 Dec 2026**, as approved |
+| Window | **11 working days for 7 days of work — 4 working days of float** |
 
-**Gate 0 is set to Thu 17 Dec 2026** because it is the only date in that table that lands on a
-Thursday (**D31**) and lets P1 start on a Sunday. **Tue 8 Dec is the hard deadline** to hold it.
+**Gate 0 stays at Thu 17 Dec 2026** because it is the only candidate date that lands on a Thursday
+(**D31**) and lets P1 start on a Sunday. The Tue 8 Dec approval deadline is **met and spent**; it no
+longer constrains anything.
 
 ### What can still stop the gate — all external, none recoverable by working faster
 
-- **A6 gates the start**, now due **Tue 8 Dec**. Until it is recorded, no work package begins and
-  the gate date floats.
+- ~~**A6 gates the start**~~ — **closed Wed 2 Dec.** The start is authorised and the gate date is
+  fixed, not floating.
 - **A2 and A5 gate the email criterion (X-d).** A2 needs registrar access, SPF, DKIM and DMARC
-  published, *then* Resend domain verification — DNS propagation is a lead time, not a task.
-- **A8 and A21 gate the token criterion (X-f).** A8 is **immediate** and **D47** widened it to two
-  complete themes; conflict **C8** needs an answer separately from A6, sooner than Tue 8 Dec.
+  published, *then* Resend domain verification — DNS propagation is a lead time, not a task. **This
+  is now the single largest risk to Gate 0.**
+- **A8 gates the token criterion (X-f).** It is **immediate**, and **D47** — confirmed under A21 on
+  2 Dec — widened it to two complete themes. Conflict **C8** was adopted with the baseline but
+  **not closed**, so its timetable (tokens and the EN/AR type scale first, full screen set by
+  Gate 0) is still answerable.
 - **A17 gates X-i**, and it cannot be done until **P0.2** exists, because the required status checks
-  *are* the CI job names. A13 is already done, so A17's only remaining dependency is P0.2.
+  *are* the CI job names. A13 is already done, so A17's remaining dependencies are P0.2 and the
+  product owner's GitHub-settings authorisation.
 
-An approval earlier than Tue 8 Dec does **not** move Gate 0 earlier — it converts into float
-against A2, A5 and A8. On a Thu 3 Dec approval the window holds 10 working days for 7 days of work,
-and those 3 days sit exactly where the external risk is.
+The early approval converted into **4 working days of float**, and those four days sit exactly where
+the external risk is — on A2, A5 and A8.
 
 ### Downstream, if Gate 0 holds at Thu 17 Dec
 
@@ -234,5 +251,6 @@ P1 **Sun 20 Dec → Thu 31 Dec** · P2 **Sun 3 Jan → Thu 21 Jan 2027** ·
 P3 **Sun 24 Jan → Thu 4 Feb 2027 (R1)** · P4 **Sun 7 Feb → Thu 18 Mar 2027 (R2)**.
 Internal pilot on staging **Sun 24 Jan**; customer pilot **Sun 7 Feb**.
 
-**42 working days of delivery to R1 — identical to the original plan.** Every phase keeps its full
-duration and no test layer was removed to recover the date.
+**42 working days of delivery to R1 — identical to the original plan**, plus the 4 days of float the
+early approval bought inside the P0 window, which is **46 working days from P0 Day 1 to R1**. Every
+phase keeps its full duration and no test layer was removed to recover the date.

@@ -1,6 +1,7 @@
 # 0002 — Six-role model with region and store assignment scope
 
-**Status:** Proposed (needs product-owner approval) · **Date:** 2026-12-02 · **Decision:** D24
+**Status:** **Accepted** · **Date:** 2026-12-02 · **Decision:** D24
+**Approved by the product owner on 2026-12-02** as part of plan v2.3 (action **A6**).
 
 ## Context
 

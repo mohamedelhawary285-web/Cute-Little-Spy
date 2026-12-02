@@ -1,9 +1,9 @@
 # Cute Little Co Spy AI — Project Plan (MVP)
 
 **Owner:** Project manager (Claude Code) · **Version:** 2.3.2 · **Date:** 2026-12-02
-**Status:** **proposed baseline — awaiting product-owner approval of plan v2.3 (A6)**, which must
-name v2.3 explicitly. A18, A19, A20 and A21 are **Gate 0** items and are tracked separately; they
-do not gate the start of Phase 0. · **Calendar:** Saudi Sun–Thu
+**Status:** **APPROVED BASELINE — plan v2.3 approved by the product owner on 2026-12-02 (action
+A6)**, naming v2.3 explicitly. The four Gate 0 decisions **A18, A19, A20 and A21 were given the
+same day**. **Phase 0 is authorised; P0 Day 1 is Thu 3 Dec 2026.** · **Calendar:** Saudi Sun–Thu
 **R1 Pilot Core:** **Thu 4 Feb 2027** · **R2 MVP Complete:** **Thu 18 Mar 2027**
 *(rebaselined one working week by conflict **C11**; were Thu 28 Jan and Thu 11 Mar, which assumed a
 Wed 2 Dec Phase 0 start that did not happen)*
@@ -91,27 +91,32 @@ transition, prompts, secrets, CI/CD or pgTAP. One writer per layer, each in its 
 | `docs/ai-dev-workflow.md` | How Claude Code and the three local implementers divide the work |
 | `docs/feature-briefs/` | Functional requirements FB-001 – FB-014 |
 
-## What needs the product owner
+## What the product owner approved — Wed 2 Dec 2026
 
-**Eleven** conflicts are open in `docs/open-items.md` §3. **Four block the start of P0:** the R1/R2
-release split (C6), the decision-ID reconciliation after the loss of plan v3 (C1, C2), the
-**rebaselined calendar (C11)**, and publishing the constitution at **1.4.0** (C7 — 1.4.0 is the only
-version that exists on disk; 1.3.0 was never published).
+**All five Phase 0 entry criteria** (`docs/implementation-plan.md` §10.1): plan **v2.3** approved
+naming v2.3 (**A6**), constitution **1.4.0** ratified (**C7**, 1.3.0 skipped), the decision baseline
+settled with D13 and D16 Reserved permanently (**C1, C2**), the release split and the rebaselined
+dates accepted (**C6, C11**), and an initial commit pushed (**A13**, `08bb76c`).
 
-**Phase 0 cannot start until five things hold** (`docs/implementation-plan.md` §10.1): plan **v2.3**
-approved naming v2.3 (A6), constitution 1.4.0 published (C7), the decision baseline settled (C1,
-C2), the release split and rebaselined dates accepted (C6, C11), and an initial commit pushed
-(A13 — **done and verified**, `08bb76c`). **Only the four product-owner items remain.**
+**And all four Gate 0 decisions**, two weeks early: **A18** (Data API disabled, one bilingual auth
+template, `pgtap` in every environment), **A19** (P1 ships region scope; store scope in P2; Gate 1
+reworded), **A20** (all three AI providers in R1, Anthropic default) and **A21** (dark-default plus
+light token sets in A8).
 
-**What A6's approval covers** (four tiers, `docs/implementation-plan.md` §10.1.1): it adopts the
-resolutions of **C1–C8 and C11**. Of those, only **C1, C2, C6 and C11** gate the start; **C3, C4, C5
-and C8** are recommendations adopted with the baseline and are *not* closed by it. **C9**
-(residency — the customer-data gate, A4) and **C10 / D40** (a Gate 0 item, A19) are explicitly
-**outside** A6's scope, as are **D41–D43** (A18), **D46** (A20) and **D47**'s design deliverable
-(A21) — all of which belong to the **Gate 0 exit** checklist in §10.2.
+**Phase 0 is authorised. P0 Day 1 is Thu 3 Dec 2026**, and Gate 0 stays at **Thu 17 Dec 2026** with
+4 working days of float. Evidence of record: `docs/open-items.md` §7.1.
 
-Twenty-one actions were open; **A13 is now closed and verified**, so the repository finally has
-history and a remote backup. Three remain due **Thu 3 Dec**: sample files (A1), the domain and DNS
-(A2) and the Resend keys (A5). **A6 is now due Tue 8 Dec** — the hard deadline for holding Gate 0 on
-Thu 17 Dec — and it is the only action blocking the start of Phase 0. **C8** needs an answer sooner
-than that, because the design-token deliverable is immediate and **D47** widened it to two themes.
+## What still needs the product owner
+
+| Item | What it gates |
+|---|---|
+| **A1** sample files · **A2** domain and DNS · **A5** Resend keys · **A8** design tokens, both themes | Due **Thu 3 Dec**, in progress. A2, A5 and A8 are Gate 0 criteria with external lead times, and are now the only things that can move Gate 0 |
+| **A4 / C9** PDPL and data residency | **Customer data.** Still open; choosing EU/Frankfurt did not close it |
+| **A10** three AI provider accounts and keys | P2.6 and P3.2. Widened from one account to three by **D46** |
+| **A17** branch protection on `main` | Gate 0 criterion X-i; needs GitHub-settings authorisation and the P0.2 workflow |
+| **C8** the design-deliverable split | **Adopted with the baseline but not closed.** Its timetable is still answerable |
+| **A22** Saudi holiday calendar and Ramadan hours | **P4 and R2 only**, not R1. Due Thu 14 Jan 2027 |
+| **A3, A14, A15, A16** | Pro plan for staging; `gh` CLI; local implementer setup and the VRAM question — none blocks P0 |
+
+**C3, C4 and C5** are adopted with the baseline and not closed; each keeps its row in
+`docs/open-items.md` §3 and may be amended.

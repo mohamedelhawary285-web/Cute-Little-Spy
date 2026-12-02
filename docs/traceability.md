@@ -1,9 +1,11 @@
 # Requirements Traceability Matrix
 
-**Version:** 1.3 · **Date:** 2026-12-02 · Tier: **R1** = Pilot Core (**Thu 4 Feb 2027**) ·
-**R2** = MVP Complete (**Thu 18 Mar 2027**) · **R3** = post-MVP. Tier assignment is proposed
-(D32, C6); the **dates are rebaselined by C11** (they were Thu 28 Jan and Thu 11 Mar, which assumed
-a Wed 2 Dec Phase 0 start that did not happen).
+**Version:** 1.4 · **Date:** 2026-12-02 · Tier: **R1** = Pilot Core (**Thu 4 Feb 2027**) ·
+**R2** = MVP Complete (**Thu 18 Mar 2027**) · **R3** = post-MVP. **The tier assignment is approved**
+(D31, D32, conflict **C6**) and **its dates with it** (conflict **C11**) — both by the product owner
+on **2026-12-02**; they were Thu 28 Jan and Thu 11 Mar, which assumed a Wed 2 Dec Phase 0 start that
+did not happen. Every tier in the right-hand column below is therefore a committed tier, not a
+proposal. Evidence of record: `open-items.md` §7.1.
 FB = `docs/feature-briefs/`. Architecture references are files in `docs/architecture/`.
 
 **v1.2 (2 Dec)** adds rows **29** (AI provider coverage — previously traceable nowhere, which is
@@ -40,8 +42,8 @@ and row 12's wording with **D40** and **D25**.
 | 26 | Platform Super Admin controls | `platform_admins`, `usage_monthly`, `ai_provider_config` | `/platform/*` | `/platform/*` shell | platform-only access; audit on every call | Operator creates a tenant, suspends it, sees usage and AI cost, retries a job | R1 |
 | 27 | Audit and compliance trail | `audit_log` (append-only), `record_reviews`, `record_history` | `/audit-log` | audit screen + CSV | append-only enforcement | Every security and approval event recorded and exportable | R1 |
 | 28 | Environments, backups, monitoring | migrations, seeds | `/healthz`, `/readyz` | — | restore test, rollback rehearsal | dev → staging → prod promotion with a verified restore | R1 |
-| **29** | **AI provider coverage: Anthropic, OpenAI and Gemini, all selected (D26)** | `ai_provider_config` (provider enum covers all four incl. `bedrock`), `tenant_ai_settings.byo_key_ref` → Vault, `ai_usage` per provider | one adapter in `py-core/llm/`; `/platform/ai-config` (Platform Super Admin only) · `/ai/config` (tenant preference among enabled providers only) | `/platform/ai-config`; tenant AI settings screen | adapter contract tests **per implemented provider**; cross-provider fallback on timeout/429/5xx; schema failure does **not** fall through; no endpoint returns a credential; eval harness per provider | All three providers answer through the adapter with Anthropic as default; a provider outage falls through instead of disabling AI; a tenant cannot enable a platform-disabled provider | **R1** (D46, pending A20) · per-purpose tuning and usage-detail UI **R2** |
-| **30** | **Theme: dark by default, light supported (D47)** | `profiles` theme preference | — (preference travels on `PATCH /me`) | every screen, from design tokens; server-rendered so there is no flash | visual regression **dark × light × LTR × RTL**; axe-core contrast on **both** themes; print route and email stay light | Both themes render from tokens with no hard-coded colour, in EN and AR | **R1** (design deliverable pending A21) |
+| **29** | **AI provider coverage: Anthropic, OpenAI and Gemini, all selected (D26)** | `ai_provider_config` (provider enum covers all four incl. `bedrock`), `tenant_ai_settings.byo_key_ref` → Vault, `ai_usage` per provider | one adapter in `py-core/llm/`; `/platform/ai-config` (Platform Super Admin only) · `/ai/config` (tenant preference among enabled providers only) | `/platform/ai-config`; tenant AI settings screen | adapter contract tests **per implemented provider**; cross-provider fallback on timeout/429/5xx; schema failure does **not** fall through; no endpoint returns a credential; eval harness per provider | All three providers answer through the adapter with Anthropic as default; a provider outage falls through instead of disabling AI; a tenant cannot enable a platform-disabled provider | **R1** (D46, **approved 2 Dec, A20**) · per-purpose tuning and usage-detail UI **R2** |
+| **30** | **Theme: dark by default, light supported (D47)** | `profiles` theme preference | — (preference travels on `PATCH /me`) | every screen, from design tokens; server-rendered so there is no flash | visual regression **dark × light × LTR × RTL**; axe-core contrast on **both** themes; print route and email stay light | Both themes render from tokens with no hard-coded colour, in EN and AR | **R1** (design deliverable **confirmed 2 Dec, A21** — both token sets in A8) |
 
 ## Requirements discovered during this revision
 

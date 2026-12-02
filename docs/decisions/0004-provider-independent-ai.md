@@ -1,11 +1,11 @@
 # 0004 — Provider-independent AI architecture; AI chat in the MVP
 
-**Status:** **Accepted** for the provider selection (D26); the **R1 implementation depth is
-Proposed as D46**, closing with action **A20** · **Date:** 2026-12-02 ·
-**Decisions:** D3 (revised), D26, **D46**
+**Status:** **Accepted** in full — the provider selection (D26) and the **R1 implementation depth
+(D46)** · **Date:** 2026-12-02 · **Decisions:** D3 (revised), D26, **D46**
 **Evidence:** product owner, 2 December 2026 (Phase-0 readiness instruction §3C): the intended
 providers are **OpenAI, Anthropic and Google Gemini** — all of them, not an Anthropic-only
-implementation.
+implementation. **D46 approved by the product owner on 2026-12-02 (action A20, now closed):** all
+three providers implemented, registered and adapter-tested in **R1**, with Anthropic the default.
 
 ## Context
 
@@ -34,8 +34,8 @@ read as, the only provider implemented. The six distinct senses of "provider sup
 support, actual integrations, testing, default, routing, fallback — are tabulated in
 `architecture/ai.md` so they cannot drift back together.
 
-The R1 depth is **D46**, pending **A20**; the cost of the three-provider scope is stated in
-`architecture/ai.md` §1 so the decision rests on facts.
+The R1 depth is **D46**, **approved on 2 December under action A20**; the cost of the
+three-provider scope is stated in `architecture/ai.md` §1, and the decision was taken on it.
 
 Calls are made by **purpose** (`extract`, `summarize`, `chat`, `insight`, `classify`), routed
 through `ai_provider_config` with an ordered fallback chain. Fallback triggers on timeout, 429,

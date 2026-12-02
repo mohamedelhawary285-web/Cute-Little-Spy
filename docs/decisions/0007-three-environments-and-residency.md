@@ -1,7 +1,8 @@
 # 0007 — Three environments, promotion, and EU data residency
 
-**Status:** **Accepted** for the hosting-region selection (D30); the three-environment model (D1,
-D29) and the **residency/legal basis remain Proposed** · **Date:** 2026-12-02 ·
+**Status:** **Accepted** for the hosting-region selection (D30) and for the three-environment
+model (D1, D29) — the latter approved with plan v2.3 on 2026-12-02 (action **A6**). The
+**residency/legal basis remains open** as **C9 / A4** · **Date:** 2026-12-02 ·
 **Decisions:** D1 (revised), D29, D30
 **Evidence for the region:** product owner, 2 December 2026 (Phase-0 readiness instruction §3C):
 the selected hosting region is **EU / Frankfurt**. That selection is explicitly **not** a

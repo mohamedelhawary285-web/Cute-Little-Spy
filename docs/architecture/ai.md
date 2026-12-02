@@ -4,7 +4,7 @@
 
 **The product owner selected three providers: Anthropic, OpenAI and Google Gemini (D26).**
 **Anthropic Claude is the default** for every purpose. All three are implemented, registered and
-tested in **R1** (**D46**, pending action A20); AWS Bedrock (Frankfurt) remains a configuration
+tested in **R1** (**D46**, approved 2026-12-02 under action A20); AWS Bedrock (Frankfurt) remains a configuration
 switch for the EU-residency option. "Default" names the first provider in each routing chain — it
 does not mean the only one implemented, and no provider is deferred to R2.
 
@@ -45,8 +45,8 @@ class LLMProvider(Protocol):
 
 Adding a provider means adding one class and one config row. No caller changes.
 
-**Cost of the three-provider R1 scope, stated plainly** so A20 is decided on facts rather than
-optimism. It is small but not zero: three adapter classes instead of one (each a thin HTTP client
+**Cost of the three-provider R1 scope, stated plainly** — this is what **A20 was decided on** when
+the product owner approved the full scope on 2026-12-02. It is small but not zero: three adapter classes instead of one (each a thin HTTP client
 behind the same Protocol), three sets of recorded-response contract tests, three provider accounts
 and keys (**A10**, widened from one to three), an eval-harness run per provider on the product
 owner's samples (**A1**), and per-provider cost coefficients in `ai_usage`. What it buys is that
