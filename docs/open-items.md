@@ -256,28 +256,36 @@ of C3, C4, C5, C8 and C9 as non-blocking. Normative statement in
 
 The single source of truth for Git status. Every document defers to this block.
 
-**Re-verified after every commit.** Commit identifiers move; the facts that do not are the initial
-commit's presence in `origin/main` and the clean working tree. **No other document restates the
-`HEAD` or `origin/main` value** — they point here instead, because duplicating a volatile hash in
-nine places is exactly how this block went stale between 2 December's commits.
+**This block deliberately does not name `HEAD`.** It used to, and it was two commits stale within
+hours, restated verbatim in eight other documents. A file inside a repository cannot record its own
+repository's tip: the commit that updates the record changes the value being recorded. So this block
+states only what survives a commit, and names the command that answers the rest.
 
 | Fact | Verified value |
 |---|---|
 | Initial commit | **`08bb76c`** = `08bb76c0a3d4e5b8210f6001c1f204f753b72a51` |
 | Contained in `origin/main`? | **Yes** (`git merge-base --is-ancestor 08bb76c origin/main` succeeds) |
-| Commits on `main` | **4** — `08bb76c` (initial) · `7551fc1` (A13 closed) · `3665db9` (final consistency correction) · **`c4ee2d2`** (Phase 0 approvals recorded) |
-| `HEAD` | **`c4ee2d2`** = `c4ee2d29f7f21764d3a672993da01452e202cf7a` |
-| `origin/main` | **`3665db9`** = `3665db96f490eccca0b529cf0e35ac17de491e7f` |
-| Branch tracking | `main` tracks `origin/main` |
-| Unpushed commits | **1** — `c4ee2d2`, the approval record. **Not yet on the remote** |
-| Tracked files at `HEAD` | **338** |
-| Working tree | **clean** |
 | Remote | `https://github.com/mohamedelhawary285-web/Cute-Little-Spy.git` |
+| Branch | `main`, tracking `origin/main` |
+| Tracked files | **338** (no application code yet — `apps/` arrives with P0.1) |
+| Working tree at the last check | **clean** |
+| Live `HEAD`, `origin/main`, unpushed count | **Run `git status -sb` and `git log --oneline -5`.** Not restated here, and restated in no other document |
 
-**The one open item in this block:** `c4ee2d2` records the product owner's Phase 0 authorisation and
-exists only on the development machine. Until it is pushed, the approval record has no remote copy —
-the same exposure that lost plan v3 (**R15**), at a smaller scale, because everything before it is
-on the remote.
+**The commit history, for the record.** Each entry is stable once written; the commit that added the
+newest entry is, necessarily, not in its own list.
+
+| Commit | What it recorded |
+|---|---|
+| `08bb76c` | Initial commit — plan, constitution, architecture, Phase 0 design. 338 files |
+| `7551fc1` | A13 closed with evidence; risk R15 retired |
+| `3665db9` | Final consistency correction: Git truth, A6 scope, schedule rebaseline |
+| `c4ee2d2` | **The product owner's Phase 0 entry approvals and the four Gate 0 decisions** (§7.1) |
+| `50c3df7` | This block's own repair — the stale-hash duplication removed from nine documents |
+
+**Why it matters that these are pushed.** The approval record is the authorisation for every P0 work
+package. Risk **R15** was retired because the work reached a remote; a commit that has not been
+pushed has not retired anything. Check before trusting the record: `git log --oneline origin/main..HEAD`
+should be empty.
 
 **A13 is closed and risk R15 is retired.** Every statement that the repository has zero commits,
 333 uncommitted files or no remote backup describes the state **before** this commit and is marked
