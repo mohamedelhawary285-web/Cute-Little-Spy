@@ -1,0 +1,187 @@
+# Phase 0 Execution Checklist
+
+**Version:** 1.0 · **Date:** 2026-12-02 · **Phase 0 window:** Wed 2 Dec → Thu 10 Dec
+(7 Saudi working days) · **For:** the product owner and Claude Code
+
+In execution order. **No task in §2 onward starts until every row in §1 is PASS.**
+Design of record: `design/p0-monorepo-and-ci.md`, `design/p0-core-schema.md`,
+`design/p0-foundation-tables.md`, `design/p0-auth-and-contract.md` (D35).
+
+**PO?** = does this need product-owner approval or action.
+Owner **CC** = Claude Code · **PO** = product owner · **CD** = Claude Design.
+
+---
+
+## 1. Entry requirements — the gate on starting Phase 0
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **E1** | Approve plan **v2.3**, explicitly naming the version, including conflicts C1–C10 | PO | — | A written approval, dated, naming v2.3 | The approval names v2.3, not v2.2; it states that A18–A21 remain open | `implementation-plan.md` status line updated to *approved*, with the date; recorded in `open-items.md` A6 | **Yes** |
+| **E2** | Publish and ratify constitution **1.4.0** | PO | — | `.specify/memory/constitution.md` ratified at 1.4.0 | 1.4.0 is the only version referenced anywhere; 1.3.0 recorded as skipped | `grep -rn "1\.3\.0" docs/` returns only historical notes; C7 closed | **Yes** |
+| **E3** | Adopt the decision-ID crosswalk and the lost-v3 baseline; leave D13 and D16 Reserved | PO | — | C1 and C2 marked approved | No ID denotes two decisions; D13 and D16 remain Reserved | `open-items.md` §2 and §3 statuses | **Yes** |
+| **E4** | Accept the R1/R2 release split and dates, or name the alternative | PO | — | C6 / D32 marked approved | R1 Thu 28 Jan 2027, R2 Thu 11 Mar 2027 — or the stated alternative | `roadmap.md` §2 tier assignment confirmed | **Yes** |
+| **E5** | **Initial commit and push** | CC on PO's instruction | PO's instruction; secret scan clean | One commit on `main`, pushed to `origin` | `git log` shows a commit; `origin/main` matches local; the committed constitution is **1.4.0**, not the template | `git log --oneline`; `git status` clean; open the pushed file on GitHub and confirm the version line | **Yes** — instruction only |
+
+**Gate:** all five PASS → Phase 0 starts. Any FAIL → Phase 0 does not start, whatever the calendar
+says.
+
+---
+
+## 2. Phase 0 implementation work
+
+Critical path: **P0.1 → P0.3 / P0.4 → P0.6.** The OpenAPI freeze depends on the tables existing;
+that is the rule, not a side effect. P0.2 and P0.7 run alongside it.
+
+### 2.1 Day one — before any schema work
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.0** | **Python 3.15 wheel check.** Run `uv sync` on a clean 3.15 interpreter and confirm a binary wheel — not an sdist build — for the P0 set: `pydantic-core`, `asyncpg`, `cryptography`, `PyJWT`, `orjson`, `greenlet`. Also check `psycopg[binary]`, `Pillow`, `PyMuPDF`, `pandas`, `numpy`, `openpyxl`, `playwright` and record the result | CC | E1–E5 | A recorded wheel-availability result | **Decision rule, fixed in advance:** every member of the P0 set has a 3.15 wheel → stay on 3.15 and re-run on day one of P2. Any P0-set member lacks one → fall back to **3.14 for the whole repository** immediately and record a decision in `docs/decisions/` | The recorded output, filed with the gate record. Mixing interpreters across deployables is not an option: `py-core` is shared by `api` and `worker` | No |
+
+Resolves or triggers risk **R12** on day one rather than in January.
+
+### 2.2 P0.1 — Monorepo scaffold
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.1a** | Create the layout of `design/p0-monorepo-and-ci.md` §1: `apps/{web,api,worker}`, `packages/{py-core,api-client}`, `supabase/`, `contracts/`, `scripts/`, `specs/`, `.github/workflows/` | CC | P0.0 | The directory tree with its manifests | Matches §1 exactly, including the two documented departures (tokens in `apps/web/design/`, `contracts/` at top level) | Directory listing against §1 | No |
+| **P0.1b** | pnpm workspace (`apps/web`, `packages/api-client`) and uv workspace (`apps/api`, `apps/worker`, `packages/py-core`), single `uv.lock` and `pnpm-lock.yaml` | CC | P0.1a | `pnpm-workspace.yaml`, root `pyproject.toml`, lockfiles | `pnpm install --frozen-lockfile` and `uv sync` both succeed from clean | Both commands run in CI | No |
+| **P0.1c** | Exact version pinning: Next.js **14.2.35** (no `^`, no `~`, re-asserted through `pnpm.overrides`), React 18 exact, no React Compiler, Node 22 in `.nvmrc` and `engines`, pnpm pinned via `packageManager`, Supabase CLI pinned in devDependencies, `requires-python = ">=3.14,<3.16"` | CC | P0.1b | Pinned manifests | No frontend dependency carries a range; `pnpm why next` resolves to 14.2.35 only | Lockfile inspection; a CI assertion on the resolved Next version | No |
+| **P0.1d** | Root orchestration scripts (`dev`, `lint`, `test`, `db:reset`, `db:test`, `gen:client`, `gen:docs`, `gen:tokens`), containing no logic. **No Makefile** — the development machine is Windows | CC | P0.1b | `package.json` scripts | Every script runs identically in PowerShell, Git Bash and CI | Run each in all three shells | No |
+| **P0.1e** | Three Dockerfiles, multi-stage, non-root, slim; `.dockerignore` excluding `docs/`, `specs/`, `supabase/`, tests and caches; **no secret enters a build** | CC | P0.1c | `apps/*/Dockerfile` | Each image builds; the same image is runnable in all three environments with only environment variables differing | Local build of each image | No |
+
+### 2.3 P0.2 — CI pipeline *(never delegated — Principle IX)*
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.2a** | `.github/workflows/ci.yml` with all 13 jobs of §7: `py-lint`, `py-types`, `py-test`, `web-lint`, `web-types`, `web-test`, `db`, `db-forward-only`, `contract`, `client-drift`, `schema-docs-drift`, `secrets`, `e2e`; `concurrency` cancelling superseded runs | CC | P0.1, E5 | A green CI run on a pull request | All jobs present and green; `py-test` fails under 80 % coverage on `py-core/{domain,services}`; **no job has access to a GitHub environment**, so a pull request cannot read a key | The run's job list and logs | No |
+| **P0.2b** | The three guards: `scripts/check_migrations.py` (forward-only manifest), the `contract` OpenAPI freeze diff, `schema-docs-drift` | CC | P0.2a | Three scripts plus their jobs | Each guard **fails** on a deliberately introduced violation — a rewritten migration, a changed `stable` operation, a hand-edited generated doc | Run each negative case once and record it | No |
+| **P0.2c** | The RTL lint guard: `web-lint` fails on any physical direction — CSS `left`/`right`, `margin-left`, `padding-right`, `text-align: left\|right`, and Tailwind `ml-*`, `mr-*`, `pl-*`, `pr-*`, `left-*`, `right-*`, `text-left`, `text-right`, `border-l*`, `border-r*`, `rounded-l*`, `rounded-r*` | CC | P0.2a | A lint rule | A component using `ml-4` fails CI | One negative test case | No |
+| **P0.2d** | Pre-commit: Ruff lint and format, trailing whitespace, end-of-file fixer, large-file guard, **gitleaks**, and a check that no `.env*` file is ever staged | CC | P0.1 | `.pre-commit-config.yaml` | Staging a file containing a fake key is refused | One negative test case | No |
+| **P0.2e** | Create the three **environment-scoped** GitHub environments (`development`, `staging`, `production`) with their secret names declared and empty: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `API_DB_URL`, `RESEND_API_KEY_*`, `JWT_JWKS_URL`, `ANTHROPIC_API_KEY`, **`OPENAI_API_KEY`**, **`GEMINI_API_KEY`** | CC creates the environments; **PO enters every value** | P0.2a, A5, A10 | Named environments, wired into the workflow | The deliverable is the named, empty environments plus the wiring — **finishable before any value exists**. Claude never handles a key value | GitHub environment settings page | **Yes** — values only |
+
+### 2.4 P0.3 — Core schema *(never delegated)*
+
+Migration order is fixed: `design/p0-core-schema.md` §2, twelve migrations.
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.3a** | Migration 1: schemas `app` and `audit`; extensions `postgis`, `pg_trgm`, `pgtap`, `pg_cron`; **the privilege baseline** that revokes `anon`'s default privileges on tables, sequences and functions plus `usage on schema public` | CC | P0.1, **A18/D43** for `pgtap`, **A18/D41** for the Data API pairing | One migration file | `anon` holds zero privileges catalogue-wide after it runs | pgTAP `010_grants` | **Yes** — D41, D43 |
+| **P0.3b** | Migration 2: the five enums. `app.member_role` has **five** values (D36). Never compared ordinally | CC | P0.3a | One migration | `member_role` has exactly five labels | pgTAP; `\dT+` | No |
+| **P0.3c** | Migration 3: generic triggers `app.tg_tenant_id_immutable`, `tg_set_updated_at`, `tg_append_only`, `tg_columns_immutable` | CC | P0.3a | One migration | Each raises on its violation | pgTAP `050_tenant_immutability`, `090_audit_append_only` | No |
+| **P0.3d** | Migration 4: the nine authorization helpers, **all PL/pgSQL** (never `language sql`), `stable`, `security definer`, `set search_path = ''`, execute granted only to `authenticated`. Includes **`app.has_membership`** (D38) | CC | P0.3c | One migration | Created before the tables they read, which is legal only because PL/pgSQL bodies are not resolved at creation | pgTAP `070_helpers` | No |
+| **P0.3e** | Migration 5: `audit_log` (`tenant_id NOT NULL`) **and `platform_audit_log`** (D37), with `audit.write` and `audit.write_platform`; append-only enforced three ways | CC | P0.3d | One migration | `UPDATE` and `DELETE` fail for owner, admin **and the table owner**; the action regex rejects a malformed action | pgTAP `090_audit_append_only` | No |
+| **P0.3f** | Migrations 6–12: `tenants`, `profiles` (+ the `auth.users` trigger), `memberships` (+ last-owner guard), `platform_admins`, `invitations` (+ column grants, `app.accept_invitation`), `regions` (+ cycle guard), `user_assignments` (+ the `location_id` CHECK). Every table: `tenant_id`, RLS, **exactly four named policies**, composite unique key, immutability trigger, explicit grants, leading tenant index, timestamps | CC | P0.3e, **A19/D40** for the `user_assignments` CHECK | Seven migrations | Every house rule in `p0-core-schema.md` §3 holds on every table | pgTAP `020_rls_coverage` counts policies catalogue-wide | **Yes** — D40 |
+| **P0.3g** | `profiles.theme` column (`dark` default / `light`) per **D47** | CC | P0.3f, **A21** | Part of migration 7 | Default is `dark` | pgTAP `110_profiles` | **Yes** — D47 |
+
+### 2.5 P0.4 — Helpers and the privilege baseline
+
+Delivered by P0.3a and P0.3d above; listed separately in the plan because `p0-core-schema.md` §4
+and §7 are its design.
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.4a** | pgTAP suite: all 13 files of `p0-foundation-tables.md` §8. `010_grants` and `020_rls_coverage` written as **catalogue queries**, not per-table assertions, so a table added later without policies fails the suite the day it is written | CC (**never delegated** — pgTAP is the proof of tenant isolation, not an ordinary test layer) | P0.3 | `supabase/tests/*.sql` | `supabase test db` green; `000_setup.sql` provides the four `tests.*` helpers with no third-party database dependency | The `db` CI job | No |
+
+### 2.6 P0.5 — Auth configuration *(dev only)*
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.5a** | Apply every row of `p0-auth-and-contract.md` §2 to the **dev** project: sign-ups disabled, anonymous sign-ins disabled, email confirmation required, 10-character password policy, leaked-password protection on, 3600 s magic-link lifetime, refresh-token rotation, **asymmetric JWT signing**, the four-entry redirect allow-list, MFA off but `aal` logged, lowest workable auth rate limits, **Data API exposed schemas: none** | CC | E1–E5, **A18/D41** | A reviewed checklist, applied and filed with the gate record | Every row applied and recorded. `config.toml` mirrors it for the local stack; the **hosted** project is dashboard/Management-API configured, so the deliverable is the filed checklist. A Management-API drift check is a **P1** candidate, explicitly not P0 | The filed checklist plus a dashboard screenshot per section | **Yes** — D41 |
+| **P0.5b** | Resend SMTP in Supabase (location 1 of three): `smtp.resend.com:465`, user `resend`, sender `no-reply@littlecutespy.app` | CC wires; **PO enters the password** | A5 | SMTP configured in dev | A test email leaves Supabase | The Gate 0 email test | **Yes** — key value |
+| **P0.5c** | **One bilingual template** per Supabase-sent auth email — English block, then an Arabic block in a `dir="rtl" lang="ar"` container, both carrying the same action link (D42). Localised API-owned templates for invitations | CC | A5, **A18/D42** | Four auth templates + the invitation template | Both blocks render correctly **in Gmail and Outlook web**; logical properties only, no layout left to the client | Received emails, captured | **Yes** — D42 |
+| **P0.5d** | `supabase/scripts/create_api_user.sql` — **P0.9** | CC writes; **PO runs it** with the password | P0.3a | One script plus a runbook entry | `api_user` exists with `login noinherit`, is a member of `authenticated` **and nothing else**, holds no `rolbypassrls`, and has the statement and idle timeouts set. The password cannot live in a migration | pgTAP `015_connection_role` asserts all four negatives | **Yes** — runs it |
+| **P0.5e** | `supabase/scripts/bootstrap_platform_admin.sql` — **P0.10** | CC writes; **PO runs it** with their user id | P0.3f | One script plus a runbook entry | Exactly one `platform_admins` row in dev. **Without it no tenant can be created in P1** | `select count(*) from platform_admins` | **Yes** — runs it |
+
+### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.6a** | FastAPI app factory and the full request pipeline: `request_id` → log context → rate limit → `current_user()` → `active_tenant()` → `require_role()` → `require_scope()`. Handlers return **501** behind a complete typed contract | CC (auth, tenancy and scope are never delegated); Qwen Code may fill router stubs **after** the contract exists | P0.3, P0.5 | `apps/api` serving `/openapi.json` | `current_user()` caches JWKS with a short TTL and **refuses an unknown `kid`** rather than refetching. `active_tenant()` reads the database per request with the ≤ 30 s cache, bypassed for approval and platform checks | The pipeline pytest row below | No |
+| **P0.6b** | The RFC 9457 problem catalogue: all 15 slugs of §4, including `self_approval_forbidden` and `invalid_transition` **reserved in P0** so the client's error handling does not change shape in P2 | CC | P0.6a | Error handlers | Every error response in the document uses the problem schema and every slug appears in it | Contract test | No |
+| **P0.6c** | Stability tagging: every operation declares `x-contract-status`; the `stable` set equals `contracts/stable.txt` | CC | P0.6a | The `contract()` helper and two unit tests | A new endpoint **cannot** be silently untagged | Unit tests | No |
+| **P0.6d** | Freeze the foundation surface into `contracts/openapi.foundation.json`. `stable`: health, `/me`, `/tenant`, `/members`, `/invitations*`, `/regions`, `/assignments`, `/audit-log`. **`draft`: `/fx-rates` and every `/platform/*`** | CC | P0.6c, P0.3f | The frozen snapshot — **the Gate 0 artefact** | Every `stable` operation is backed by a table that exists after migration 12. Nothing is frozen whose table or service-role path does not exist | `contract` CI job | No |
+| **P0.6e** | `packages/api-client` generated from the document: types, a typed fetch client, zod schemas. Committed and drift-checked | CC | P0.6d | The generated package | Regenerating produces **no diff** | `client-drift` CI job | No |
+| **P0.6f** | Prism mock against the frozen snapshot, so Track C builds against the real contract from day two | CC | P0.6d | A mock command | The mock serves every `stable` operation | Track C's first component | No |
+
+### 2.8 P0.7 — Design tokens
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.7a** | `apps/web/design/tokens.json` in W3C DTCG format: colour, spacing, radius, shadow, the **EN/AR type scale** as two font stacks (Latin, IBM Plex Sans Arabic) with per-locale line-height and letter-spacing, and **two colour sets — dark (default) and light** (D47) | **CD** | A8, **A21** | `tokens.json` | Both themes complete. Arabic carries more leading at the same optical size | Design review | **Yes** — A8, A21 |
+| **P0.7b** | `pnpm gen:tokens` emits `src/styles/tokens.css` — a `:root` block of **dark** defaults, a `[data-theme="light"]` block, and a `[dir="rtl"]` block — plus `tailwind.preset.ts`. Output committed and drift-checked | CC | P0.7a | The token build | A raw hex or bare pixel value in a component is a **lint failure** | `web-lint`; a drift job like `client-drift` | No |
+
+### 2.9 P0.8 — Generated schema documentation
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.8a** | `scripts/gen_schema_docs.py` writes `docs/database/erd.md` (Mermaid from `pg_constraint`, composite FKs rendered **as composite**), `rls-matrix.md` (one row per table × command, flagging any table with fewer than four policies or RLS disabled) and `grants.md` (table and **column** privileges, with an `anon` section that must be empty) | CC writes the generator; Nemotron may maintain surrounding prose | P0.3 | Three generated files | Never hand-written, so a dropped RLS policy appears as a documentation diff **in the pull request that drops it** | `schema-docs-drift` CI job | No |
+
+### 2.10 P0.11 — Repository hygiene
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **P0.11a** | Initial commit and push | CC on instruction | E5 | A pushed `main` | Done — see §1 E5 | `git log` | **Yes** |
+| **P0.11b** | Install and authenticate the **GitHub CLI** (`gh`) — **A14** | PO | — | `gh auth status` succeeding | Not needed by any P0 task; unblocks PR, issue, milestone and board automation in P1 | `gh auth status` | **Yes** |
+| **P0.11c** | **Branch protection on `main`** — **A17**. Required status checks: `py-lint`, `py-types`, `py-test`, `web-lint`, `web-types`, `web-test`, `db`, `db-forward-only`, `contract`, `client-drift`, `schema-docs-drift`, `secrets`. Plus **linear history** and **no force push**. `e2e` becomes required at **Gate 1** | **PO** (GitHub settings authorisation) | P0.11a, P0.2a | Protection active | The checks must **exist** before they can be required, so this follows P0.2a. A direct push to `main` is refused | GitHub branch-protection settings; attempt one direct push and confirm refusal | **Yes** |
+
+---
+
+## 3. Testing and validation
+
+| ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
+|---|---|---|---|---|---|---|---|
+| **T1** | **pgTAP, all 13 files** | CC | P0.3, P0.4a | Green `db` job | `anon` zero privileges catalogue-wide · `api_user` shape, all four negatives · every `public` table RLS-enabled with exactly four correctly named policies · cross-tenant isolation over 8 tables × 5 roles · non-member and `anon` see nothing · a suspended tenant's member reads no business data **but can still read `tenants.status`** · `tenant_id` immutable everywhere · three composite-FK violations rejected · helper semantics incl. the region depth cap and cycle trigger · last-owner protection incl. concurrency · audit append-only against the table owner · invitations: one-live-per-email, 7-day window, 32-byte hash, **identical error for all six failure modes**, two concurrent accepts create exactly one membership · profile trigger creates exactly one row | `supabase test db` in CI | No |
+| **T2** | **Pipeline tests (pytest)** — the most important Gate 0 test | CC | P0.6a | Green `py-test` | Missing `X-Tenant-Id` → **400, never resolved to a default tenant** · a tenant the caller does not belong to → 403 · a suspended tenant → 423 · an unknown **or other-tenant** id → 404 with no existence leak · an expired token → 401 | CI | No |
+| **T3** | Contract tests | CC | P0.6d | Green `contract`, `client-drift` | Generated document equals the snapshot · every route tagged · the `stable` set equals `contracts/stable.txt` · every error uses the problem schema · Schemathesis finds no 5xx · regenerating the client yields no diff | CI | No |
+| **T4** | Guard negative tests | CC | P0.2b | Three recorded failures | Each guard refuses its violation | One deliberate negative case each | No |
+| **T5** | Migrations apply clean **from scratch** | CC | P0.3 | Green `db` | `supabase db reset` — drop, apply all twelve in order, seed — succeeds; the same command CI runs, which is what stops "applies clean from scratch" from quietly ceasing to be true | CI, plus one recorded run against the dev project | No |
+| **T6** | Supabase advisors | CC | P0.3, P0.5a | Advisor output filed | **Zero errors** | Advisor run on dev, output filed with the gate record | No |
+| **T7** | Email test | CC | P0.5b, P0.5c, A2, A5 | Three captured emails | An invitation **in the recipient's language**; magic-link and password-reset **as the bilingual template**, both blocks correct in Gmail and Outlook web | The captured emails | No |
+| **T8** | Playwright wired, EN and AR | CC; Nemotron may write bodies from P1 | P0.1, P0.7b | A running `e2e` job | Wired in P0 with a smoke spec; first real specs in P1. **Not** a required check until Gate 1 | CI | No |
+
+---
+
+## 4. Gate 0 exit requirements — Thu 10 Dec
+
+| # | Exit condition | Evidence | Depends on | PO? |
+|---|---|---|---|---|
+| **X-a** | Migrations apply clean on dev from scratch | Green `db` job + a recorded `supabase db reset` against dev | T5 | No |
+| **X-b** | pgTAP green, incl. cross-tenant, composite-FK, `anon`-no-grants and `api_user`-shape | Green `db` job | T1 | No |
+| **X-c** | Supabase advisors zero errors | Filed advisor output | T6 | No |
+| **X-d** | Invitation in the recipient's language; magic-link and reset as the bilingual template | Three captured emails | T7, **A2**, **A5** | **Yes** |
+| **X-e** | Foundation OpenAPI frozen into `contracts/` | `contracts/openapi.foundation.json` committed, `contract` green | T3 | No |
+| **X-f** | Design tokens approved, **both themes** | `tokens.json` merged, generated CSS committed | P0.7, **A8**, **A21** | **Yes** |
+| **X-g** | **`api_user` created in dev** | pgTAP `015_connection_role` green against dev | P0.5d, PO runs the script | **Yes** |
+| **X-h** | **First `platform_admins` row in dev** | One row, recorded in the runbook | P0.5e, PO runs the script | **Yes** |
+| **X-i** | **Initial commit pushed and branch protection active** with the required checks | `git log`; GitHub protection settings; one refused direct push | P0.11a, P0.11c, **A13**, **A17** | **Yes** |
+| **X-j** | **A18 closed** — D41, D42, D43 | Recorded decisions in `open-items.md` | PO | **Yes** |
+| **X-k** | **A19 closed** — D40 / C10, with Gate 1 reworded | Recorded decision | PO | **Yes** |
+| **X-l** | **A20 closed** — D46, R1 provider scope | Recorded decision | PO | **Yes** |
+| **X-m** | **A21 closed** — D47 design consequence | Recorded decision | PO | **Yes** |
+
+**Gate 0 is signed off by the product owner**, with the evidence above filed as the gate record.
+
+---
+
+## 5. Not in Phase 0 — recorded so it is not started early
+
+Deliberately **excluded** from P0, per `design/p0-core-schema.md` §1: `review_state` and its enum,
+`app.transition_record`, `record_reviews`, `record_history`, every market-data and field-operations
+table, storage buckets, `pgmq` queues and all `v_*` views. They belong to **P2** and depend on
+nothing added in P0 being changed.
+
+Also not P0: the staging environment (**A3**, needs Pro) · local implementer setup (**A15**) and the
+VRAM question (**A16**) — implementer involvement in P0 is near-zero by design, and delegation
+starts in **P1** · the PDPL confirmation (**A4**), which gates **customer data** · pilot customers
+(**A9**) · the scheduled-reports decision (**A11**).
+
+## 6. Schedule reality
+
+P0 is **7 working days** for eleven work packages. Both things that can stop the gate are external
+and cannot be recovered by working faster:
+
+- **A6 gates the start.** Approval is due **Thu 3 Dec** while P0 nominally begins **Wed 2 Dec**, so
+  one day is already at risk.
+- **A2 and A5 gate the email criterion**, and **A8 plus A21 gate the token criterion** — A8 is due
+  tomorrow and D47 has just widened it (conflict **C8**).

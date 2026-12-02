@@ -1,0 +1,260 @@
+# Cute Little Co Spy AI — repository ignore rules
+#
+# Stack: pnpm + Next.js 14 (apps/web) · uv + Python (apps/api, apps/worker, packages/py-core)
+# · Supabase CLI (supabase/) · Docker · Playwright · Windows development machine.
+#
+# Two rules this file exists to protect (constitution §I, §VI):
+#   1. No secret is ever committed. The secret sections come first and are deliberately broad.
+#   2. Generated files that CI drift-checks ARE committed. See "Generated but tracked" below
+#      before adding an ignore for anything that looks machine-written.
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Secrets and credentials — never commit, no exceptions
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Every environment file. Real values live in GitHub environment secrets, the
+# container runtime environment, or Supabase Vault — never here.
+.env
+.env.*
+.envrc
+.direnv/
+
+# Checked-in templates are the one allowed exception: keys only, never values.
+!.env.example
+!.env.*.example
+!.env.template
+
+# Keys, certificates and service credentials
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+.netrc
+service-account*.json
+gcp-credentials*.json
+*credentials*.json
+
+# Local Supabase and database credentials
+supabase/.env
+supabase/.env.*
+*.pgpass
+.pgpass
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Product-owner sample data (action A1) and anything derived from real tenants
+# ──────────────────────────────────────────────────────────────────────────────
+# Raw pricing sheets, branch lists, store photos and PDF reports supplied for
+# parser and AI-extraction work may contain real competitor and personal data
+# (photos carry GPS and may show people — risk R7). They stay off the remote.
+# Anonymised golden fixtures used by tests live under tests/ and ARE committed.
+/samples/
+/private-samples/
+/.local-uploads/
+/field-photos/
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Node, pnpm and the web app
+# ──────────────────────────────────────────────────────────────────────────────
+node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
+.eslintcache
+*.tsbuildinfo
+.turbo/
+
+# Next.js build output
+.next/
+out/
+
+# Bundler and transpiler output
+dist/
+build/
+.swc/
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Python, uv and the API/worker
+# ──────────────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+.Python
+*.egg-info/
+.eggs/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.ipynb_checkpoints/
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Tests, coverage and reports
+# ──────────────────────────────────────────────────────────────────────────────
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+junit*.xml
+
+# Playwright (E2E runs in both en and ar)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+.last-run.json
+
+# Visual-regression diffs; approved baselines are committed, output is not
+**/__snapshots__/__diff_output__/
+**/*-diff.png
+**/*-actual.png
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Supabase CLI local state
+# ──────────────────────────────────────────────────────────────────────────────
+# supabase/config.toml, supabase/migrations/, supabase/tests/, supabase/seed.sql
+# and supabase/migrations/.manifest.json are all tracked — the manifest is what
+# the forward-only CI guard compares against.
+supabase/.branches/
+supabase/.temp/
+supabase/.anon-key
+supabase/logs/
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Docker and local infrastructure
+# ──────────────────────────────────────────────────────────────────────────────
+docker-compose.override.yml
+docker-compose.*.local.yml
+.docker/
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# AI tooling — machine-local state only
+# ──────────────────────────────────────────────────────────────────────────────
+# Shared configuration is tracked: .claude/{agents,commands,helpers,skills},
+# .claude/settings.json, .claude-flow/{config.yaml,hooks,policy,workflows,agents},
+# .mcp.json, and the whole .specify/ tree (which has its own .gitignore).
+
+# Per-developer Claude Code settings and tool-written backups
+.claude/settings.local.json
+.claude/*.bak-*
+.claude/logs/
+.claude/.cache/
+
+# Ruflo / claude-flow runtime: metrics, learning state, session transcripts
+.claude-flow/data/
+.claude-flow/logs/
+.claude-flow/sessions/
+.claude-flow/metrics/
+.claude-flow/learning/
+.claude-flow/console/
+.claude-flow/.cache/
+
+# Swarm coordination database (regenerated from schema.sql, which is tracked)
+.swarm/memory.db
+.swarm/memory.db-*
+.swarm/*.sqlite
+.swarm/*.sqlite-*
+
+# Local model caches — these are tens of gigabytes (Qwen Code, GLM-5.3,
+# Nemotron 3.5 Super VL all run locally, D44)
+.ollama/
+models/
+*.gguf
+*.safetensors
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Editors and IDEs
+# ──────────────────────────────────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+*.iml
+*.swp
+*.swo
+*~
+.history/
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Operating systems — Windows first, since that is the development machine
+# ──────────────────────────────────────────────────────────────────────────────
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.stackdump
+
+.DS_Store
+.DS_Store?
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+.fuse_hidden*
+.nfs*
+.Trash-*
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Logs, scratch and local output
+# ──────────────────────────────────────────────────────────────────────────────
+*.log
+logs/
+/tmp/
+/temp/
+/scratch/
+.cache/
+*.bak
+*.orig
+*.rej
+*.pid
+*.seed
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Generated but tracked — DO NOT add ignores for any of these
+# ──────────────────────────────────────────────────────────────────────────────
+# Each is machine-written and committed on purpose, because a CI job regenerates
+# it and fails the build when the result differs (design/p0-monorepo-and-ci.md §8).
+# Ignoring any of them would silently disable the guard that depends on it.
+#
+#   pnpm-lock.yaml, uv.lock                  reproducible installs; Next 14.2.35 is
+#                                            pinned through the lockfile (D2)
+#   .python-version, .nvmrc                  interpreter and Node pins
+#   packages/api-client/**                   generated from OpenAPI; `client-drift` job
+#   contracts/openapi.foundation.json        the frozen Gate 0 contract; `contract` job
+#   contracts/stable.txt, CHANGELOG.md       promoting an endpoint must be a visible diff
+#   supabase/migrations/.manifest.json       forward-only hash guard
+#   docs/database/*.md                       ERD, RLS matrix and grants; `schema-docs-drift`
+#   apps/web/src/styles/tokens.css           built from design/tokens.json
+#   apps/web/tailwind.preset.ts              built from design/tokens.json
+#   apps/web/next-env.d.ts                   required by Next's TypeScript setup

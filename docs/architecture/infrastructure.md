@@ -1,0 +1,144 @@
+# Infrastructure, Environments and Operations
+
+**Version:** 1.1 · **Date:** 2026-12-02 · Decisions: D1 (revised), D29, **D30 (region selected)**,
+**D41**, **D46**. ADR 0007.
+
+**v1.1 (2 Dec)** records the Data-API-off position per environment (**D41**), separates the selected
+hosting region from the still-open residency approval (§9), and widens §4's secret list to one key
+per selected AI provider (**D46**) with an explicit statement that platform AI credentials are
+Platform Super Admin territory only.
+
+## 1. Environments
+
+| | **Development** | **Staging** | **Production** |
+|---|---|---|---|
+| Purpose | Feature work, migrations tried first, seeded fake data | Release candidate verification, load tests, UAT, internal pilot | Customer data only |
+| Supabase | `cute-little-spy-dev` (`ntkpnqbpazmmgakhvwwp`, eu-central-1) | **not yet created** — blocked, see §2 | `cute-little-spy-prod` (`nlelmmvrnwsbufkhalcg`, eu-central-1) |
+| Hostnames | `dev.littlecutespy.app`, `api.dev.littlecutespy.app` | `staging.littlecutespy.app`, `api.staging.littlecutespy.app` | `littlecutespy.app`, `api.littlecutespy.app` |
+| Data | Generated seed + the product owner's sample files | Anonymised seed at production scale (20 competitors, 50k records). **Never a copy of production data** | Real customer data |
+| Who may write | Claude Code, product owner | CI only (promotion) | CI only, after a gate |
+| AI provider keys | dev key, low cap | dev key, low cap | prod key |
+| Resend | dev key, test inboxes | dev key, test inboxes | prod key, real recipients |
+| Auto-approve | may be toggled for testing | mirrors production defaults | off by default |
+| Debug and seeding endpoints | enabled | disabled | **absent from the build** |
+| **Supabase Data API** | **off** — exposed schemas: none | **off** | **off** |
+| **`anon` privileges in `public`** | **none**, revoked by migration 1 and asserted by pgTAP | none | none |
+
+**The Data API is off in every environment (D41, proposed — action A18).** Decision D10 means the
+browser never queries Postgres and Supabase JS is used for authentication only, so PostgREST serves
+no purpose in this product. Leaving it on would make every table's RLS load-bearing against an
+anonymous, internet-facing endpoint; setting exposed schemas to none removes that surface instead of
+defending it. Turning it back on later would quietly re-expose every table in `public`, so it is a
+decision rather than a setting. See `security.md` §1 (T1b) and §7.
+
+**What is and is not captured as code.** `supabase/config.toml` holds the local-stack equivalent of
+the hosted auth and API settings, so a laptop behaves like dev. The hosted projects are configured
+through the dashboard or the Management API, which `config.toml` does not reach, so the P0
+deliverable is the reviewed checklist in `design/p0-auth-and-contract.md` §2 applied to dev and
+filed with the gate record. A drift check against the Management API is a **P1** candidate and is
+listed as such rather than assumed.
+
+**Why staging exists:** the pilot runs on production. Without a staging environment, verifying a
+release candidate means testing unfinished work against customer data, which decision D29 forbids.
+Staging is the only place a release candidate is exercised at production scale before promotion.
+
+## 2. Blocked: the staging Supabase project
+
+The organisation is on the **Free plan**, which allows two active projects. Dev and prod occupy
+both; the old Sydney project is paused and should be deleted. Creating staging therefore requires
+the **Pro plan** (about $25/month plus compute). Pro is needed before the pilot in any case, for
+daily backups and because free projects pause after about a week of inactivity.
+
+This is action **A3** in `../open-items.md` and is a prerequisite for Gate 2. No Supabase project
+was created for staging in this revision, in line with the "do not provision" constraint on this
+task.
+
+## 3. Promotion
+
+```
+feature branch ──PR──► main ──► dev (automatic)
+                               └─► staging (automatic on green CI, tagged RC)
+                                        └─► production (manual approval at a gate)
+```
+
+- Container images are built once per commit and promoted by tag; the same image runs in staging
+  and production. No rebuild between environments.
+- Migrations are forward-only and applied in order dev → staging → prod by CI, never by hand and
+  never in the dashboard. A migration that has not run on staging cannot run on production.
+- Configuration differs only by environment variables and Supabase project, never by code branch.
+- Production deploys require a human approval in the GitHub Actions `production` environment.
+
+## 4. Secrets per environment
+
+GitHub Actions **environment-scoped** secrets (`development`, `staging`, `production`), injected
+into Bunny Magic Containers at deploy: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `API_DB_URL`
+(the `api_user` DSN), `RESEND_API_KEY_*`, `JWT_JWKS_URL`, and **one key per selected AI provider —
+`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`** (D26, D46), plus the AWS credentials for
+the Bedrock switch if D30's residency position tightens.
+
+**Platform AI credentials are Platform Super Admin territory only.** They live in the environment,
+never in an application table, never in a response body, and no tenant user or tenant Admin can
+read, set or rotate them. A tenant may express a *provider preference* and may supply its own
+bring-your-own key, which is stored in **Supabase Vault** and referenced by name from
+`tenant_ai_settings.byo_key_ref` — never the key itself. Per-tenant keys therefore do not live
+here. Rotation is in the runbook; no secret is ever committed, and the product owner enters every
+key value personally.
+
+## 5. Deployment topology
+
+Three Bunny Magic Containers apps per environment, all in **Frankfurt** (the nearest regions to
+the Gulf are Istanbul and Tel Aviv; Frankfurt keeps compute beside the database and keeps the EU
+residency story simple):
+
+| App | Public | Health | Scaling |
+|---|---|---|---|
+| `web` | yes, behind Bunny CDN (the Dubai PoP serves Gulf users) | `/healthz` | 2+ instances in prod |
+| `api` | yes | `/healthz`, `/readyz` | 2+ instances in prod |
+| `worker` | no public endpoint | internal heartbeat on the `jobs` table | 1 in dev/staging, 2 in prod |
+
+## 6. Monitoring and alerting
+
+- Structured JSON logs shipped from all three apps; errors to an error tracker with release tags.
+- Uptime checks on `/healthz` for web and api in each environment.
+- Alerts: API 5xx rate, p95 latency, queue depth, dead-lettered jobs, failed deploys, Supabase
+  advisor errors, AI spend above the daily threshold, certificate expiry.
+- A daily digest of failed jobs and pending reviews per tenant goes to the Platform Super Admin.
+
+## 7. Backups, restore and rollback
+
+| Item | Policy |
+|---|---|
+| Database backups | Supabase Pro daily backups on production; point-in-time recovery evaluated before R1 |
+| Restore testing | a full restore into a scratch project **before the pilot**, then quarterly; the runbook records the measured restore time |
+| Storage | bucket contents included in the backup plan; a sample restore verified in the same test |
+| Code rollback | redeploy the previous image tag; no rebuild needed |
+| Schema rollback | **forward-fix only.** Migrations are written so a bad one is corrected by a new migration, never by a down-migration against customer data |
+| Incident | runbook: deploy, rollback, rotate secrets, restore backup, suspend a tenant, onboard a tenant |
+
+A release is not "done" at a gate until rollback has been exercised at least once on staging.
+
+## 8. Pilot release control
+
+The pilot runs on production, so it is gated rather than open:
+
+1. Invite-only: the Platform Super Admin creates the pilot tenant and invites its Owner. Public
+   sign-up stays disabled.
+2. Feature flags per tenant for anything still settling, so a feature can be withdrawn without a
+   deploy.
+3. A staging rehearsal of the same release candidate, including the onboarding path, before any
+   customer touches it.
+4. Daily review of failed jobs, pending reviews and AI spend during the first two weeks.
+5. An explicit rollback decision point 48 hours after the pilot opens.
+
+## 9. Data residency
+
+**Region selected: EU / Frankfurt (D30, confirmed 2 Dec).** Database and storage in Supabase
+`eu-central-1`, compute in Bunny Magic Containers Frankfurt. This is the product owner's recorded
+region selection and the architecture is built on it.
+
+**The selection is not the residency approval.** It does not confirm Saudi PDPL compliance and does
+not approve international personal-data transfers. If PDPL in-Kingdom residency applies to a pilot
+customer, the hosting model must change **before their data is loaded**. Supabase has no Saudi
+region, so the realistic options are EU hosting with the appropriate transfer basis, or a
+self-managed Postgres in-Kingdom — a material change to the plan. The legal confirmation is
+conflict **C9** / action **A4**, and it gates **customer data**, not Phase 0 or Gate 0.

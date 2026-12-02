@@ -1,0 +1,147 @@
+# Invitation and Membership Activation — Authoritative Workflow
+
+**Version:** 1.1 · **Date:** 2026-12-02 · Decisions: D20, D21, D28, **D39**, **D42**. ADR 0006.
+
+**v1.1 (2 Dec)** spells out the two-call acceptance split for a person with no account (**D39**)
+and corrects §3's claim that membership creation runs as the caller through normal RLS.
+This document resolves the ambiguity between Supabase `inviteUserByEmail` and the API sending
+invitations through Resend. **The API owns invitations. `inviteUserByEmail` is not used.**
+
+## 1. Why not Supabase `inviteUserByEmail`
+
+| Requirement | `inviteUserByEmail` | API-owned tokens |
+|---|---|---|
+| Invitation valid for 7 days (FB-001) | Supabase action links expire far sooner and the lifetime is not independently configurable | `expires_at` is ours |
+| Invite a person who already has an account in another tenant | Fails — the auth user already exists | Works: the token adds a membership |
+| Invite carries a role and pending region/store assignments | No payload | Stored on the `invitations` row |
+| Resend, revoke, supersede with audit | Limited | Explicit columns and audit entries |
+| Bilingual template under our control | Supabase template | Our own Resend template |
+
+## 2. The workflow
+
+**Create.** `POST /invitations` (Company Admin, Owner, or Platform Super Admin for a first Owner):
+
+1. Validate the email, role and any `pending_assignments`. Reject when an active membership or a
+   live pending invitation already exists for that email in the tenant.
+2. Generate 32 bytes from a CSPRNG, encode as URL-safe base64 — this is the only time the raw
+   token exists. Store **only** `token_hash = sha256(token)`; the column is never selectable by
+   the API's read endpoints.
+3. Insert `invitations` with `expires_at = now() + 7 days`, `invited_by`, role, assignments.
+4. Send the email through the **Resend API** from the FastAPI runtime, bilingual, with the link
+   `https://littlecutespy.app/{locale}/invite/accept?token=<raw>`. The raw token is never logged,
+   never returned in the API response, and never written to the audit log.
+5. Audit `invitation.created` with the invitation id and email, not the token.
+
+**Accept.** `POST /invitations/accept` is callable without a session, with `{ token }`:
+
+1. Hash the token and look it up. Reject when not found, `accepted_at` set, `revoked_at` set,
+   `superseded_by` set, or `expires_at` passed. All failures return the same generic error, so the
+   endpoint cannot be used to probe which tokens exist.
+2. Branch on the email. **A person with no account needs two calls (D39)**, because at the moment
+   the auth user is created there is no session, so `auth.uid()` is null and the membership cannot
+   be created as the caller. Splitting the call is what keeps **D21**'s service-role exception
+   exactly as narrow as it is written, rather than widening it to cover membership creation:
+
+   - **Auth user exists** → the caller must be signed in as that user. If not, the response tells
+     the client to sign in and return to the same link. No membership is created for a different
+     signed-in user, even if they hold the token. Acceptance completes in **one** call (step 3).
+   - **No auth user — call 1** (no session): validate the token, use the **service role** solely to
+     create the auth user for that email (D21), and send the Supabase recovery link with
+     `redirect_to` set to `/{locale}/invite/accept?token=<raw>` so the person sets their own
+     password and lands back on acceptance. **The invitation stays live: `accepted_at` is not
+     set.** The API never receives, sets or stores a password.
+   - **No auth user — call 2** (now signed in, same token): step 3 runs normally.
+
+   The raw token travels in a link the recipient already holds by email, so call 2 exposes nothing
+   new, and the token is still never logged. **Documented consequence:** an abandoned call 1 leaves
+   an auth user with no membership. That is harmless — such a user signs in and sees nothing — but
+   it is a real state, and the members list and platform user list must not present it as an error.
+
+3. In one transaction, through `app.accept_invitation(token_hash)`: insert `memberships` with the
+   invited role, insert any `user_assignments` from `pending_assignments`, set `accepted_at`, write
+   the audit row.
+4. Rate-limit by IP and by token prefix; lock the row with `FOR UPDATE` so a double-submit cannot
+   create two memberships. Every failure — unknown, expired, revoked, superseded, already accepted,
+   wrong email — raises the **same** error, so the endpoint cannot be used to probe which tokens
+   exist (threat T11).
+
+**Resend.** `POST /invitations/{id}/resend` issues a new token, sets `superseded_by` on the old
+row, and sends a new email. The previous link stops working immediately.
+
+**Revoke.** `DELETE /invitations/{id}` sets `revoked_at`. Audited.
+
+**Expire.** A `pg_cron` job marks passed invitations expired nightly; expiry is also enforced at
+acceptance time, so the job is housekeeping rather than a control.
+
+## 3. Service-role boundary
+
+Creating the invited auth user is the **only** service-role operation in the invitation flow, and
+one of a small number in the whole system (constitution Principle I). It is wrapped in a single
+function, takes an email and nothing else, and writes an audit entry on every call.
+
+**Membership creation does not use the service role, and it cannot run under the caller's own RLS
+either.** An accepting user is not yet a member, so they satisfy no `INSERT` policy on
+`memberships` — and `INSERT` on `memberships` is denied to `authenticated` outright. Membership is
+therefore created by **`app.accept_invitation(token_hash)`**, a security-definer function that the
+caller invokes: the caller's identity is `auth.uid()` inside it, the service role is never involved,
+and the token check, the membership, the pending assignments, `accepted_at` and the audit row all
+land in one transaction. This corrects the earlier wording "membership creation itself runs as the
+caller through normal RLS", which was not implementable (**D39**,
+`design/p0-foundation-tables.md` §9.4).
+
+## 4. Where Resend is configured
+
+Three places, by design, with **separate development and production API keys**. No key is ever
+committed, printed, or requested in chat.
+
+| # | Location | Used for | Secret name |
+|---|---|---|---|
+| 1 | Supabase project → Authentication → SMTP | Supabase's own emails: password reset, magic link, email change | SMTP password field, entered by the product owner in each project |
+| 2 | FastAPI runtime environment (Bunny Magic Containers env vars) | Invitation emails, correction-request notices, report-ready notices | `RESEND_API_KEY` |
+| 3 | GitHub Actions repository secrets (environment-scoped: `development`, `production`) | Passing the key to the deployment workflow, which injects it into the container environment | `RESEND_API_KEY_DEV`, `RESEND_API_KEY_PROD` |
+
+**What "bilingual" means differs by sender, and the difference is forced by Supabase (D42).**
+Supabase Auth allows **one template per email type** with no per-recipient locale, and at the moment
+it sends a magic link or a password reset the recipient is by definition not signed in, so their
+locale is unknown:
+
+| Email | Sent by | Localisation |
+|---|---|---|
+| Invitation | **API → Resend API** | **Fully localised** per recipient, from the invitation's locale, defaulting to `tenants.default_locale` |
+| Correction-request and report-ready notices (P2/P3) | API → Resend API | Fully localised from `profiles.locale` |
+| Magic link, password reset, email change, confirmation | **Supabase Auth → Resend SMTP** | **One bilingual template**: an English block, then an Arabic block in a `dir="rtl" lang="ar"` container, both carrying the same action link |
+
+Gate 0's "a test invite received in the recipient's language, and magic-link and password-reset
+emails received as the bilingual template" has to be read exactly that way. Taking auth emails over
+to the Resend API — generating links through the admin API and sending them ourselves — would buy
+true per-locale auth email at the cost of four more templates and a link-generation path; it is a
+P1/P2 refinement, not a P0 one (`design/p0-auth-and-contract.md` §3, §9.1).
+
+All three use the same verified sending domain and sender `no-reply@littlecutespy.app`. A gmail.com
+sender is not possible: Resend verifies a domain by DNS records, and a gmail.com `From:` fails
+Gmail's own bulk-sender rules and DMARC alignment. Gmail is used for account ownership and test
+inboxes only (D22).
+
+Key rotation: generate the new key in Resend, update location 3, redeploy, update location 1, then
+revoke the old key. The runbook records this sequence.
+
+## 5. Required tests
+
+- Expired, revoked, superseded, already-accepted and unknown tokens all fail, with an identical
+  error body.
+- An existing auth user in another tenant can accept and gains a second membership with the right
+  role, in **one** call.
+- A person with no account completes acceptance in **two** calls; after call 1 the invitation is
+  still live (`accepted_at` is null) and no membership exists; after call 2 exactly one membership
+  and its assignments exist. An abandoned call 1 leaves a membership-less auth user that can sign
+  in and see nothing.
+- `INSERT` on `memberships` is denied to `authenticated`, so no path other than
+  `app.accept_invitation` can create one.
+- A signed-in user holding someone else's token cannot accept it.
+- Accepting twice concurrently creates exactly one membership.
+- Pending assignments become `user_assignments` on acceptance.
+- The raw token appears in no response body, log line or audit row (asserted by scanning captured
+  logs in the test).
+- Resend invalidates the previous token.
+- Invitation emails are sent through the Resend API, not Supabase (asserted against a stubbed
+  Resend client; no live key in CI).

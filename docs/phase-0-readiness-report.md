@@ -1,0 +1,409 @@
+# Phase 0 Readiness Report
+
+**Version:** 1.0 · **Date:** 2026-12-02 · **Audit scope:** the whole repository and its Git state,
+all 48 project documents, the constitution, and the four P0 design documents
+**Audited by:** Claude Code, as release-readiness auditor
+**For:** the product owner
+
+**Companions:** `phase-0-product-owner-approvals.md` (the decisions needed) ·
+`phase-0-execution-checklist.md` (the work, in order) ·
+`phase-0-document-register.md` (what is authoritative) · `open-items.md` (the registry)
+
+---
+
+## 1. Overall readiness status
+
+### READY AFTER PRODUCT OWNER APPROVALS
+
+The documentation set is in better shape than its own trackers claimed. The four P0 design
+documents all exist and are implementation-ready — detailed enough to write migrations from, with
+real SQL, named policies, a 13-file pgTAP suite and a CI pipeline specified job by job. The
+architecture set is internally coherent on the things that matter most: tenant isolation,
+authorization layering, the review lifecycle and the approval-integrity rules.
+
+What was wrong was **governance bookkeeping**, and there was a lot of it: approval references
+pointing at a superseded version, a constitution version conflict, seven decisions whose status
+contradicted their own ADRs, and thirteen design findings that had been correctly identified but
+never written back into the documents they corrected. All of that is now resolved or explicitly
+assigned.
+
+**Two things block the start of Phase 0 and neither is technical:** the product owner's approval of
+plan v2.3 (**A6**) and the initial commit (**A13**).
+
+**One finding deserves separate emphasis.** The repository has **zero commits**. The plan, the
+entire architecture set and all four P0 design documents — roughly 4,900 lines of design work —
+exist only as working-tree files on one Windows machine. There is no history, no reflog, no remote
+copy. This is not a theoretical risk: it is exactly how plan v3 was lost on 30 November, and §5
+confirms that loss is permanently unrecoverable for the same reason. A13 is the highest-value
+action available today.
+
+---
+
+## 2. Summary of work completed
+
+| Area | Outcome |
+|---|---|
+| **Baseline established** | Plan v2.3 confirmed as the proposed baseline, now `v2.3.1` after a consistency pass that changed no scope, phase, date or work package. Open Items advanced to v1.2, Roadmap to v1.2, Traceability to v1.2 |
+| **Approval references** | Every "v2.2" approval reference corrected to **v2.3** across the plan, roadmap, registry and P0 design set. Phase 0 **entry** criteria separated from Gate 0 **exit** criteria, which had been conflated |
+| **Constitution** | Investigated and resolved: **1.4.0 is the only version that exists**, and it is what the architecture depends on. 1.3.0 was never published. C7 corrected to recommend publishing 1.4.0 |
+| **Product owner selections** | D25 (research projects), D26 (all three AI providers) and D30 (EU/Frankfurt region) recorded as **Accepted** with the evidence named, and the residency approval kept explicitly separate from the region selection |
+| **AI provider scope** | The R2 deferral of OpenAI and Gemini removed from the roadmap, the plan and `architecture/ai.md`; **D46** records the recommended R1 depth; the six senses of "provider support" tabulated so they cannot drift back together |
+| **Lost plan v3** | C2 restated with the confirmed recovery limitation; D13 and D16 kept **Reserved**; nothing invented |
+| **P0 design verification** | All four documents verified. **Thirteen §9 findings** traced; all thirteen now carried by the documents they correct, with a disposition table in each design document |
+| **Decision-status integrity** | Seven decisions whose registry status contradicted their ADR reconciled. D35, D44 and D45 **downgraded** from Accepted to Proposed — the audit removed approval claims rather than adding them |
+| **Architecture consistency** | 11 architecture documents updated; three contract-stability marker errors corrected; two missing requirements recorded (**D47** theme, responsive scope) |
+| **Repository audit** | Git state, branches, remote, ignore rules and 333 candidate files audited. Secret scan clean. A13 is safe to execute |
+| **Quality assurance** | Link validation (0 broken hyperlinks), stale-version sweep, approval-status sweep, provider-scope sweep, region sweep, ID sweep. No Spec Kit command run; no implementation started |
+
+**New documents created:** this report, the execution checklist, the approval register, the document
+register, and a root `README.md` (the repository had none, and `design/p0-monorepo-and-ci.md` §1
+expects one).
+
+---
+
+## 3. Documentation inconsistencies corrected
+
+### 3.1 Approval references and Phase 0 entry conditions
+
+| Finding | Where | Correction |
+|---|---|---|
+| Plan v2.3 told the reader specs are "written only after **v2.2** is approved" | `implementation-plan.md` §7 | Restated against **v2.3**, with "no Spec Kit command before A6" |
+| Roadmap's P0 entry condition read "**v2.2** approved" | `roadmap.md` §3 | Restated as all five entry conditions, with a note that A18–A21 are Gate 0 items |
+| A6 asked for approval of "plan **v2.2**, including conflicts C1–**C9**" | `open-items.md` §4 | Restated: plan **v2.3**, conflicts **C1–C10**, with an explicit statement of what approval does *not* cover |
+| The P0 CI design's status line read "A6 (plan **v2.2** approval)" | `design/p0-monorepo-and-ci.md` | Restated against v2.3 |
+| Entry and exit criteria were mixed in one list headed "Approval needed before Phase 0" | `implementation-plan.md` §10 | Split into **§10.1 Phase 0 entry** (5 conditions, E1–E5) and **§10.2 Gate 0 exit** (7 conditions, X1–X7) |
+| Approving the plan appeared to approve everything | plan, project plan, registry | All three now state that A18, A19, A20 and A21 survive A6 |
+
+Remaining "v2.2" references are **historical and correct** — change-log rows, "added in plan v2.2"
+provenance notes on feature briefs, and the v2.1→v2.2 comparison table. Those are evidence, not
+inconsistency, and were deliberately left alone.
+
+### 3.2 Constitution version conflict — resolved
+
+**What exists:** one file, `.specify/memory/constitution.md`, at **1.4.0**, 283 lines, complete and
+internally consistent.
+
+**What the conflict was:** the plan, project plan and ADR 0011 referenced **1.4.0**, while
+`open-items.md` C7 recommended publishing **1.3.0**.
+
+**What the investigation found:**
+
+1. **1.3.0 was never published as a file.** It exists only as the "from" version in 1.4.0's own
+   Sync Impact Report. There is no 1.3.0 document anywhere in the repository.
+2. **The copy staged in git's index is the unfilled Spec Kit template** — `[CONSTITUTION_VERSION]`,
+   `[RATIFICATION_DATE]` placeholders. The staged copy differs from the working tree by 268
+   insertions and 35 deletions. It is not a 1.3.0 document; it is a blank.
+3. **There is no history to hold one.** With zero commits there is no reflog and no prior object.
+4. **The architecture depends on 1.4.0 specifically.** `api_user` (D18), the five-value enum (D36),
+   the two-table audit split (D37), the `anon`/Data-API baseline, the three-implementer delegation
+   model (D44, D45) — every one of these cites a rule that **only 1.4.0 states**. P0.3 and P0.4
+   cannot be written against anything earlier.
+5. **1.4.0 is internally consistent.** Its Sync Impact Report matches its body; Principle I carries
+   the enum and audit mechanics, Principle VI carries the audit table names and the bilingual email
+   rule, Principle IX carries the three implementers and the review gate, and the Technology
+   Constraints coding-assistants row matches.
+
+**Authoritative reference, now used everywhere: 1.4.0.** C7's recommendation is corrected from
+"publish 1.3.0" to "publish 1.4.0", with 1.3.0 recorded as **skipped, never published**.
+
+**One edit was made to the constitution's normative text**, and it is the only one: the Technology
+Constraints **AI row** read "OpenAI and Gemini interface-ready", which directly contradicted
+**D26** — the product owner's selection of all three providers. Left alone, the document that
+overrides every other practice in the repository would have contradicted an accepted decision,
+which is the worst possible place to leave an inconsistency. The row now names Anthropic, OpenAI
+and Gemini as the selected providers, with Anthropic as the default, and says explicitly that
+"default" is not "only implemented".
+
+**No principle and no governance rule changed, and the version stays 1.4.0.** The reason is
+deliberate: 1.4.0 has never been ratified, so this is an edit to an unpublished candidate rather
+than an amendment to a constitution in force, and minting a **1.4.1** to supersede a
+never-published **1.4.0** would recreate precisely the phantom-version problem that C7 exists to
+clean up. The edit is recorded in the file's own change report instead. Publication remains the
+product owner's ratification, and it is a Phase 0 **entry** condition.
+
+### 3.3 Product owner selections now recorded
+
+| Selection | How it was recorded before | Now |
+|---|---|---|
+| **Research projects** shared across the tenant; containers not boundaries; filter narrows only | D25 marked *Proposed*; ADR 0003 *Proposed*. **And one document actively contradicted it:** `roles-and-permissions.md` §2 gated the Field Supervisor's project access on "(if project member)" | D25 and ADR 0003 **Accepted** with evidence. The contradicting qualifier **removed**; the cell reads `R S`; a new rule 6 states that project membership is never an access condition and that no RLS policy consults `project_members`. Added to the §4 enforcement table and the §5 test list, and to traceability row 12 |
+| **AI providers** — all three selected | D26 *Proposed*; `ai.md` marked OpenAI and Gemini "**interface only**"; roadmap deferred both to **R2**; plan's P4 list said "additional AI providers" | D26 **Accepted** with evidence. All three now R1 across `ai.md`, the roadmap, the plan and ADR 0004. **D46** records the recommended depth (A20). See §3.5 |
+| **Hosting region** EU/Frankfurt | D30 *Proposed* and worded so that the region and the PDPL question were a single open item | D30 **Accepted for the region**, with the residency/legal basis held separately. `security.md` §8, `infrastructure.md` §9 and ADR 0007 all now say plainly that selecting the region is **not** a compliance determination and **not** transfer approval, and that **A4 gates customer data** |
+
+### 3.4 Lost plan v3 — recorded, bounded, not invented
+
+C2 now records the **confirmed recovery limitation**: with zero commits there is no history, no
+reflog and no dangling object, and the memory store is empty, so recovery is **impossible by any
+technical means** rather than merely difficult. ADR 0001 is the only surviving artefact of v3.
+
+**D13 and D16 stay Reserved permanently** unless the product owner recalls them. ADR 0009 gained a
+"Recovery limitation" section making this explicit, and noting that the condition which made the
+loss unrecoverable **is still live until A13**. Nothing was invented to fill either ID.
+
+Agreed baseline: **plan v2.3 plus the surviving ADRs 0001–0011**, pending C1/C2 approval.
+
+### 3.5 AI scope consistency
+
+The inconsistency was real and material: the product owner selected three providers, and three
+separate documents deferred two of them to R2.
+
+| Dimension | Position now, consistent across `ai.md`, the roadmap, the plan, ADR 0004 and traceability row 29 |
+|---|---|
+| Architecture support | One `LLMProvider` interface; a provider is one class and one config row |
+| Actual integrations in R1 | **Anthropic, OpenAI, Gemini** all implemented; Bedrock as a configuration switch |
+| Testing in R1 | Adapter contract tests per implemented provider; the P2.6 eval harness runs per provider |
+| Default provider | **Anthropic**, per purpose, unchanged |
+| Routing | By **purpose**, never by naming a model at the call site |
+| Fallback | Ordered chain per purpose, **spanning providers**; falls through on timeout, 429, 5xx, open circuit — **never** on schema-validation failure |
+| AI chat availability | R1, with retrieval as the security boundary |
+| Usage and cost | `ai_usage` per call including failures; monthly cap disables rather than downgrades |
+| Prompt management | Versioned in `py-core/llm/prompts/`, version recorded on every call |
+| Retrieval isolation | Runs **as the caller** through RLS, reading only `v_approved_*` |
+| Evaluation | ≥ 85 % on price records, measured **per provider** |
+| R1 vs R2 | **R1: all providers.** R2: per-purpose tuning and usage-detail UI — **no provider is deferred** |
+
+**Credential control was under-specified and is now explicit.** Platform-wide provider credentials,
+which providers are enabled, per-purpose model selection, routing, fallback order and cost ceilings
+are **Platform Super Admin only**, through `/platform/ai-config`. A tenant may do exactly three
+things: turn AI off for itself, prefer a provider **among those the platform has enabled**, and set
+its own token cap. A tenant cannot enable a platform-disabled provider, cannot change routing, and
+cannot read, set or rotate any credential. Bring-your-own keys live in Supabase Vault, referenced
+by name only; no endpoint returns one. Recorded in `ai.md` §3 and §8, `api-contracts.md`, and
+`infrastructure.md` §4.
+
+### 3.6 Decision-status integrity — approval claims removed
+
+The registry marked seven decisions **Accepted** whose source ADRs read **Proposed**. Resolved in
+the direction that removes approval claims rather than adding them:
+
+| Decision | Was | Now | Reason |
+|---|---|---|---|
+| D36, D37, D38, D39 | Accepted (forced) | **Accepted (forced)** — unchanged | Genuine forced consequences of constitution §I and §VI. ADR 0010's status line now says so per decision instead of a blanket "Proposed" |
+| **D35** | Accepted | **Proposed**, closes with A6 | Adopting a design set is a choice, not a forced consequence |
+| **D44, D45** | Accepted | **Proposed**, close with A6 **and C7** | Both are stated by constitution 1.4.0 Principle IX, which is **unpublished**. They cannot be in force before the document that states them |
+
+### 3.7 Two missing requirements recorded
+
+| Requirement | Finding | Recorded as |
+|---|---|---|
+| **Dark mode default, light mode supported** | **Absent from every document.** A search for "dark mode", "light mode" and "theme" across all 48 documents and the constitution returned only unrelated hits (a `messaging.theme` column, a marketing "theme/tagline" field). This was a requirement with no home at all | **D47**, Accepted as a requirement on the product owner's statement; design deliverable pending **A21**. Written into `frontend.md` §3a, `database.md` §1 (`profiles.theme`), `api-contracts.md` (`PATCH /me`), `design/p0-monorepo-and-ci.md` §9 (two token sets, `[data-theme="light"]`), the plan's P0.7, the roadmap's R1 list and traceability row 30 |
+| **Responsive Field Supervisor experience** | Only partially covered: FB-011 mentioned a tablet and `frontend.md` tested "desktop and tablet". Nothing said the field screens must work on a **phone**, which is what a supervisor actually carries into a store | `frontend.md` §3b, a per-surface responsive table making the field screens **phone-first**, with Playwright and visual regression exercising that journey at a phone viewport |
+
+---
+
+## 4. P0 design-document verification
+
+All four exist. All four are **sufficiently detailed to implement from** — this is the strongest
+part of the project's documentation.
+
+| Document | Lines | Covers | Verdict |
+|---|---|---|---|
+| `design/p0-monorepo-and-ci.md` | 282 | P0.1, P0.2, P0.7 handoff, P0.8 | **Verified** |
+| `design/p0-core-schema.md` | 397 | P0.3 (part), P0.4 | **Verified** |
+| `design/p0-foundation-tables.md` | 399 | P0.3 | **Verified** |
+| `design/p0-auth-and-contract.md` | 255 | P0.5, P0.6 | **Verified** |
+
+### 4.1 Verification findings
+
+**Sufficient detail.** Each document contains the actual artefact, not a description of one:
+complete `CREATE TABLE` statements with every constraint; named policies with their `USING` and
+`WITH CHECK` expressions; full PL/pgSQL bodies for all nine authorization helpers and
+`app.accept_invitation`; a 12-step migration order; a 13-file pgTAP suite listed assertion by
+assertion; a CI pipeline specified job by job with its dependencies.
+
+**Consistency with the constitution.** Checked against all ten principles. No contradiction found.
+Three places where the design is *stricter* than the constitution, each justified in the text:
+exactly four named policies per table even where one denies (making "RLS is complete" a counting
+assertion rather than a reading exercise); the privilege baseline revoking `anon` catalogue-wide;
+and a CHECK constraint blocking store assignments until the composite foreign key can exist.
+
+**Two deliberate departures from the constitution's literal layout block**, both chosen over adding
+a workspace package under Principle VII, and both stated openly: design tokens in `apps/web/design/`
+rather than a `packages/design-tokens`, and `contracts/` as a new top-level folder for the frozen
+OpenAPI snapshot. Both are reasonable and documented.
+
+**Security and authorization assumptions — all sound.** `security definer` with
+`set search_path = ''` and fully-qualified names on every helper; `noinherit` on `api_user` so it
+holds no privilege until a request sets the role; append-only audit enforced three independent ways
+so neither the table owner nor the service role can rewrite history; invitation `token_hash`
+protected by **column** privileges because RLS cannot hide a column; one identical error for every
+invitation failure so the endpoint cannot be used to enumerate tokens; `FOR UPDATE` on last-owner
+protection so concurrent downgrades serialise.
+
+**One design decision worth the product owner's attention, because it is deliberate and
+counter-intuitive:** `FORCE ROW LEVEL SECURITY` is **not** used. The reasoning is given — the API
+never connects as a table owner, the worker uses the service role which bypasses RLS anyway, and
+forcing it would break the security-definer helpers that must read `memberships` and insert audit
+rows. The protection comes from `api_user`'s shape instead, asserted by pgTAP. This is correct, but
+it is the kind of choice that looks like an omission to a later reviewer, so it is flagged here.
+
+**No contradiction between the four documents.** Cross-references resolve; the shared house rules
+are stated once in `p0-core-schema.md` §3 and referenced rather than restated; `in_assigned_scope`
+has one final signature with a P0 body and a documented P2 replacement.
+
+**Dependencies and acceptance criteria are explicit.** `p0-monorepo-and-ci.md` §11 maps each Gate 0
+criterion to its evidence and its external dependency, and §12 states plainly that the two things
+which can stop the gate are both external (A6 gates the start; A2 and A5 gate the email criterion)
+and that neither can be recovered by working faster.
+
+### 4.2 The thirteen findings — all now applied
+
+The design documents had correctly identified thirteen corrections their own architecture documents
+needed. **None had been applied.** All thirteen now are, with a disposition table in
+`p0-foundation-tables.md` §10 and `p0-auth-and-contract.md` §10.
+
+| # | Finding | Applied to |
+|---|---|---|
+| FT-1 | `memberships.role` is five-valued, not six | `database.md` §1, `roles-and-permissions.md` §1 |
+| FT-2 | `audit_log` splits into two tables | `database.md` §1, `security.md` §6 |
+| FT-3 | `app.has_membership` is missing from the helper list | `multi-tenancy.md` §4, with the "data policies use `is_member`" rule |
+| FT-4 | Membership creation on acceptance cannot run under the caller's RLS | `invitations.md` §3 — the claim that it does was **not implementable** |
+| FT-5 | Store-level assignments cannot ship in P1 | `roles-and-permissions.md` §3, plan P1.3, roadmap Gate 1 |
+| FT-6 | `anon` is granted new tables by default on Supabase | `database.md` §10, `security.md` §1 (T1, T1b), `multi-tenancy.md` §7 |
+| FT-7 | Two environment-specific bootstrap steps missing from P0 | Already closed by P0.9 and P0.10 — confirmed, and the design note updated to say so |
+| FT-8 | `GET /fx-rates` wrongly marked frozen in the identity block | `api-contracts.md` — now `D` until P2.3, moved to the market-data block |
+| AC-1 | Per-locale auth email is impossible through Supabase's mailer | `invitations.md` §4 localisation table; the roadmap's Gate 0 wording was already correct |
+| AC-2 | The new-user acceptance branch needs two calls | `invitations.md` §2, including the abandoned-call-1 state |
+| AC-3 | Disabling the Data API is recorded nowhere | `infrastructure.md` §1, `security.md` §1 (T1b) and §7 |
+| AC-4 | `Idempotency-Key` has no storage anywhere in the schema | `database.md` §7 (`idempotency_keys`, P2), `backend.md` §4 |
+| AC-5 | `/platform/*` should not be frozen at Gate 0 | `api-contracts.md` — all routes now `D` until P3 |
+
+**No gap required a security-sensitive assumption to fill.** Every correction was supported by an
+existing decision (D36–D42) or by constitution 1.4.0 text. Where a decision was genuinely absent —
+the R1 provider depth, the theme requirement — a new decision was **recorded as pending** rather
+than assumed.
+
+---
+
+## 5. Repository audit results
+
+| Check | Result |
+|---|---|
+| **Commits** | **ZERO.** `git log`: *"your current branch 'main' does not have any commits yet"* |
+| Branch | `main`, no upstream tracking (nothing to track) |
+| Remote | `origin` → `https://github.com/mohamedelhawary285-web/Cute-Little-Spy.git`, fetch and push configured |
+| Uncommitted files | **333** (30 staged, the rest untracked) |
+| Staged anomaly | `.specify/memory/constitution.md` is staged as the **unfilled Spec Kit template** while the working tree holds the real 1.4.0 — a `git commit` of the index alone would have committed a blank constitution. Resolved by committing the working tree |
+| **Secrets** | **Clean.** A scan for OpenAI/Anthropic/Resend/GitHub/AWS key formats, JWTs and private-key headers across all 333 candidate files found **nothing**. No `.env` file present |
+| `.gitignore` | **Present and unusually good** — 11 KB, secrets sections deliberately first and broad, with an explicit "generated but tracked" section protecting the files CI drift-checks, and a considered split between tracked shared config and ignored runtime state |
+| `.claude/settings.json` | Tracked **intentionally** (the ignore file says so). Inspected: hook command definitions only, no secrets |
+| `.claude-flow/protector-mod/alerts.jsonl` | Present and **empty** (0 bytes) |
+| **README** | **MISSING.** `design/p0-monorepo-and-ci.md` §1 expects `README.md` at the root. Created in this pass |
+| **GitHub Actions** | **MISSING** — no `.github/` directory at all. Expected: `.github/workflows/ci.yml` and `deploy.yml` are **P0.2** deliverables, so this is correct for today |
+| **CI checks** | None have ever run, because there is no commit and no workflow |
+| **Branch protection** | Not configured, and **not yet configurable**: the required status checks are the CI job names, and no workflow exists to produce them. Depends on A13 then A17 |
+| **Backup / recovery evidence** | **None.** No commit, no remote copy, no archive. ~4,900 lines of design work exist on one machine |
+
+### 5.1 A13 — readiness to execute
+
+The mission authorised the initial commit if the repository is safe and a remote is configured.
+**Both conditions hold.**
+
+1. **Files ready to commit:** 333. `docs/` (48 files), `.specify/` (21), `.claude/` (245 — shared
+   agent, command, helper and skill definitions, tracked by deliberate `.gitignore` policy),
+   `.claude-flow/` (15 config and policy files), `CLAUDE.md`, `.mcp.json`, `.gitignore`,
+   `.agents/`, `.swarm/schema.sql`.
+2. **Secrets and sensitive configuration:** scanned, clean. `.mcp.json` holds only an `npx`
+   invocation and non-secret environment flags.
+3. **Generated files, caches and local credentials:** excluded by the existing ignore rules, which
+   already cover `.claude/settings.local.json`, `.claude-flow/{data,logs,sessions,metrics,learning}`
+   and `.swarm/memory.db*`.
+4. **Commit prepared:** working tree, not the index — the staged blank constitution must not be
+   what lands.
+5. **Executed:** see §B of the final report. Nothing was force-pushed and no history was
+   overwritten, because there was none to overwrite.
+
+Branch protection and other GitHub settings were **not** changed: that needs authorisation the
+mission withheld, and the exact recommended configuration is in the execution checklist instead.
+
+---
+
+## 6. Remaining blockers
+
+### 6.1 Blocking Phase 0 start
+
+| # | Blocker | Owner |
+|---|---|---|
+| 1 | **A6** — plan v2.3 approval, naming v2.3 | Product owner |
+| 2 | **C7** — publish constitution 1.4.0 | Product owner |
+| 3 | **C1, C2** — adopt the ID crosswalk and the lost-v3 baseline | Product owner |
+| 4 | **C6** — accept the R1/R2 split and dates | Product owner |
+| 5 | **A13** — the initial commit | Product owner's instruction; Claude Code executes |
+
+### 6.2 Technical blockers
+
+**None.** There is no missing design document, no unresolved technical contradiction and no
+repository problem that engineering must solve before P0 can start. Every contradiction found in
+this audit was resolved or assigned to a named decision.
+
+Two conditions are *expected absences* rather than blockers, because they are P0's own deliverables:
+no `.github/workflows/` (P0.2) and no `apps/` tree (P0.1).
+
+### 6.3 Due tomorrow, Thu 3 Dec — not blockers for the start, but tight
+
+**A1** sample files · **A2** domain, DNS and Resend DNS records · **A5** Resend keys · **A8** design
+tokens, now covering two themes. A2, A5 and A8 are Gate 0 criteria. **C8** already flags A8 as one
+working day away, and **D47 has widened it**.
+
+---
+
+## 7. Product owner decisions required
+
+Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
+
+**Blocking the start:** A6 · C7 · C1+C2 · C6 · A13.
+**Before Gate 0:** A18 (D41, D42, D43) · A19 (D40) · A20 (D46) · A21 (D47).
+**Before customer data:** A4 (C9).
+
+---
+
+## 8. Risks and mitigations
+
+| # | Risk | Status after this audit |
+|---|---|---|
+| **R15** | **Nothing is in version control** | **Was live and is the audit's most urgent finding.** Confirmed by `git log`. Mitigated by executing A13 — see §B of the final report |
+| **R2** | Scope versus 42 working days to Jan 28 | Unchanged. The R1/R2 split (C6) is the mitigation; if rejected, the recommendation is to move the date rather than the test coverage |
+| **R16 (new)** | **The design-token deliverable is now wider than its deadline.** A8 is due Thu 3 Dec — tomorrow — and D47 has just added a second complete theme to it, on top of C8 already flagging the date as tight | Decide **C8 and A21 together, today**. Recommended: tokens and the type scale for **both themes** on Thu 3 Dec (enough to unblock Track C), full screen set by Thu 10 Dec |
+| **R17 (new)** | **Three AI providers widen P2.6 and A10.** If A20 is approved, the eval harness runs per provider and three accounts are needed rather than one | Adapter work is genuinely small (one thin HTTP client per provider behind one Protocol). The real dependency is **A10's lead time** — three accounts by Thu 17 Dec |
+| **R18 (new)** | **Seven decisions carried a status their own ADRs contradicted.** Left unchecked, work would have proceeded on "approved" decisions nobody approved | Resolved. The registry now defers to each ADR per decision, and the audit **removed** approval claims rather than adding them. The general mitigation is that `open-items.md` stays the single registry and ADR status lines are now per decision |
+| **R6 / C9** | PDPL residency forces a hosting change | Unchanged, and now **recorded more honestly**: the region selection no longer reads as a partial answer to the compliance question |
+| **R13** | Three local models, one GPU | Unchanged. Delegation is sequential by default; **A16** settles it; no P0 work depends on it |
+| **R1** | Next.js 14 receives no security patches | Unchanged. Accepted by D2 with the compensating controls in the constitution |
+
+---
+
+## 9. Exact conditions for Phase 0 start
+
+All five, from `implementation-plan.md` §10.1:
+
+| # | Condition | Closes with |
+|---|---|---|
+| **E1** | Plan **v2.3** approved, explicitly naming v2.3, including C1–C10 | A6 |
+| **E2** | Constitution **1.4.0** published and ratified | C7 |
+| **E3** | Decision baseline settled; D13 and D16 left Reserved | C1, C2 |
+| **E4** | Release split and dates accepted | C6 / D32 |
+| **E5** | **An initial commit exists and is pushed** | A13 |
+
+Nothing else gates the start. In particular **A18, A19, A20, A21, A14, A15, A16, A3, A4, A9, A10
+and A11 do not.**
+
+## 10. Exact conditions for Gate 0 exit — Thu 10 Dec
+
+Engineering criteria (`roadmap.md` §3, evidence mapped in `design/p0-monorepo-and-ci.md` §11):
+
+1. Migrations apply clean on dev from scratch.
+2. pgTAP green, including cross-tenant, composite-FK, `anon`-has-no-grants and `api_user`-shape
+   tests.
+3. Supabase advisors report zero errors.
+4. A test invitation received **in the recipient's language**, and magic-link and password-reset
+   emails received through Resend **as the bilingual template** (D42). *(Depends on A2 and A5.)*
+5. Foundation OpenAPI frozen into `contracts/`, `contract` job green.
+6. Design tokens approved, **both themes** (D47). *(Depends on A8 and A21.)*
+7. `api_user` created in dev (P0.9).
+8. First `platform_admins` row created in dev (P0.10).
+9. Initial commit pushed **and branch protection active** with the required status checks (P0.11,
+   A13 and A17).
+
+Decision criteria: **A18** (D41, D42, D43) · **A19** (D40) · **A20** (D46) · **A21** (D47).
+
+**Being ready to start is not having completed Gate 0.** Today the project is at neither: it is
+five approvals away from the start, and Gate 0 is seven working days of engineering beyond that.
