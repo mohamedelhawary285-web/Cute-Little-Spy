@@ -20,10 +20,12 @@ Owner **CC** = Claude Code · **PO** = product owner · **CD** = Claude Design.
 | **E2** | Publish and ratify constitution **1.4.0** | PO | — | `.specify/memory/constitution.md` ratified at 1.4.0 | 1.4.0 is the only version referenced anywhere; 1.3.0 recorded as skipped | `grep -rn "1\.3\.0" docs/` returns only historical notes; C7 closed | **Yes** |
 | **E3** | Adopt the decision-ID crosswalk and the lost-v3 baseline; leave D13 and D16 Reserved | PO | — | C1 and C2 marked approved | No ID denotes two decisions; D13 and D16 remain Reserved | `open-items.md` §2 and §3 statuses | **Yes** |
 | **E4** | Accept the R1/R2 release split and dates, or name the alternative | PO | — | C6 / D32 marked approved | R1 Thu 28 Jan 2027, R2 Thu 11 Mar 2027 — or the stated alternative | `roadmap.md` §2 tier assignment confirmed | **Yes** |
-| **E5** | **Initial commit and push** | CC on PO's instruction | PO's instruction; secret scan clean | One commit on `main`, pushed to `origin` | `git log` shows a commit; `origin/main` matches local; the committed constitution is **1.4.0**, not the template | `git log --oneline`; `git status` clean; open the pushed file on GitHub and confirm the version line | **Yes** — instruction only |
+| **E5** | ~~Initial commit and push~~ · **PASS, 2 Dec** | CC | — | Commit `08bb76c`, 338 files, 60,321 insertions, pushed to `origin/main` | **Met.** `git log` shows the commit; `git rev-parse HEAD` equals `git rev-parse origin/main`; the pushed constitution reads **1.4.0**, not the template; working tree clean | Verified as stated | Done |
 
 **Gate:** all five PASS → Phase 0 starts. Any FAIL → Phase 0 does not start, whatever the calendar
 says.
+
+**Current position: E5 PASS · E1–E4 open, all four the product owner's.**
 
 ---
 

@@ -55,8 +55,13 @@ contents will not be reconstructed, inferred or replaced: a reserved ID that sta
 better than a plausible invention. Action **A12** can only capture recollection; it cannot recover
 anything.
 
-**The condition that made the loss unrecoverable is still live.** Until action **A13** puts the
-repository under version control, the current plan, the architecture set and the P0 design are
-exactly as exposed as plan v3 was — this is risk **R15**, and A13 is the only thing that closes it.
-The modification-time guard this ADR mandates prevents a *repeat of the cause*; only a commit
-history makes the *consequence* survivable.
+**The condition that made the loss unrecoverable is now closed.** Action **A13** was executed on
+2 December: commit `08bb76c`, 338 files, pushed to `origin/main`. The current plan, the architecture
+set and the P0 design now have history and a remote copy, so they are no longer as exposed as plan
+v3 was. Risk **R15** is retired.
+
+Both halves of the lesson are therefore in place: the modification-time guard this ADR mandates
+prevents a *repeat of the cause*, and the commit history makes the *consequence* survivable. Neither
+alone would have been enough — v3 was lost because both were missing at once.
+
+This does not recover v3. Nothing can. The commit preserves what exists from this point forward.

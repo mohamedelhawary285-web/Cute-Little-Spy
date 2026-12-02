@@ -130,7 +130,7 @@ Dates are Saudi working days (Sun–Thu).
 | **A10** | Create the AI provider accounts and keys. **Widened by D26/D46:** this now covers **three** accounts — Anthropic, OpenAI and Google Gemini — not one, plus the Bedrock Frankfurt path if D30's residency position tightens. Keys are entered by the product owner into the environment-scoped GitHub secrets; Claude never handles key values | Product owner | Thu 17 Dec | AI extraction and chat in P2/P3; the P2.6 eval harness across all three providers |
 | **A11** | Decide the scheduled-reports question: R2 or dropped | Product owner | Thu 14 Jan | R2 scope |
 | **A12** | Confirm whether anything else from the lost plan v3 is missing, and the content of D13 and D16 if recalled (C2) | Product owner | Thu 10 Dec | decision registry completeness |
-| **A13** | **The repository has zero commits.** Make the initial commit of the 60+ untracked files and push `main` to `origin` | Claude Code, on the product owner's instruction | **Thu 3 Dec** | CI has never run; no branch protection, no pull request, no backup of any of this work |
+| **A13** | ~~The repository has zero commits. Make the initial commit and push `main` to `origin`~~ · **DONE 2026-12-02.** Commit `08bb76c` — 338 files, 60,321 insertions — pushed to `origin/main`, which now matches local HEAD exactly. Secret scan clean before committing; the **working tree** was committed deliberately, because git's index held the unfilled Spec Kit constitution template and committing the index alone would have recorded a blank constitution. Nothing was force-pushed and no history was overwritten | Claude Code, on the product owner's instruction | Thu 3 Dec | **Closed.** Risk **R15** is retired. **A17** (branch protection) is now unblocked, but still needs the CI workflow from P0.2 to exist before its checks can be made required |
 | **A14** | Install the **GitHub CLI** (`gh`) and authenticate it | Product owner | Thu 10 Dec | issues, milestones, the project board, and every PR automation in `.claude/skills/github-*` |
 | **A15** | Install the three local implementers and record their **exact model tags** (Qwen Code, GLM-5.3, Nemotron 3.5 Super VL), then smoke-test each on a trivial task | Product owner | Thu 10 Dec | all delegation; until then Claude Code writes everything |
 | **A16** | Confirm **total GPU VRAM** and whether more than one of the three models can be resident at once (extends A7) | Product owner | Thu 10 Dec | whether delegation is parallel or sequential — see risk R13 |
@@ -170,7 +170,7 @@ customer data is loaded) · **NON-BLOCKING** (preparation; no gate depends on it
 | ID | Class | Due | Verified against evidence | Note |
 |---|---|---|---|---|
 | **A6** | **BLOCKS-P0** | Thu 3 Dec | Open — no approval record exists anywhere in the repository | Must name **v2.3**. C1, C2, C6 and C7 ride on it |
-| **A13** | **BLOCKS-P0** | Thu 3 Dec | **Confirmed open:** `git log` reports *"your current branch 'main' does not have any commits yet"*; 333 files are uncommitted; remote `origin` is configured | The only mitigation for risk R15, and the reason C2's loss was unrecoverable |
+| **A13** | ~~BLOCKS-P0~~ → **DONE** | Thu 3 Dec | **Was confirmed open** (`git log`: *"your current branch 'main' does not have any commits yet"*, 333 files uncommitted), then **executed and verified**: commit `08bb76c`, 338 files, pushed; `git rev-parse HEAD` equals `git rev-parse origin/main`; the pushed constitution reads 1.4.0 | **Closed with evidence** — the only such action in this audit. Risk R15 retired. Unblocks A17 |
 | **A2** | **GATE-0** | Thu 3 Dec | Open — not verifiable from the repository; DNS is external | Gate 0's email criterion needs SPF/DKIM/DMARC published |
 | **A5** | **GATE-0** | Thu 3 Dec | Open — and confirmed clean: a secret scan over all 333 candidate files found no key material, so no Resend key has leaked into the repository | Gate 0's email criterion cannot pass without the keys |
 | **A8** | **GATE-0** | Thu 3 Dec | Open — `apps/web/design/tokens.json` does not exist; no `apps/` tree exists at all | Extended by **D47** to two themes |
@@ -191,13 +191,15 @@ customer data is loaded) · **NON-BLOCKING** (preparation; no gate depends on it
 | **A12** | **NON-BLOCKING** | Thu 10 Dec | Open — and now **bounded** by C2: recovery is technically impossible, so A12 can only capture what the product owner recalls | D13 and D16 stay Reserved whatever the answer |
 | **A4** | **CUSTOMER-DATA** | Thu 17 Dec | Open — **not** satisfied by D30's region selection | Precedes any real customer data; the one gate that no engineering work can clear |
 
-**No action can be closed as DONE with evidence in this audit.** There are no commits, no CI runs,
-no `apps/` tree, no `.github/` directory and no approval records in the repository, so every
-completion claim would have to rest on a document asserting it rather than on evidence. One status
-claim was checked and found wrong — D8's "now overdue" for A1 — and is corrected above.
+**Exactly one action is closed with evidence: A13**, executed during this audit and verified against
+`git log` and `origin/main`. No other action could be closed: there are still no CI runs, no `apps/`
+tree, no `.github/` directory and no approval records in the repository, so every other completion
+claim would have to rest on a document asserting it rather than on evidence. One status claim was
+checked and found wrong — D8's "now overdue" for A1 — and is corrected above.
 
-**Two actions are the whole Phase 0 entry gate: A6 and A13.** Everything else is Gate 0, a later
-phase, preparation, or the customer-data gate.
+**The Phase 0 entry gate is now A6 alone**, together with the three conflicts that ride on it (C1,
+C2, C6) and the constitution's publication (C7). Everything else is Gate 0, a later phase,
+preparation, or the customer-data gate.
 
 ## 7. Change log
 

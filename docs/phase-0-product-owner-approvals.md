@@ -23,7 +23,7 @@ document. Nothing here has been approved on your behalf.
 | **C7** | Publish constitution **1.4.0** | Approve / amend |
 | **C1 + C2** | Adopt the decision-ID crosswalk and the lost-v3 baseline | Approve / amend |
 | **C6** | Accept the R1/R2 release split and dates | Approve / amend / choose the alternative |
-| **A13** | Instruct the initial commit and push | Instruct / withhold |
+| ~~**A13**~~ | ~~Instruct the initial commit and push~~ | **DONE 2 Dec** — `08bb76c` pushed. No decision needed |
 
 ### 1.2 Required before Gate 0 exit (Thu 10 Dec) — does **not** block the start
 
@@ -86,9 +86,10 @@ this, and no amount of engineering can.
 |---|---|
 | **Current documented position** | **Verified 2 December: the repository has zero commits.** `git log` reports *"your current branch 'main' does not have any commits yet"*. 333 files are uncommitted, including this plan, the whole architecture set and the four P0 design documents. Remote `origin` is configured. CI has never run; no pull request is possible; no backup of any of this work exists. This is risk **R15**, and it is the reason plan v3's loss was unrecoverable. |
 | **Safety checked** | A secret scan over all 333 candidate files found **no key material** — no API keys, tokens, private keys or JWTs. No `.env` file is present. `.gitignore` is comprehensive (11 KB, secrets sections first) and deliberately separates tracked shared config from ignored runtime state. `.claude/settings.json` holds hook commands only. |
-| **Recommended** | **Instruct the commit now.** It is the single highest-value action available, it is reversible in the sense that history can be added to but nothing is destroyed, and every other repository action (CI, branch protection, pull requests, A17) depends on it. |
-| **Consequences** | Work becomes recoverable. CI can run for the first time. Branch protection (**A17**) becomes configurable. |
-| **Exact approval required** | *"Make the initial commit and push `main` to `origin`."* |
+| **Status** | **DONE — no approval needed.** Your readiness instruction authorised the commit if the repository was safe and a remote was configured. Both held, so it was executed: commit **`08bb76c`**, 338 files, 60,321 insertions, pushed to `origin/main`. Verified: local `HEAD` equals `origin/main`, the pushed constitution reads 1.4.0, and the working tree is clean. Nothing was force-pushed and no history was overwritten — there was none to overwrite. |
+| **One trap avoided, worth knowing about** | Git's **index** held the unfilled Spec Kit constitution template (`[CONSTITUTION_VERSION]` placeholders) while the working tree held the real 1.4.0. A plain `git commit` of the index would have committed a **blank constitution** as your project's founding document. The working tree was committed deliberately instead. |
+| **Consequences** | Work is now recoverable and has a remote copy. Risk **R15** is retired. CI has a basis to run on. Branch protection (**A17**) is unblocked, though it still needs the P0.2 CI workflow to exist before its required checks can be named. |
+| **What you may want to do** | Open the repository on GitHub and confirm it looks as you expect. If anything in the commit should not be public to your collaborators, say so now — amending the first commit is cheap today and expensive later. |
 
 ---
 
@@ -203,7 +204,7 @@ PHASE 0 ENTRY
   C7  — I ratify constitution 1.4.0; 1.3.0 is recorded as skipped ............. [ ]
   C1+C2 — I adopt the ID crosswalk; D13 and D16 stay Reserved ................. [ ]
   C6  — I approve R1 Thu 28 Jan 2027 and R2 Thu 11 Mar 2027 ................... [ ]
-  A13 — Make the initial commit and push main to origin ....................... [ ]
+  A13 — initial commit and push ................................... [DONE 08bb76c]
 
 GATE 0 (by Thu 10 Dec)
   A18 / D41 — Supabase Data API disabled in all three projects ................ [ ]

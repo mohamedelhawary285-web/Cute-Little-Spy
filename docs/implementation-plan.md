@@ -168,8 +168,11 @@ column names the accountable author, not a suggestion.
 
 P0.9–P0.11 are new in v2.3. They are not optional extras: `api_user` is the connection identity the
 whole API design depends on (D18), the platform admin is the only account that can create a tenant,
-and the repository currently has **zero commits**, so nothing built so far is in version control,
-CI has never run, and no pull request is possible.
+and the repository had **zero commits** until 2 December, so nothing built so far was in version
+control, CI had never run, and no pull request was possible. **P0.11's first half is now done:**
+commit `08bb76c` (338 files) is pushed to `origin/main`. What remains in P0.11 is `gh` (**A14**) and
+branch protection (**A17**), and A17 needs the P0.2 CI workflow to exist before its required checks
+can be named.
 
 Implementer involvement in P0 is deliberately near-zero: there is no router to fill in, tokens
 arrive on Thu 3 Dec, and every remaining item is on Principle IX's never-delegate list. Delegation
@@ -296,9 +299,10 @@ architecture documents. **No Spec Kit command is run before A6.**
   endpoint, CDN in front of web; hostnames in `architecture/infrastructure.md` §1.
 - **Domain** — `littlecutespy.app` registered with DNS access, Resend SPF/DKIM/DMARC published
   (action A2).
-- **Repository** — zero commits today. Initial commit and push (**A13**), `gh` installed and
-  authenticated (**A14**), branch protection with the required checks (**A17**). Until A13, no CI
-  run, no pull request and no backup of any work in this repository exists.
+- **Repository** — **initial commit and push done** (**A13**, commit `08bb76c`, 2 Dec), so history
+  and a remote backup now exist and CI has a basis to run on. Still open: `gh` installed and
+  authenticated (**A14**, non-blocking for P0) and branch protection with the required checks
+  (**A17**, which follows P0.2 because the checks must exist before they can be required).
 - **Local implementers** — installed with their exact tags recorded (**A15**), and total GPU VRAM
   confirmed so the sequential-versus-parallel question is settled (**A16**).
 
@@ -320,7 +324,7 @@ architecture documents. **No Spec Kit command is run before A6.**
 | R12 | Python 3.15 wheel gaps | Low | Checked on day one of P0; constitution permits falling back to 3.14. `requires-python = ">=3.14,<3.16"` makes the fallback a one-line change |
 | R13 | **Three local models cannot be resident on one GPU.** A 30B-class coder at Q4 holds 16–20 GB before the KV cache; Ollama unloads one model to serve another, so "three implementers" does not mean three-way parallelism | Medium — throughput, not correctness | Treat delegation as sequential by default, one resident model at a time; keep task files small; A16 settles whether two layers can run concurrently; R10's fallback still applies if VRAM is under ~16 GB |
 | R14 | **Three implementers multiply review load** on the one accountable reviewer | Medium | Stack-layer ownership keeps diffs separable and single-concern; `/sparc:reviewer` absorbs the mechanical pass (D45); the two-strike rule stops a weak task consuming three review cycles |
-| R15 | **Nothing is in version control.** Zero commits, so no history, no CI evidence, no branch protection, and a disk failure loses the plan, the architecture set and the P0 design | **High, and live today** | A13 — initial commit and push, due Thu 3 Dec, before any other P0 work lands |
+| R15 | ~~Nothing is in version control.~~ **RETIRED 2 Dec.** A13 executed: commit `08bb76c`, 338 files, pushed to `origin/main`. History, remote backup and a basis for CI now exist | ~~High, live~~ → **closed** | Closed by A13. The residual item is **A17** (branch protection), which needs the P0.2 CI workflow to exist before its required checks can be named |
 
 ## 10. Phase 0 entry criteria and Gate 0 exit criteria
 
@@ -335,9 +339,9 @@ Phase 0 is not the same as having *completed* Gate 0.
 | E2 | **Constitution 1.4.0 published and ratified.** It carries the rules every P0 work package depends on — `api_user` (D18), the five-value enum (D36), the audit split (D37), the `anon`/Data-API baseline, Principle IX's delegation limits | **C7** |
 | E3 | **The decision baseline is settled**: the ID crosswalk adopted and the lost-v3 position accepted, with D13 and D16 left Reserved | **C1, C2** |
 | E4 | **The release split and dates accepted**, or replaced by a product-owner alternative | **C6 / D32** |
-| E5 | **An initial commit exists and is pushed.** Until then there is no history, no CI run, no pull request and no backup of the plan, the architecture set or the P0 design | **A13** |
+| E5 | ~~An initial commit exists and is pushed~~ · **PASS — 2 Dec.** Commit `08bb76c`, 338 files, pushed to `origin/main` | **A13 — closed** |
 
-E1–E4 are the product owner's. E5 is Claude Code's, on the product owner's instruction.
+**E5 is met. E1–E4 remain, and all four are the product owner's.**
 
 Conflicts **C3** (the January 9 gate), **C4** (the O5 collision), **C5** (pilot dates), **C8**
 (design deadline) and **C9** (residency) carry recommendations but are **not** Phase 0 entry

@@ -71,7 +71,8 @@ Within a phase, the tracks in §4 run in parallel.
 ### P0 — Foundations and contracts · Wed Dec 2 → Thu Dec 10 · 7 working days
 **Entry (all five, `implementation-plan.md` §10.1):** plan **v2.3** approved by the product owner,
 naming v2.3 explicitly (**A6**) · constitution **1.4.0** published (**C7**) · the decision baseline
-settled (**C1, C2**) · the release split accepted (**C6**) · **an initial commit pushed (A13)**.
+settled (**C1, C2**) · the release split accepted (**C6**) · an initial commit pushed
+(**A13 — done 2 Dec**, `08bb76c`).
 A18, A19, A20 and A21 are **Gate 0 exit** items and do **not** gate the start.
 **Work:** monorepo scaffold, CI (lint, types, pytest, pgTAP, Vitest); core schema — tenants,
 profiles, memberships, invitations, platform_admins, regions, user_assignments, audit_log — with
@@ -156,7 +157,7 @@ tables and RLS behind it exist.
 
 | Milestone | Date | Note |
 |---|---|---|
-| **Initial commit pushed** | **Thu 3 Dec 2026** | new — action A13. The repository has no commits today |
+| **Initial commit pushed** | **Wed 2 Dec 2026 — DONE** | Action **A13** closed one day early: commit `08bb76c`, 338 files, pushed to `origin/main`. Risk R15 retired |
 | Gate 0 — foundations | Thu 10 Dec 2026 | restated from Fri Dec 11 |
 | Design tokens + sign-in/app-shell screens | Thu 3 Dec 2026 | restated from Fri Dec 4; one working day away — see conflict C8 |
 | Gate 1 — foundation vertical | Thu 24 Dec 2026 | new |

@@ -27,15 +27,20 @@ contradicted their own ADRs, and thirteen design findings that had been correctl
 never written back into the documents they corrected. All of that is now resolved or explicitly
 assigned.
 
-**Two things block the start of Phase 0 and neither is technical:** the product owner's approval of
-plan v2.3 (**A6**) and the initial commit (**A13**).
+**One thing now blocks the start of Phase 0, and it is not technical:** the product owner's approval
+of plan v2.3 (**A6**), together with the three conflicts that ride on it (C1, C2, C6) and the
+constitution's publication (C7).
 
-**One finding deserves separate emphasis.** The repository has **zero commits**. The plan, the
-entire architecture set and all four P0 design documents — roughly 4,900 lines of design work —
-exist only as working-tree files on one Windows machine. There is no history, no reflog, no remote
-copy. This is not a theoretical risk: it is exactly how plan v3 was lost on 30 November, and §5
-confirms that loss is permanently unrecoverable for the same reason. A13 is the highest-value
-action available today.
+**The audit's most urgent finding has been fixed.** The repository had **zero commits**: the plan,
+the entire architecture set and all four P0 design documents — roughly 4,900 lines of design work —
+existed only as working-tree files on one Windows machine, with no history, no reflog and no remote
+copy. That was not a theoretical risk; it is exactly how plan v3 was lost on 30 November, and §5
+confirms that loss is permanently unrecoverable for the same reason.
+
+**Action A13 was executed during this audit.** Commit `08bb76c`, 338 files, 60,321 insertions,
+pushed to `origin/main`, verified: local `HEAD` and `origin/main` are the same object, and the
+pushed constitution reads 1.4.0. Risk **R15** is retired, and A13 is the one action this audit could
+close with evidence.
 
 ---
 
@@ -52,7 +57,7 @@ action available today.
 | **P0 design verification** | All four documents verified. **Thirteen §9 findings** traced; all thirteen now carried by the documents they correct, with a disposition table in each design document |
 | **Decision-status integrity** | Seven decisions whose registry status contradicted their ADR reconciled. D35, D44 and D45 **downgraded** from Accepted to Proposed — the audit removed approval claims rather than adding them |
 | **Architecture consistency** | 11 architecture documents updated; three contract-stability marker errors corrected; two missing requirements recorded (**D47** theme, responsive scope) |
-| **Repository audit** | Git state, branches, remote, ignore rules and 333 candidate files audited. Secret scan clean. A13 is safe to execute |
+| **Repository audit** | Git state, branches, remote, ignore rules and 333 candidate files audited. Secret scan clean. **A13 executed**: commit `08bb76c`, 338 files, pushed to `origin/main` and verified |
 | **Quality assurance** | Link validation (0 broken hyperlinks), stale-version sweep, approval-status sweep, provider-scope sweep, region sweep, ID sweep. No Spec Kit command run; no implementation started |
 
 **New documents created:** this report, the execution checklist, the approval register, the document
@@ -321,13 +326,15 @@ mission withheld, and the exact recommended configuration is in the execution ch
 
 ### 6.1 Blocking Phase 0 start
 
-| # | Blocker | Owner |
-|---|---|---|
-| 1 | **A6** — plan v2.3 approval, naming v2.3 | Product owner |
-| 2 | **C7** — publish constitution 1.4.0 | Product owner |
-| 3 | **C1, C2** — adopt the ID crosswalk and the lost-v3 baseline | Product owner |
-| 4 | **C6** — accept the R1/R2 split and dates | Product owner |
-| 5 | **A13** — the initial commit | Product owner's instruction; Claude Code executes |
+| # | Blocker | Owner | Status |
+|---|---|---|---|
+| 1 | **A6** — plan v2.3 approval, naming v2.3 | Product owner | Open |
+| 2 | **C7** — publish constitution 1.4.0 | Product owner | Open |
+| 3 | **C1, C2** — adopt the ID crosswalk and the lost-v3 baseline | Product owner | Open |
+| 4 | **C6** — accept the R1/R2 split and dates | Product owner | Open |
+| 5 | ~~**A13** — the initial commit~~ | Claude Code | **PASS** — `08bb76c` pushed 2 Dec |
+
+**All four remaining blockers are the product owner's, and none requires engineering work.**
 
 ### 6.2 Technical blockers
 
@@ -350,7 +357,7 @@ working day away, and **D47 has widened it**.
 
 Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
 
-**Blocking the start:** A6 · C7 · C1+C2 · C6 · A13.
+**Blocking the start:** A6 · C7 · C1+C2 · C6. *(A13 is closed.)*
 **Before Gate 0:** A18 (D41, D42, D43) · A19 (D40) · A20 (D46) · A21 (D47).
 **Before customer data:** A4 (C9).
 
@@ -360,7 +367,7 @@ Eleven, in full, in `phase-0-product-owner-approvals.md`. In brief:
 
 | # | Risk | Status after this audit |
 |---|---|---|
-| **R15** | **Nothing is in version control** | **Was live and is the audit's most urgent finding.** Confirmed by `git log`. Mitigated by executing A13 — see §B of the final report |
+| **R15** | **Nothing is in version control** | **RETIRED.** Was live and was this audit's most urgent finding. Confirmed by `git log`, then closed by executing **A13**: commit `08bb76c`, 338 files, pushed to `origin/main` and verified. The residual item is **A17** (branch protection), which must wait for the P0.2 CI workflow so its required checks exist to be named |
 | **R2** | Scope versus 42 working days to Jan 28 | Unchanged. The R1/R2 split (C6) is the mitigation; if rejected, the recommendation is to move the date rather than the test coverage |
 | **R16 (new)** | **The design-token deliverable is now wider than its deadline.** A8 is due Thu 3 Dec — tomorrow — and D47 has just added a second complete theme to it, on top of C8 already flagging the date as tight | Decide **C8 and A21 together, today**. Recommended: tokens and the type scale for **both themes** on Thu 3 Dec (enough to unblock Track C), full screen set by Thu 10 Dec |
 | **R17 (new)** | **Three AI providers widen P2.6 and A10.** If A20 is approved, the eval harness runs per provider and three accounts are needed rather than one | Adapter work is genuinely small (one thin HTTP client per provider behind one Protocol). The real dependency is **A10's lead time** — three accounts by Thu 17 Dec |
@@ -381,10 +388,10 @@ All five, from `implementation-plan.md` §10.1:
 | **E2** | Constitution **1.4.0** published and ratified | C7 |
 | **E3** | Decision baseline settled; D13 and D16 left Reserved | C1, C2 |
 | **E4** | Release split and dates accepted | C6 / D32 |
-| **E5** | **An initial commit exists and is pushed** | A13 |
+| **E5** | ~~An initial commit exists and is pushed~~ · **PASS** — `08bb76c`, pushed 2 Dec | A13 — **closed** |
 
-Nothing else gates the start. In particular **A18, A19, A20, A21, A14, A15, A16, A3, A4, A9, A10
-and A11 do not.**
+**E5 is met; E1–E4 remain, and all four are yours.** Nothing else gates the start. In particular
+**A18, A19, A20, A21, A14, A15, A16, A3, A4, A9, A10 and A11 do not.**
 
 ## 10. Exact conditions for Gate 0 exit — Thu 10 Dec
 

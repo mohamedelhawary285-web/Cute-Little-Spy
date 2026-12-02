@@ -93,9 +93,11 @@ the start.
 
 **Phase 0 cannot start until five things hold** (`docs/implementation-plan.md` §10.1): plan **v2.3**
 approved naming v2.3 (A6), constitution 1.4.0 published (C7), the decision baseline settled (C1,
-C2), the release split accepted (C6), and **an initial commit pushed (A13)**. Everything else —
+C2), the release split accepted (C6), and an initial commit pushed (A13 — **done**, `08bb76c`).
+**Only the four product-owner items remain.** Everything else —
 including A18, A19, A20 and A21 — belongs to the **Gate 0 exit** checklist in §10.2.
 
-Twenty-one actions are open. Five are due **Thu 3 Dec**: sample files (A1), the domain and DNS
-(A2), the Resend keys (A5), approval of the plan itself (A6), and **the initial commit (A13)** —
-the repository has no commits, so nothing built so far is in version control and CI has never run.
+Twenty-one actions were open; **A13 is now closed** (commit `08bb76c`, pushed 2 Dec), so the
+repository finally has history and a remote backup. Four remain due **Thu 3 Dec**: sample files
+(A1), the domain and DNS (A2), the Resend keys (A5) and **approval of the plan itself (A6)** — which
+is now the only action blocking the start of Phase 0.
