@@ -8,9 +8,10 @@ those approvals closed now reads **Accepted** or **Approved**, each citing the a
 it. Evidence of record: `open-items.md` §7.1.
 
 **Verified repository baseline (2026-12-02).** Commit `08bb76c` is contained in `origin/main`;
-`HEAD` = `origin/main` = `7551fc1`; **338 files tracked**; working tree clean; 0 unpushed commits.
-**`open-items.md` §6.2 is the single source of truth for Git status**, and every document defers to
-it. Action **A13** is closed; risk **R15** is retired.
+**338 files tracked**; working tree clean. **`open-items.md` §6.2 is the single source of truth for
+Git status — it is the only document that states the `HEAD` and `origin/main` values**, and every
+other document defers to it rather than copying them. Action **A13** is closed; risk **R15** is
+retired.
 
 **Two normative cross-document tables**, stated identically wherever they appear:
 `open-items.md` **§6.1** — the four approval tiers (what A6 covers) · `open-items.md` **§6.2** — the

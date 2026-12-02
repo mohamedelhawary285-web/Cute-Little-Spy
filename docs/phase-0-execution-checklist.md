@@ -16,8 +16,8 @@ at the start of Wed 2 Dec, which became the day they were obtained instead. Arit
 cascade are in `implementation-plan.md` §10.3.*
 
 **Verified repository baseline (2026-12-02):** commit `08bb76c` is contained in `origin/main`;
-`HEAD` = `origin/main` = `7551fc1`; **338 files tracked**; working tree clean; 0 unpushed commits.
-`open-items.md` §6.2 is the baseline of record.
+**338 files tracked**; working tree clean. `open-items.md` §6.2 is the baseline of record and the
+only place that states the current `HEAD` and `origin/main`.
 
 In execution order. **No task in §2 onward starts until every row in §1 is PASS.**
 Design of record: `design/p0-monorepo-and-ci.md`, `design/p0-core-schema.md`,
@@ -146,7 +146,7 @@ and §7 are its design.
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
 |---|---|---|---|---|---|---|---|
-| **P0.11a** | ~~Initial commit and push~~ | CC | — | **DONE** — commit `08bb76c`, 338 files, contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; working tree clean | Met and verified; see §1 E5 and `open-items.md` §6.2 | `git log`, `git rev-parse HEAD`, `git rev-parse origin/main`, `git branch -vv` — all consistent | Done |
+| **P0.11a** | ~~Initial commit and push~~ | CC | — | **DONE** — commit `08bb76c`, 338 files, contained in `origin/main`; working tree clean; current `HEAD` in `open-items.md` §6.2 | Met and verified; see §1 E5 and `open-items.md` §6.2 | `git log`, `git rev-parse HEAD`, `git rev-parse origin/main`, `git branch -vv` — all consistent | Done |
 | **P0.11b** | Install and authenticate the **GitHub CLI** (`gh`) — **A14** | PO | — | `gh auth status` succeeding | Not needed by any P0 task; unblocks PR, issue, milestone and board automation in P1 | `gh auth status` | **Yes** |
 | **P0.11c** | **Branch protection on `main`** — **A17**. Required status checks: `py-lint`, `py-types`, `py-test`, `web-lint`, `web-types`, `web-test`, `db`, `db-forward-only`, `contract`, `client-drift`, `schema-docs-drift`, `secrets`. Plus **linear history** and **no force push**. `e2e` becomes required at **Gate 1** | **PO** (GitHub settings authorisation) | **P0.2a** (P0.11a is done) | Protection active | The checks must **exist** before they can be required, so this follows P0.2a. A direct push to `main` is refused | GitHub branch-protection settings; attempt one direct push and confirm refusal | **Yes** |
 

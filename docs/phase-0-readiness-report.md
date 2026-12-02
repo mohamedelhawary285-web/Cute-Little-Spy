@@ -60,7 +60,7 @@ confirms that loss is permanently unrecoverable for the same reason.
 
 **Action A13 was executed during this audit and has been re-verified.** Commit **`08bb76c`**
 (`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`) exists and is **contained in `origin/main`**;
-`HEAD` = `origin/main` = **`7551fc1`**; **338 files tracked**; **0 unpushed commits**; working tree
+**338 files tracked**; working tree
 **clean**; and the constitution read back out of `origin/main` is **1.4.0**. Risk **R15** is
 retired, and A13 is the one action this audit could close with evidence. §5.1 is the baseline of
 record and every other statement in this report defers to it.
@@ -80,7 +80,7 @@ record and every other statement in this report defers to it.
 | **P0 design verification** | All four documents verified. **Thirteen §9 findings** traced; all thirteen now carried by the documents they correct, with a disposition table in each design document |
 | **Decision-status integrity** | Seven decisions whose registry status contradicted their ADR reconciled. D35, D44 and D45 **downgraded** from Accepted to Proposed — the audit removed approval claims rather than adding them |
 | **Architecture consistency** | 11 architecture documents updated; three contract-stability marker errors corrected; two missing requirements recorded (**D47** theme, responsive scope) |
-| **Repository audit** | Git state, branches, remote and ignore rules audited; secret scan clean over all candidate files. **A13 executed and re-verified**: `08bb76c` contained in `origin/main`, `HEAD` = `origin/main` = `7551fc1`, 338 files tracked, working tree clean. §5.1 is the baseline of record |
+| **Repository audit** | Git state, branches, remote and ignore rules audited; secret scan clean over all candidate files. **A13 executed and re-verified**: `08bb76c` contained in `origin/main`, 338 files tracked, working tree clean. §5.1 is this report's baseline; the live Git state is `open-items.md` §6.2 |
 | **Quality assurance** | Link validation (0 broken hyperlinks), stale-version sweep, approval-status sweep, provider-scope sweep, region sweep, ID sweep. No Spec Kit command run; no implementation started |
 
 **New documents created:** this report, the execution checklist, the approval register, the document
@@ -353,11 +353,12 @@ Re-verified directly against `git status`, `git log`, `git rev-parse HEAD`,
 
 | Check | Verified result |
 |---|---|
-| **Commits** | **TWO.** `08bb76c` (initial) and `7551fc1` (A13 status record) |
+| **Commits** | **TWO at the time of this audit.** `08bb76c` (initial) and `7551fc1` (A13 status record). Two more followed on the same day — `3665db9` and `c4ee2d2` — so the live count is in `open-items.md` §6.2 |
 | **Initial commit `08bb76c`** | **Exists and is pushed.** Full SHA `08bb76c0a3d4e5b8210f6001c1f204f753b72a51`; `git merge-base --is-ancestor 08bb76c origin/main` succeeds, so it is contained in the remote branch |
-| `HEAD` | `7551fc16732687b6d271f0f4c9eeb087c875f6a2` |
-| `origin/main` | `7551fc16732687b6d271f0f4c9eeb087c875f6a2` — **identical to `HEAD`** |
-| Branch | `main`, tracking `origin/main`, **up to date**; **0 unpushed commits** |
+| `HEAD` *(at the audit)* | `7551fc16732687b6d271f0f4c9eeb087c875f6a2` |
+| `origin/main` *(at the audit)* | `7551fc16732687b6d271f0f4c9eeb087c875f6a2` — **identical to `HEAD`** |
+| **Live values** | `open-items.md` §6.2 — the only document that states them |
+| Branch *(at the audit)* | `main`, tracking `origin/main`, **up to date**; **0 unpushed commits**. Two commits have followed since — live state in `open-items.md` §6.2 |
 | Working tree | **Clean** — nothing to commit |
 | Tracked files at `HEAD` | **338** |
 | Remote | `origin` → `https://github.com/mohamedelhawary285-web/Cute-Little-Spy.git`, fetch and push |
@@ -501,7 +502,7 @@ All five, from `implementation-plan.md` §10.1:
 | **E2** | Constitution **1.4.0** published and ratified | C7 | **PASS — 2 Dec** |
 | **E3** | Decision baseline settled; D13 and D16 left Reserved | C1, C2 | **PASS — 2 Dec**, Reserved *permanently* |
 | **E4** | Release **split** accepted, **and the rebaselined dates accepted** | C6 / D32 · **C11** | **PASS — 2 Dec**, both separately |
-| **E5** | ~~An initial commit exists and is pushed~~ · `08bb76c` contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files; clean tree | A13 — **closed** | **PASS, re-verified** |
+| **E5** | ~~An initial commit exists and is pushed~~ · `08bb76c` contained in `origin/main`; 338 files; clean tree | A13 — **closed** | **PASS, re-verified** |
 
 **All five PASS, recorded Wed 2 Dec 2026. Nothing gates the start.** In particular **A18, A19, A20,
 A21, A14, A15, A16, A3, A4, A9, A10 and A11 never did**, and neither did **C9** or **C10**, which

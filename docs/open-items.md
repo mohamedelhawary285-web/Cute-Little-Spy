@@ -256,17 +256,28 @@ of C3, C4, C5, C8 and C9 as non-blocking. Normative statement in
 
 The single source of truth for Git status. Every document defers to this block.
 
+**Re-verified after every commit.** Commit identifiers move; the facts that do not are the initial
+commit's presence in `origin/main` and the clean working tree. **No other document restates the
+`HEAD` or `origin/main` value** — they point here instead, because duplicating a volatile hash in
+nine places is exactly how this block went stale between 2 December's commits.
+
 | Fact | Verified value |
 |---|---|
 | Initial commit | **`08bb76c`** = `08bb76c0a3d4e5b8210f6001c1f204f753b72a51` |
 | Contained in `origin/main`? | **Yes** (`git merge-base --is-ancestor 08bb76c origin/main` succeeds) |
-| `HEAD` | **`7551fc1`** = `7551fc16732687b6d271f0f4c9eeb087c875f6a2` |
-| `origin/main` | **`7551fc1`** — identical to `HEAD` |
-| Branch tracking | `main` tracks `origin/main`, up to date |
-| Unpushed commits | **0** |
+| Commits on `main` | **4** — `08bb76c` (initial) · `7551fc1` (A13 closed) · `3665db9` (final consistency correction) · **`c4ee2d2`** (Phase 0 approvals recorded) |
+| `HEAD` | **`c4ee2d2`** = `c4ee2d29f7f21764d3a672993da01452e202cf7a` |
+| `origin/main` | **`3665db9`** = `3665db96f490eccca0b529cf0e35ac17de491e7f` |
+| Branch tracking | `main` tracks `origin/main` |
+| Unpushed commits | **1** — `c4ee2d2`, the approval record. **Not yet on the remote** |
 | Tracked files at `HEAD` | **338** |
 | Working tree | **clean** |
 | Remote | `https://github.com/mohamedelhawary285-web/Cute-Little-Spy.git` |
+
+**The one open item in this block:** `c4ee2d2` records the product owner's Phase 0 authorisation and
+exists only on the development machine. Until it is pushed, the approval record has no remote copy —
+the same exposure that lost plan v3 (**R15**), at a smaller scale, because everything before it is
+on the remote.
 
 **A13 is closed and risk R15 is retired.** Every statement that the repository has zero commits,
 333 uncommitted files or no remote backup describes the state **before** this commit and is marked

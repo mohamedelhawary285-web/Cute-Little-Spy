@@ -8,8 +8,9 @@ same day**. **Phase 0 is authorised; P0 Day 1 is Thu 3 Dec 2026.** · **Calendar
 *(rebaselined one working week by conflict **C11**; were Thu 28 Jan and Thu 11 Mar, which assumed a
 Wed 2 Dec Phase 0 start that did not happen)*
 
-**Repository baseline:** commit `08bb76c` is in `origin/main`; `HEAD` = `origin/main` = `7551fc1`;
-338 files tracked; working tree clean. **A13 closed, risk R15 retired** — `open-items.md` §6.2.
+**Repository baseline:** commit `08bb76c` is in `origin/main`; 338 files tracked; working tree
+clean. **A13 closed, risk R15 retired.** Current `HEAD` and `origin/main`: `open-items.md` §6.2,
+which is the only document that states them.
 
 This page is the one-screen summary. The plan itself is `docs/implementation-plan.md`.
 

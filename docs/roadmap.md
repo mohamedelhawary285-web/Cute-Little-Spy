@@ -224,7 +224,7 @@ tables and RLS behind it exist.
 
 | Milestone | Date | Note |
 |---|---|---|
-| **Initial commit pushed** | **Wed 2 Dec 2026 — DONE** | Action **A13** closed one day early and **verified**: commit `08bb76c`, contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files tracked; working tree clean. Risk R15 retired. `open-items.md` §6.2 is the baseline of record |
+| **Initial commit pushed** | **Wed 2 Dec 2026 — DONE** | Action **A13** closed one day early and **verified**: commit `08bb76c`, contained in `origin/main`; 338 files tracked; working tree clean. Risk R15 retired. `open-items.md` §6.2 is the baseline of record and carries the current `HEAD` |
 | **P0 Day 1** | **Thu 3 Dec 2026** | the first Saudi working day after the entry criteria were recorded (Wed 2 Dec) |
 | Gate 0 — foundations | **Thu 17 Dec 2026** | rebaselined by **C11** (was Thu 10 Dec, itself restated from Fri Dec 11). **Firm — approved 2 Dec, six days inside the Tue 8 Dec deadline**, with 4 working days of float |
 | Design tokens (**both themes**, D47) + EN/AR type scale | Thu 3 Dec 2026 | restated from Fri Dec 4; **immediate, and now the longest-lead Gate 0 dependency** (action **A8**). Two themes confirmed under **A21**. Conflict **C8** is adopted but **not closed**, so its split — tokens and the type scale first, full screen set by Gate 0 — is still answerable |

@@ -15,8 +15,9 @@ every remaining open action.
 
 **Verified repository baseline (2026-12-02).** Commit **`08bb76c`**
 (`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`) is the initial commit and is contained in
-`origin/main`; `HEAD` = `origin/main` = **`7551fc1`**; **338 files tracked**; working tree clean; no
-unpushed commits. Action **A13 is closed** and risk **R15 is retired**.
+`origin/main`; **338 files tracked**; working tree clean. Action **A13 is closed** and risk **R15 is
+retired**. **`open-items.md` §6.2 carries the current `HEAD` and `origin/main` values and is the
+only place that does** — commit hashes are restated nowhere else, so they cannot drift.
 
 **Schedule:** the original Wed 2 Dec → Thu 10 Dec P0 window **lapsed un-started** because the entry
 criteria were not met. P0 keeps its seven working days and is rebaselined in §10.3 (conflict
@@ -195,7 +196,8 @@ and, until 2 December, the repository had no commits at all — so nothing built
 control, CI had never run, and no pull request was possible.
 
 **That is no longer the case.** P0.11's first half is **done and verified**: commit `08bb76c`, 338
-files tracked, contained in `origin/main`, `HEAD` = `origin/main` = `7551fc1`, working tree clean.
+files tracked, contained in `origin/main`, working tree clean; see `open-items.md` §6.2 for the
+current `HEAD`.
 What remains in P0.11 is `gh` (**A14**, non-blocking for P0) and branch protection (**A17**), and
 A17 needs the P0.2 CI workflow to exist before its required status checks can be named.
 
@@ -373,7 +375,7 @@ Phase 0 is not the same as having *completed* Gate 0.
 | E2 | **Constitution 1.4.0 published and ratified.** It carries the rules every P0 work package depends on — `api_user` (D18), the five-value enum (D36), the audit split (D37), the `anon`/Data-API baseline, Principle IX's delegation limits | **C7** | **PASS — 2 Dec.** 1.4.0 ratified as published; 1.3.0 recorded as skipped |
 | E3 | **The decision baseline is settled**: the ID crosswalk adopted and the lost-v3 position accepted, with D13 and D16 left Reserved | **C1, C2** | **PASS — 2 Dec.** §2 crosswalk plus plan v2.3 and ADRs 0001–0011 adopted; **D13 and D16 Reserved permanently** |
 | E4 | **The release split and the rebaselined dates accepted**, or replaced by a product-owner alternative | **C6 / D32 · C11** | **PASS — 2 Dec.** Two-tier structure approved, and the rebaseline with it: Gate 0 **Thu 17 Dec 2026**, R1 **Thu 4 Feb 2027**, R2 **Thu 18 Mar 2027** |
-| E5 | ~~An initial commit exists and is pushed~~ · Commit `08bb76c` (`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`), contained in `origin/main`; `HEAD` = `origin/main` = `7551fc1`; 338 files tracked; working tree clean | **A13 — closed** | **PASS — verified 2 Dec** |
+| E5 | ~~An initial commit exists and is pushed~~ · Commit `08bb76c` (`08bb76c0a3d4e5b8210f6001c1f204f753b72a51`), contained in `origin/main`; 338 files tracked; working tree clean. Current `HEAD`: `open-items.md` §6.2 | **A13 — closed** | **PASS — verified 2 Dec** |
 
 **All five entry criteria are PASS. Phase 0 is authorised; P0 Day 1 is Thu 3 Dec 2026.** The
 evidence of record for E1–E4 is `open-items.md` §7.1.
