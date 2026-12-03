@@ -191,7 +191,15 @@ configuration; hardening (security scan, Arabic QA, accessibility, performance);
 promotion; restore test; pilot onboarding rehearsal.
 **Exit (Gate 3 / R1, Thu Feb 4 2027):** full test suite green in EN and AR · ZAP baseline with no high
 findings · restore from backup verified and timed · production running the same image as staging ·
+**production on the Supabase Pro plan, with leaked-password protection enabled and breached
+passwords verified as refused on all three password-setting paths — invitation first sign-in,
+password reset and password change (spec `001` FR-017, FR-017a, SC-015; action A23)** ·
 runbook complete · pilot tenant created and rehearsed on staging · product-owner release sign-off.
+
+> **Blocking, not advisory.** This gate cannot be signed off while production is on the Free plan.
+> The same condition gates the **customer pilot** in §5: production must be on Pro before the pilot
+> begins or before production holds any real customer credential or data, whichever comes first. No
+> real customer credential or data may be loaded into production until it is met.
 
 ### P4 — MVP completion · **Sun Feb 7 2027 → Thu Mar 18 2027** · 30 working days
 
@@ -233,7 +241,7 @@ tables and RLS behind it exist.
 | Gate 2 — data core | **Thu 21 Jan 2027** | rebaselined by C11 (was Thu 14 Jan) |
 | **Internal pilot on staging** | **Sun 24 Jan 2027** | replaces "pilot Jan 12" (C5); rebaselined by C11 (was Sun 17 Jan) |
 | Gate 3 — **R1 Pilot Core live** | **Thu 4 Feb 2027** | rebaselined by C11 (was Thu 28 Jan, itself restated from Fri Jan 29) |
-| **Customer pilot on production** | **Sun 7 Feb 2027** | controlled release, invite-only; rebaselined by C11 (was Sun 31 Jan) |
+| **Customer pilot on production** | **Sun 7 Feb 2027** | controlled release, invite-only; rebaselined by C11 (was Sun 31 Jan). **Hard precondition: production on the Supabase Pro plan with leaked-password protection enabled and verified (action A23, spec `001` FR-017a). The pilot does not start, and no real customer credential or data enters production, until this is true** |
 | Gate 4 — **R2 MVP Complete** | **Thu 18 Mar 2027** | rebaselined by C11 (was Thu 11 Mar) |
 
 ## 6. Realism

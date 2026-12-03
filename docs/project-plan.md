@@ -38,7 +38,7 @@ run in parallel; frontend work integrates only against frozen API contracts.
 
 | Phase | Dates | Delivers | Gate |
 |---|---|---|---|
-| P0 Foundations and contracts | **start per C11 → Thu 17 Dec** | Scaffold, CI, core schema with RLS, auth + Resend, frozen foundation contract, design tokens (**both themes**), **`api_user` and the first platform admin, branch protection** (the initial commit is **done**) | **Thu 17 Dec** |
+| P0 Foundations and contracts | **Thu 3 → Sun 13 Dec** | Scaffold, CI, core schema with RLS, auth + Resend, frozen foundation contract, design tokens (**both themes**), **`api_user` and the first platform admin, branch protection** (the initial commit is **done**) | **Thu 17 Dec** |
 | P1 Foundation vertical | **Sun 20 → Thu 31 Dec** | Invitations, members, roles, regions, **region** assignments (store scope follows in P2 — D40), bilingual shell, staging | **Thu 31 Dec** |
 | P2 Data core vertical | **Sun 3 → Thu 21 Jan 2027** | Companies, competitors, pricing, locations, uploads and mapping, AI extraction, review lifecycle, field operations, projects | **Thu 21 Jan** |
 | P3 Intelligence and release | **Sun 24 Jan → Thu 4 Feb 2027** | Comparison, executive dashboard, AI assistant, exports and one report, platform admin, hardening, production | **Thu 4 Feb — R1** |

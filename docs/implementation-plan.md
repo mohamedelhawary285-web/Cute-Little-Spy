@@ -328,8 +328,14 @@ brief and its technical shape from the architecture documents.
 - **Email and invitations** — `architecture/invitations.md` §4 lists the three Resend locations and
   the separate dev and prod keys. The product owner enters every key value (action A5, due Thu 3
   Dec); Claude never handles them.
-- **Supabase plan** — Free allows two active projects; dev and prod use both. Staging therefore
-  needs **Pro**, which is also required before the pilot for daily backups (action A3).
+- **Supabase plan** — Free allows two active projects. **Production MUST be on Pro** before the
+  customer pilot or before it stores any real customer credential or data, whichever comes first:
+  breached-password checking is a Pro feature and spec `001` FR-017/FR-017a require it there, and
+  daily verified backups require it too. **This is a Gate 3 / R1 exit criterion and a hard
+  precondition of the customer pilot (`roadmap.md` §3 and §5), not a documentation note** — action
+  **A23**, conflict **C12**. Development stays on Free, where the 10-character minimum is the whole
+  of the enforced password policy. Staging's plan is governed by **A3** and is unchanged by A23;
+  breached-password protection is never treated as verified on a non-Pro project.
 - **Bunny** — three apps per environment in Frankfurt, health checks, worker without a public
   endpoint, CDN in front of web; hostnames in `architecture/infrastructure.md` §1.
 - **Domain** — `littlecutespy.app` registered with DNS access, Resend SPF/DKIM/DMARC published
