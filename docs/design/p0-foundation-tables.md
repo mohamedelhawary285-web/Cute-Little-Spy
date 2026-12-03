@@ -137,6 +137,13 @@ The `for update` is what makes last-owner protection hold under concurrency: two
 downgrades serialise on the owner rows instead of both reading "two owners" and both succeeding. The
 API maps `P0001` to problem type `last_owner_protected`.
 
+**D51 (proposed):** **Six** integrity triggers beyond the design of record are recorded as decision
+**D51**: on this table `app.tg_membership_change_guard`, `app.tg_withdraw_assignments_on_role_change`
+and `app.tg_membership_no_platform_admin`; `app.tg_platform_admin_no_membership` on
+`platform_admins` (§4); `app.tg_region_no_cycle` on `regions` (§6); and
+`app.tg_assignment_role_guard` on `user_assignments` (§7). `app.tg_columns_immutable` is generic and
+already carried by `p0-core-schema.md`, so it is not part of D51.
+
 ## 4. `platform_admins`
 
 ```sql

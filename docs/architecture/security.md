@@ -82,6 +82,20 @@ that every string reaching `audit.write` is a member of the set. `record_reviews
 `record_history` give the data-level trail. Tenant Admins read their tenant's `audit_log`; the
 Platform Super Admin reads both tables.
 
+**D49 (proposed): refused access is recorded separately, and never to the tenant that was probed.**
+`public.security_events` is a third, operator-side table, read only by
+`app.is_platform_admin()` and append-only the same three ways. It records the four refusals the
+**application** decides — not a member, role refused, out of assigned scope, and an identifier
+belonging to another tenant — with who attempted it, what was attempted, which tenant was targeted
+and when. Three consequences follow and none of them is negotiable: nothing it records appears in
+the targeted tenant's `audit_log`, because telling a tenant that someone probed them is itself a
+disclosure (FR-048); its `target_tenant_id` carries **no** foreign key and is deliberately not
+named `tenant_id`, so a probe at an identifier that was never issued still records (FR-047); and
+refusals the data store produces by filtering rows out of a result are **not** recorded, because
+counting them would require an existence check that FR-003 forbids (FR-046a). The write happens
+after the response, in its own transaction, and a failure to write is logged and never raised
+(FR-049).
+
 ## 7. Transport and application hardening
 
 **The Supabase Data API is off.** Exposed schemas are set to **none** in all three projects

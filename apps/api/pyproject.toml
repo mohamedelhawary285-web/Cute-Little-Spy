@@ -1,0 +1,38 @@
+# FastAPI service. Scaffold placeholder (P0.1): the application itself is
+# written from T027 onward.
+
+[project]
+name = "api"
+version = "0.0.0"
+description = "HTTP API — authentication, tenancy, roles and scope"
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi",
+  "pydantic>=2",
+  "sqlalchemy>=2",
+  "asyncpg",
+  "pyjwt[crypto]",
+  "py-core",
+]
+
+[dependency-groups]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+  "httpx",
+  "schemathesis",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/api"]
+
+[tool.pytest.ini_options]
+# Every fixture in `tests/conftest.py` is async; without this they are
+# collected but never awaited, and the suite reports passes for tests that
+# did not run.
+asyncio_mode = "auto"
+testpaths = ["tests"]

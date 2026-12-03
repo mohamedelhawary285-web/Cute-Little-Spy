@@ -296,7 +296,7 @@ configuration. One table with a nullable `tenant_id` would violate it. See
 create table public.audit_log (
   id          bigint generated always as identity primary key,
   tenant_id   uuid        not null references public.tenants(id) on delete cascade,
-  actor_id    uuid        null references auth.users(id) on delete set null,
+  actor_id    uuid        null references auth.users(id) on delete restrict,
   actor_type  app.actor_type not null default 'user',
   action      text        not null check (action ~ '^[a-z][a-z_]*\.[a-z][a-z_]*$'),
   entity_type text        not null,
@@ -310,7 +310,7 @@ create index audit_log_tenant_entity_idx  on public.audit_log (tenant_id, entity
 
 create table public.platform_audit_log (  -- no tenant: platform-wide actions only
   id          bigint generated always as identity primary key,
-  actor_id    uuid null references auth.users(id) on delete set null,
+  actor_id    uuid null references auth.users(id) on delete restrict,
   actor_type  app.actor_type not null default 'user',
   action      text not null check (action ~ '^[a-z][a-z_]*\.[a-z][a-z_]*$'),
   entity_type text not null,

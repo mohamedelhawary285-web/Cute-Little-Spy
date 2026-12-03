@@ -1,0 +1,33 @@
+# uv workspace root for the Python side of the monorepo.
+#
+# `[tool.uv.workspace] members` is the real key: an earlier draft used
+# `[tool.uv] workspace-members`, which uv rejects as an unknown field and
+# therefore resolved no members at all while appearing to declare three.
+#
+# Python 3.15 is the target; the floor is 3.14 so the fallback rule in
+# `plan.md` stays available if a dependency has no 3.15 wheel yet.
+#
+# The three members below are scaffold deliverables of P0.1. Their dependency
+# lists and module layout land with the tasks that first write into them
+# (T027 for `apps/api`, T031 for `packages/py-core`); what is here is the
+# minimum that makes the workspace resolve.
+
+[project]
+name = "cute-little-spy"
+version = "0.0.0"
+description = "Multi-tenant competitor and market-research platform — workspace root"
+requires-python = ">=3.14"
+
+[tool.uv]
+# The root is a container, not an installable package.
+package = false
+
+[tool.uv.workspace]
+members = [
+  "apps/api",
+  "apps/worker",
+  "packages/py-core",
+]
+
+[tool.uv.sources]
+py-core = { workspace = true }

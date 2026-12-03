@@ -1,0 +1,78 @@
+<!--
+Bilingual Supabase Auth email template — single-use sign-in link (spec 001, task T007).
+
+Registered in `supabase/config.toml` under [auth.email.template.magic_link] with a
+bilingual subject. Sent by Supabase Auth through Resend SMTP.
+
+At send time the recipient's locale is unknown — the requester is not signed in
+— so one template carries both languages: English, then an Arabic block in a
+`dir="rtl" lang="ar"` container. Both blocks carry the same action link, so
+whichever the reader understands, the link is the one next to the words they
+just read.
+
+Per D42 (approved 2026-12-02) there is one such template per Supabase-sent auth
+email. Supabase's own `invite` template is deliberately not used: invitations
+are API-owned and localised per recipient through the Resend API (spec 002).
+
+Layout is tables with inline styles, because email clients are not browsers.
+Nothing here depends on a stylesheet, a web font or a media query.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your sign-in link / رابط تسجيل الدخول الخاص بك</title>
+</head>
+<body style="margin: 0; padding: 0; background: #f9fafb;">
+
+  <!-- ===== ENGLISH ===== -->
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="left" style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.5; color: #111827; padding: 24px;">
+              <h1 style="font-size: 20px; margin: 0 0 16px; font-weight: 600;">Your sign-in link</h1>
+              <p style="margin: 0 0 16px;">Use the button below to sign in to Cute Little Co Spy AI. This link works once and expires one hour after it was sent.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="padding: 8px 0 8px;">
+                    <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; font-weight: 600;">Sign in</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin: 24px 0 0; font-size: 14px; color: #6b7280;">If you did not request this, you can safely ignore this email.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <!-- ===== العربية (RTL) ===== -->
+  <table role="presentation" dir="rtl" lang="ar" width="100%" cellpadding="0" cellspacing="0" style="background: #f9fafb;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="right" style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 1.8; color: #111827; padding: 24px;">
+              <h1 style="font-size: 20px; margin: 0 0 16px; font-weight: 600;">رابط تسجيل الدخول الخاص بك</h1>
+              <p style="margin: 0 0 16px;">استخدم الزر أدناه لتسجيل الدخول إلى Cute Little Co Spy AI. يعمل هذا الرابط مرة واحدة وتنتهي صلاحيته بعد ساعة واحدة من إرساله.</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td align="center" style="padding: 8px 0 8px;">
+                    <a href="{{ .ConfirmationURL }}" style="display: inline-block; background: #111827; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 6px; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; font-weight: 600;">تسجيل الدخول</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin: 24px 0 0; font-size: 14px; color: #6b7280;">إذا لم تطلب هذا، يمكنك تجاهل هذه الرسالة بأمان.</p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Background worker. Scaffold placeholder (P0.1): this feature ships no
+# scheduled work, so the package stays empty until a later spec needs it. It is
+# declared now because `plan.md` names three deployables and a workspace member
+# that does not exist breaks `uv sync` for everyone.
+
+[project]
+name = "worker"
+version = "0.0.0"
+description = "Background worker — no scheduled work in spec 001"
+requires-python = ">=3.14"
+dependencies = [
+  "py-core",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/worker"]

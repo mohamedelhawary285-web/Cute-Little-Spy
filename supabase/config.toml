@@ -1,0 +1,137 @@
+# Local Supabase stack for the foundation feature (spec 001, task T005).
+#
+# Purpose: make a laptop behave like the hosted dev project, so a test that
+# passes locally means something. Every key below is a real key from the CLI
+# configuration reference — an invented key is silently ignored or rejected,
+# and either way the local stack would quietly run on defaults while this file
+# claimed otherwise.
+#
+# Four settings in `p0-auth-and-contract.md` §2 have NO config.toml equivalent
+# and exist only on the hosted project, applied through the dashboard or the
+# Management API (P0.5a):
+#
+#   * minimum password length (10)            — hosted only
+#   * required password character classes     — hosted only
+#   * leaked-password protection              — hosted only, and Pro-plan only
+#                                               (action A23 gates production)
+#   * asymmetric JWT signing keys             — hosted only
+#
+# They are therefore NOT enforced on a laptop. `test_auth_routes.py` asserts
+# the password minimum against the dev project, not against the local stack
+# (T060), and the Gate 0 record is the filed checklist, not this file.
+
+project_id = "cute-little-spy"
+
+[api]
+# D41: the browser never queries Postgres, so PostgREST serves no purpose and
+# is removed as an attack surface entirely. `api.schemas` cannot express the
+# hosted "exposed schemas: none", because `public` and `storage` are always
+# force-included in that list — disabling the service is the only faithful
+# local mirror of the hosted setting.
+enabled = false
+
+[db]
+# Must match the hosted project exactly, per the CLI's own constraint.
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+
+# `additional_redirect_urls` takes EXACT urls, not globs: a wildcard entry is
+# matched literally and therefore matches nothing. Each environment's callback
+# is listed in full (FR-020, threat T11).
+additional_redirect_urls = [
+  "http://localhost:3000/auth/callback",
+  "https://dev.littlecutespy.app/auth/callback",
+  "https://staging.littlecutespy.app/auth/callback",
+  "https://littlecutespy.app/auth/callback",
+]
+
+# Tenants are created by the operator; everyone else arrives by invitation.
+# There is no self-service door (FR-014, FR-015).
+enable_signup = false
+enable_anonymous_sign_ins = false
+
+# Refresh-token rotation on, with the default 10-second reuse interval. The
+# interval is a grace window for a racing client, so SHORTER is stricter and
+# the default is already tight; raising it would weaken replay protection.
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+
+# One hour, matching the magic-link lifetime below.
+jwt_expiry = 3600
+
+[auth.email]
+# Belt and braces with `auth.enable_signup`: this covers the email provider
+# specifically, so neither path creates an account.
+enable_signup = false
+
+# Every account confirms its address before it can sign in.
+enable_confirmations = true
+
+# Changing an address confirms on both the old and the new one, so losing the
+# new mailbox cannot strand the account.
+double_confirm_changes = true
+
+# A session older than 24 hours reauthenticates before a password change,
+# which is the control FR-017a's production verification exercises.
+secure_password_change = true
+
+# Single-use sign-in links stop working one hour after issue (FR-018).
+otp_expiry = 3600
+
+# Minimum gap between email requests. The per-address and per-origin caps of
+# FR-021 live in `app.throttle_check_and_count`, not here — this only stops a
+# trivial resend loop.
+max_frequency = "1m"
+
+[auth.email.smtp]
+# Resend, location 1 of three (`invitations.md` §4). The password is action A5
+# and is never committed: `env()` reads it from the environment at start-up.
+host = "smtp.resend.com"
+port = 465
+user = "resend"
+pass = "env(RESEND_SMTP_PASSWORD)"
+admin_email = "no-reply@littlecutespy.app"
+sender_name = "Cute Little Co Spy AI"
+
+# ---------------------------------------------------------------------------
+# Bilingual templates (D42, P0.5c)
+# ---------------------------------------------------------------------------
+# At send time the recipient's locale is unknown — the requester is not signed
+# in — so each template carries English and then Arabic, both blocks with the
+# same action link. The subject carries both languages for the same reason: a
+# template localised in the body under an English-only subject is half done.
+#
+# `invite` is deliberately absent. Invitations are API-owned and localised per
+# recipient through the Resend API (spec 002), so Supabase never sends one.
+
+[auth.email.template.magic_link]
+subject = "Your sign-in link · رابط تسجيل الدخول"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.confirmation]
+subject = "Confirm your email address · تأكيد بريدك الإلكتروني"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your password · إعادة تعيين كلمة المرور"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new email address · تأكيد بريدك الإلكتروني الجديد"
+content_path = "./supabase/templates/email-change.html"
+
+[auth.mfa.totp]
+# MFA is not required in R1. The `aal` claim is read and audited (FR-019),
+# never gated on, so enrolment stays off until a later phase asks for it.
+enroll_enabled = false
+verify_enabled = false
+
+[auth.rate_limit]
+# Supabase's defaults are already the lowest workable values (threat T11):
+# 2 emails per hour, and 30 verifications per 5 minutes per IP. Both are
+# stated explicitly so that a future change is a visible diff rather than a
+# silent drift away from the default.
+email_sent = 2
+token_verifications = 30

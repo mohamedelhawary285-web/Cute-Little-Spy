@@ -46,6 +46,9 @@ hook entirely. The consequences, and why each matters:
 | **Assignment changes** | Field Supervisor scope changes are delayed | Immediate |
 | **Cost** | None | One indexed lookup per request |
 
+**D52 (proposed):** In P0 and P1 there is **no cache on the authorization path**: `active_tenant()` reads `memberships` from the database on every request, invalidated on membership, assignment or tenant-status writes, and is never used for approval or platform-admin checks. `profiles.last_tenant_id` is never consulted as an authorization input (FR-007, FR-008, FR-012). The 30-second cache described in the paragraph below is therefore **not used** in P0 or P1; a
+later phase may opt into it.
+
 The lookup is a primary-key hit on `memberships (user_id, tenant_id)` plus, for Field
 Supervisors, one read of `user_assignments`. An optional in-process cache of at most **30 seconds**
 per `(user_id, tenant_id)` is permitted; it MUST be invalidated on any write to `memberships`,

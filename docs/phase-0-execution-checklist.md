@@ -118,6 +118,56 @@ and §7 are its design.
 | **P0.5d** | `supabase/scripts/create_api_user.sql` — **P0.9** | CC writes; **PO runs it** with the password | P0.3a | One script plus a runbook entry | `api_user` exists with `login noinherit`, is a member of `authenticated` **and nothing else**, holds no `rolbypassrls`, and has the statement and idle timeouts set. The password cannot live in a migration | pgTAP `015_connection_role` asserts all four negatives | **Yes** — runs it |
 | **P0.5e** | `supabase/scripts/bootstrap_platform_admin.sql` — **P0.10** | CC writes; **PO runs it** with their user id | P0.3f | One script plus a runbook entry | Exactly one `platform_admins` row in dev. **Without it no tenant can be created in P1** | `select count(*) from platform_admins` | **Yes** — runs it |
 
+#### P0.5 evidence record — filed 3 Dec 2026
+
+This is the filed checklist that **P0.5a**'s deliverable calls for. It separates what is verified in
+the repository from what is not yet evidenced, because a record that implies more than was checked
+is worse than no record.
+
+**Verified in the repository** (`supabase/config.toml`, reviewed 3 Dec):
+
+| Setting | Local stack | Key used |
+|---|---|---|
+| Data API off | ✅ | `api.enabled = false` — `api.schemas` cannot express "none", as `public` and `storage` are force-included |
+| Postgres 17 | ✅ | `db.major_version` |
+| Sign-ups disabled | ✅ | `auth.enable_signup` **and** `auth.email.enable_signup` |
+| Anonymous sign-ins disabled | ✅ | `auth.enable_anonymous_sign_ins` |
+| Email confirmation required | ✅ | `auth.email.enable_confirmations` |
+| Magic-link lifetime 3600 s | ✅ | `auth.email.otp_expiry` |
+| Refresh-token rotation | ✅ | `auth.enable_refresh_token_rotation`, `refresh_token_reuse_interval = 10` (the default; shorter is stricter) |
+| Redirect allow-list | ✅ | `auth.additional_redirect_urls`, four **exact** URLs — the key matches literally, so a glob would match nothing |
+| MFA off, `aal` logged | ✅ | `auth.mfa.totp.*` off; `aal` is read and audited by the API, never gated on |
+| Auth rate limits | ✅ | `auth.rate_limit.email_sent = 2`, `token_verifications = 30` — Supabase's defaults, which are already the lowest workable values |
+| Four bilingual templates | ✅ | `auth.email.template.{magic_link,confirmation,recovery,email_change}` with bilingual subjects |
+
+**Hosted-only, and therefore NOT evidenced by any file in this repository.** Four settings in
+`p0-auth-and-contract.md` §2 have no `config.toml` equivalent and exist only on the dev project,
+applied through the dashboard or the Management API:
+
+| Setting | Status | Evidence still owed |
+|---|---|---|
+| 10-character password minimum | ⬜ **not evidenced** | Dashboard capture, plus the T060 check that a nine-character password is refused |
+| Required password character classes | ⬜ **not evidenced** | Dashboard capture |
+| Leaked-password protection | ⬜ **not applicable on dev** | Pro-plan only. Dev stays Free and enforces length only; production verification is action **A23**, blocking at Gate 3 / R1. **Do not record this as satisfied anywhere** |
+| Asymmetric JWT signing | ⬜ **not evidenced** | Dashboard capture of the signing-key configuration |
+
+**P0.5b (Resend SMTP)**: ⬜ wired in `config.toml` with `pass = "env(RESEND_SMTP_PASSWORD)"`, so no
+key is committed. The key value itself is action **A5** and is the product owner's to enter. Not
+evidenced until a test email leaves Supabase.
+
+**P0.5c (templates)**: ✅ authored and registered — four files in `supabase/templates/`, one per
+Supabase-sent auth email, each English-then-Arabic with the Arabic block in a
+`dir="rtl" lang="ar"` container and both blocks carrying the same action link. Supabase's own
+`invite` template is deliberately absent: invitations are API-owned and localised per recipient
+through the Resend API (spec `002`). ⬜ The Gmail and Outlook-web render check in the acceptance
+criteria is **not** done and needs a live send, so it waits on A5.
+
+**P0.5d, P0.5e**: not started. They are tasks **T023** and **T024** of spec `001`.
+
+**Net**: P0.5 is **part complete**. The local mirror and the templates are done and reviewed; the
+hosted application, the four hosted-only settings and the email render check are outstanding, and
+three of them wait on the product owner (A5) rather than on engineering.
+
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |

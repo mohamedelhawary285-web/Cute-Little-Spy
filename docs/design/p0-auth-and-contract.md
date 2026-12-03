@@ -36,6 +36,7 @@ Track C needs and nothing more.
 | SMTP | `smtp.resend.com`, port 465, user `resend`, sender `no-reply@littlecutespy.app` | Resend location 1 of three (`invitations.md` §4) |
 | Auth rate limits | email sends per hour and token verifications per IP set to the lowest workable values | Threat T11 |
 | **Data API** | **exposed schemas: none** | See below |
+| **Sign-in path** | **Password and magic-link sign-in are proxied through the FastAPI API** (`/auth/sign-in`, `/auth/magic-link`, `/auth/password-reset`), not called directly by the browser against Supabase Auth. The proxy consults the failed-attempt counters first, performs the grant server-side with the publishable key, and returns a session for the browser to install. Required for FR-021/021a/021b/021c because Supabase's Password Verification Attempt hook is Teams/Enterprise only (**D48**, proposed). |
 
 **Switch the Data API off.** Decision **D10** says the browser never queries Postgres and Supabase
 JS is used only for authentication. With that true, PostgREST serves no purpose in this product, and
@@ -117,6 +118,22 @@ part of the frozen contract, because the frontend branches on them:
 | `payload_too_large` | 413 | Body or upload limit |
 | `internal_error` | 500 | Never carries a stack trace or a database message |
 | `self_approval_forbidden`, `invalid_transition` | 409 | **Reserved in P0**, implemented in P2 |
+
+**D53 (proposed): six more slugs join the frozen catalogue before Gate 0.** The fourteen active
+slugs above are unchanged. These six are new — none appears in this document's original catalogue — and they come
+from the region, assignment and sign-in surfaces that spec `001` designs:
+
+| Type | HTTP | Notes |
+|---|---|---|
+| `region_hierarchy_invalid` | 422 | Carries a `reason` of `cycle`, `depth` or `cross_tenant`. Maps `P0006`, `P0007` and a composite-FK violation onto one slug the client can branch on |
+| `region_in_use` | 409 | A region with children or live assignments cannot be deleted |
+| `assignment_target_not_yet_supported` | 422 | Store-level scope, accepted in shape and refused in behaviour until P2 (**D40**). Names the phase that will support it |
+| `assignment_role_invalid` | 422 | An assignment may only be given to a Field Supervisor (`P0008`) |
+| `platform_admin_conflict` | 409 | The membership/platform-admin mutual exclusion (`P0005`, **D51**) |
+| `redirect_not_allowed` | 400 | A `redirect_to` outside the allow-list, refused by the proxy of **D48** before any token is issued |
+
+Twenty-two types in all: these six, the fourteen above, and the two P2 slugs reserved below —
+**twenty** of them active in P0, which is the number the API's problem catalogue implements.
 
 Reserving the two P2 slugs now costs nothing and means the client's error handling does not change
 shape when the review lifecycle lands.
