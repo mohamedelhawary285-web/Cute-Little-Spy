@@ -135,7 +135,7 @@ is worse than no record.
 | Email confirmation required | ✅ | `auth.email.enable_confirmations` |
 | Magic-link lifetime 3600 s | ✅ | `auth.email.otp_expiry` |
 | Refresh-token rotation | ✅ | `auth.enable_refresh_token_rotation`, `refresh_token_reuse_interval = 10` (the default; shorter is stricter) |
-| Redirect allow-list | ✅ | `auth.additional_redirect_urls`, four **exact** URLs — the key matches literally, so a glob would match nothing |
+| Redirect allow-list | ✅ | `auth.additional_redirect_urls`, four **exact** URLs — Supabase supports globs here, but they are deliberately not used; only callbacks we control are allowed |
 | MFA off, `aal` logged | ✅ | `auth.mfa.totp.*` off; `aal` is read and audited by the API, never gated on |
 | Auth rate limits | ✅ | `auth.rate_limit.email_sent = 2`, `token_verifications = 30` — Supabase's defaults, which are already the lowest workable values |
 | Four bilingual templates | ✅ | `auth.email.template.{magic_link,confirmation,recovery,email_change}` with bilingual subjects |

@@ -87,3 +87,32 @@ begin
                   where a.tenant_id = p_tenant and a.user_id = auth.uid()
                     and a.revoked_at is null and a.location_id = p_location);
 end $fn$;
+-- ---------------------------------------------------------------------------
+-- Execute grants — `authenticated` only (T011)
+-- ---------------------------------------------------------------------------
+-- Migration 1 revokes PUBLIC's default execute on this schema, so without these
+-- the RLS policies that call these helpers would fail for every caller. Granting
+-- each one by name is deliberate: a helper that nobody may call is a helper that
+-- should not exist, and a silent PUBLIC grant is how `anon` would reach them.
+revoke all on all functions in schema app from public;
+
+grant execute on function app.current_uid()                                        to authenticated;
+grant execute on function app.has_membership(uuid)                                  to authenticated;
+grant execute on function app.is_member(uuid)                                       to authenticated;
+grant execute on function app.has_role(uuid, app.member_role[])                     to authenticated;
+grant execute on function app.is_platform_admin()                                   to authenticated;
+grant execute on function app.shares_active_tenant(uuid)                            to authenticated;
+grant execute on function app.region_descendants(uuid, uuid)                        to authenticated;
+grant execute on function app.assigned_region_ids(uuid)                             to authenticated;
+grant execute on function app.in_assigned_scope(uuid, uuid)                         to authenticated;
+
+-- `app.in_assigned_scope` deliberately resolves DIRECT store assignments only.
+-- That is the frozen P0 body (contracts/sql-interface.md section 2): migration 12
+-- carries `CHECK (location_id is null)` for P0, so the function correctly returns
+-- false for every row that can exist yet, and spec `008` replaces the body under
+-- the same signature once stores arrive. It is not dead code to be "repaired"
+-- into reading region assignments — the two helpers answer different questions,
+-- and a policy combines them explicitly at the point of use.
+comment on function app.in_assigned_scope(uuid, uuid) is
+  'Does a live assignment cover this store? Frozen signature, P0 body: direct '
+  'store assignments only until spec 008 replaces the body (contracts/sql-interface.md).';

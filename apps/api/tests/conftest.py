@@ -109,6 +109,28 @@ async def db_session():
             "any application role)."
         )
 
+        # RLS is also not enforced against a table's OWNER, so a suite connected as
+        # the role that owns the application tables would pass every isolation
+        # assertion without a policy ever being consulted — the same silent green
+        # the superuser check above guards against. Refuse that too.
+        owns_tables = await conn.fetchval(
+            """
+            select exists (
+              select 1
+                from pg_class c
+                join pg_namespace n on n.oid = c.relnamespace
+               where n.nspname = 'public'
+                 and c.relkind = 'r'
+                 and c.relowner = (select oid from pg_roles where rolname = current_user)
+            )
+            """
+        )
+        assert not owns_tables, (
+            f"refusing to run: {role!r} owns application tables in public, and RLS "
+            "is not enforced for a table's owner. Point SUPABASE_API_DB_URL at "
+            "api_user."
+        )
+
         tx = conn.transaction()
         await tx.start()
         try:
@@ -273,10 +295,27 @@ def problem_json() -> Callable[..., dict[str, Any]]:
             )
 
         if must_not_contain:
-            serialised = json.dumps(body, ensure_ascii=False)
+            # Search the decoded strings — every key and every string value,
+            # recursively — not the JSON-serialised body. Serialisation escapes
+            # characters (a quote, a backslash, a non-ASCII letter), so a secret
+            # containing one could slip past a substring check against the encoded
+            # text while sitting in plain sight in a decoded field.
+            def _strings(node: Any):
+                if isinstance(node, dict):
+                    for key, value in node.items():
+                        yield key
+                        yield from _strings(value)
+                elif isinstance(node, list):
+                    for item in node:
+                        yield from _strings(item)
+                elif isinstance(node, str):
+                    yield node
+
+            haystack = list(_strings(body))
             for secret in must_not_contain:
-                assert secret not in serialised, (
-                    f"problem document leaks {secret!r}: {serialised}"
+                leaked = next((s for s in haystack if secret in s), None)
+                assert leaked is None, (
+                    f"problem document leaks {secret!r} in field value {leaked!r}"
                 )
 
         return body
