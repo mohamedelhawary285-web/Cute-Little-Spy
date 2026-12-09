@@ -150,6 +150,14 @@ the spec, plan, tasks, and constitution; for corrective task chains, assess the 
 behavior, not superseded implementation details. Check both unmet obligations and
 implementation that contradicts, exceeds, or falls outside the stated intent.
 
+Distinguish **execution-only** tasks from implementation tasks. Where a task's deliverable is a
+run — execute the suite, walk the quickstart end to end, record the results, file the advisor
+output — it is satisfied only by evidence that the run happened and of what it produced. The
+presence of the test file, migration or script the task would execute is **not** that evidence: it
+is the thing to be run. With no recorded run, such a task stays unmet (`missing` when nothing
+records it, `partial` when a run is recorded but incomplete), and the `pending-work` or
+`tasks_appended` outcome is preserved rather than reported as `converged`.
+
 For each item in the intent inventory, inspect the current code in scope and produce a
 `Finding` only where there is a gap. Classify every finding by **gap type**:
 

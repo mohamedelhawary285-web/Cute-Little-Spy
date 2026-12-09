@@ -140,7 +140,7 @@ You **MUST** consider the user input before proceeding (if not empty).
       - Reserve `requirements.md` for the built-in spec-quality checklist maintained by `/speckit.specify` and `/speckit.clarify`; do not generate a custom checklist with that name. If the derived domain name would be `requirements.md`, select a different descriptive filename (e.g., based on the checklist`s specific focus), while preserving the existing append behavior.
    - File handling behavior:
      - If file does NOT exist: Create new file and number items starting from CHK001
-     - If file exists: Append new items to existing file, continuing from the last CHK ID (e.g., if last item is CHK015, start new items at CHK016)
+     - If file exists: Append new items to existing file, continuing from the HIGHEST CHK ID anywhere in the file — not the ID of the last item, which may not be the highest. Scan every `CHK###` in the file and take the maximum (e.g., a file holding CHK001–CHK015 in any order, or with gaps, continues at CHK016), so reordered or gapped IDs cannot be duplicated
    - Never delete or replace existing checklist content - always preserve and append
    - Leave every newly generated item unchecked (`[ ]`); checkbox state belongs to the reviewer
 

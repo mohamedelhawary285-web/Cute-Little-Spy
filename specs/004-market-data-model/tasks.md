@@ -162,6 +162,7 @@ each change leaves exactly one audit row.
 
 - **Setup (Phase 1)**: T001 first; T002/T003 may run in parallel after it
 - **Foundational (Phase 2)**: needs Setup — **blocks both user stories**. Within it, each `pgTAP → migration` pair is ordered (test before DDL); the pairs run in table order (companies → products → pricing/signals → fx → locations → store_images) because of composite-FK dependencies; T019 last
+- **US7 (Phase 3)**: its four sweeps T020—T023 are **authored and run red before** the Phase-2 migration that implements each rule they assert (isolation and immutability before T006, the composite-FK sweep before T008/T012/T016, the provenance sweep before T004/T006), as the Phase 3 preamble sets out; Phase 3 itself still opens only once Phase 2 is complete, and T024 is the green rerun that gates the story. Writing a test early is not starting the phase.
 - **US7 (Phase 3)** and **US8 (Phase 4)**: both need Phase 2 — including its per-table audit trigger, which US8's T028 and T032 assert and rely on, so that trigger must exist before US8 begins; **neither story depends on the other** and they may run on separate writers in separate worktrees
 - **Polish (Phase 5)**: needs both stories
 
@@ -208,7 +209,7 @@ Task: "supabase/tests/270_store_images.sql — composite FK to products"
 4. **Stop and validate**: run the isolation/immutability/composite-FK/provenance sweeps across two tenants and five roles
 5. Nothing else matters if a US7 sweep is red
 
-MVP scope is therefore **T001–T024**, self-contained: no task in it depends on US8.
+MVP scope is therefore **T001—T024 plus T025 and T041**: both carry an `[US8]` label but both sit in Phase 2 and are written and failing **before** the Phase-2 migrations, so the review-state guard and the per-table audit trigger are MVP gates, not US8 extras. Still self-contained: no task in it depends on US8's API work.
 
 ### Incremental delivery
 

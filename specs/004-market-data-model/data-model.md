@@ -99,7 +99,7 @@ meaning without an enum migration).
 - CHECK: `num_nonnulls(subject_company_id, subject_product_id, subject_region_id) = 1` (FR-009).
 
 ### 4.6 `revenue`
-- Fields: `product_id uuid NOT NULL`, `amount numeric NOT NULL` (CHECK `scale(amount) <= 4 AND length(replace(replace(amount::text, '-', ''), '.', '')) <= 18`), `currency char(3) NOT NULL` (`^[A-Z]{3}$`, ISO 4217 validated against maintained currency list), `period text NOT NULL`.
+- Fields: `product_id uuid NOT NULL`, `amount numeric NOT NULL` (CHECK `amount > '-Infinity'::numeric AND amount < 'Infinity'::numeric AND scale(amount) <= 4 AND length(replace(replace(amount::text, '-', ''), '.', '')) <= 18` — the two bound comparisons are the same ones §4.4 carries on `prices.amount`, and load-bearing for the same reason: `scale()` returns NULL for `NaN` and `Infinity`, so the scale and digit-length tests pass them through on their own), `currency char(3) NOT NULL` (`^[A-Z]{3}$`, ISO 4217 validated against maintained currency list), `period text NOT NULL`.
 - Composite FK: `(tenant_id, product_id) → products (tenant_id, id)`.
 
 ### 4.7 `reviews`
@@ -162,6 +162,16 @@ meaning without an enum migration).
   mismatch the write is **rejected** — the caller
   re-reads the new base and recomputes; nothing is silently re-anchored or converted on its behalf.
   A write that supplies no expected base is refused on the same grounds.
+- **The expected-base rule governs rate writes, not tenant destruction.** A DELETE driven by the
+  `tenant_id` ON DELETE CASCADE supplies no expected base and could supply none — the tenant row is
+  already gone from the transaction's snapshot when its cascade fires — so applying the rule to it
+  would make any tenant holding a single rate permanently undeletable, the FR-050 failure that
+  migration 9's `app.tg_audit_log_append_only()` exists to avoid on `audit_log`. The guard therefore
+  exempts exactly that path, by the same two-part test and for the same reason: the DELETE was
+  issued BY another trigger (`pg_trigger_depth() > 1`, i.e. the foreign key's own RI cascade, never a
+  statement of the caller's) **and** no `tenants` row with that id remains. A direct delete of a
+  tenant's rates — including one issued later in the same transaction as the tenant delete — is
+  still a rate write and still bound by the lock and the expected-base rule.
 
 ## 5. Write access and audit
 
@@ -173,6 +183,16 @@ meaning without an enum migration).
 - **Audit (FR-007):** the database trigger on each market-data table is the sole audit writer;
   each create/edit/delete records exactly one audit row in the same transaction as the change. The
   CRUD service and any direct client write do **not** call `audit.write`; they rely on the trigger.
+  **The trigger must not fire against a tenant being destroyed.** `audit_log.tenant_id` is
+  `NOT NULL REFERENCES public.tenants(id)`, so an audit row written for a cascaded DELETE would
+  reference a parent already removed in the same transaction and be rejected by that foreign key,
+  taking the whole tenant deletion with it (FR-050; `audit.write` would also refuse, since it
+  requires a membership in a tenant that no longer exists). Each per-table audit trigger therefore
+  skips the RI-cascade delete path on the same two-part test migration 9 uses
+  (`pg_trigger_depth() > 1` **and** no surviving `tenants` row), which is sound because the trail
+  being protected is scoped to the tenant that is going away; T020/T021's pgTAP sweeps assert that a
+  tenant holding market-data rows can in fact be deleted, and that every non-cascade
+  create/edit/delete still writes exactly one audit row.
   Actions come from the closed registry in `packages/py-core/domain/audit_actions.py` (e.g.
   `market_data.created`, `market_data.updated`, `market_data.deleted`), extended by this spec.
 

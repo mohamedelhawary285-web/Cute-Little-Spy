@@ -88,6 +88,12 @@ You **MUST** consider the user input before proceeding (if not empty).
    - Dependencies section showing story completion order
    - Parallel execution examples per story
    - Implementation strategy section (MVP first, incremental delivery)
+   - **Regenerating over an existing `tasks.md`**: carry every completed (`[X]`) task forward by its
+     IDENTITY — its description, file path and source reference — never by its ID alone, which
+     regeneration may reassign. Work already done stays `[X]` even when it lands on a new ID, and
+     every genuinely new task is written `[ ]`. `/speckit.implement` skips `[X]` and runs `[ ]`, so
+     an ID-only match would either re-run finished, possibly non-idempotent work or mark new work
+     complete without doing it.
 
 ## Mandatory Post-Execution Hooks
 
