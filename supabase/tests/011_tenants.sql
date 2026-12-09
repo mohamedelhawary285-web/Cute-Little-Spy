@@ -1,7 +1,7 @@
 -- pgTAP: tenants — T013, FR-011, FR-050, and data-model section 6.
 
 begin;
-select plan(20);
+select plan(23);
 
 select tests.create_user('owner@t1.example')    as owner_id  \gset
 select tests.create_user('outsider@t2.example') as other_id  \gset
@@ -120,6 +120,18 @@ select is((select created_by from public.tenants where slug = 'created-t'),
           NULL::uuid,
           'and the tenant it created survives with created_by nulled');
 
+-- FR-050 regression: audit rows must cascade with their tenant. The generic
+-- append-only trigger refused the cascade's DELETE of every audit row, so once
+-- a tenant had any audit history it could never be destroyed by anyone — the
+-- rows cannot be removed first, because the table is append-only for every
+-- caller.
+select lives_ok(
+  format('select audit.write(%L, ''tenant.updated'', ''tenant'')', :'t_susp'),
+  'the operator records an audit row for the tenant');
+select is((select count(*) from public.audit_log where tenant_id = :'t_susp'),
+          1::bigint,
+          'the audit row exists before the delete');
+
 -- Deleting a tenant cascades into `memberships` and takes its last owner with
 -- it, which the last-owner guard refused: the delete failed with P0001 however
 -- it was attempted.
@@ -132,6 +144,9 @@ select is((select count(*) from public.tenants where id = :'t_susp'),
 select is((select count(*) from public.memberships where tenant_id = :'t_susp'),
           0::bigint,
           'and its memberships cascaded away with it');
+select is((select count(*) from public.audit_log where tenant_id = :'t_susp'),
+          0::bigint,
+          'and its audit rows cascaded away with it (FR-050 destruction works)');
 
 select * from finish();
 rollback;

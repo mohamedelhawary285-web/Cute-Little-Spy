@@ -194,11 +194,14 @@ function Get-FeaturePathsEnv {
             Save-FeatureJson -RepoRoot $repoRoot -FeatureDirectory $env:SPECIFY_FEATURE_DIRECTORY
         }
     } elseif (Test-Path -LiteralPath $featureJson) {
-        $featureJsonRaw = [System.IO.File]::ReadAllText($featureJson, [System.Text.Encoding]::UTF8)
         try {
+            $featureJsonRaw = [System.IO.File]::ReadAllText($featureJson, [System.Text.Encoding]::UTF8)
             $featureConfig = $featureJsonRaw | ConvertFrom-Json
         } catch {
-            [Console]::Error.WriteLine("ERROR: Feature directory not found. Set SPECIFY_FEATURE_DIRECTORY or ensure .specify/feature.json contains feature_directory.")
+            # The file exists and was read, so "feature directory not found"
+            # would point the user at the wrong problem — say what actually
+            # failed instead of folding a parse error into that message.
+            [Console]::Error.WriteLine("ERROR: .specify/feature.json could not be read as JSON ($($_.Exception.Message)). Fix or delete it, or set SPECIFY_FEATURE_DIRECTORY.")
             if ($ReturnNullOnError) { return $null }
             exit 1
         }
@@ -334,6 +337,15 @@ function Format-SpecKitCommand {
 # Find a usable Python 3 executable (python3, python, or py -3).
 # Returns the command/arguments as an array, or $null if none found.
 function Get-Python3Command {
+    # Every probe below reads a native command's stderr with 2>&1. In Windows
+    # PowerShell 5.1 that wraps each stderr line in a NativeCommandError, which
+    # is TERMINATING while $ErrorActionPreference is 'Stop' — and
+    # resolve-template.ps1 sets exactly that before dot-sourcing this file. The
+    # Microsoft Store `python3.exe` alias stub writes to stderr, so probing it
+    # would abort the caller outright instead of falling through to `python` or
+    # `py -3`, which is the whole point of this function. Function-scoped, so
+    # the caller's preference is untouched on return.
+    $ErrorActionPreference = 'Continue'
     # SPECKIT_PYTHON_EXECUTABLE is the canonical override; SPECKIT_PYTHON is
     # kept as a deprecated fallback (still used by update-agent-context.sh).
     $override = if ($env:SPECKIT_PYTHON_EXECUTABLE) { $env:SPECKIT_PYTHON_EXECUTABLE } else { $env:SPECKIT_PYTHON }
@@ -344,7 +356,14 @@ function Get-Python3Command {
             if ($LASTEXITCODE -eq 0) { return @($override) }
         }
     }
-    if (Get-Command python3 -ErrorAction SilentlyContinue) { return @('python3') }
+    if (Get-Command python3 -ErrorAction SilentlyContinue) {
+        # Verify like the `python` and `py -3` candidates: on Windows `python3`
+        # can be the Microsoft Store alias stub, which fails later with a
+        # misleading "python exited with code 9009" instead of falling back to
+        # a working interpreter.
+        $ver = & python3 --version 2>&1 | Out-String
+        if ($ver -match 'Python 3') { return @('python3') }
+    }
     if (Get-Command python -ErrorAction SilentlyContinue) {
         $ver = & python --version 2>&1
         if ($ver -match 'Python 3') { return @('python') }
@@ -505,7 +524,11 @@ function Resolve-Template {
             }
         } else {
             # Fallback: alphabetical directory order
-            foreach ($preset in Get-ChildItem -LiteralPath $presetsDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '.*' } | Sort-Object Name) {
+            # Same name filter as the content resolver's fallback below: a
+            # preset directory with an uppercase name was otherwise found by
+            # this path resolver while being invisible to the content
+            # resolver, so the two could disagree about the same repo state.
+            foreach ($preset in Get-ChildItem -LiteralPath $presetsDir -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -cmatch '^[a-z0-9-]+$' } | Sort-Object Name) {
                 $candidate = Join-Path $preset.FullName "templates/$TemplateName.md"
                 if (Test-Path -LiteralPath $candidate) { return $candidate }
                 $candidate = Join-Path $preset.FullName "$TemplateName.md"
@@ -627,6 +650,7 @@ function Resolve-TemplateContent {
                 $strategy = 'replace'
                 $selector = ''
                 $manifestFilePath = ''
+                $manifestDeclaredFilePath = ''
                 $manifestDeclared = $false
                 $manifest = Join-Path $presetsDir "$presetId/preset.yml"
                 if ((Test-Path -LiteralPath $manifest) -and -not $pyCmd) {
@@ -729,6 +753,11 @@ except Exception as exc:
                 # Try manifest file path first, then convention path
                 $candidate = $null
                 if ($manifestFilePath) {
+                    # Keep the declared value for the diagnostic below: the
+                    # rejection branch clears $manifestFilePath, which would
+                    # otherwise make a rejected path indistinguishable from a
+                    # manifest that declared no file at all.
+                    $manifestDeclaredFilePath = $manifestFilePath
                     # Reject absolute paths and parent traversal
                     if ([System.IO.Path]::IsPathRooted($manifestFilePath) -or $manifestFilePath -match '\.\.[\\/]') {
                         $manifestFilePath = ''
@@ -738,13 +767,29 @@ except Exception as exc:
                     $mf = Join-Path $presetsDir "$presetId/$manifestFilePath"
                     if (Test-Path -LiteralPath $mf) { $candidate = $mf }
                 }
-                if (-not $candidate -and -not $manifestDeclared) {
+                # A manifest that NAMES the template without naming a file
+                # (`file:` absent or empty, which the validator accepts) is
+                # declaring the layer, not its location, so the convention
+                # paths still apply. Only a declared, NON-EMPTY file path takes
+                # this resolver off the convention route.
+                if (-not $candidate -and -not $manifestDeclaredFilePath) {
                     $cf = Join-Path $presetsDir "$presetId/templates/$TemplateName.md"
                     if (Test-Path -LiteralPath $cf) { $candidate = $cf }
                     if (-not $candidate) {
                         $cf = Join-Path $presetsDir "$presetId/$TemplateName.md"
                         if (Test-Path -LiteralPath $cf) { $candidate = $cf }
                     }
+                }
+                if ($manifestDeclared -and $manifestDeclaredFilePath -and -not $candidate) {
+                    # A declared layer whose declared FILE cannot be loaded must
+                    # not be silently dropped: composition would proceed with
+                    # fewer layers and produce content nobody asked for, with no
+                    # error anywhere. Scoped to a non-empty declared path, so a
+                    # preset that merely names the template falls through to the
+                    # convention paths above, then to .specify/extensions and the
+                    # built-in template, instead of taking down every command
+                    # that resolves it.
+                    throw "Invalid preset manifest for ${presetId}: template '$TemplateName' is declared but its file ('$manifestDeclaredFilePath') is missing or was rejected under $presetsDir\$presetId"
                 }
                 if ($candidate) {
                     $layerPaths += $candidate

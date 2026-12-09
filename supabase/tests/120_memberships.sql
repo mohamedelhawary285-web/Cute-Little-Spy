@@ -2,7 +2,7 @@
 -- FR-030, FR-036a, and data-model section 6.
 
 begin;
-select plan(16);
+select plan(18);
 
 select tests.create_user('o1@mem.example')  as o1  \gset
 select tests.create_user('o2@mem.example')  as o2  \gset
@@ -57,6 +57,24 @@ select throws_ok(
   format('delete from public.memberships where user_id = %L', :'o1'),
   'P0001'::char(5), NULL::text,
   'the last owner cannot be deleted'::text);
+
+-- ---------------------------------------------------------------------------
+-- 4b. deleting a NON-owner membership must work — the delete grant exists for it
+-- ---------------------------------------------------------------------------
+-- `tg_membership_change_guard` evaluated `new.role` on the DELETE path, and in
+-- a row-level DELETE trigger NEW is not assigned: every delete of a non-owner
+-- row died with 55000 before any rule could decide. The owner here removes an
+-- ordinary viewer, which must simply succeed.
+select tests.create_user('tmp@mem.example') as tmp_id \gset
+select tests.join(:'acme', :'tmp_id', 'viewer');
+select lives_ok(
+  format('delete from public.memberships where tenant_id = %L and user_id = %L',
+         :'acme', :'tmp_id'),
+  'an owner can delete a non-owner membership');
+select is((select count(*) from public.memberships
+            where tenant_id = :'acme' and user_id = :'tmp_id'),
+          0::bigint,
+          'and the membership is really gone');
 
 -- ---------------------------------------------------------------------------
 -- 5. FR-030: only an owner may touch an owner

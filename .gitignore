@@ -168,6 +168,26 @@ docker-compose.*.local.yml
 .claude-flow/learning/
 .claude-flow/console/
 .claude-flow/.cache/
+# Machine-local runtime state, same rule as protector-mod below: cost tracking,
+# the live session record, the active harness policy and the memory package are
+# rewritten by the tools on this machine, and tracking them only churns the
+# tree. (policy/state.json stays tracked: the header above names policy/ as
+# shared configuration.)
+.claude-flow/cost/
+.claude-flow/mods/session.json
+.claude-flow/security/audit-status.json
+.claude-flow/harness-active-policy.json
+.claude-flow/memory-package.json
+
+# Accidental scratch directory at the repo root (a mis-created fragment of a
+# Claude settings allowlist); not project content on any platform.
+.D/
+
+# Protector mod state: per-machine observed-behaviour baseline, event ring, alerts
+# and status. A tracked baseline would make a fresh checkout treat this machine's
+# learned activity as already-observed. allow.json/rules.json are ignored too:
+# the mod rewrites all six together, so tracking a subset only churns the tree.
+.claude-flow/protector-mod/
 
 # Swarm coordination database (regenerated from schema.sql, which is tracked)
 .swarm/memory.db

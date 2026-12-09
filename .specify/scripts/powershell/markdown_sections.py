@@ -211,8 +211,14 @@ def _main() -> int:
     args = parser.parse_args()
     try:
         content = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
+        # utf-8-sig, not utf-8: a leading BOM (the default output of Windows
+        # editors and of PowerShell 5.1's `Set-Content -Encoding UTF8`) would
+        # otherwise ride along as U+FEFF, making the first line unmatchable by
+        # the heading and front-matter regexes below (SECTION_NOT_FOUND on a
+        # perfectly good file) and leaking into the composed output when the
+        # replacement itself carries one.
         result = replace_section(
-            content.decode("utf-8"), args.replacement.read_bytes().decode("utf-8"),
+            content.decode("utf-8-sig"), args.replacement.read_bytes().decode("utf-8-sig"),
             base64.b64decode(args.selector, validate=True).decode("utf-8")
             if args.selector_base64 else args.selector,
             preset=args.preset, contribution=str(args.replacement),

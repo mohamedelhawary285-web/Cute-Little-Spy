@@ -37,11 +37,52 @@ create or replace trigger tg_invitations_columns_immutable
   before update of tenant_id, email, token_hash, role on public.invitations
   for each row execute function app.tg_columns_immutable('tenant_id','email','token_hash','role');
 
+-- FR-030 provenance, stamped rather than trusted. `invited_by` is nullable, has
+-- no default, sits in the client INSERT grant and is ON DELETE SET NULL, so the
+-- column cannot carry authority: a checker that reads it later either trusts a
+-- value the client chose, or refuses a legitimate invitation whose inviter was
+-- demoted, handed ownership over, or had their account deleted in the meantime.
+-- So the inserting principal is recorded here, and the owner-mint question is
+-- decided once, at insert, against that principal — the same subject the
+-- `invitations_insert` policy authorises. Acceptance then needs no re-check.
+create or replace function app.tg_invitations_stamp_inviter() returns trigger
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  -- A null auth.uid() means the table owner or a security-definer caller, for
+  -- which RLS does not apply either; such a writer sets its own provenance and
+  -- is not second-guessed here.
+  if auth.uid() is null then
+    return new;
+  end if;
+  new.invited_by := auth.uid();
+  if new.role = 'owner'
+     and not app.has_role(new.tenant_id, array['owner']::app.member_role[])
+     and not app.is_platform_admin() then
+    raise exception 'only an owner may invite an owner' using errcode = '42501';
+  end if;
+  return new;
+end $fn$;
+
+create or replace trigger tg_invitations_stamp_inviter
+  before insert on public.invitations
+  for each row execute function app.tg_invitations_stamp_inviter();
+
 alter table public.invitations enable row level security;
 create policy invitations_select on public.invitations for select to authenticated
   using (app.has_role(tenant_id, array['owner','admin']::app.member_role[]) or app.is_platform_admin());
+-- FR-030: an admin may administer every role except Owner — so an admin may
+-- invite every role except Owner. The memberships guard cannot see an
+-- invitation become a membership (accept_invitation inserts it inside a
+-- SECURITY DEFINER function, and the guard fires on update and delete only),
+-- so the invitation row itself is where the owner mint is gated. The platform
+-- admin branch stays: the operator invites a tenant's FIRST owner, when no
+-- membership could vouch for anyone.
 create policy invitations_insert on public.invitations for insert to authenticated
-  with check (app.has_role(tenant_id, array['owner','admin']::app.member_role[]) or app.is_platform_admin());
+  with check (
+    (role = 'owner'
+     and (app.has_role(tenant_id, array['owner']::app.member_role[]) or app.is_platform_admin()))
+    or (role <> 'owner'
+        and app.has_role(tenant_id, array['owner','admin']::app.member_role[])));
 create policy invitations_update on public.invitations for update to authenticated
   using (app.has_role(tenant_id, array['owner','admin']::app.member_role[]) or app.is_platform_admin());
 create policy invitations_delete on public.invitations for delete to authenticated using (false);
@@ -115,6 +156,15 @@ begin
   -- disclose that the address already belongs to the tenant. Fold it into the
   -- same refusal. The platform-admin conflict below is left to raise P0005 on
   -- purpose: it describes the caller's own account, which the caller knows.
+  --
+  -- The FR-030 owner-mint rule is NOT re-checked here. It is settled at insert
+  -- time, by `invitations_insert` and `tg_invitations_stamp_inviter`, against
+  -- the principal that actually created the row. Re-deriving it here from
+  -- `v_inv.invited_by` would make a live invitation permanently unacceptable
+  -- whenever that inviter is later demoted, hands ownership over, or has their
+  -- account deleted (which nulls the column) — refusing the invited user
+  -- with no way to repair the row, since `role` and `token_hash` are immutable.
+  --
   begin
     insert into public.memberships (tenant_id, user_id, role, created_by)
       values (v_inv.tenant_id, v_uid, v_inv.role, v_inv.invited_by);

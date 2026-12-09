@@ -39,6 +39,19 @@ if (-not (Test-Path -LiteralPath $paths.IMPL_PLAN -PathType Leaf)) {
     exit 1
 }
 
+if ((Get-Item -LiteralPath $paths.IMPL_PLAN).Length -eq 0) {
+    # Same precondition check-prerequisites.ps1 enforces. An empty plan.md
+    # passes the leaf check, and letting setup continue produced a task
+    # skeleton over nothing while the prerequisite gate the workflow relies on
+    # failed — the two scripts must not disagree about the same file.
+    [Console]::Error.WriteLine("ERROR: plan.md is empty in $($paths.FEATURE_DIR)")
+    $planCommand = '/speckit-plan'
+    [Console]::Error.WriteLine(
+        "Populate it, or remove the empty file and rerun $planCommand with a valid plan template."
+    )
+    exit 1
+}
+
 if (-not (Test-Path -LiteralPath $paths.FEATURE_SPEC -PathType Leaf)) {
     [Console]::Error.WriteLine("ERROR: spec.md not found in $($paths.FEATURE_DIR)")
     $specifyCommand = '/speckit-specify'
@@ -46,14 +59,18 @@ if (-not (Test-Path -LiteralPath $paths.FEATURE_SPEC -PathType Leaf)) {
     exit 1
 }
 
-# Build available docs list
+# Build available docs list. -PathType, matching check-prerequisites.ps1: a
+# DIRECTORY named research.md, or a plain FILE named contracts, must not be
+# reported as an available document here while the prerequisite gate the
+# workflow relies on reports it absent — the two scripts must not disagree
+# about the same path.
 $docs = @()
-if (Test-Path -LiteralPath $paths.RESEARCH) { $docs += 'research.md' }
-if (Test-Path -LiteralPath $paths.DATA_MODEL) { $docs += 'data-model.md' }
-if ((Test-Path -LiteralPath $paths.CONTRACTS_DIR) -and (Get-ChildItem -LiteralPath $paths.CONTRACTS_DIR -ErrorAction SilentlyContinue | Select-Object -First 1)) {
+if (Test-Path -LiteralPath $paths.RESEARCH -PathType Leaf) { $docs += 'research.md' }
+if (Test-Path -LiteralPath $paths.DATA_MODEL -PathType Leaf) { $docs += 'data-model.md' }
+if ((Test-Path -LiteralPath $paths.CONTRACTS_DIR -PathType Container) -and (Get-ChildItem -LiteralPath $paths.CONTRACTS_DIR -ErrorAction SilentlyContinue | Select-Object -First 1)) {
     $docs += 'contracts/'
 }
-if (Test-Path -LiteralPath $paths.QUICKSTART) { $docs += 'quickstart.md' }
+if (Test-Path -LiteralPath $paths.QUICKSTART -PathType Leaf) { $docs += 'quickstart.md' }
 
 # Resolve tasks template through override stack
 $tasksTemplate = Resolve-Template -TemplateName 'tasks-template' -RepoRoot $paths.REPO_ROOT

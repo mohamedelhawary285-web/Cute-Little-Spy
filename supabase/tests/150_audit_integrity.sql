@@ -12,7 +12,7 @@
 -- behavioural test can check it.
 
 begin;
-select plan(6);
+select plan(7);
 
 select tests.create_user('member@aud.example')  as member  \gset
 select tests.create_user('bystander@aud.example') as bystander \gset
@@ -57,6 +57,19 @@ select audit.write(:'mine', 'tenant.updated', 'tenant', null, '{}'::jsonb,
 select is((select actor_id from public.audit_log where id = :'forged_id'),
           :'member'::uuid,
           'an actor named by an end user is ignored, not honoured');
+
+-- ---------------------------------------------------------------------------
+-- 4b. and not the writer type either
+-- ---------------------------------------------------------------------------
+-- `actor_type` 'service'/'system' name machine writers. A member forging a
+-- 'system' row would plant machine-attributed provenance in an append-only
+-- trail, so for an end user the type is forced to 'user' — the same
+-- "the arguments stop being theirs to choose" rule as the tenant and actor.
+select audit.write(:'mine', 'tenant.updated', 'tenant', null, '{}'::jsonb,
+                   'system') as typed_id \gset
+select is((select actor_type::text from public.audit_log where id = :'typed_id'),
+          'user',
+          'a member cannot record a row typed as a machine writer');
 
 -- ---------------------------------------------------------------------------
 -- 5-6. the two operator-only writers are out of an end user's reach

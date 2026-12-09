@@ -33,7 +33,15 @@ begin
   -- also requires the tenant to be active. Gating this on tenant status would
   -- make owner changes impossible on a suspended tenant — exactly when an
   -- operator may need to hand ownership over before reactivating it.
-  if (old.role = 'owner' or coalesce(new.role, old.role) = 'owner')
+  -- `new.role` is readable on UPDATE only: in a row-level DELETE trigger NEW is
+  -- not assigned, so the unconditional `coalesce(new.role, old.role)` raised
+  -- 55000 ("record "new" is not assigned yet") for every delete of a NON-owner
+  -- row — precisely the flow the delete grant and the `memberships_delete`
+  -- policy exist for, and the cascade that fires when an auth.users account
+  -- with live memberships is deleted. On DELETE the owner branch alone is what
+  -- matters: removing an owner row needs the guard, removing anyone else does
+  -- not.
+  if (old.role = 'owner' or (tg_op <> 'DELETE' and new.role = 'owner'))
      and auth.uid() is not null
      and not exists (select 1 from public.memberships m
                       where m.tenant_id = old.tenant_id

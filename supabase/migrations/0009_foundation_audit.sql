@@ -87,9 +87,42 @@ create policy platform_audit_log_delete on public.platform_audit_log for delete 
 -- ---------------------------------------------------------------------------
 -- Update and delete only. A BEFORE INSERT trigger here would also refuse
 -- `audit.write`, which is the one legitimate way a row arrives.
+-- audit_log cannot reuse the generic `app.tg_append_only()` unmodified: its
+-- tenant_id cascades on tenant deletion, and an RI cascade fires row DELETE
+-- triggers exactly like a plain delete. Unmodified, the cascade raised 42501
+-- from inside the foreign key, so any tenant with a single audit row was
+-- permanently undeletable (FR-050) — the rows cannot be removed first, because
+-- the table is append-only for every caller. SECURITY DEFINER so the tenants
+-- lookup sees the row the way the table owner does, not the way a possibly
+-- RLS-constrained invoker does: the exemption must fire only when the tenant
+-- row is REALLY gone, not merely invisible to the caller.
+create or replace function app.tg_audit_log_append_only() returns trigger
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  -- Same precedent as the cascade exemption in app.tg_membership_change_guard:
+  -- the parent row is already absent from this transaction's snapshot when its
+  -- ON DELETE CASCADE fires, and audit history scoped to a destroyed tenant
+  -- has nothing left to protect.
+  --
+  -- Both halves are required. The missing-tenant test alone would also permit
+  -- a direct `delete from public.audit_log where tenant_id = X` issued later in
+  -- the same transaction as the tenant delete. pg_trigger_depth() > 1 says this
+  -- DELETE was issued BY another trigger — here the foreign key's own RI
+  -- cascade — and not by a statement of the caller's, whose own trigger
+  -- depth is 1. Only the table owner can reach a direct delete today (the grant is
+  -- revoked from anon, authenticated and service_role), so this closes the hole
+  -- before a later migration widening that grant can inherit it.
+  if tg_op = 'DELETE'
+     and pg_catalog.pg_trigger_depth() > 1
+     and not exists (select 1 from public.tenants t where t.id = old.tenant_id) then
+    return old;
+  end if;
+  raise exception '%.% is append-only', tg_table_schema, tg_table_name using errcode = '42501';
+end $fn$;
+
 create trigger tg_audit_log_append_only
   before update or delete on public.audit_log
-  for each row execute function app.tg_append_only();
+  for each row execute function app.tg_audit_log_append_only();
 create trigger tg_platform_audit_log_append_only
   before update or delete on public.platform_audit_log
   for each row execute function app.tg_append_only();
@@ -136,6 +169,12 @@ begin
         using errcode = '42501';
     end if;
     v_actor := auth.uid();
+    -- The writer type is not an end user's to choose either: 'service' and
+    -- 'system' name machine writers, and a member planting a 'system' row
+    -- would forge machine-attributed provenance in a trail that is trusted
+    -- precisely because it is append-only. Same rationale as the tenant and
+    -- actor guard above.
+    p_actor_type := 'user';
   else
     v_actor := coalesce(p_actor_id, auth.uid());
   end if;

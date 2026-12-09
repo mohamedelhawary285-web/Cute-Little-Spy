@@ -6,7 +6,7 @@
 -- about the errors being indistinguishable rather than about the happy path.
 
 begin;
-select plan(13);
+select plan(17);
 
 select tests.create_user('admin@inv.example')   as admin_id \gset
 select tests.create_user('invited@inv.example') as inv_id   \gset
@@ -125,6 +125,49 @@ select throws_ok(
   format('select app.accept_invitation(%L::bytea)', sha256('good'::bytea)),
   'P0002'::char(5), 'invitation is not usable'::text,
   'a replayed acceptance: the same P0002'::text);
+
+-- ---------------------------------------------------------------------------
+-- 10b. FR-030: only an owner may mint an owner — through an invitation too
+-- ---------------------------------------------------------------------------
+-- The memberships guard fires on update and delete only, and the membership is
+-- INSERTed inside a security-definer function, so the invitation row is where
+-- the owner mint is gated, at INSERT: `invitations_insert` refuses an
+-- owner-role invitation from a non-owner, and `tg_invitations_stamp_inviter`
+-- overwrites `invited_by` with the principal that actually inserted the row.
+-- Acceptance deliberately does NOT re-derive the rule from `invited_by`: that
+-- column is nullable, client-supplied and ON DELETE SET NULL, so a later
+-- demotion or account deletion would strand a live invitation forever.
+select tests.create_user('trueadmin@inv.example') as tadmin_id \gset
+select tests.join(:'acme', :'tadmin_id', 'admin');
+select tests.create_user('victim@inv.example') as victim_id \gset
+
+-- The forgery attempt: the owner creates an owner-role invitation while naming
+-- someone else as the inviter — `inv_id`, the analyst who accepted above.
+-- The insert is admitted, because the inserting user really is an owner, but
+-- the named provenance is discarded.
+select tests.authenticate_as('admin@inv.example');
+select lives_ok(
+  format($$insert into public.invitations (tenant_id, email, role, token_hash, invited_by, expires_at)
+          values (%L, 'victim@inv.example', 'owner', sha256('poison'::bytea), %L,
+                  now() + interval '2 days')$$, :'acme', :'inv_id'),
+  'the owner can create an owner-role invitation');
+select is((select invited_by from public.invitations
+            where tenant_id = :'acme' and email = 'victim@inv.example'),
+          :'admin_id'::uuid,
+          'invited_by is stamped with the inserting principal, not the named one');
+
+select tests.authenticate_as('trueadmin@inv.example');
+select throws_ok(
+  format($$insert into public.invitations (tenant_id, email, role, token_hash, expires_at)
+          values (%L, 'secondown@inv.example', 'owner', sha256('blocked'::bytea),
+                  now() + interval '2 days')$$, :'acme'),
+  '42501'::char(5), NULL::text,
+  'an admin cannot create an owner-role invitation: 42501');
+select lives_ok(
+  format($$insert into public.invitations (tenant_id, email, role, token_hash, expires_at)
+          values (%L, 'thirdcol@inv.example', 'analyst', sha256('allowed'::bytea),
+                  now() + interval '2 days')$$, :'acme'),
+  'an admin can still invite every role except owner');
 
 -- ---------------------------------------------------------------------------
 -- 11-13. the record, read as the owner
