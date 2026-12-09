@@ -21,6 +21,16 @@
 -- RLS, so `security definer` is what makes seeding possible at all. They are
 -- the only functions in this schema allowed to bypass a policy.
 
+-- `supabase test db` runs pg_prove over every file in this directory, this one
+-- included, and a file that emits no TAP plan is a parse error that fails the
+-- whole run (and pgTAP rejects an empty plan with "No tests run!"). This is a
+-- setup file, not a test, so it declares a one-assertion plan and ends with a
+-- smoke check that its fixtures installed — enough to make it a valid TAP file
+-- that reports `ok`. The DDL is not wrapped in a transaction: it auto-commits so
+-- the functions persist into the separate session each later test file opens;
+-- plan(1)/finish() only track assertion counts and do not change that.
+select plan(1);
+
 create schema if not exists tests;
 
 -- ---------------------------------------------------------------------------
@@ -170,6 +180,29 @@ end
 $fn$;
 
 -- ---------------------------------------------------------------------------
+-- tests.act_as_operator() -> void
+-- ---------------------------------------------------------------------------
+-- The complement of `authenticate_as`: hands the session back to the migration
+-- role AND clears the claims, so `auth.uid()` is null again.
+--
+-- Clearing the claims is the point, and `reset role` alone does not do it. The
+-- guards that distinguish an end user from a system context key on
+-- `auth.uid()`, not on the current role, so a test that only reset the role
+-- would still be carrying the last person's identity and would exercise the
+-- end-user branch while appearing to test the operator one.
+create or replace function tests.act_as_operator() returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $fn$
+begin
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '{}', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+end
+$fn$;
+
+-- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 -- `authenticated` needs `authenticate_as` to hand over to the next person
@@ -180,3 +213,10 @@ $fn$;
 -- asserts that no table lives in it.
 grant usage on schema tests to authenticated;
 grant execute on all functions in schema tests to authenticated;
+
+select ok(
+  (select count(*) from pg_proc p
+     join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'tests') >= 5,
+  'the tests schema exposes its five fixture functions');
+select * from finish();

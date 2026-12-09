@@ -208,7 +208,20 @@ if ($ShortName) {
 }
 
 if (-not $branchSuffix) {
-    [Console]::Error.WriteLine("[specify] Warning: Feature name is empty after removing unsupported characters. Use -ShortName with letters or digits (for example, user-auth).")
+    # An error, not a warning: continuing created degenerate feature
+    # directories named e.g. `001-` or `20261209-103000-` and persisted them to
+    # feature.json, and a warning's instruction to the user had no enforcement
+    # behind it.
+    #
+    # DELIBERATE DIVERGENCE from the upstream bash and Python twins (see the
+    # parity note a few lines below, which still holds for -Number): those two
+    # only warn here. This repo installs the PowerShell variant alone
+    # (`"script": "ps"` in .specify/init-options.json), so there is no
+    # in-repo caller that could observe the difference; if a twin is ever
+    # installed alongside, it must be changed to exit non-zero too rather than
+    # this check being relaxed back to a warning.
+    [Console]::Error.WriteLine("[specify] ERROR: Feature name is empty after removing unsupported characters. Use -ShortName with letters or digits (for example, user-auth).")
+    exit 1
 }
 
 # Treat an explicit empty string as omitted, matching the bash and Python twins.

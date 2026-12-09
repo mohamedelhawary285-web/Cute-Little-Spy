@@ -37,9 +37,10 @@ major_version = 17
 [auth]
 site_url = "http://localhost:3000"
 
-# `additional_redirect_urls` takes EXACT urls, not globs: a wildcard entry is
-# matched literally and therefore matches nothing. Each environment's callback
-# is listed in full (FR-020, threat T11).
+# `additional_redirect_urls` is restricted to EXACT callback URLs by choice.
+# Supabase does support glob patterns here, but every token we issue must land on
+# a URL we control, so each environment's callback is listed in full and nothing
+# wider is allowed (FR-020, threat T11).
 additional_redirect_urls = [
   "http://localhost:3000/auth/callback",
   "https://dev.littlecutespy.app/auth/callback",

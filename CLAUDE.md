@@ -1,5 +1,21 @@
 # Ruflo — Claude Code Configuration
 
+## This Project
+
+Multi-tenant competitor/market-research platform. Database-first: Postgres via
+Supabase is the source of truth; Python services consume it.
+
+- `supabase/migrations/NNNN_*.sql` — **forward-only.** Never edit, rename, or
+  delete a migration already on `origin/main`; a correction is a NEW file.
+  `scripts/check_migrations.py` enforces this (exit 2 = could not check, not a pass).
+- `supabase/tests/NNN_*.sql` — pgTAP suite (grants, RLS coverage, isolation).
+- `apps/api`, `apps/worker`, `packages/py-core` — uv workspace members
+  (`[tool.uv.workspace] members`, not `[tool.uv] workspace-members`).
+  Python 3.15 target, 3.14 floor.
+- `specs/NNN-<slug>/` — spec.md, plan.md, tasks.md drive the work (spec-kit).
+- `docs/decisions/NNNN-*.md` — binding ADRs; read before changing the data model.
+- RLS is on every tenant table; `020_rls_coverage.sql` fails if a new table lacks it.
+
 ## Rules
 
 - Do what has been asked; nothing more, nothing less
@@ -188,12 +204,18 @@ Any string works as a custom agent type.
 
 ## Build & Test
 
-- ALWAYS run tests after code changes
-- ALWAYS verify build succeeds before committing
+- ALWAYS run tests after code changes; verify before committing
 
 ```bash
-npm run build && npm test
+npm run db:verify   # database gate: check_migrations + db reset + pgTAP
+uv run pytest       # API gate: apps/api + packages/py-core
+npm run db:test     # pgTAP only (supabase/tests/NNN_*.sql)
+npm run db:check    # forward-only migration guard, no DB needed
+npm run db:start    # local Supabase stack (required for reset/test)
 ```
+
+The full gate is both: `npm run db:verify` **and** `uv run pytest` after any API change.
+There is no `npm run build` or `npm test` — this repo is database-first.
 
 ## CLI Quick Reference
 
