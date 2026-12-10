@@ -34,7 +34,7 @@ from fastapi import Depends, Request
 from api.deps.current_user import CurrentUser, current_user
 from api.problems import problem
 
-__all__ = ["ActiveTenant", "TenantContext", "active_tenant"]
+__all__ = ["ActiveTenant", "TenantContext", "active_tenant", "resolve_tenant"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,10 +51,16 @@ class TenantContext:
         return self.role == "field_supervisor"
 
 
-async def active_tenant(
-    request: Request,
-    user: Annotated[CurrentUser, Depends(current_user)],
-) -> TenantContext:
+async def resolve_tenant(request: Request, user: CurrentUser) -> TenantContext:
+    """Resolve the acting tenant for an already-verified user.
+
+    The body of `active_tenant`, factored out so a route family that must map
+    the shared refusals to its own contract slugs (spec 010 §6 names
+    `not_a_member` where the frozen catalogue says `tenant_not_member`) can
+    call it directly, catch the shared problem, and re-raise its own -- without
+    duplicating the D38 membership/status logic that must never drift between
+    the two spellings.
+    """
     raw = request.headers.get("x-tenant-id")
     if not raw:
         raise problem(request, "tenant_header_missing")
@@ -102,6 +108,13 @@ async def active_tenant(
     return TenantContext(
         tenant_id=tenant_id, role=row["role"], assignments=assignments
     )
+
+
+async def active_tenant(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(current_user)],
+) -> TenantContext:
+    return await resolve_tenant(request, user)
 
 
 ActiveTenant = Annotated[TenantContext, Depends(active_tenant)]

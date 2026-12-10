@@ -1,10 +1,621 @@
 {
+  "components": {
+    "schemas": {
+      "CompanyRef": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "is_own": {
+            "title": "Is Own",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "company_id",
+          "is_own",
+          "name"
+        ],
+        "title": "CompanyRef",
+        "type": "object"
+      },
+      "ComparisonFigures": {
+        "additionalProperties": false,
+        "properties": {
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyRef"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureRow"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "market_share": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MarketShareFigure"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Market Share",
+            "type": "object"
+          },
+          "presence": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresenceFigure"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Presence",
+            "type": "object"
+          },
+          "prices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PriceFigure"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Prices",
+            "type": "object"
+          }
+        },
+        "title": "ComparisonFigures",
+        "type": "object"
+      },
+      "ComparisonResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "compute_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Error"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "additionalProperties": true,
+            "title": "Filters",
+            "type": "object"
+          },
+          "record_counts": {
+            "additionalProperties": true,
+            "title": "Record Counts",
+            "type": "object"
+          },
+          "stale_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Since"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SnapshotState"
+          },
+          "unconvertible_prices": {
+            "default": 0,
+            "title": "Unconvertible Prices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ComparisonResponse",
+        "type": "object"
+      },
+      "FeatureRow": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "additionalProperties": {
+              "enum": [
+                "holds",
+                "does_not_hold",
+                "not_known"
+              ],
+              "type": "string"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Cells",
+            "type": "object"
+          },
+          "feature_id": {
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "own_position": {
+            "enum": [
+              "leads",
+              "lags",
+              "level"
+            ],
+            "title": "Own Position",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_id",
+          "cells",
+          "own_position"
+        ],
+        "title": "FeatureRow",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "MarketShareFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "MarketShareFigure",
+        "type": "object"
+      },
+      "PresenceFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "includes_descendants": {
+            "default": false,
+            "title": "Includes Descendants",
+            "type": "boolean"
+          },
+          "locations": {
+            "default": 0,
+            "title": "Locations",
+            "type": "integer"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          }
+        },
+        "title": "PresenceFigure",
+        "type": "object"
+      },
+      "PriceFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "records": {
+            "default": 0,
+            "title": "Records",
+            "type": "integer"
+          },
+          "unconvertible": {
+            "default": 0,
+            "title": "Unconvertible",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "title": "PriceFigure",
+        "type": "object"
+      },
+      "SnapshotState": {
+        "description": "The three states of `data-model.md` \u00a710 and FR-026.\n\n`stale` is served WITH its figures and its original `as of` time while a\nrecomputation proceeds \u2014 never a skeleton, never blanked. `computing` is the\nonly state with no figures, and is reached on a first-ever request past the\n5-second bound.",
+        "enum": [
+          "fresh",
+          "stale",
+          "computing"
+        ],
+        "title": "SnapshotState",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
   "info": {
     "title": "Cute Little Spy API",
     "version": "0.1.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/analysis/comparison": {
+      "get": {
+        "operationId": "comparison_analysis_comparison_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": true,
+            "schema": {
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Up to 10; our company is implicit (FR-012)",
+            "in": "query",
+            "name": "competitor_ids",
+            "required": false,
+            "schema": {
+              "default": [],
+              "description": "Up to 10; our company is implicit (FR-012)",
+              "items": {
+                "type": "string"
+              },
+              "title": "Competitor Ids",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unified market comparison",
+        "tags": [
+          "analysis"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/analysis/dashboard/executive": {
+      "get": {
+        "operationId": "executive_dashboard_analysis_dashboard_executive_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": true,
+            "schema": {
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional on the dashboard (FR-012)",
+            "in": "query",
+            "name": "competitor_ids",
+            "required": false,
+            "schema": {
+              "default": [],
+              "description": "Optional on the dashboard (FR-012)",
+              "items": {
+                "type": "string"
+              },
+              "title": "Competitor Ids",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The executive KPI set",
+        "tags": [
+          "analysis"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
     "/healthz": {
       "get": {
         "description": "Liveness only: the process is running. It must not touch the database.\n\nA liveness probe that depended on Postgres would have the orchestrator\nrestart every API pod during a database blip -- turning a brief dependency\nfailure into a full outage.",

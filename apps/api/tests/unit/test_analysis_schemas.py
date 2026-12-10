@@ -11,6 +11,7 @@ import pytest
 from pydantic import ValidationError
 
 from api.schemas.analysis import (
+    DataFreshnessItem,
     ExecutiveResponse,
     KpiItem,
     MarketShareFigure,
@@ -71,7 +72,9 @@ def test_a_viewers_body_omits_review_queue() -> None:
         our_market_share=kpi,
         our_presence=kpi,
         unconvertible_prices=kpi,
-        data_freshness=kpi,
+        # `data_freshness` is its own shape (contract §5): the oldest `as of`
+        # on the screen plus the recomputing flag, not a value KPI.
+        data_freshness=DataFreshnessItem(oldest_computed_at=None, recomputing=False),
     )
     assert viewer.review_queue is None
     # Omitted from the body, not sent as null: a null would render as a tile

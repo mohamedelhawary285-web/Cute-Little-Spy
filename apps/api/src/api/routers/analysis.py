@@ -1,0 +1,438 @@
+"""The two analysis read routes (spec 010 T021, T036, T036a, T037, T048, T049).
+
+The flow both routes share (T036): parse and validate the query parameters with
+the route's own problem slugs (contract §6), canonicalize and digest the filter
+set — the ten-competitor ceiling enforced BEFORE anything is hashed — then look
+up the snapshot: fresh or stale is served as it stands (stale WITH its figures,
+never blanked), absent goes to the inline compute under the 5-second bound, and
+a bound that fires (or a snapshot registered born-stale) answers `computing`
+after ensuring a queue job exists.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+
+from api.contract import contract
+from api.deps.active_tenant import TenantContext, active_tenant, resolve_tenant
+from api.deps.current_user import CurrentUser, current_user
+from api.problems import ProblemException, problem
+from api.schemas.analysis import (
+    ComparisonResponse,
+    ExecutiveResponse,
+    ReviewQueueItem,
+    SnapshotState,
+)
+from py_core.domain.analysis import (
+    GRANULARITIES,
+    MAX_COMPETITORS,
+    CanonicalFilterSetError,
+    filter_hash,
+)
+from py_core.repositories.analysis import AnalysisRepository, SnapshotState, ViewKind
+
+__all__ = ["router"]
+
+router = APIRouter(tags=["analysis"])
+
+#: "Min role: Viewer" excludes the Field Supervisor (contract §1): roles are
+#: never compared ordinally, so the permitted set is exactly these four.
+ANALYSIS_ROLES = ("owner", "admin", "analyst", "viewer")
+
+
+async def _analysis_tenant(
+    request: Request,
+    user: Annotated[CurrentUser, Depends(current_user)],
+) -> TenantContext:
+    """The analysis gate: spec 001's dependency chain, the route's own slugs.
+
+    `require_role` is the mechanism this router reuses (explicit role arrays,
+    evaluated in the database on every request) — but this route's contract
+    (spec 010 §6) names `role_not_permitted` for a non-permitted role where the
+    frozen catalogue says `forbidden`, and `not_a_member` where it says
+    `tenant_not_member`. Both are contract-of-record slugs for `/analysis/*`,
+    so the shared resolution logic (spec 001's `resolve_tenant`, behaviour
+    unchanged) is called directly and only the two names are translated.
+    """
+    try:
+        tenant = await resolve_tenant(request, user)
+    except ProblemException as exc:
+        if exc.slug == "tenant_not_member":
+            raise problem(request, "not_a_member") from exc
+        raise
+    ok = await request.state.db.fetchval(
+        "select app.has_role($1, $2::app.member_role[])",
+        tenant.tenant_id,
+        list(ANALYSIS_ROLES),
+    )
+    if not ok:
+        raise problem(request, "role_not_permitted")
+    return tenant
+
+
+def _uuid_param(request: Request, value: str | None, field: str) -> UUID | None:
+    if value is None:
+        return None
+    try:
+        return UUID(value)
+    except ValueError as exc:
+        raise problem(request, "validation_failed") from exc
+
+
+def _parse_filters(
+    request: Request,
+    *,
+    competitor_ids: list[str],
+    granularity: str,
+    period_start: str,
+    region_id: str | None,
+    product_category_id: str | None,
+    project_id: str | None,
+    require_competitors: bool,
+) -> dict[str, Any]:
+    """Validate the query parameters against contract §2 and §6, in order.
+
+    The ceiling (FR-012) is enforced here, at the boundary, before anything is
+    hashed — an eleventh competitor is refused with
+    `comparison_too_many_competitors` 422 and is never truncated (T028's
+    subject). A malformed uuid is `validation_failed`; an id that is well
+    formed but belongs to another tenant (or none) is `not_found` 404 — the
+    deliberate cross-tenant answer (contract §6).
+    """
+    if granularity not in GRANULARITIES:
+        raise problem(request, "analysis_granularity_invalid")
+
+    try:
+        period = date.fromisoformat(period_start)
+    except ValueError as exc:
+        raise problem(request, "validation_failed") from exc
+
+    ids: list[UUID] = []
+    for raw in competitor_ids:
+        try:
+            ids.append(UUID(raw))
+        except ValueError as exc:
+            raise problem(request, "validation_failed") from exc
+    if len(ids) > MAX_COMPETITORS:
+        raise problem(request, "comparison_too_many_competitors")
+    if require_competitors and not ids:
+        raise problem(request, "comparison_no_competitors")
+
+    region = _uuid_param(request, region_id, "region_id")
+    category = _uuid_param(request, product_category_id, "product_category_id")
+    project = _uuid_param(request, project_id, "project_id")
+
+    return {
+        "competitor_ids": [str(i) for i in sorted(set(ids))],
+        "granularity": granularity,
+        "period_start": period.isoformat(),
+        "region_id": str(region) if region else None,
+        "product_category_id": str(category) if category else None,
+        "project_id": str(project) if project else None,
+    }
+
+
+async def _assert_filters_in_tenant(
+    request: Request, tenant: TenantContext, filters: dict[str, Any]
+) -> None:
+    """Every supplied id must belong to the acting tenant (contract §6).
+
+    A well-formed uuid that names a row of another tenant (or no row) is
+    `not_found` 404 — a 403 would confirm the id exists somewhere. Validated as
+    the caller, so RLS and the explicit tenant predicate agree.
+
+    `project_id` is carried verbatim without validation for now: D25 makes it a
+    pure narrowing filter, spec `009`'s projects do not exist yet, and no
+    access decision may consult project membership — validating against a
+    table that does not exist would be inventing one. `product_category_id`
+    likewise: the category dimension arrives with a later spec, and the filter
+    set carries the uuid either way (data-model §6 lists it as a filter key).
+    """
+    db = request.state.db
+    if filters["competitor_ids"]:
+        found = await db.fetchval(
+            """
+            select count(*) from public.companies
+             where tenant_id = $1 and id = any ($2::uuid[])
+            """,
+            tenant.tenant_id,
+            filters["competitor_ids"],
+        )
+        if int(found) != len(filters["competitor_ids"]):
+            raise problem(request, "not_found")
+    if filters["region_id"] is not None:
+        found = await db.fetchval(
+            "select 1 from public.regions where tenant_id = $1 and id = $2",
+            tenant.tenant_id,
+            filters["region_id"],
+        )
+        if not found:
+            raise problem(request, "not_found")
+
+
+async def _assert_period_valid(
+    request: Request, tenant: TenantContext, filters: dict[str, Any]
+) -> None:
+    """`period_start` must be the first day of the named period (FR-002a).
+
+    `app.analysis_period_bounds` is the authority — it resolves the period in
+    the tenant's timezone and raises `P0022` for a date that is not a period
+    start. Mapped to `analysis_period_invalid` 422 (contract §6).
+    """
+    try:
+        from datetime import date as _date  # noqa: PLC0415 — keeps the module import-free
+
+        period = _date.fromisoformat(filters["period_start"])
+        await request.state.db.fetchval(
+            "select app.analysis_period_bounds($1, $2::app.analysis_period_granularity, $3)",
+            tenant.tenant_id,
+            filters["granularity"],
+            period,
+        )
+    except Exception as exc:  # noqa: BLE001 — only the period refusal is expected here
+        code = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
+        if code == "P0022":
+            raise problem(request, "analysis_period_invalid") from exc
+        raise
+
+
+async def _enqueue_recompute(request: Request, tenant: TenantContext, view_kind: ViewKind, digest: str) -> None:
+    await request.state.db.execute(
+        "select app.enqueue_analysis_recompute($1, $2::app.analysis_view_kind, $3)",
+        tenant.tenant_id,
+        str(view_kind),
+        digest,
+    )
+
+
+async def _serve(
+    request: Request,
+    response: Response,
+    tenant: TenantContext,
+    view_kind: ViewKind,
+    filters: dict[str, Any],
+) -> dict[str, Any]:
+    """The shared fresh/stale/computing flow (T036), returning the payload.
+
+    Fresh and stale are served as they stand — a stale figure keeps its values
+    and its original `as of` (FR-026); only a question with no prior figure
+    answers `computing`. The 5-second inline bound applies to the compute call
+    alone and is reset immediately after, because it is `set local` and would
+    otherwise apply to the rest of this transaction's statements.
+    """
+    repo = AnalysisRepository(request.state.db, tenant.tenant_id)
+    digest = filter_hash(filters)
+    snap = await repo.get(view_kind, digest)
+    if snap is None:
+        snap = await repo.compute_inline(view_kind, filters)
+        await request.state.db.execute("set local statement_timeout = 0")
+        if snap is None:
+            # The bound did its job: register the recompute and answer
+            # `computing` (FR-030). Idempotent by payload hash (T022).
+            await _enqueue_recompute(request, tenant, view_kind, digest)
+            return {"computing": True, "digest": digest, "filters": filters}
+    if snap.state is SnapshotState.COMPUTING:
+        # Registered born-stale by a compute in flight or a prior bound: make
+        # sure a job exists, then answer the same state.
+        await repo.touch_read(snap.snapshot_id)
+        await _enqueue_recompute(request, tenant, view_kind, digest)
+        return {"computing": True, "digest": digest, "filters": snap.filters}
+
+    await repo.touch_read(snap.snapshot_id)
+
+    # §7: the ETag is the digest plus `computed_at`; a 304 is permitted for a
+    # fresh response only.
+    if snap.computed_at is not None:
+        etag = f'"{digest}-{snap.computed_at.isoformat()}"'
+        response.headers["ETag"] = etag
+        response.headers["Cache-Control"] = "private, no-store"
+        if (
+            snap.state is SnapshotState.FRESH
+            and request.headers.get("if-none-match") == etag
+        ):
+            response.status_code = 304
+            return {"not_modified": True, "digest": digest, "filters": snap.filters}
+
+    return {
+        "snapshot": snap,
+        "digest": digest,
+        "filters": snap.filters,
+        "record_counts": snap.record_counts,
+    }
+
+
+@router.get("/analysis/comparison", summary="Unified market comparison")
+@contract("draft")
+async def comparison(
+    request: Request,
+    response: Response,
+    tenant: Annotated[TenantContext, Depends(_analysis_tenant)],
+    granularity: Annotated[str, Query(...)],
+    period_start: Annotated[str, Query(...)],
+    competitor_ids: Annotated[
+        list[str], Query(description="Up to 10; our company is implicit (FR-012)")
+    ] = [],
+    region_id: Annotated[str | None, Query()] = None,
+    product_category_id: Annotated[str | None, Query()] = None,
+    project_id: Annotated[str | None, Query()] = None,
+) -> ComparisonResponse:
+    filters = _parse_filters(
+        request,
+        competitor_ids=competitor_ids,
+        granularity=granularity,
+        period_start=period_start,
+        region_id=region_id,
+        product_category_id=product_category_id,
+        project_id=project_id,
+        require_competitors=True,
+    )
+    await _assert_period_valid(request, tenant, filters)
+    await _assert_filters_in_tenant(request, tenant, filters)
+
+    served = await _serve(request, response, tenant, ViewKind.COMPARISON, filters)
+    if served.get("not_modified"):
+        return Response(status_code=304, headers=dict(response.headers))  # type: ignore[return-value]
+    if served.get("computing"):
+        return ComparisonResponse(
+            state=SnapshotState.COMPUTING,
+            computed_at=None,
+            stale_since=None,
+            filters=served["filters"],
+            figures=None,
+            unconvertible_prices=0,
+        )
+
+    snap = served["snapshot"]
+    figures = snap.figures
+    prices: dict[str, Any] = figures.get("prices") or {}
+    unconvertible = next(
+        (int(f["unconvertible"]) for f in prices.values() if "unconvertible" in f), 0
+    )
+    return ComparisonResponse(
+        state=snap.state,
+        computed_at=snap.computed_at,
+        stale_since=snap.stale_since,
+        filters=snap.filters,
+        figures=figures,
+        record_counts=served["record_counts"],
+        unconvertible_prices=unconvertible,
+        compute_error=snap.compute_error,
+    )
+
+
+@router.get(
+    "/analysis/dashboard/executive",
+    summary="The executive KPI set",
+    # The Viewer's ninth tile is OMITTED, not nulled (FR-016a, contract §5
+    # rule 5), so the handler returns a dumped dict with the key absent and
+    # the response model is skipped at serialization -- the model itself is
+    # still the validator, every body is built through it.
+    response_model=None,
+)
+@contract("draft")
+async def executive_dashboard(
+    request: Request,
+    response: Response,
+    tenant: Annotated[TenantContext, Depends(_analysis_tenant)],
+    granularity: Annotated[str, Query(...)],
+    period_start: Annotated[str, Query(...)],
+    competitor_ids: Annotated[
+        list[str], Query(description="Optional on the dashboard (FR-012)")
+    ] = [],
+    region_id: Annotated[str | None, Query()] = None,
+    product_category_id: Annotated[str | None, Query()] = None,
+    project_id: Annotated[str | None, Query()] = None,
+) -> ExecutiveResponse:
+    filters = _parse_filters(
+        request,
+        competitor_ids=competitor_ids,
+        granularity=granularity,
+        period_start=period_start,
+        region_id=region_id,
+        product_category_id=product_category_id,
+        project_id=project_id,
+        require_competitors=False,
+    )
+    await _assert_period_valid(request, tenant, filters)
+    await _assert_filters_in_tenant(request, tenant, filters)
+
+    served = await _serve(request, response, tenant, ViewKind.EXECUTIVE_DASHBOARD, filters)
+    if served.get("not_modified"):
+        return Response(status_code=304, headers=dict(response.headers))  # type: ignore[return-value]
+
+    # The period label every KPI carries (contract §5 rule 1): derived from the
+    # filter set, the same period the figures were computed for.
+    period = _period_label(filters["period_start"], filters["granularity"])
+    figures: dict[str, Any] = dict(served["snapshot"].figures) if served.get("snapshot") else {}
+
+    if served.get("computing"):
+        # A question with no prior figure past the bound: the KPI set has
+        # nothing to say yet. Every value is null — which per FR-013 renders
+        # the named empty state, honestly, while the queue computes.
+        freshness = {"oldest_computed_at": None, "recomputing": True}
+        review = None if tenant.role == "viewer" else {"count": None, "href": "/app/reviews"}
+        return ExecutiveResponse(
+            state=SnapshotState.COMPUTING,
+            computed_at=None,
+            stale_since=None,
+            filters=served["filters"],
+            competitors_tracked={"value": None, "period": period},
+            features_tracked={"value": None, "period": period},
+            our_price_avg={"value": None, "currency": None, "period": period},
+            our_price_index={"value": None, "period": period},
+            our_market_share={"value": None, "period": period},
+            our_presence={"value": None, "period": period},
+            unconvertible_prices={"value": 0, "period": period},
+            data_freshness=freshness,
+            review_queue=ReviewQueueItem(**review) if review else None,
+        )
+
+    snap = served["snapshot"]
+    payload = figures
+    # review_queue is the API's to gate, not the aggregate's (0036 note): a
+    # Viewer's body omits it entirely (FR-016a, contract §5 rule 5).
+    review = payload.pop("review_queue", None)
+    record_counts: dict[str, Any] = payload.pop("record_counts", {})
+    raw_freshness = payload.get("data_freshness") or {}
+
+    body = ExecutiveResponse(
+        state=snap.state,
+        computed_at=snap.computed_at,
+        stale_since=snap.stale_since,
+        filters=snap.filters,
+        competitors_tracked={**payload["competitors_tracked"], "period": period},
+        features_tracked={**payload["features_tracked"], "period": period},
+        our_price_avg={**payload["our_price_avg"], "period": period},
+        our_price_index={**payload["our_price_index"], "period": period},
+        our_market_share={**payload["our_market_share"], "period": period},
+        our_presence={**payload["our_presence"], "period": period},
+        unconvertible_prices={**payload["unconvertible_prices"], "period": period},
+        data_freshness={
+            "oldest_computed_at": raw_freshness.get("value"),
+            "recomputing": bool(raw_freshness.get("recomputing", False)),
+        },
+        review_queue=ReviewQueueItem(**review) if review else None,
+        record_counts=record_counts,
+    )
+    if tenant.role == "viewer":
+        # FR-016a: a Viewer's dashboard is complete at eight items — no gap, no
+        # placeholder. Omitted, not nulled (contract §5 rule 5).
+        dumped = body.model_dump(mode="json")
+        dumped.pop("review_queue", None)
+        return dumped
+    return body.model_dump(mode="json")
+
+
+def _period_label(period_start: str, granularity: str) -> str:
+    """The human label for the reporting period (e.g. `2026-12`, `2026-Q4`)."""
+    if granularity == "month":
+        return period_start[:7]
+    if granularity == "year":
+        return period_start[:4]
+    # quarter: the month containing the start decides the quarter.
+    month = int(period_start[5:7])
+    return f"{period_start[:4]}-Q{(month - 1) // 3 + 1}"

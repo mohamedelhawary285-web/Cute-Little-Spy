@@ -139,14 +139,21 @@ class _Envelope(_Base):
     #: Returned so a screenshot carries its own provenance and a drill-through
     #: can reconstruct the query without reversing a digest.
     filters: dict[str, Any] = Field(default_factory=dict)
-    record_counts: dict[str, int] = Field(default_factory=dict)
+    record_counts: dict[str, Any] = Field(default_factory=dict)
+    #: FR-006's count, top-level as §3 states it — never silently dropped. The
+    #: comparison route takes it from the price figures' own per-company value
+    #: (the aggregate emits the tenant-level count on each); the executive
+    #: route from its KPI.
+    unconvertible_prices: int = 0
     #: Present only when recomputation exhausted its attempts (FR-028). The
     #: figures stay on screen beside it.
     compute_error: str | None = None
 
 
 class ComparisonResponse(_Envelope):
-    figures: ComparisonFigures = Field(default_factory=ComparisonFigures)
+    #: `null` only in the `computing` state (contract §3: a question with no
+    #: prior figure that exceeded the inline bound carries no figures at all).
+    figures: ComparisonFigures | None = None
 
 
 class KpiItem(_Base):
@@ -179,6 +186,15 @@ class ReviewQueueItem(_Base):
     href: str
 
 
+class DataFreshnessItem(_Base):
+    """The freshness KPI (contract §5): the oldest `as of` on the screen, and
+    whether any contributing figure is currently recomputing."""
+
+    #: Null only when nothing on the screen has ever been computed.
+    oldest_computed_at: datetime | None = None
+    recomputing: bool = False
+
+
 class ExecutiveResponse(_Envelope):
     competitors_tracked: KpiItem
     features_tracked: KpiItem
@@ -187,6 +203,6 @@ class ExecutiveResponse(_Envelope):
     our_market_share: KpiItem
     our_presence: KpiItem
     unconvertible_prices: KpiItem
-    data_freshness: KpiItem
+    data_freshness: DataFreshnessItem
     #: Owner, Admin and Analyst only.
     review_queue: ReviewQueueItem | None = None

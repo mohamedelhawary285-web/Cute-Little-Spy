@@ -160,3 +160,31 @@ def filter_hash(filters: dict[str, Any]) -> str:
     test proves it rather than hoping for it.
     """
     return hashlib.sha256(canonical_filter_set(filters).encode("utf-8")).hexdigest()
+
+
+def drill_through_target(
+    company_id: str | UUID, dimension: str, filters: dict[str, Any]
+) -> dict[str, Any]:
+    """The read path behind one comparison figure (spec 010 T036a, FR-011).
+
+    Every figure's drill-through resolves to spec 004's `GET
+    /companies/{company_id}/{dimension}` read path, called AS THE CALLER — no
+    new endpoint, no server-side proxy (research R15). The target is built from
+    the figure's own filter set and dimension, so the record list a reviewer
+    opens answers exactly the question the figure answers, and its row count
+    must equal the figure's `record_counts` value (SC-004).
+
+    `dimension` is the drill-through's scope for that figure — e.g. a price
+    figure drills into `prices`, a feature row into `features`, presence into
+    `locations` — restricted to the one company the figure is about.
+    """
+    return {
+        "path": f"/companies/{company_id}/{dimension}",
+        "params": {
+            "period_start": filters.get("period_start"),
+            "granularity": filters.get("granularity"),
+            "region_id": filters.get("region_id"),
+            "product_category_id": filters.get("product_category_id"),
+            "project_id": filters.get("project_id"),
+        },
+    }

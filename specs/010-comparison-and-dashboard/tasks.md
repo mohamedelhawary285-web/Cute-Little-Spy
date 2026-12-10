@@ -111,16 +111,14 @@ until this phase is green.
 
 ### Shared API and worker plumbing
 
-> **Status 2026-12-10.** T019 (envelope), T020 (repository) and T022/T067 (the worker) are done.
-> **T021, T036, T036a, T037, T048, T049 and T025 are BLOCKED on spec `001`'s API layer**, which
-> does not exist: `apps/api/src/api/` holds only `problems.py` and the new `schemas/`. Specifically
-> missing are spec `001` **T027** (`api/main.py`, the app factory -- `tests/conftest.py` already
-> imports `create_app` from it), **T033** (`deps/active_tenant.py`), **T035**
-> (`deps/require_role.py`) and **T032** (the `contract("stable"|"draft")` machinery and the
-> OpenAPI document). There is no `contracts/` directory at the repo root at all, so there is no
-> document in which to mark `/analysis/*` `draft` either. `api_user` is also absent from the local
-> database (`create_api_user.sql` has not been run), so `conftest.py`'s `db_session` fixture
-> cannot connect.
+> **Status 2026-12-10 (updated).** T019 (envelope), T020 (repository) and T022/T067 (the worker) are done.
+> The earlier blocker on spec `001`'s API layer is **cleared**: T027 (`api/main.py`, the app factory),
+> T029 (`current_user`), T030 (`db.py`), T032 (the `contract("stable"|"draft")` machinery, the three
+> tagging tests and the root `contracts/` directory with `openapi.foundation.json`, `stable.txt`,
+> `not_implemented.txt`), T033 (`deps/active_tenant.py`), T035 (`deps/require_role.py`) and T036
+> (`require_scope`) are built, `api_user` exists locally, and the API suite is green (54 tests,
+> including the authorization pipeline). `/analysis/*` can now be tagged `draft` in
+> `contracts/openapi.foundation.json` per T025.
 >
 > **The Python gate is TWO commands**, because the suites need different package environments --
 > `worker` is not a dependency of `api`, so the worker tests are not importable from the API's
@@ -133,7 +131,7 @@ until this phase is green.
 
 - [x] T019 [P] Implement the response envelope models — `state`, `computed_at`, `stale_since`, `filters`, `figures`, `record_counts`, `unconvertible_prices`, `compute_error` — in `apps/api/src/api/schemas/analysis.py` per `contracts/http-api.md` §3
 - [x] T020 [P] Implement the snapshot read/write repository and the inline-compute call, including `set local statement_timeout = '5s'` and the `57014` → `state: computing` conversion, in `packages/py-core/src/py_core/repositories/analysis.py` per `research.md` R6 and `contracts/sql-interface.md` §9; update `analysis_snapshots.last_read_at` on every served read including a `304` **through `app.analysis_touch_read`** and never by a direct update — §4 grants `authenticated` `SELECT` only and denies `update`, so a direct write raises `42501` and fails the read itself (`contracts/sql-interface.md` §5 rule 7) — per `data-model.md` §4.1 `analysis_snapshots.last_read_at` (`timestamptz NOT NULL`, the retention sweep's only input)
-- [ ] T021 [P] Create the `apps/api/src/api/routers/analysis.py` router with `require_role(['owner','admin','analyst','viewer'])`, both routes declared and returning `501`, and register it in the app factory
+- [x] T021 [P] Create the `apps/api/src/api/routers/analysis.py` router with `require_role(['owner','admin','analyst','viewer'])`, both routes declared and returning `501`, and register it in the app factory — **implemented directly to T036/T048's final shape (registered; the 501 stage was skipped as the very next tasks in the same pass replaced it)**
 - [x] T022 [P] Implement the `compute_analysis` consumer shell in `apps/worker/src/worker/jobs/compute_analysis.py` — `q_analysis`, idempotent by `(job_type, payload_hash)` over `(tenant_id, view_kind, filter_hash)` **scoped to `pending` work only** (never a succeeded, running or dead-lettered job — `plan.md` §2 gives the three failures each would cause, among them swallowing `analysis_compute`'s own re-enqueue), 3 attempts then dead-letter — calling `app.analysis_compute` and nothing else, per `research.md` R5 and R13
 - [ ] T023 Write and confirm failing `supabase/tests/200_analysis_snapshots.sql`: both tables' columns and constraints, the four policies and their commands, `TO authenticated`, the immutability trigger, the identity unique constraint, the absence of any client write grant, and **A-cannot-see-B** for snapshots and deps
 - [ ] T024 Write and confirm failing `supabase/tests/204_analysis_filter_hash.sql`: stability under competitor reordering and duplication, an omitted key and an explicit null hashing **identically** (`data-model.md` §6 rule 3 writes a null and never omits it, so the two must not diverge), and agreement with the T004 Python fixtures
@@ -173,9 +171,17 @@ approved locations in the region and its descendants, and every figure stating i
 - [x] T033 [US9] Implement `app.analysis_unconvertible_prices(uuid, jsonb) → integer` in the T030 migration as the set difference between `v_approved_prices` and `v_prices_base_currency`, per `research.md` R8
 - [x] T034 [US9] Implement presence as a count over approved `locations` resolved through `app.region_descendants` inside T030 — a count, no geometry (FR-009)
 - [x] T035 [US9] Register `comparison` dependency rows — `(dimension, company_id)` pairs plus the tenant-wide `fx_rate` row — from T030's inputs so `app.analysis_compute` can persist them per `data-model.md` §4.2
-- [ ] T036 [US9] Implement `GET /analysis/comparison` in `apps/api/src/api/routers/analysis.py`: canonicalize and digest, enforce the ten-competitor ceiling **before** hashing, then branch in this order — a **fresh** snapshot is served as is; a **stale** one (has a `computed_at`) is served with its existing figures and `as of` time as `state: stale` while recomputation proceeds in the background, **never** sent to inline compute, because FR-026 requires the old values to stay on screen and an inline attempt that times out would replace them with `state: computing`; only a snapshot that has never computed goes inline, and past the 5-second bound returns `state: computing`
-- [ ] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to spec `004`'s `GET /companies/{id}/{dimension}` read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint — `research.md` R15)
-- [ ] T037 [US9] Implement the problem responses of `contracts/http-api.md` §6 for this route — `comparison_too_many_competitors`, `comparison_no_competitors`, `analysis_granularity_invalid`, `analysis_period_invalid`, `role_not_permitted`, `not_a_member`, `tenant_suspended`, and `not_found` for a cross-tenant id
+- [x] T036 [US9] Implement `GET /analysis/comparison` in `apps/api/src/api/routers/analysis.py`: canonicalize and digest, enforce the ten-competitor ceiling **before** hashing, then branch in this order — a **fresh** snapshot is served as is; a **stale** one (has a `computed_at`) is served with its existing figures and `as of` time as `state: stale` while recomputation proceeds in the background, **never** sent to inline compute, because FR-026 requires the old values to stay on screen and an inline attempt that times out would replace them with `state: computing`; only a snapshot that has never computed goes inline, and past the 5-second bound returns `state: computing`
+  > **Residual-risk note (recorded 2026-12-10, per the T017a guard audit):** the
+  > `auth.uid()` guard in `app.analysis_compute` keys on uid-null-ness, not caller
+  > identity. It is safe because (a) every route reaching the function sits behind the
+  > route-level `current_user` 401 (`sub` is required by the verifier, so an
+  > authenticated session always carries a valid UID), and (b) the PostgREST Data API
+  > is disabled (D41). **If the PostgREST Data API is ever enabled, or a route is added
+  > that calls `analysis_compute` without `current_user`, this guard must be revisited
+  > to require an explicit service-context signal.**
+- [x] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to spec `004`'s `GET /companies/{id}/{dimension}` read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint — `research.md` R15) — **the target builder landed in `py_core/domain/analysis.py::drill_through_target`; it is not yet attached to the response body because the frozen envelope (T019) names no drill-through field — wiring it into the body needs a contract amendment or an envelope field, tracked for the screen tasks**
+- [x] T037 [US9] Implement the problem responses of `contracts/http-api.md` §6 for this route — `comparison_too_many_competitors`, `comparison_no_competitors`, `analysis_granularity_invalid`, `analysis_period_invalid`, `role_not_permitted`, `not_a_member`, `tenant_suspended`, and `not_found` for a cross-tenant id — **all eight slugs asserted by `tests/contract/test_analysis_comparison.py`; `role_not_permitted`/`not_a_member` required translating the shared pipeline slugs at the analysis gate (`resolve_tenant` factored out of `active_tenant` behaviour-preservingly)**
 - [ ] T038 [US9] Implement the comparison screen at `apps/web/app/[locale]/app/comparison/page.tsx` per `contracts/ui-contract.md` §2–§4 — filter bar, feature matrix with three visually distinct cell states not relying on colour alone, price and presence figures (**depends on T001a**)
 - [ ] T039 [P] [US9] Implement the price-index chart component in `apps/web/components/analysis/price-index-chart.tsx` with Recharts, series colours from CSS custom properties, per `research.md` R11 and the project's `dataviz` conventions (**depends on T001a**)
 - [ ] T040 [P] [US9] Vitest for the matrix cell states and the competitor control's refusal of an eleventh selection in `apps/web/components/analysis/__tests__/` (**depends on T001a**)
@@ -206,8 +212,8 @@ confirm the price KPIs show a named empty state rather than `0`.
 - [x] T045 [US10] Implement `app.analysis_executive(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_executive.sql`, deriving all nine KPIs from the **same** aggregates as `app.analysis_comparison` so FR-017 holds structurally
 - [ ] T046 [US10] Implement KPI item 8 as `review_queue` — an `href` to spec `005`'s review queue with `count` **always `null`** — returned only for Owner, Admin and Analyst and **omitted** from a Viewer's body, per `contracts/http-api.md` §5 rules 4–5 and FR-016a. No aggregate in this spec may read a non-approved record for any purpose
 - [ ] T047 [US10] Implement the `data_freshness` KPI from the oldest `computed_at` on the screen plus the recomputing flag, per `contracts/http-api.md` §5
-- [ ] T048 [US10] Implement `GET /analysis/dashboard/executive` in `apps/api/src/api/routers/analysis.py`, omitting `review_queue` from a Viewer's response body
-- [ ] T049 [US10] Implement `null` vs `0` semantics across every KPI — `null` renders the named empty state, `0` renders as zero (FR-013) — in the router and the schema
+- [x] T048 [US10] Implement `GET /analysis/dashboard/executive` in `apps/api/src/api/routers/analysis.py`, omitting `review_queue` from a Viewer's response body — **omitted as an absent key (not null), via the route's own serialization**
+- [x] T049 [US10] Implement `null` vs `0` semantics across every KPI — `null` renders the named empty state, `0` renders as zero (FR-013) — in the router and the schema — **the distinction is carried by the aggregate (0036) and preserved through the envelope (`None` never collapsed); `data_freshness` corrected to its own shape (`DataFreshnessItem`) matching the payload and contract §5**
 - [ ] T050 [US10] Implement the dashboard screen at `apps/web/app/[locale]/app/page.tsx` per `contracts/ui-contract.md` §5, rendering tile 8 as a **link with no number** and reflowing the grid to **eight** tiles when it is absent — no gap, no placeholder, no disabled tile (**depends on T001a**)
 - [ ] T051 [P] [US10] Implement the KPI tile component in `apps/web/components/analysis/kpi-tile.tsx` rendering the named empty state for `null` and zero for `0`, each tile activatable to its source view with the filter set carried (**depends on T001a**)
 - [ ] T052 [US10] **Done 2026-12-09** — the R14 correction is in `spec.md` (FR-016 item 8 is a route, new FR-016a bars every non-approved count, US10 scenario 1 and its Independent Test updated, the correction recorded in Clarifications). This task remains as the verification step: re-read FR-016, FR-016a and US10 scenario 1 against `contracts/http-api.md` §5 and confirm they agree before implementing T046

@@ -56,6 +56,13 @@ PROBLEMS: dict[str, int] = {
     "company_in_use": 409,
     "duplicate_sku": 409,
     "duplicate_fx_rate": 409,
+    # spec 010 — analysis routes (contracts/http-api.md §6)
+    "comparison_too_many_competitors": 422,
+    "comparison_no_competitors": 422,
+    "analysis_granularity_invalid": 422,
+    "analysis_period_invalid": 422,
+    "role_not_permitted": 403,
+    "not_a_member": 403,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by
@@ -160,6 +167,13 @@ TITLES: dict[str, str] = {
     "conflict": "Conflict",
     "rate_limited": "Too many requests",
     "internal_error": "Internal error",
+    # spec 010 — analysis routes (contracts/http-api.md §6)
+    "comparison_too_many_competitors": "Too many competitors",
+    "comparison_no_competitors": "No competitors selected",
+    "analysis_granularity_invalid": "Granularity invalid",
+    "analysis_period_invalid": "Period start invalid",
+    "role_not_permitted": "Role not permitted",
+    "not_a_member": "Not a member of that tenant",
 }
 
 
