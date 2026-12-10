@@ -99,6 +99,10 @@ select tests.authenticate_as('view@mdl.example');
 select lives_ok(
   format($$update public.locations set name = 'Hijacked' where tenant_id = %L$$, :'acme'),
   'a Viewer''s locations update matches no row');
+-- Read back as the Owner: since spec 005 migration 0032 a Viewer sees approved
+-- rows only, and this row is at draft, so a Viewer's read-back would return
+-- NULL and pass for the wrong reason.
+select tests.authenticate_as('own@mdl.example');
 select is((select name from public.locations where tenant_id = :'acme'),
           'Riyadh Store',
           'and the location is unchanged');

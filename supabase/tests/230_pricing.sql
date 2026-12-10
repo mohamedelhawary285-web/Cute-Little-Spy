@@ -125,6 +125,12 @@ select tests.authenticate_as('view@mdpr.example');
 select lives_ok(
   format($$update public.prices set amount = 1 where tenant_id = %L$$, :'acme'),
   'a Viewer''s price update matches no row');
+-- Read back as the Owner, not the Viewer. Since spec 005 migration 0032 a
+-- Viewer sees approved rows only, and this row is at draft, so a read-back as
+-- the Viewer would return NULL -- which would pass for "not 'Hijacked'" while
+-- actually proving nothing about whether the update landed. The owner can see
+-- the row, so this asserts what it says it does.
+select tests.authenticate_as('own@mdpr.example');
 select is((select amount from public.prices where tenant_id = :'acme'),
           99.50::numeric,
           'and the price is unchanged');

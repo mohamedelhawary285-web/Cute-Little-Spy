@@ -135,7 +135,15 @@ select throws_ok(
           values (%L, 'competitor', 'Injected', 'manual')$$, :'tenant_b'),
   '42501'::char(5), NULL::text, 'the field supervisor cannot insert into tenant B');
 select tests.authenticate_as('viewer@md7-a.example');
-select is((select count(*) from public.companies where tenant_id = :'tenant_a'), 1::bigint, 'the viewer reads it');
+-- FLIPPED by spec 005 migration 0032, in the same change that narrowed the
+-- policy. The tenant-A company is at `draft`, and roles-and-permissions.md §2
+-- rule 3 makes draft, submitted and rejected records invisible to a Viewer.
+-- This assertion previously expected 1 and so encoded the unenforced gap as
+-- expected behaviour. 470_approved_only_reads.sql proves the positive half --
+-- that a Viewer DOES read the same row once it is approved -- so the rule is
+-- pinned in both directions rather than only as an absence.
+select is((select count(*) from public.companies where tenant_id = :'tenant_a'), 0::bigint,
+          'the viewer does NOT read a draft company (rule 3; spec 005 migration 0032)');
 select throws_ok(
   format($$insert into public.companies (tenant_id, kind, name, method)
           values (%L, 'competitor', 'Injected', 'manual')$$, :'tenant_b'),

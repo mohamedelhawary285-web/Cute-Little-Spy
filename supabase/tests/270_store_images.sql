@@ -88,6 +88,10 @@ select tests.authenticate_as('view@mds2.example');
 select lives_ok(
   format($$update public.store_images set alt_text = 'Hijacked' where tenant_id = %L$$, :'acme'),
   'a Viewer''s store_images update matches no row');
+-- Read back as the Owner: since spec 005 migration 0032 a Viewer sees approved
+-- rows only, and this row is at draft, so a Viewer's read-back would return
+-- NULL and pass for the wrong reason.
+select tests.authenticate_as('own@mds2.example');
 select is((select alt_text from public.store_images where tenant_id = :'acme'),
           'Front',
           'and the image reference is unchanged');

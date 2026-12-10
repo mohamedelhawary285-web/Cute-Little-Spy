@@ -28,11 +28,24 @@ prices) is spec `008`'s and is not implemented here.
 
 ## Technical Context
 
-**Migration slots (recorded 2026-12-09)**: spec `004`'s set ends at `0022_market_data_store_images.sql`,
-so this spec's forward-only set is **`0023`–`0027`**: `0023_review_tenant_settings` (T004),
-`0024_review_tables` (T005), `0025_review_transition` (T008), `0026_review_views` (T012),
-`0027_review_queue_view` (T016). Exact contents are pinned in each task; `scripts/check_migrations.py`
-enforces the ordering.
+**Migration slots (recorded 2026-12-09; CORRECTED 2026-12-10)**: the original record read `0023`-`0027`,
+taken when spec `004`'s set (ending at `0022_market_data_store_images.sql`) was the newest. Spec `010`'s
+schema and function set has since taken `0023`-`0027`, so this spec's forward-only set is **`0028`-`0033`**:
+
+| Migration | Task |
+|---|---|
+| `0028_review_tenant_settings` | T005 |
+| `0029_review_tables` | T007 |
+| `0030_review_transition` | T010 |
+| `0031_review_views` | T012 |
+| `0032_review_approved_only_reads` | T033 (Phase 9) |
+| `0033_review_queue_view` | T014 |
+
+`scripts/check_migrations.py` enforces the ordering. Note also that `data-model.md` §2 and
+`contracts/sql-interface.md` §1 list `auto_approve_enabled` and `ai_confidence_threshold` as additions:
+migration `0005` already created both, along with `approved_edit_policy`, so `0028` adds only
+`auto_approve_dimensions` and `companies.archived_at`. The design is unchanged -- every setting it names
+is present -- but re-adding an existing column would fail the migration outright.
 
 **Language/Version**: SQL / PL/pgSQL on Postgres 17; Python 3.15 (fall back to 3.14) for the API
 surface.

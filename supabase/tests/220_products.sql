@@ -125,6 +125,12 @@ select tests.authenticate_as('view@mdp.example');
 select lives_ok(
   format($$update public.products set name = 'Hijacked' where tenant_id = %L$$, :'acme'),
   'a Viewer''s product update matches no row');
+-- Read back as the Owner, not the Viewer. Since spec 005 migration 0032 a
+-- Viewer sees approved rows only, and this row is at draft, so a read-back as
+-- the Viewer would return NULL -- which would pass for "not 'Hijacked'" while
+-- actually proving nothing about whether the update landed. The owner can see
+-- the row, so this asserts what it says it does.
+select tests.authenticate_as('own@mdp.example');
 select is((select name from public.products where tenant_id = :'acme' and sku = 'SKU-1'),
           'Widget',
           'and the product is unchanged');
