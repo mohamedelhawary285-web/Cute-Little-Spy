@@ -18,3 +18,15 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/worker"]
+
+[dependency-groups]
+dev = [
+  "pytest",
+  "pytest-asyncio",
+]
+
+[tool.pytest.ini_options]
+# Every fixture here is async; without this they are collected but never
+# awaited, and the suite reports passes for tests that did not run.
+asyncio_mode = "auto"
+testpaths = ["tests"]

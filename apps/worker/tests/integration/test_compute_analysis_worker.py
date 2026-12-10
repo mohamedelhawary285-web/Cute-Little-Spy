@@ -1,0 +1,259 @@
+"""The `compute_analysis` retry contract (spec 010 T022, T067).
+
+It lives in the worker package because that is the only place it can: `worker`
+is not a dependency of `api`, so the module is not importable from the API's
+test root -- the first draft of this file sat there and failed to collect with
+ModuleNotFoundError. The Python gate is therefore TWO commands, and both belong
+in CI:
+
+    uv run --package api    pytest
+    uv run --package worker pytest
+
+The connection here is NOT an `api_user` one. The worker
+runs as the service role, for which RLS does not filter at all — that is the
+whole reason `app.analysis_compute` takes `p_tenant_id` explicitly and guards
+itself (research R3). Pointing this at `api_user` would test the wrong path.
+
+Every assertion is about a TERMINAL state for the message. The failure mode
+that matters is not losing work — pgmq redelivers on its own — it is a message
+that can never succeed spinning forever and taking the consumer down with it.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import uuid
+
+import pytest
+
+from worker.jobs.compute_analysis import MAX_ATTEMPTS, QUEUE_NAME, Outcome, handle_once
+
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
+
+#: A filter set that hashes fine and registers a snapshot, then fails inside
+#: the aggregate: period_start is not the first day of its month, so
+#: `app.analysis_period_bounds` raises P0022. That ordering is what the
+#: dead-letter assertions need — the snapshot must EXIST for the failure to be
+#: recorded on it.
+FAILING_FILTERS = {
+    "competitor_ids": [],
+    "granularity": "month",
+    "period_start": "2026-01-15",
+}
+
+GOOD_FILTERS = {
+    "competitor_ids": [],
+    "granularity": "month",
+    "period_start": "2026-01-01",
+}
+
+
+@pytest.fixture
+async def conn():
+    """A service-role-equivalent connection in a rolled-back transaction."""
+    import asyncpg
+
+    c = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+    tx = c.transaction()
+    await tx.start()
+    try:
+        yield c
+    finally:
+        await tx.rollback()
+        await c.close()
+
+
+async def _tenant(conn) -> uuid.UUID:
+    return await conn.fetchval(
+        """
+        insert into public.tenants (name, slug, country, base_currency,
+                                    default_locale, status)
+        values ('w', 'w-' || substr(gen_random_uuid()::text, 1, 8), 'SA', 'SAR',
+                'en', 'active')
+        returning id
+        """
+    )
+
+
+async def _send(conn, tenant_id: uuid.UUID, filters: dict) -> int:
+    """Queue a message directly, bypassing the dedupe entry point.
+
+    `app.enqueue_analysis_recompute` reads the filter set from an existing
+    snapshot row, so it cannot queue work for a question never computed — which
+    is exactly the cold hand-off this worker has to handle.
+    """
+    return await conn.fetchval(
+        "select pgmq.send($1, $2::jsonb)",
+        QUEUE_NAME,
+        json.dumps(
+            {
+                "tenant_id": str(tenant_id),
+                "view_kind": "comparison",
+                "filter_hash": "0" * 64,
+                "filters": filters,
+            }
+        ),
+    )
+
+
+async def test_idle_queue_is_not_an_error(conn) -> None:
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    assert (await handle_once(conn)).outcome is Outcome.IDLE
+
+
+async def test_a_good_message_computes_and_is_deleted(conn) -> None:
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+    await _send(conn, tenant_id, GOOD_FILTERS)
+
+    result = await handle_once(conn)
+    assert result.outcome is Outcome.COMPUTED, result.detail
+
+    # Deleted, not archived: a succeeded message must not reserve the
+    # idempotence key, or the next approval would enqueue nothing.
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+    assert (
+        await conn.fetchval(
+            "select count(*) from public.analysis_snapshots where tenant_id = $1",
+            tenant_id,
+        )
+        == 1
+    )
+
+
+async def test_a_malformed_message_is_archived_immediately(conn) -> None:
+    """Not retried three times first: the outcome would be identical."""
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    await conn.fetchval(
+        "select pgmq.send($1, $2::jsonb)", QUEUE_NAME, json.dumps({"nonsense": True})
+    )
+
+    result = await handle_once(conn)
+    assert result.outcome is Outcome.MALFORMED
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+
+
+async def test_handle_once_never_raises_on_a_failing_compute(conn) -> None:
+    """A bad filter set must not take the consumer down.
+
+    A loop that dies here stops processing every OTHER tenant's work, which
+    turns one unlucky filter set into an outage.
+    """
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+    await _send(conn, tenant_id, FAILING_FILTERS)
+
+    result = await handle_once(conn)  # must not raise
+    assert result.outcome is Outcome.RETRY
+    assert result.detail is not None
+
+
+async def test_attempts_remaining_leaves_the_message_for_redelivery(conn) -> None:
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+    await _send(conn, tenant_id, FAILING_FILTERS)
+
+    assert (await handle_once(conn)).outcome is Outcome.RETRY
+
+    # Still in the queue: pgmq redelivers when the visibility timeout expires.
+    # Nothing was written to the snapshot either -- a transient failure is not
+    # something a reader needs to see on a figure.
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 1
+    assert (
+        await conn.fetchval(
+            """
+            select count(*) from public.analysis_snapshots
+             where tenant_id = $1 and compute_failed_at is not null
+            """,
+            tenant_id,
+        )
+        == 0
+    )
+
+
+async def test_exhausted_attempts_on_a_COLD_compute_leave_no_snapshot(conn) -> None:
+    """A cold compute that never succeeds is terminal for the message, and
+    leaves nothing behind.
+
+    `app.analysis_compute` runs in ONE transaction (contract section 5 rule 3),
+    so the savepoint rollback undoes its register-before-read insert along with
+    everything else. There is therefore no snapshot for the dead-letter to
+    annotate -- which is coherent, because there is also no figure on screen to
+    annotate. The update simply matches no row.
+    """
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+    await _send(conn, tenant_id, FAILING_FILTERS)
+
+    assert (await handle_once(conn)).outcome is Outcome.RETRY
+    await conn.execute(
+        "update pgmq.q_analysis set read_ct = $1, vt = now() - interval '1 second'",
+        MAX_ATTEMPTS,
+    )
+
+    result = await handle_once(conn)
+    assert result.outcome is Outcome.DEAD_LETTERED, result.detail
+
+    # Terminal for the message: archived, not left visible to spin on.
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+    assert (
+        await conn.fetchval(
+            "select count(*) from public.analysis_snapshots where tenant_id = $1",
+            tenant_id,
+        )
+        == 0
+    ), "the atomic compute rolled back its own registration"
+
+
+async def test_exhausted_attempts_record_the_error_on_an_EXISTING_figure(conn) -> None:
+    """FR-028, the path that matters: the error lands on the figure a reader
+    is looking at, and the figure keeps its values.
+
+    Driven by suspending the tenant after a successful compute. That makes the
+    SAME filter set fail -- at `analysis_compute`'s tenant check, before it
+    registers anything -- so the snapshot from the first pass is still there to
+    carry the error, which is exactly the production shape: a figure that was
+    computed once and whose recomputation now fails.
+    """
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+
+    # A good compute first, so a figure exists.
+    await _send(conn, tenant_id, GOOD_FILTERS)
+    assert (await handle_once(conn)).outcome is Outcome.COMPUTED
+    await conn.execute(
+        "update public.analysis_snapshots set stale_at = now() where tenant_id = $1",
+        tenant_id,
+    )
+
+    # Now make its recomputation fail, for the same question.
+    await conn.execute(
+        "update public.tenants set status = 'suspended' where id = $1", tenant_id
+    )
+    await _send(conn, tenant_id, GOOD_FILTERS)
+    await conn.execute(
+        "update pgmq.q_analysis set read_ct = $1, vt = now() - interval '1 second'",
+        MAX_ATTEMPTS,
+    )
+
+    result = await handle_once(conn)
+    assert result.outcome is Outcome.DEAD_LETTERED, result.detail
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+
+    row = await conn.fetchrow(
+        """
+        select compute_failed_at, compute_error, stale_at, payload
+          from public.analysis_snapshots where tenant_id = $1
+        """,
+        tenant_id,
+    )
+    assert row is not None
+    assert row["compute_failed_at"] is not None
+    assert row["compute_error"], "the reader must be told WHY it is not updating"
+    assert row["stale_at"] is not None, (
+        "stale_at must survive a dead-letter: the figure keeps answering with "
+        "its old values and the error beside them, never blanked (FR-028)"
+    )

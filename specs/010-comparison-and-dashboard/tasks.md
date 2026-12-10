@@ -62,9 +62,9 @@ rather than an assumption.
 - [x] T001 Run `npm run db:check` and record the next free migration numbers for this spec's set in `specs/010-comparison-and-dashboard/plan.md` under Technical Context; confirm the guard reports OK and not "could not check" — exit 2 is not a pass
 - [ ] T001a Scaffold `apps/web` (Next.js 14.2.35, App Router, next-intl v3, Tailwind, shadcn/ui) and `packages/api-client`, the two P0.1 deliverables `pnpm-workspace.yaml` already globs, and confirm `pnpm install` and `pnpm test` run. **Every screen task in this file depends on this**; if specs `002`/`003` have already delivered it, verify and tick
 - [ ] T002 [P] Create failing pgTAP skeletons with `plan(0)` and a deliberate `fail()` in `supabase/tests/200_analysis_snapshots.sql`, `201_analysis_invalidation.sql`, `202_analysis_approved_only.sql`, `203_analysis_reader_set.sql`, `204_analysis_filter_hash.sql`
-- [ ] T003 [P] Create the Python module skeletons `packages/py-core/src/py_core/domain/analysis.py` and `packages/py-core/src/py_core/repositories/analysis.py` with the public signatures from `contracts/sql-interface.md` §5 and no bodies
+- [x] T003 [P] Create the Python module skeletons `packages/py-core/src/py_core/domain/analysis.py` and `packages/py-core/src/py_core/repositories/analysis.py` with the public signatures from `contracts/sql-interface.md` §5 and no bodies
 - [x] T004 [P] Create the test fixture directory `apps/api/tests/fixtures/analysis/` holding the canonical filter-set fixtures that T014 and T015 must agree on
-- [ ] T005 [P] Add the `q_analysis` consumer registration stub in `apps/worker/src/worker/jobs/__init__.py` so the worker boots with the queue declared and no handler
+- [x] T005 [P] Add the `q_analysis` consumer registration stub in `apps/worker/src/worker/jobs/__init__.py` so the worker boots with the queue declared and no handler
 
 ---
 
@@ -111,10 +111,30 @@ until this phase is green.
 
 ### Shared API and worker plumbing
 
-- [ ] T019 [P] Implement the response envelope models — `state`, `computed_at`, `stale_since`, `filters`, `figures`, `record_counts`, `unconvertible_prices`, `compute_error` — in `apps/api/src/api/schemas/analysis.py` per `contracts/http-api.md` §3
-- [ ] T020 [P] Implement the snapshot read/write repository and the inline-compute call, including `set local statement_timeout = '5s'` and the `57014` → `state: computing` conversion, in `packages/py-core/src/py_core/repositories/analysis.py` per `research.md` R6 and `contracts/sql-interface.md` §9; update `analysis_snapshots.last_read_at` on every served read including a `304` **through `app.analysis_touch_read`** and never by a direct update — §4 grants `authenticated` `SELECT` only and denies `update`, so a direct write raises `42501` and fails the read itself (`contracts/sql-interface.md` §5 rule 7) — per `data-model.md` §4.1 `analysis_snapshots.last_read_at` (`timestamptz NOT NULL`, the retention sweep's only input)
+> **Status 2026-12-10.** T019 (envelope), T020 (repository) and T022/T067 (the worker) are done.
+> **T021, T036, T036a, T037, T048, T049 and T025 are BLOCKED on spec `001`'s API layer**, which
+> does not exist: `apps/api/src/api/` holds only `problems.py` and the new `schemas/`. Specifically
+> missing are spec `001` **T027** (`api/main.py`, the app factory -- `tests/conftest.py` already
+> imports `create_app` from it), **T033** (`deps/active_tenant.py`), **T035**
+> (`deps/require_role.py`) and **T032** (the `contract("stable"|"draft")` machinery and the
+> OpenAPI document). There is no `contracts/` directory at the repo root at all, so there is no
+> document in which to mark `/analysis/*` `draft` either. `api_user` is also absent from the local
+> database (`create_api_user.sql` has not been run), so `conftest.py`'s `db_session` fixture
+> cannot connect.
+>
+> **The Python gate is TWO commands**, because the suites need different package environments --
+> `worker` is not a dependency of `api`, so the worker tests are not importable from the API's
+> environment. Both must run from their own package directory, or pytest takes the repo root as
+> rootdir, finds no `asyncio_mode` config and sweeps up the other suite:
+>
+>     cd apps/api    && uv run --package api    pytest
+>     cd apps/worker && uv run --package worker pytest
+
+
+- [x] T019 [P] Implement the response envelope models — `state`, `computed_at`, `stale_since`, `filters`, `figures`, `record_counts`, `unconvertible_prices`, `compute_error` — in `apps/api/src/api/schemas/analysis.py` per `contracts/http-api.md` §3
+- [x] T020 [P] Implement the snapshot read/write repository and the inline-compute call, including `set local statement_timeout = '5s'` and the `57014` → `state: computing` conversion, in `packages/py-core/src/py_core/repositories/analysis.py` per `research.md` R6 and `contracts/sql-interface.md` §9; update `analysis_snapshots.last_read_at` on every served read including a `304` **through `app.analysis_touch_read`** and never by a direct update — §4 grants `authenticated` `SELECT` only and denies `update`, so a direct write raises `42501` and fails the read itself (`contracts/sql-interface.md` §5 rule 7) — per `data-model.md` §4.1 `analysis_snapshots.last_read_at` (`timestamptz NOT NULL`, the retention sweep's only input)
 - [ ] T021 [P] Create the `apps/api/src/api/routers/analysis.py` router with `require_role(['owner','admin','analyst','viewer'])`, both routes declared and returning `501`, and register it in the app factory
-- [ ] T022 [P] Implement the `compute_analysis` consumer shell in `apps/worker/src/worker/jobs/compute_analysis.py` — `q_analysis`, idempotent by `(job_type, payload_hash)` over `(tenant_id, view_kind, filter_hash)` **scoped to `pending` work only** (never a succeeded, running or dead-lettered job — `plan.md` §2 gives the three failures each would cause, among them swallowing `analysis_compute`'s own re-enqueue), 3 attempts then dead-letter — calling `app.analysis_compute` and nothing else, per `research.md` R5 and R13
+- [x] T022 [P] Implement the `compute_analysis` consumer shell in `apps/worker/src/worker/jobs/compute_analysis.py` — `q_analysis`, idempotent by `(job_type, payload_hash)` over `(tenant_id, view_kind, filter_hash)` **scoped to `pending` work only** (never a succeeded, running or dead-lettered job — `plan.md` §2 gives the three failures each would cause, among them swallowing `analysis_compute`'s own re-enqueue), 3 attempts then dead-letter — calling `app.analysis_compute` and nothing else, per `research.md` R5 and R13
 - [ ] T023 Write and confirm failing `supabase/tests/200_analysis_snapshots.sql`: both tables' columns and constraints, the four policies and their commands, `TO authenticated`, the immutability trigger, the identity unique constraint, the absence of any client write grant, and **A-cannot-see-B** for snapshots and deps
 - [ ] T024 Write and confirm failing `supabase/tests/204_analysis_filter_hash.sql`: stability under competitor reordering and duplication, an omitted key and an explicit null hashing **identically** (`data-model.md` §6 rule 3 writes a null and never omits it, so the two must not diverge), and agreement with the T004 Python fixtures
 - [ ] T025 Mark both operations `x-contract-status: draft` in the OpenAPI document and record in `contracts/CHANGELOG.md` why `/analysis/*` is not `stable` yet, per `contracts/README.md`'s stability rule
@@ -244,7 +264,7 @@ recomputation produces the new value; assert double delivery changes nothing.
 - [x] T064a [US12] Add the `AFTER UPDATE OF timezone, base_currency ON public.tenants` trigger in T063's migration, calling the **separate** `app.invalidate_analysis_snapshots_all(uuid)` entry point of `contracts/sql-interface.md` §7 — **not** the per-dimension function with a null `company_id`, whose matcher reads `d.company_id = p_company_id`, never true against null, so only already-tenant-wide dependency rows would match and every comparison of named competitors would stay fresh. Neither column is part of the filter set, so the `filter_hash` does not move and the snapshot would otherwise rest silently on the old timezone or base currency
 - [x] T065 [US12] Add the per-dimension `AFTER INSERT OR UPDATE OR DELETE … FOR EACH ROW` triggers on every table named in `app.analysis_dimension`, firing only on the approved-boundary crossings tabulated in `contracts/sql-interface.md` §7, in `supabase/migrations/NNNN_analysis_invalidation_triggers.sql`
 - [x] T066 [US12] Add the RI-cascade guard to T065's triggers using `pg_catalog.pg_trigger_depth()`, matching the mechanism `0009_foundation_audit.sql` already uses, so a `tenants` deletion does not fire them
-- [ ] T067 [US12] Implement the `compute_analysis` handler body in `apps/worker/src/worker/jobs/compute_analysis.py`, reading `(tenant_id, view_kind, filters)` from the message — the **canonical filter set**, not only its hash, which is a one-way digest the worker could not reverse on a cold hand-off (`plan.md` §2) — and calling `app.analysis_compute` and, on attempt exhaustion, writing `data-model.md` §4.1 `analysis_snapshots.compute_failed_at` and `analysis_snapshots.compute_error` (both nullable; set together, and neither changes `stale_at`)
+- [x] T067 [US12] Implement the `compute_analysis` handler body in `apps/worker/src/worker/jobs/compute_analysis.py`, reading `(tenant_id, view_kind, filters)` from the message — the **canonical filter set**, not only its hash, which is a one-way digest the worker could not reverse on a cold hand-off (`plan.md` §2) — and calling `app.analysis_compute` and, on attempt exhaustion, writing `data-model.md` §4.1 `analysis_snapshots.compute_failed_at` and `analysis_snapshots.compute_error` (both nullable; set together, and neither changes `stale_at`)
 - [x] T068 [US12] Add the two `pg_cron` entries of `data-model.md` §9 in `supabase/migrations/NNNN_analysis_cron.sql` — `analysis_recompute_backstop` every 5 minutes and `analysis_snapshot_retention` nightly at 30 days — both skipping tenants whose `status <> 'active'`
 - [ ] T069 [US12] Surface the stale and computing states in both screens per `contracts/ui-contract.md` §3: a stale figure keeps its values and `as of` with a recomputing indicator, never a skeleton; a failure replaces the indicator with the error and a retry (**depends on the web scaffold — see below**)
 

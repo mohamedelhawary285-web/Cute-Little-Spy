@@ -1,0 +1,192 @@
+"""The analysis response envelope (spec 010 T019).
+
+Shape per `contracts/http-api.md` §3-§5. These models are the contract the two
+routes serialize into; the routes themselves are blocked on spec `001`'s app
+factory and `require_role` dependency (T027/T033/T035), which do not exist yet.
+
+Two distinctions carry requirements and are easy to lose in a refactor:
+
+**`None` is not zero (FR-013).** A KPI value of `None` means *no approved data*
+and renders a named empty state; `0` means the figure is genuinely zero. Both
+are legal and they must not be collapsed — a bare `0` where there is no data
+tells the reader something false. So every value field is `float | int | None`
+rather than defaulted to 0, and `model_dump` is used with `exclude_none=False`
+so a `None` survives into the body as `null`.
+
+**An absent key is not a null (FR-008).** `MarketShareFigure` omits `share_pct`
+entirely when no share is approved, rather than sending `null`. The client shows
+no share at all rather than inferring one, and the two cases are different:
+`null` would mean "we looked and the answer is nothing", absence means "this
+question has no approved answer".
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import StrEnum
+from typing import Any, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict, Field
+
+__all__ = [
+    "ComparisonFigures",
+    "ComparisonResponse",
+    "ExecutiveResponse",
+    "FeatureRow",
+    "KpiItem",
+    "MarketShareFigure",
+    "PresenceFigure",
+    "PriceFigure",
+    "ReviewQueueItem",
+    "SnapshotState",
+]
+
+
+class SnapshotState(StrEnum):
+    """The three states of `data-model.md` §10 and FR-026.
+
+    `stale` is served WITH its figures and its original `as of` time while a
+    recomputation proceeds — never a skeleton, never blanked. `computing` is the
+    only state with no figures, and is reached on a first-ever request past the
+    5-second bound.
+    """
+
+    FRESH = "fresh"
+    STALE = "stale"
+    COMPUTING = "computing"
+
+
+class _Base(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class CompanyRef(_Base):
+    company_id: UUID
+    is_own: bool
+    name: str
+    # An archived company that was requested keeps its column with empty
+    # figures, so the screen can say why rather than silently shrinking
+    # (contract §4 rule 5).
+    archived: bool = False
+
+
+class FeatureRow(_Base):
+    feature_id: str
+    #: company_id -> holds | does_not_hold | not_known. Every company in the
+    #: comparison set appears in every row: a missing key is not permitted
+    #: (contract §4 rule 1), because an absent cell and a `not_known` cell
+    #: would render identically while meaning different things.
+    cells: dict[UUID, Literal["holds", "does_not_hold", "not_known"]]
+    own_position: Literal["leads", "lags", "level"]
+
+
+class PriceFigure(_Base):
+    min: float | None = None
+    avg: float | None = None
+    max: float | None = None
+    #: Always the tenant's base currency: every amount is converted at the rate
+    #: applicable to each record's own effective date (FR-006, D5).
+    currency: str
+    #: 100 = the comparison set's average.
+    index: float | None = None
+    records: int = 0
+    #: Approved prices that could not be converted (FR-006). Reported, never
+    #: silently dropped — a figure that quietly described a smaller population
+    #: than the analyst asked about would be the failure this count prevents.
+    unconvertible: int = 0
+
+
+class MarketShareFigure(_Base):
+    approved: bool
+    #: Absent entirely when `approved` is false — not null, not zero (FR-008).
+    share_pct: float | None = Field(default=None, exclude=False)
+
+    def model_dump(self, **kwargs: Any) -> dict[str, Any]:  # type: ignore[override]
+        data = super().model_dump(**kwargs)
+        if not self.approved:
+            data.pop("share_pct", None)
+        return data
+
+
+class PresenceFigure(_Base):
+    #: A count. There is no geometry in this response — the locations map is R2
+    #: (contract §4 rule 4).
+    locations: int = 0
+    region_id: UUID | None = None
+    includes_descendants: bool = False
+
+
+class ComparisonFigures(_Base):
+    companies: list[CompanyRef] = Field(default_factory=list)
+    features: list[FeatureRow] = Field(default_factory=list)
+    prices: dict[UUID, PriceFigure] = Field(default_factory=dict)
+    market_share: dict[UUID, MarketShareFigure] = Field(default_factory=dict)
+    presence: dict[UUID, PresenceFigure] = Field(default_factory=dict)
+
+
+class _Envelope(_Base):
+    """The fields every analysis response carries (contract §3)."""
+
+    state: SnapshotState
+    #: The `as of` time every figure must carry (FR-015, FR-026). Null only in
+    #: the `computing` state, where nothing has been computed yet.
+    computed_at: datetime | None = None
+    #: When the figure FIRST went stale, not when it was last invalidated —
+    #: `app.invalidate_analysis_snapshots` keeps the earliest via coalesce.
+    stale_since: datetime | None = None
+    #: The canonical filter set that produced these figures, verbatim (FR-002).
+    #: Returned so a screenshot carries its own provenance and a drill-through
+    #: can reconstruct the query without reversing a digest.
+    filters: dict[str, Any] = Field(default_factory=dict)
+    record_counts: dict[str, int] = Field(default_factory=dict)
+    #: Present only when recomputation exhausted its attempts (FR-028). The
+    #: figures stay on screen beside it.
+    compute_error: str | None = None
+
+
+class ComparisonResponse(_Envelope):
+    figures: ComparisonFigures = Field(default_factory=ComparisonFigures)
+
+
+class KpiItem(_Base):
+    #: None means NO APPROVED DATA and renders a named empty state; 0 renders
+    #: as zero (FR-013).
+    value: float | int | None = None
+    currency: str | None = None
+    period: str | None = None
+    #: The view this KPI came from, so every tile is activatable to its source
+    #: with the filter set carried.
+    href: str | None = None
+
+
+class ReviewQueueItem(_Base):
+    """KPI item 8 — a route, not a count (FR-016a, research R14).
+
+    `count` is `null` BY CONTRACT and populating it is a constitution
+    violation rather than a feature: a review-queue size is information about
+    non-approved records, and Principle V admits no figure derived from them.
+    The type is `None` rather than `int | None` so a future edit that tries to
+    put a number here fails at the model instead of shipping.
+
+    Omitted entirely from a Viewer's body, because
+    `roles-and-permissions.md` §2 rule 3 makes non-approved work invisible to
+    them — a Viewer's dashboard is complete at eight items, with no gap and no
+    disabled tile.
+    """
+
+    count: None = None
+    href: str
+
+
+class ExecutiveResponse(_Envelope):
+    competitors_tracked: KpiItem
+    features_tracked: KpiItem
+    our_price_avg: KpiItem
+    our_price_index: KpiItem
+    our_market_share: KpiItem
+    our_presence: KpiItem
+    unconvertible_prices: KpiItem
+    data_freshness: KpiItem
+    #: Owner, Admin and Analyst only.
+    review_queue: ReviewQueueItem | None = None
