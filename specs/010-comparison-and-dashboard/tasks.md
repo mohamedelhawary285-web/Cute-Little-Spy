@@ -1,0 +1,424 @@
+---
+
+description: "Task list for spec 010 — Unified Comparison, Executive Dashboard and Snapshots"
+---
+
+# Tasks: Unified Comparison, Executive Dashboard and Snapshots
+
+**Input**: Design documents from `/specs/010-comparison-and-dashboard/`
+
+**Prerequisites**: [plan.md](./plan.md), [spec.md](./spec.md), [research.md](./research.md), [data-model.md](./data-model.md), [contracts/](./contracts/), [quickstart.md](./quickstart.md)
+
+**Tests**: **Required, not optional.** Constitution Principle III makes test-first a quality gate, and
+`plan.md` commits to pgTAP written and failing before any DDL. Every test task in this file precedes
+the implementation it covers.
+
+**Organization**: Grouped by the spec's user stories (9–14, continuing the project-wide sequence) so
+each can be implemented, tested and demonstrated independently.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: Can run in parallel (different files, no dependency on incomplete work)
+- **[Story]**: `[US9]`–`[US14]`, matching `spec.md`
+- Exact file paths in every description
+
+## Path Conventions
+
+Monorepo, per `plan.md` §Project Structure: `supabase/migrations/`, `supabase/tests/`,
+`apps/api/src/api/`, `apps/worker/src/worker/`, `packages/py-core/src/py_core/`, `apps/web/`.
+
+## Authorship (Principle IX, D44/D45)
+
+| Area | Author | Never delegated |
+|---|---|---|
+| `supabase/migrations/`, `supabase/tests/` | **Claude Code** | Yes — migrations, RLS, security-definer functions and the whole pgTAP suite |
+| `apps/api`, `apps/worker`, `packages/py-core` bodies | Qwen Code, behind these contracts | Contract and schema authored here |
+| `apps/web` screens | GLM-5.3, from the approved design | — |
+| Test bodies, fixtures, translations | Nemotron 3.5 Super VL | pgTAP stays with Claude Code in every phase |
+
+Every delegated diff: `/sparc:reviewer` → Claude Code against this spec → CI.
+
+## Blocking prerequisites outside this feature
+
+These are **not** tasks of this spec; they gate it.
+
+| Prerequisite | Gates | Status |
+|---|---|---|
+| Spec `005` implemented — `v_approved_*`, `v_prices_base_currency`, the two approved-edit policies | Every aggregate, Phase 3 onward | **Not written** |
+| Spec `004` implemented — the dimension tables | Every aggregate | **Not written** |
+| Spec `009` implemented — `research_projects` | US13's project scenarios only | **Not written** |
+| `apps/web` + `packages/api-client` scaffold (P0.1) | Every screen task (US9, US10, US14) | **Not in repository** |
+
+The database, API and worker two-thirds of this feature depend only on `004`/`005`. The screens
+additionally need the web scaffold — which is why **T001a** exists in Phase 1 as an explicit gate
+rather than an assumption.
+
+---
+
+## Phase 1: Setup
+
+**Purpose**: Establish the migration slot and the failing-test skeletons before any schema exists.
+
+- [ ] T001 Run `npm run db:check` and record the next free migration numbers for this spec's set in `specs/010-comparison-and-dashboard/plan.md` under Technical Context; confirm the guard reports OK and not "could not check" — exit 2 is not a pass
+- [ ] T001a Scaffold `apps/web` (Next.js 14.2.35, App Router, next-intl v3, Tailwind, shadcn/ui) and `packages/api-client`, the two P0.1 deliverables `pnpm-workspace.yaml` already globs, and confirm `pnpm install` and `pnpm test` run. **Every screen task in this file depends on this**; if specs `002`/`003` have already delivered it, verify and tick
+- [ ] T002 [P] Create failing pgTAP skeletons with `plan(0)` and a deliberate `fail()` in `supabase/tests/200_analysis_snapshots.sql`, `201_analysis_invalidation.sql`, `202_analysis_approved_only.sql`, `203_analysis_reader_set.sql`, `204_analysis_filter_hash.sql`
+- [ ] T003 [P] Create the Python module skeletons `packages/py-core/src/py_core/domain/analysis.py` and `packages/py-core/src/py_core/repositories/analysis.py` with the public signatures from `contracts/sql-interface.md` §5 and no bodies
+- [ ] T004 [P] Create the test fixture directory `apps/api/tests/fixtures/analysis/` holding the canonical filter-set fixtures that T014 and T015 must agree on
+- [ ] T005 [P] Add the `q_analysis` consumer registration stub in `apps/worker/src/worker/jobs/__init__.py` so the worker boots with the queue declared and no handler
+
+---
+
+## Phase 2: Foundational (Blocking Prerequisites)
+
+**Purpose**: The schema, isolation and snapshot plumbing every story needs. No story work begins
+until this phase is green.
+
+**⚠️ CRITICAL**: T006–T020 block Phases 3–8.
+
+### Schema and isolation — Claude Code, never delegated
+
+- [ ] T006 Add `tenants.timezone` in a new forward-only migration `supabase/migrations/NNNN_analysis_tenant_timezone.sql` per `data-model.md` §3 `tenants.timezone` (`text NOT NULL default 'Asia/Riyadh'`), with `app.tg_tenants_timezone_valid()` `BEFORE INSERT OR UPDATE` validating against `pg_catalog.pg_timezone_names` and raising `P0020` `tenant_timezone_invalid`; do **not** edit `0005_foundation_tenants.sql`, which is on `origin/main`
+- [ ] T007 Extend the tenant-settings column grant to `timezone` in the same migration as T006 so an Admin may set it via `PATCH /tenant`, and confirm `app.tg_columns_immutable` is **not** extended to it
+- [ ] T008 [P] Create the three enum types in `supabase/migrations/NNNN_analysis_enums.sql` per `data-model.md` §2: `app.analysis_view_kind`, `app.analysis_period_granularity`, `app.analysis_dimension`
+- [ ] T009 Create `public.analysis_snapshots` in `supabase/migrations/NNNN_analysis_snapshots.sql` per `data-model.md` §4.1, honouring the constrained fields `analysis_snapshots.filter_hash` (CHECK `^[0-9a-f]{64}$`), `analysis_snapshots.computed_ms` (CHECK `>= 0`), `analysis_snapshots.view_kind` (enum), `analysis_snapshots.filters` (`jsonb NOT NULL` — the canonical filter set verbatim), `analysis_snapshots.payload` and `analysis_snapshots.record_counts` (both `NOT NULL`, written in one statement), `analysis_snapshots.computed_at` (`timestamptz NOT NULL default now()`), `analysis_snapshots.stale_at` (nullable — null means fresh), `analysis_snapshots.stale_gen` (`bigint NOT NULL default 0` — the lost-update guard of `data-model.md` §7) and `analysis_snapshots.project_id` (nullable, **no foreign key**: spec `009` adds it forward-only)
+- [ ] T010 Add the `analysis_snapshots_identity` unique constraint `(tenant_id, view_kind, filter_hash)` and the four indexes of `data-model.md` §4.1 in the same migration as T009
+- [ ] T011 Create `public.analysis_snapshot_deps` in `supabase/migrations/NNNN_analysis_snapshot_deps.sql` per `data-model.md` §4.2, honouring `analysis_snapshot_deps.snapshot_id` (tenant-matched composite FK to `analysis_snapshots (tenant_id, id) ON DELETE CASCADE`), `analysis_snapshot_deps.dimension` (enum) and `analysis_snapshot_deps.company_id` (nullable — null means a tenant-wide dependency), with `unique nulls not distinct (tenant_id, snapshot_id, dimension, company_id)`
+- [ ] T012 Apply house rules 1–8 to both new tables in the same migrations: `tenant_id NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE`, `unique (tenant_id, id)`, `app.tg_tenant_id_immutable()` `BEFORE UPDATE OF tenant_id`, `app.tg_set_updated_at()` on `analysis_snapshots`, and the leading `(tenant_id, …)` index on every access path
+- [ ] T013 Add the four RLS policies per table per `contracts/sql-interface.md` §4 — `select` using `app.has_role(tenant_id, array['owner','admin','analyst','viewer']::app.member_role[])` and **not** `app.is_member`; `insert` `with check (false)`, `update` and `delete` `using (false)` — plus `SELECT`-only grants to `authenticated` and no write grant at all
+- [ ] T014 Implement `app.analysis_filter_hash(jsonb) → text` (invoker, immutable) in `supabase/migrations/NNNN_analysis_functions.sql` per the canonicalization rules of `data-model.md` §6
+- [ ] T015 Implement the Python half of canonicalization in `packages/py-core/src/py_core/domain/analysis.py` per `data-model.md` §6, producing a digest identical to T014's for the T004 fixtures
+- [ ] T016 Implement `app.analysis_period_bounds(uuid, app.analysis_period_granularity, date) → tstzrange` (invoker, stable) in the T014 migration, resolving in `tenants.timezone` and raising `P0022` `analysis_period_invalid` for a date that is not the period's first day
+- [ ] T017 Implement `app.analysis_compute(uuid, app.analysis_view_kind, jsonb) → uuid` (**security definer**, `set search_path = ''`) in the T014 migration, dispatching to the per-view aggregate, upserting the snapshot and replacing its dependency rows **in one transaction** per `contracts/sql-interface.md` §5 rule 3, and rejecting a tenant whose `status <> 'active'`
+- [ ] T017a Add `app.analysis_compute`'s **caller guard** in the T014 migration, before any read or write: when `auth.uid() is not null`, require `app.has_role(p_tenant_id, array['owner','admin','analyst','viewer']::app.member_role[])` and raise `42501` otherwise, per `contracts/sql-interface.md` §5 rule 1 and `data-model.md` §7. The nested `security invoker` aggregates do **not** carry the caller's RLS inside a definer function, so `p_tenant_id` is the only isolation on this path. Mirror `audit.write` in `0009_foundation_audit.sql`
+- [ ] T017b Add explicit function grants in the T014 migration: `revoke all on function` … `from public` for every function this spec creates (a new function gets `PUBLIC` EXECUTE by default and `0015`'s blanket revoke does not reach it), **no** grant to any client role for the trigger-only `app.invalidate_analysis_snapshots` **and `app.invalidate_analysis_snapshots_all`** (each takes a tenant id and stales that tenant's snapshots, so an `authenticated` EXECUTE on either is a cross-tenant invalidation primitive), and `app.analysis_compute` plus `app.analysis_touch_read` to `service_role` and `authenticated` only on the strength of their in-function caller guards, per `contracts/sql-interface.md` §5 rules 1a and 7
+- [ ] T017c Implement `app.analysis_compute`'s **register-before-read** order in the T014 migration per `data-model.md` §7 and `contracts/sql-interface.md` §5 rules 6–7: upsert the snapshot **born stale** with an empty `payload` and insert its dependency rows from the filter set *before* running any aggregate, capturing `stale_gen`; then store the payload and clear `stale_at` only `where stale_gen = <captured>`; on `not found` store the newer payload, leave the snapshot stale and re-enqueue. Without this order a cold compute has nothing for a concurrent approval to invalidate
+- [ ] T017d Implement `app.analysis_dep_pairs(app.analysis_view_kind, jsonb)` in the T014 migration, returning the `(dimension, company_id)` pairs a view kind and filter set will consume, derived from the filter set alone and never from the data — which is what lets T017c write the dependency rows before reading
+- [ ] T017e Implement `app.analysis_touch_read(uuid, uuid)` (**definer**, same caller guard as T017a) in the T014 migration, setting `last_read_at` and no other column, per `contracts/sql-interface.md` §5 rule 7
+- [ ] T018 Run `supabase/tests/020_rls_coverage.sql` **unchanged** with both new tables present and confirm all seven assertions still pass — RLS enabled, exactly four policies, names matching their commands, `TO authenticated`, `tenant_id` present, the immutability trigger enabled, and no fixture tables. **Do not edit that file**: its assertion 5 is an allow-list of *untenanted* tables, and adding these two — which both carry `tenant_id` — would exempt them from the tenant-scoping assertion and weaken the gate this task exists to satisfy
+
+### Shared API and worker plumbing
+
+- [ ] T019 [P] Implement the response envelope models — `state`, `computed_at`, `stale_since`, `filters`, `figures`, `record_counts`, `unconvertible_prices`, `compute_error` — in `apps/api/src/api/schemas/analysis.py` per `contracts/http-api.md` §3
+- [ ] T020 [P] Implement the snapshot read/write repository and the inline-compute call, including `set local statement_timeout = '5s'` and the `57014` → `state: computing` conversion, in `packages/py-core/src/py_core/repositories/analysis.py` per `research.md` R6 and `contracts/sql-interface.md` §9; update `analysis_snapshots.last_read_at` on every served read including a `304` **through `app.analysis_touch_read`** and never by a direct update — §4 grants `authenticated` `SELECT` only and denies `update`, so a direct write raises `42501` and fails the read itself (`contracts/sql-interface.md` §5 rule 7) — per `data-model.md` §4.1 `analysis_snapshots.last_read_at` (`timestamptz NOT NULL`, the retention sweep's only input)
+- [ ] T021 [P] Create the `apps/api/src/api/routers/analysis.py` router with `require_role(['owner','admin','analyst','viewer'])`, both routes declared and returning `501`, and register it in the app factory
+- [ ] T022 [P] Implement the `compute_analysis` consumer shell in `apps/worker/src/worker/jobs/compute_analysis.py` — `q_analysis`, idempotent by `(job_type, payload_hash)` over `(tenant_id, view_kind, filter_hash)` **scoped to `pending` work only** (never a succeeded, running or dead-lettered job — `plan.md` §2 gives the three failures each would cause, among them swallowing `analysis_compute`'s own re-enqueue), 3 attempts then dead-letter — calling `app.analysis_compute` and nothing else, per `research.md` R5 and R13
+- [ ] T023 Write and confirm failing `supabase/tests/200_analysis_snapshots.sql`: both tables' columns and constraints, the four policies and their commands, `TO authenticated`, the immutability trigger, the identity unique constraint, the absence of any client write grant, and **A-cannot-see-B** for snapshots and deps
+- [ ] T024 Write and confirm failing `supabase/tests/204_analysis_filter_hash.sql`: stability under competitor reordering and duplication, an omitted key and an explicit null hashing **identically** (`data-model.md` §6 rule 3 writes a null and never omits it, so the two must not diverge), and agreement with the T004 Python fixtures
+- [ ] T025 Mark both operations `x-contract-status: draft` in the OpenAPI document and record in `contracts/CHANGELOG.md` why `/analysis/*` is not `stable` yet, per `contracts/README.md`'s stability rule
+
+**Checkpoint**: Schema, isolation, filter identity and snapshot plumbing exist and are proven. Stories
+can now proceed in parallel.
+
+---
+
+## Phase 3: User Story 9 — An analyst compares our company with chosen competitors (Priority: P1) 🎯 MVP
+
+**Goal**: A comparison screen placing our company beside up to ten chosen competitors on feature
+coverage, price, share and presence, every figure stating the approved records behind it.
+
+**Independent Test**: With one tenant holding our company and four competitors (approved products,
+features, prices in two currencies, one share row, locations in two regions), select three
+competitors, a period, a region and a category; confirm four columns and never the fourth
+competitor, `not_known` distinct from `does_not_hold`, base-currency prices converted at each
+record's own effective date, an index above 100 for an above-average competitor, presence equal to
+approved locations in the region and its descendants, and every figure stating its provenance.
+
+### Tests for User Story 9 (write first, confirm failing)
+
+- [ ] T026 [P] [US9] Contract test for `GET /analysis/comparison` — parameters, the three response states, and the `figures` shape of `contracts/http-api.md` §4 — in `apps/api/tests/contract/test_analysis_comparison.py`
+- [ ] T027 [P] [US9] Integration test for every US9 acceptance scenario 1–7 in `apps/api/tests/integration/test_comparison_figures.py`
+- [ ] T028 [P] [US9] Test the ten-competitor ceiling: 10 succeeds, 11 returns `comparison_too_many_competitors` 422 and is **never** truncated, in `apps/api/tests/integration/test_comparison_limits.py`
+- [ ] T029 [P] [US9] Test the drill-through identity — each figure's `record_counts` value equals the row count the drill-through returns (SC-004) — in `apps/api/tests/integration/test_drillthrough_counts.py`
+
+### Implementation for User Story 9
+
+- [ ] T030 [US9] Implement `app.analysis_comparison(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_comparison.sql`, reading `v_approved_*` **only**, returning the feature matrix, price min/avg/max, index, share, presence and `record_counts` together per `data-model.md` §7 and `research.md` R3
+- [ ] T031 [US9] Implement the three-state feature cell — `holds` / `does_not_hold` / `not_known` — inside T030, with no company absent from any feature's cells (FR-003)
+- [ ] T031a [US9] Implement `own_position` per feature — `leads` / `lags` / `level`, our company against the rest of the comparison set — inside T030, per `contracts/http-api.md` §4 (FR-004), and assert it in T027
+- [ ] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027
+- [ ] T032 [US9] Implement price conversion inside T030 through `v_prices_base_currency` at each record's own effective date, and the index on a scale where the comparison set's average is 100 (FR-006, FR-007, D5)
+- [ ] T033 [US9] Implement `app.analysis_unconvertible_prices(uuid, jsonb) → integer` in the T030 migration as the set difference between `v_approved_prices` and `v_prices_base_currency`, per `research.md` R8
+- [ ] T034 [US9] Implement presence as a count over approved `locations` resolved through `app.region_descendants` inside T030 — a count, no geometry (FR-009)
+- [ ] T035 [US9] Register `comparison` dependency rows — `(dimension, company_id)` pairs plus the tenant-wide `fx_rate` row — from T030's inputs so `app.analysis_compute` can persist them per `data-model.md` §4.2
+- [ ] T036 [US9] Implement `GET /analysis/comparison` in `apps/api/src/api/routers/analysis.py`: canonicalize and digest, enforce the ten-competitor ceiling **before** hashing, then branch in this order — a **fresh** snapshot is served as is; a **stale** one (has a `computed_at`) is served with its existing figures and `as of` time as `state: stale` while recomputation proceeds in the background, **never** sent to inline compute, because FR-026 requires the old values to stay on screen and an inline attempt that times out would replace them with `state: computing`; only a snapshot that has never computed goes inline, and past the 5-second bound returns `state: computing`
+- [ ] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to spec `004`'s `GET /companies/{id}/{dimension}` read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint — `research.md` R15)
+- [ ] T037 [US9] Implement the problem responses of `contracts/http-api.md` §6 for this route — `comparison_too_many_competitors`, `comparison_no_competitors`, `analysis_granularity_invalid`, `analysis_period_invalid`, `role_not_permitted`, `not_a_member`, `tenant_suspended`, and `not_found` for a cross-tenant id
+- [ ] T038 [US9] Implement the comparison screen at `apps/web/app/[locale]/app/comparison/page.tsx` per `contracts/ui-contract.md` §2–§4 — filter bar, feature matrix with three visually distinct cell states not relying on colour alone, price and presence figures (**depends on T001a**)
+- [ ] T039 [P] [US9] Implement the price-index chart component in `apps/web/components/analysis/price-index-chart.tsx` with Recharts, series colours from CSS custom properties, per `research.md` R11 and the project's `dataviz` conventions (**depends on T001a**)
+- [ ] T040 [P] [US9] Vitest for the matrix cell states and the competitor control's refusal of an eleventh selection in `apps/web/components/analysis/__tests__/` (**depends on T001a**)
+
+**Checkpoint**: The comparison works end to end and is demonstrable on its own.
+
+---
+
+## Phase 4: User Story 10 — An executive opens the app and reads where we stand (Priority: P1) 🎯 MVP
+
+**Goal**: The landing dashboard carrying the nine confirmed KPIs — eight for a Viewer — each with its
+period, its `as of` time and a link to the view it came from.
+
+**Independent Test**: Open the dashboard as Owner, Admin, Analyst and Viewer; confirm nine KPIs for
+the first three and **eight** for the Viewer with the grid reflowed; confirm each KPI equals the
+comparison figure behind it; confirm a Field Supervisor is refused; remove every approved price and
+confirm the price KPIs show a named empty state rather than `0`.
+
+### Tests for User Story 10 (write first, confirm failing)
+
+- [ ] T041 [P] [US10] Contract test for `GET /analysis/dashboard/executive` — the nine item keys of `contracts/http-api.md` §5, their period and link fields, and `value: null` meaning *no approved data* rather than zero — in `apps/api/tests/contract/test_analysis_executive.py`
+- [ ] T042 [P] [US10] Integration test for US10 acceptance scenarios 1–5 in `apps/api/tests/integration/test_executive_dashboard.py`
+- [ ] T043 [P] [US10] Test KPI consistency (FR-017): every KPI equals the comparison figure computed from the same filter set, in `apps/api/tests/integration/test_kpi_consistency.py`
+- [ ] T044 [P] [US10] Test the Viewer gating and the no-count rule: a Viewer's body **omits** `review_queue`, an Analyst's includes it, `review_queue.count` is `null` in **every** role's body, and no field anywhere on either screen carries a count derived from non-approved records (FR-016a), in `apps/api/tests/integration/test_kpi_role_gating.py`
+
+### Implementation for User Story 10
+
+- [ ] T045 [US10] Implement `app.analysis_executive(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_executive.sql`, deriving all nine KPIs from the **same** aggregates as `app.analysis_comparison` so FR-017 holds structurally
+- [ ] T046 [US10] Implement KPI item 8 as `review_queue` — an `href` to spec `005`'s review queue with `count` **always `null`** — returned only for Owner, Admin and Analyst and **omitted** from a Viewer's body, per `contracts/http-api.md` §5 rules 4–5 and FR-016a. No aggregate in this spec may read a non-approved record for any purpose
+- [ ] T047 [US10] Implement the `data_freshness` KPI from the oldest `computed_at` on the screen plus the recomputing flag, per `contracts/http-api.md` §5
+- [ ] T048 [US10] Implement `GET /analysis/dashboard/executive` in `apps/api/src/api/routers/analysis.py`, omitting `review_queue` from a Viewer's response body
+- [ ] T049 [US10] Implement `null` vs `0` semantics across every KPI — `null` renders the named empty state, `0` renders as zero (FR-013) — in the router and the schema
+- [ ] T050 [US10] Implement the dashboard screen at `apps/web/app/[locale]/app/page.tsx` per `contracts/ui-contract.md` §5, rendering tile 8 as a **link with no number** and reflowing the grid to **eight** tiles when it is absent — no gap, no placeholder, no disabled tile (**depends on T001a**)
+- [ ] T051 [P] [US10] Implement the KPI tile component in `apps/web/components/analysis/kpi-tile.tsx` rendering the named empty state for `null` and zero for `0`, each tile activatable to its source view with the filter set carried (**depends on T001a**)
+- [ ] T052 [US10] **Done 2026-12-09** — the R14 correction is in `spec.md` (FR-016 item 8 is a route, new FR-016a bars every non-approved count, US10 scenario 1 and its Independent Test updated, the correction recorded in Clarifications). This task remains as the verification step: re-read FR-016, FR-016a and US10 scenario 1 against `contracts/http-api.md` §5 and confirm they agree before implementing T046
+
+**Checkpoint**: Both P1 screens work. This is the demonstrable MVP of spec `010`.
+
+---
+
+## Phase 5: User Story 11 — Nothing unapproved ever reaches a figure (Priority: P1) 🎯 MVP
+
+**Goal**: Prove, not assert, that only approved non-archived data reaches a figure, that the reader
+set is narrowed, and that no tenant can see another's aggregate.
+
+**Independent Test**: Seed one record per dimension in each of `draft`, `submitted`, `under_review`,
+`correction_requested`, `resubmitted` and `rejected`, plus one approved record on an archived
+company; compute every figure and assert each `record_counts` value equals the approved,
+non-archived population exactly.
+
+### Tests for User Story 11 (these tests **are** the story)
+
+- [ ] T053 [P] [US11] Write `supabase/tests/202_analysis_approved_only.sql`: with the pending-state seed and the archived-company record present, every aggregate's record count equals the approved non-archived population; no aggregate reads a base dimension table directly
+- [ ] T054 [P] [US11] Write `supabase/tests/203_analysis_reader_set.sql`: Owner, Admin, Analyst and Viewer can read a snapshot; a **Field Supervisor cannot**, in and out of assigned scope; a non-member cannot; `anon` cannot; a suspended tenant's member cannot
+- [ ] T054a [P] [US11] Extend `supabase/tests/203_analysis_reader_set.sql` with the caller-guard and function-grant assertions of `contracts/sql-interface.md` §5 rules 1 and 1a: a tenant-A member calling `app.analysis_compute` with tenant B's id is refused `42501` and leaves B with no snapshot, no dependency row and no queued job; and neither `app.invalidate_analysis_snapshots` nor `app.invalidate_analysis_snapshots_all` holds EXECUTE for `authenticated` or `anon`, and a cross-tenant `app.analysis_touch_read` call stamps nothing
+- [ ] T055 [P] [US11] Add the pending-state and archived-company seed to `supabase/seed.sql` under the Acme tenant, per `quickstart.md` §Seed shape
+- [ ] T056 [P] [US11] Extend the generated cross-tenant sweep to both analysis routes in `apps/api/tests/integration/test_cross_tenant_sweep.py`, asserting no figure, record count or filter set is disclosed
+- [ ] T057 [P] [US11] Test the approved-edit policies: `reopen_review` drops the record from the next computation and marks the figure stale meanwhile; `allow_with_audit` keeps it contributing — in `apps/api/tests/integration/test_approved_edit_policies.py`
+- [ ] T058 [P] [US11] Test that a figure read writes **no** `audit_log` row, in `apps/api/tests/integration/test_analysis_no_audit_on_read.py` (FR-037's negative half; `research.md` R15 — no audit writer is implemented by this spec)
+- [ ] T059 [US11] Fix whatever T053–T058 expose, then confirm all five pgTAP files and the pytest suite green
+
+**Checkpoint**: The product's central data-quality promise is proven for both screens.
+
+---
+
+## Phase 6: User Story 12 — An approval shows up in the numbers without anyone asking (Priority: P2)
+
+**Goal**: An approval marks exactly the consuming snapshots stale in its own transaction, the figure
+keeps answering while it recomputes, and the new value arrives within 60 seconds.
+
+**Independent Test**: Compute two snapshots, one consuming competitor A and one consuming only
+competitor B; approve a competitor-A price; assert A's snapshot is stale in the same transaction and
+B's is untouched; assert the figure still answers with its old value and `as of`; assert
+recomputation produces the new value; assert double delivery changes nothing.
+
+### Tests for User Story 12 (write first, confirm failing)
+
+- [ ] T060 [P] [US12] Write `supabase/tests/201_analysis_invalidation.sql`: precise invalidation through `analysis_snapshot_deps`, an unrelated snapshot left fresh, 500 approvals in one transaction enqueueing **one** job while `stale_gen` reaches 500 and `stale_at` holds the earliest time, **an invalidation interleaved between a compute's read and its commit leaving the snapshot stale and re-enqueued rather than published fresh**, both approved-edit policies invalidating, an `fx_rates` change invalidating tenant-wide, a `tenants.timezone` change and a `tenants.base_currency` change each invalidating tenant-wide, and a `tenants` RI cascade **not** firing the trigger
+- [ ] T061 [P] [US12] Integration test for US12 acceptance scenarios 1–7, including the 60-second freshness target (SC-006) and concurrent approvals collapsing to one recomputation, in `apps/api/tests/integration/test_invalidation_lifecycle.py`
+- [ ] T062 [P] [US12] Test failure handling: with recomputation dead-lettered, the response is still `state: stale` **with figures** plus `compute_error`, and the job status and error are visible (FR-028, SC-011), in `apps/api/tests/integration/test_recompute_failure.py`
+
+### Implementation for User Story 12
+
+- [ ] T063 [US12] Implement `app.invalidate_analysis_snapshots(uuid, app.analysis_dimension, uuid) → integer` (**security definer**) in `supabase/migrations/NNNN_analysis_invalidation.sql` exactly as `contracts/sql-interface.md` §6 specifies: the `for update` CTE that matches **every** consuming snapshot, bumps `stale_gen`, and keeps the earliest `stale_at` via `coalesce` — **not** `and s.stale_at is null`, which loses any approval landing mid-recompute — and `d.company_id is null` for tenant-wide dependencies
+- [ ] T064 [US12] Enqueue one `pgmq` message inside T063 for each snapshot whose `newly_stale` flag is true — read from the **pre-update** row in the CTE, never as `stale_at = now()`, which is the transaction timestamp and would fire once per record in a bulk approval — payload `(tenant_id, view_kind, filter_hash)`, so duplicate invalidations collapse by payload hash
+- [ ] T064a [US12] Add the `AFTER UPDATE OF timezone, base_currency ON public.tenants` trigger in T063's migration, calling the **separate** `app.invalidate_analysis_snapshots_all(uuid)` entry point of `contracts/sql-interface.md` §7 — **not** the per-dimension function with a null `company_id`, whose matcher reads `d.company_id = p_company_id`, never true against null, so only already-tenant-wide dependency rows would match and every comparison of named competitors would stay fresh. Neither column is part of the filter set, so the `filter_hash` does not move and the snapshot would otherwise rest silently on the old timezone or base currency
+- [ ] T065 [US12] Add the per-dimension `AFTER INSERT OR UPDATE OR DELETE … FOR EACH ROW` triggers on every table named in `app.analysis_dimension`, firing only on the approved-boundary crossings tabulated in `contracts/sql-interface.md` §7, in `supabase/migrations/NNNN_analysis_invalidation_triggers.sql`
+- [ ] T066 [US12] Add the RI-cascade guard to T065's triggers using `pg_catalog.pg_trigger_depth()`, matching the mechanism `0009_foundation_audit.sql` already uses, so a `tenants` deletion does not fire them
+- [ ] T067 [US12] Implement the `compute_analysis` handler body in `apps/worker/src/worker/jobs/compute_analysis.py`, reading `(tenant_id, view_kind, filters)` from the message — the **canonical filter set**, not only its hash, which is a one-way digest the worker could not reverse on a cold hand-off (`plan.md` §2) — and calling `app.analysis_compute` and, on attempt exhaustion, writing `data-model.md` §4.1 `analysis_snapshots.compute_failed_at` and `analysis_snapshots.compute_error` (both nullable; set together, and neither changes `stale_at`)
+- [ ] T068 [US12] Add the two `pg_cron` entries of `data-model.md` §9 in `supabase/migrations/NNNN_analysis_cron.sql` — `analysis_recompute_backstop` every 5 minutes and `analysis_snapshot_retention` nightly at 30 days — both skipping tenants whose `status <> 'active'`
+- [ ] T069 [US12] Surface the stale and computing states in both screens per `contracts/ui-contract.md` §3: a stale figure keeps its values and `as of` with a recomputing indicator, never a skeleton; a failure replaces the indicator with the error and a retry (**depends on the web scaffold — see below**)
+
+> **Scaffold note**: `apps/web` and `packages/api-client` are P0.1 scaffold deliverables and are
+> **not in the repository**. Every task marked "(depends on T001a)" needs them, and **T001a** in
+> Phase 1 is that gate. It sits in Setup rather than here because 17 tasks across Phases 3, 4, 6, 7,
+> 8 and 9 depend on it, and a prerequisite cannot live in a later phase than its dependents.
+
+**Checkpoint**: The figures are trustworthy over time, not only at the moment they were computed.
+
+---
+
+## Phase 7: User Story 13 — One filter set, honestly applied (Priority: P2)
+
+**Goal**: Every filter applies to every figure at once, a research project can only narrow, and a
+project-filtered figure is never served to an unfiltered request.
+
+**Independent Test**: Change each filter in turn and confirm every figure moves with it; attach a
+project holding two of five competitors and confirm the comparison narrows to those two; add a user
+to that project and confirm nothing they can read, write or approve changed; request the same
+question unfiltered and confirm a different snapshot answers it.
+
+### Tests for User Story 13 (write first, confirm failing)
+
+- [ ] T070 [P] [US13] Integration test for US13 acceptance scenarios 1–5 in `apps/api/tests/integration/test_filter_set.py`
+- [ ] T071 [P] [US13] Test FR-032's separation: a project-filtered snapshot is never served to a request without that project filter, and the two carry different `filter_hash` values, in `apps/api/tests/integration/test_project_snapshot_separation.py`
+- [ ] T072 [P] [US13] Test SC-012 and D25: adding a user to a project changes **nothing** they can read, write or approve, and **no** RLS policy consults `project_members`, in `apps/api/tests/integration/test_project_is_not_a_boundary.py`
+
+### Implementation for User Story 13
+
+- [ ] T073 [US13] Implement region-descendant resolution for every region-filtered figure through `app.region_descendants` in the aggregate functions, per US13 scenario 5
+- [ ] T074 [US13] Implement the project filter as a **narrowing** of the accepted `competitor_ids` in `apps/api/src/api/routers/analysis.py` — intersection only, never addition, and no error for an excluded competitor (FR-033, D25)
+- [ ] T075 [US13] Confirm `project_id` participates in the canonical filter set of `data-model.md` §6 so the digest separates the two populations structurally, and assert no code path reads `analysis_snapshots.project_id` for lookup
+- [ ] T076 [US13] Implement the filter bar at `apps/web/components/analysis/filter-bar.tsx` per `contracts/ui-contract.md` §2 — the ten-competitor ceiling refused in the control, a period picker that can only land on a whole period, no date-range input, and a project selector that says when it narrowed (**depends on T001a**)
+- [ ] T077 [US13] Render the active filter set in words above the figures on both screens, so a screenshot carries its own provenance (FR-002, `contracts/ui-contract.md` §2)
+
+**Checkpoint**: Two people reading the same figure are demonstrably reading the same question.
+
+---
+
+## Phase 8: User Story 14 — Both screens read correctly in Arabic and in the dark (Priority: P3)
+
+**Goal**: Both screens correct in English and Arabic, both directions, both themes, with every
+string translated and every colour from the tokens.
+
+**Independent Test**: Render both screens in all four combinations of locale and theme; confirm
+mirrored layout, Arabic labels from translation files, reading-direction axis and column order,
+locale-formatted numbers, currencies and dates, tokenized colours, and no clipped or overlapping
+label.
+
+### Tests for User Story 14 (write first, confirm failing)
+
+- [ ] T078 [P] [US14] Playwright coverage of every US9 and US10 acceptance scenario in **both** `en` and `ar` in `apps/web/e2e/analysis.spec.ts`, including an interaction-count assertion that a three-competitor comparison is reachable from the landing view in **three interactions or fewer** (SC-009) (**depends on T001a**)
+- [ ] T079 [P] [US14] Visual regression over dark × light × LTR × RTL on both screens in `apps/web/e2e/analysis-visual.spec.ts`, asserting no clipped, overlapping or untranslated label (SC-008) (**depends on T001a**)
+- [ ] T080 [P] [US14] axe-core on both screens in **both** themes, zero serious findings, in `apps/web/e2e/analysis-a11y.spec.ts` (**depends on T001a**)
+
+### Implementation for User Story 14
+
+- [ ] T081 [P] [US14] Add the EN and AR translation entries for every string on both screens — tile labels, axis titles, tooltips, empty-state copy, the filter bar and the stale and computing markers — in `apps/web/messages/en.json` and `apps/web/messages/ar.json` (**depends on T001a**)
+- [ ] T082 [US14] Convert both screens to CSS logical properties only, with no per-component RTL override, per `contracts/ui-contract.md` §7 (**depends on T001a**)
+- [ ] T083 [US14] Drive chart axis order, table column order and comparison column order from the active reading direction (FR-036) (**depends on T001a**)
+- [ ] T084 [US14] Route every amount, currency, percentage and date through the locale-aware helpers — no string concatenation (FR-034) (**depends on T001a**)
+- [ ] T085 [US14] Replace every colour on both screens and in the chart with a design token, dark default and light supported (D47, FR-035) (**depends on T001a**)
+- [ ] T086 [US14] Implement the named empty states of `contracts/ui-contract.md` §5 in both locales, so no view with insufficient data shows a blank panel or a bare zero (FR-013, SC-010) (**depends on T001a**)
+
+**Checkpoint**: All six stories independently functional.
+
+---
+
+## Phase 9: Polish & Cross-Cutting Concerns
+
+- [ ] T087 [P] Build the k6 scenarios for SC-001, SC-002, SC-003 and SC-013 against the 20-competitor / 50,000-record seed in `scripts/load/analysis.js`
+- [ ] T088 Add the staging-scale seed — 20 competitors, ~50,000 approved records — to `supabase/seed.sql` behind a flag, per `quickstart.md` §Seed shape
+- [ ] T089 Tune the aggregates and the four candidate indexes named in `data-model.md` §4.1 — `(tenant_id, view_kind, filter_hash)`, `(tenant_id, stale_at) where stale_at is not null`, `(tenant_id, last_read_at)`, `(tenant_id, project_id) where project_id is not null` — plus `analysis_snapshot_deps (tenant_id, dimension, company_id)`, until SC-001 (dashboard < 2 s), SC-002 (six-company comparison < 2 s), SC-003 (95% of repeat readings < 1 s) and SC-013 (first-time question < 5 s) pass; record `computed_ms` percentiles and stop there rather than tuning further
+- [ ] T090 [P] Confirm Lighthouse dashboard LCP < 2.5 s and sign-in-to-dashboard < 3 s, per `frontend.md` §Performance (**depends on T001a**)
+- [ ] T091 Promote both operations from `draft` to `stable` in the OpenAPI document, updating `contracts/openapi.foundation.json`, `contracts/stable.txt` and `contracts/CHANGELOG.md` in the **same** pull request, now that their tables and RLS exist
+- [ ] T092 [P] Regenerate `packages/api-client` from the frozen document and confirm the client-drift guard reports no diff (**depends on T001a**)
+- [ ] T093 [P] Regenerate the ERD and RLS matrix into `docs/database/` so both new tables and their narrowed policy appear
+- [ ] T094 [P] Raise the `api-contracts.md` correction for `/analysis/*` — marked `S` while `analysis_snapshots` did not exist — as a P3 entry-checklist item in `docs/open-items.md`, the same correction v1.1 applied to `/fx-rates` and `/platform/*`
+- [ ] T095 Run every scenario in `quickstart.md` V1–V15 and tick its Definition of Done
+- [ ] T096 Run `/speckit-analyze` and resolve every CRITICAL, then `/speckit-converge` until it reports no unbuilt work
+
+---
+
+## Dependencies & Execution Order
+
+### Phase Dependencies
+
+- **Phase 1 (Setup)**: no dependencies
+- **Phase 2 (Foundational)**: needs Phase 1 — **blocks every story**
+- **Phases 3–8 (Stories)**: all need Phase 2. US9 and US10 are independent of each other; US11 needs
+  US9 **or** US10 to have an aggregate to test; US12 needs the dependency rows US9/US10 register;
+  US13 and US14 layer onto whichever screens exist
+- **Phase 9 (Polish)**: needs the stories in scope
+
+### Story Dependencies
+
+| Story | Depends on | Notes |
+|---|---|---|
+| **US9** (P1) | Phase 2 | Independent. The MVP on its own |
+| **US10** (P1) | Phase 2; shares aggregates with US9 for FR-017 | Independent of US9 for delivery; T043 asserts their consistency once both exist |
+| **US11** (P1) | At least one of US9/US10 | Proves a property of the aggregates; it needs an aggregate to prove it about |
+| **US12** (P2) | US9 and/or US10 registering dependency rows (T035) | Independently testable thereafter |
+| **US13** (P2) | Phase 2; project scenarios additionally need spec `009` | The non-project filters need nothing extra |
+| **US14** (P3) | The screens of US9/US10 | Verification layer over them |
+
+### Within Each Story
+
+Tests written and failing → database functions → API → screen. Never the reverse.
+
+### Parallel Opportunities
+
+- **Phase 1**: T002–T005 all parallel; T001a parallel with them, and it gates every screen task
+- **Phase 2**: T008 parallel with T006/T007; T019–T022 all parallel once T009–T013 land
+- **Phase 3**: T026–T029 parallel; T039 and T040 parallel with T038
+- **Phase 4**: T041–T044 parallel; T051 parallel with T050
+- **Phase 5**: T053–T058 **all** parallel — the whole story is parallelizable
+- **Phase 6**: T060–T062 parallel
+- **Phase 7**: T070–T072 parallel
+- **Phase 8**: T078–T081 parallel
+- **Phase 9**: T087, T090, T092, T093, T094 parallel
+- **Across stories**: once Phase 2 is green, US9 and US10 can run on different writers in separate
+  worktrees — but `supabase/migrations/` has **one** owner (Claude Code), so their migration tasks
+  serialize even when their API and screen tasks do not
+
+### Writer isolation (CLAUDE.md, Principle IX)
+
+Never two writers in one worktree. `supabase/**`, `contracts/**` and shared manifests have no
+implementer owner — Claude Code is the integration owner there. T030/T045/T063/T065 all touch
+`supabase/migrations/` and are therefore sequential regardless of their phase.
+
+---
+
+## Parallel Example: User Story 11
+
+```bash
+# The entire story is tests; launch all six together:
+Task: "Write supabase/tests/202_analysis_approved_only.sql"
+Task: "Write supabase/tests/203_analysis_reader_set.sql"
+Task: "Add the pending-state and archived-company seed to supabase/seed.sql"
+Task: "Extend the cross-tenant sweep to both analysis routes"
+Task: "Test the two approved-edit policies"
+Task: "Test that a figure read writes no audit_log row"
+```
+
+---
+
+## Implementation Strategy
+
+### MVP (the three P1 stories)
+
+1. Phase 1 → Phase 2 (blocking)
+2. **US9** — the comparison. Stop and validate: this alone is a demonstrable product
+3. **US10** — the dashboard, sharing US9's aggregates
+4. **US11** — prove approved-only and the narrowed reader set
+5. **Gate**: `npm run db:verify` and `uv run pytest` green; V1–V5 of `quickstart.md` pass
+
+US9 + US10 + US11 is the Gate 3 obligation for traceability rows 17 and 18.
+
+### Incremental delivery
+
+1. Setup + Foundational → schema and isolation proven
+2. US9 → comparison works → demo
+3. US10 → dashboard works → demo (**MVP**)
+4. US11 → the data-quality promise is proven, not asserted
+5. US12 → figures stay true over time
+6. US13 → filters and projects behave honestly
+7. US14 → Arabic, direction and themes verified
+8. Phase 9 → performance, contract promotion, docs
+
+### Deferred by design
+
+Nothing in R2 is here: no price-positioning detail, market-share or trend charts, no locations map,
+no positioning map, no gap list, no SWOT or AI recommendations, no `analysis_insights`, no
+`/insights/*`, no export or report. `/analysis/positioning-map` and `/analysis/gaps` stay `draft`
+and unimplemented (D15).
+
+---
+
+## Notes
+
+- **Migration numbers**: T001 records the slot. Migrations `0001`–`0014` are on `origin/main` and are
+  **forward-only** — never edited, renamed or deleted; a correction is a new file
+- `[P]` means different files and no dependency on incomplete work
+- Tests are confirmed **failing** before their implementation task begins (Principle III)
+- Commit after each task or logical group; every PR links this spec and carries an updated `tasks.md`
+- **The R14 correction has landed** (2026-12-09, after `/speckit-analyze` flagged it CRITICAL). KPI
+  item 8 is a route to spec `005`'s review queue carrying **no count**; new FR-016a bars every
+  non-approved count from both screens; no exemption from Principle V is claimed. T052 is now the
+  verification step, not the amendment
