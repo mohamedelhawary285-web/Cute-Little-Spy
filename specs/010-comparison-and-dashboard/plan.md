@@ -82,6 +82,12 @@ v3, Tailwind and shadcn/ui on the frontend; pgTAP for the schema, RLS and invali
 **Storage**: Supabase Postgres (`eu-central-1`). Two new tables plus one column on `tenants`. No
 Storage bucket, no new infrastructure.
 
+**Migration slot** (T001, recorded 2026-12-10): spec `004` ends at `0022_market_data_store_images`,
+so this spec's set begins at **`0023`** -- `0023_analysis_tenant_timezone`, `0024_analysis_enums`,
+`0025_analysis_snapshots`, `0026_analysis_snapshot_deps`, with the aggregation and invalidation
+functions and the `pg_cron` entries to follow in `0027`+. `npm run db:check` reports OK (not exit 2)
+with the set in place.
+
 **Testing**: pgTAP for RLS, the narrowed reader set, the four-policy convention, `tenant_id`
 immutability, precise invalidation and the approved-only guarantee — authored by Claude Code and
 never delegated (Principle IX). pytest for the two endpoints, the inline-bound behaviour, the
