@@ -47,6 +47,37 @@ DEFAULT_DSN = "postgresql://api_user:api_user@localhost:54322/postgres"
 TEST_KID = "spec-001-test-key"
 
 
+@pytest.fixture(autouse=True)
+async def isolated_pool():
+    """Close and reset ``api.db._pool`` around every test.
+
+    ``api/db.py`` holds the pool in a module-level ``_pool``, and
+    pytest-asyncio creates a fresh event loop per test. An asyncpg pool is
+    bound to the loop that created it, so a pool left over from the previous
+    test belongs to a loop that no longer exists: every test after the first
+    inherits dead shared state and fails with ``Event loop is closed`` or
+    ``another operation is in progress`` — each test passing in isolation and
+    failing in the suite, which is exactly the symptom this suite showed
+    before this fixture existed.
+
+    The close runs AFTER the test, inside the same loop that created the pool —
+    the only place an ``await`` on the pool's transport is legal. The
+    before-test close is defensive (a test that dies mid-request could leave a
+    pool behind from a loop already gone, where awaiting its close would be
+    meaningless), so it tolerates any failure and resets the module state
+    instead. The app's own shutdown path (``api.main``) closes the same pool;
+    this fixture exists for the test loop lifecycle, not to replace it.
+    """
+    from api import db
+
+    try:
+        await db.close_pool()
+    except Exception:
+        db._pool = None
+    yield
+    await db.close_pool()
+
+
 @pytest.fixture(scope="session")
 def signing_key():
     """An RSA keypair for the lifetime of the test session.
