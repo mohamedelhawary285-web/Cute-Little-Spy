@@ -88,7 +88,21 @@ until this phase is green.
 - [x] T014 Implement `app.analysis_filter_hash(jsonb) → text` (invoker, immutable) in `supabase/migrations/NNNN_analysis_functions.sql` per the canonicalization rules of `data-model.md` §6
 - [x] T015 Implement the Python half of canonicalization in `packages/py-core/src/py_core/domain/analysis.py` per `data-model.md` §6, producing a digest identical to T014's for the T004 fixtures
 - [x] T016 Implement `app.analysis_period_bounds(uuid, app.analysis_period_granularity, date) → tstzrange` (invoker, stable) in the T014 migration, resolving in `tenants.timezone` and raising `P0022` `analysis_period_invalid` for a date that is not the period's first day
-> **T017, T017a, T017b (the compute half) and T017c are BLOCKED**, not skipped. `app.analysis_compute` dispatches to the per-view aggregates, which read `v_approved_*` — spec `005` has designed those views but not delivered them, so there is nothing to read. Its re-enqueue needs a job queue that does not exist in this database: no `pgmq` extension, no `q_analysis`, no jobs table. Written now it could neither run nor be tested. The `T017b` grants for the four functions that *do* exist are done, in `0027`. `203_analysis_reader_set.sql` lists the assertions it therefore cannot yet carry.
+> **T017/T017a/T017c status, updated 2026-12-10.** Both blockers are now cleared: spec `005`
+> delivered `v_approved_*` in `0031`, and `0034` installs `pgmq` with the `q_analysis` queue and
+> `app.enqueue_analysis_recompute`. The aggregates they dispatch to are implemented in `0036`.
+> `app.analysis_compute` itself is the next task and is no longer blocked by anything outside
+> this spec. The `T017b` grants for the functions that exist are done.
+>
+> **Two spec `004` columns were added to make the figures computable** (`0035`, product owner
+> approved): `features.holds`, without which FR-003's `does_not_hold` was unreachable -- spec.md
+> line 205 allows it only for "a record stating the feature is not held" and `features` had no
+> polarity -- and `locations.company_id`, without which the contract's per-company `presence`
+> could not be keyed, `locations` carrying only a region. `0035` also recreates
+> `v_approved_features` and `v_approved_locations`, because a view's `select *` expands at CREATE
+> time and neither would otherwise have seen its new column.
+>
+> ~~**T017, T017a, T017b (the compute half) and T017c are BLOCKED**, not skipped.~~ `app.analysis_compute` dispatches to the per-view aggregates, which read `v_approved_*` — spec `005` has designed those views but not delivered them, so there is nothing to read. Its re-enqueue needs a job queue that does not exist in this database: no `pgmq` extension, no `q_analysis`, no jobs table. Written now it could neither run nor be tested. The `T017b` grants for the four functions that *do* exist are done, in `0027`. `203_analysis_reader_set.sql` lists the assertions it therefore cannot yet carry.
 
 - [ ] T017 Implement `app.analysis_compute(uuid, app.analysis_view_kind, jsonb) → uuid` (**security definer**, `set search_path = ''`) in the T014 migration, dispatching to the per-view aggregate, upserting the snapshot and replacing its dependency rows **in one transaction** per `contracts/sql-interface.md` §5 rule 3, and rejecting a tenant whose `status <> 'active'`
 - [ ] T017a Add `app.analysis_compute`'s **caller guard** in the T014 migration, before any read or write: when `auth.uid() is not null`, require `app.has_role(p_tenant_id, array['owner','admin','analyst','viewer']::app.member_role[])` and raise `42501` otherwise, per `contracts/sql-interface.md` §5 rule 1 and `data-model.md` §7. The nested `security invoker` aggregates do **not** carry the caller's RLS inside a definer function, so `p_tenant_id` is the only isolation on this path. Mirror `audit.write` in `0009_foundation_audit.sql`
@@ -134,14 +148,14 @@ approved locations in the region and its descendants, and every figure stating i
 
 ### Implementation for User Story 9
 
-- [ ] T030 [US9] Implement `app.analysis_comparison(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_comparison.sql`, reading `v_approved_*` **only**, returning the feature matrix, price min/avg/max, index, share, presence and `record_counts` together per `data-model.md` §7 and `research.md` R3
-- [ ] T031 [US9] Implement the three-state feature cell — `holds` / `does_not_hold` / `not_known` — inside T030, with no company absent from any feature's cells (FR-003)
-- [ ] T031a [US9] Implement `own_position` per feature — `leads` / `lags` / `level`, our company against the rest of the comparison set — inside T030, per `contracts/http-api.md` §4 (FR-004), and assert it in T027
-- [ ] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027
-- [ ] T032 [US9] Implement price conversion inside T030 through `v_prices_base_currency` at each record's own effective date, and the index on a scale where the comparison set's average is 100 (FR-006, FR-007, D5)
-- [ ] T033 [US9] Implement `app.analysis_unconvertible_prices(uuid, jsonb) → integer` in the T030 migration as the set difference between `v_approved_prices` and `v_prices_base_currency`, per `research.md` R8
-- [ ] T034 [US9] Implement presence as a count over approved `locations` resolved through `app.region_descendants` inside T030 — a count, no geometry (FR-009)
-- [ ] T035 [US9] Register `comparison` dependency rows — `(dimension, company_id)` pairs plus the tenant-wide `fx_rate` row — from T030's inputs so `app.analysis_compute` can persist them per `data-model.md` §4.2
+- [x] T030 [US9] Implement `app.analysis_comparison(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_comparison.sql`, reading `v_approved_*` **only**, returning the feature matrix, price min/avg/max, index, share, presence and `record_counts` together per `data-model.md` §7 and `research.md` R3
+- [x] T031 [US9] Implement the three-state feature cell — `holds` / `does_not_hold` / `not_known` — inside T030, with no company absent from any feature's cells (FR-003)
+- [x] T031a [US9] Implement `own_position` per feature — `leads` / `lags` / `level`, our company against the rest of the comparison set — inside T030, per `contracts/http-api.md` §4 (FR-004), and assert it in T027
+- [x] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027
+- [x] T032 [US9] Implement price conversion inside T030 through `v_prices_base_currency` at each record's own effective date, and the index on a scale where the comparison set's average is 100 (FR-006, FR-007, D5)
+- [x] T033 [US9] Implement `app.analysis_unconvertible_prices(uuid, jsonb) → integer` in the T030 migration as the set difference between `v_approved_prices` and `v_prices_base_currency`, per `research.md` R8
+- [x] T034 [US9] Implement presence as a count over approved `locations` resolved through `app.region_descendants` inside T030 — a count, no geometry (FR-009)
+- [x] T035 [US9] Register `comparison` dependency rows — `(dimension, company_id)` pairs plus the tenant-wide `fx_rate` row — from T030's inputs so `app.analysis_compute` can persist them per `data-model.md` §4.2
 - [ ] T036 [US9] Implement `GET /analysis/comparison` in `apps/api/src/api/routers/analysis.py`: canonicalize and digest, enforce the ten-competitor ceiling **before** hashing, then branch in this order — a **fresh** snapshot is served as is; a **stale** one (has a `computed_at`) is served with its existing figures and `as of` time as `state: stale` while recomputation proceeds in the background, **never** sent to inline compute, because FR-026 requires the old values to stay on screen and an inline attempt that times out would replace them with `state: computing`; only a snapshot that has never computed goes inline, and past the 5-second bound returns `state: computing`
 - [ ] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to spec `004`'s `GET /companies/{id}/{dimension}` read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint — `research.md` R15)
 - [ ] T037 [US9] Implement the problem responses of `contracts/http-api.md` §6 for this route — `comparison_too_many_competitors`, `comparison_no_competitors`, `analysis_granularity_invalid`, `analysis_period_invalid`, `role_not_permitted`, `not_a_member`, `tenant_suspended`, and `not_found` for a cross-tenant id
@@ -172,7 +186,7 @@ confirm the price KPIs show a named empty state rather than `0`.
 
 ### Implementation for User Story 10
 
-- [ ] T045 [US10] Implement `app.analysis_executive(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_executive.sql`, deriving all nine KPIs from the **same** aggregates as `app.analysis_comparison` so FR-017 holds structurally
+- [x] T045 [US10] Implement `app.analysis_executive(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_executive.sql`, deriving all nine KPIs from the **same** aggregates as `app.analysis_comparison` so FR-017 holds structurally
 - [ ] T046 [US10] Implement KPI item 8 as `review_queue` — an `href` to spec `005`'s review queue with `count` **always `null`** — returned only for Owner, Admin and Analyst and **omitted** from a Viewer's body, per `contracts/http-api.md` §5 rules 4–5 and FR-016a. No aggregate in this spec may read a non-approved record for any purpose
 - [ ] T047 [US10] Implement the `data_freshness` KPI from the oldest `computed_at` on the screen plus the recomputing flag, per `contracts/http-api.md` §5
 - [ ] T048 [US10] Implement `GET /analysis/dashboard/executive` in `apps/api/src/api/routers/analysis.py`, omitting `review_queue` from a Viewer's response body
@@ -197,7 +211,7 @@ non-archived population exactly.
 
 ### Tests for User Story 11 (these tests **are** the story)
 
-- [ ] T053 [P] [US11] Write `supabase/tests/202_analysis_approved_only.sql`: with the pending-state seed and the archived-company record present, every aggregate's record count equals the approved non-archived population; no aggregate reads a base dimension table directly
+- [x] T053 [P] [US11] Write `supabase/tests/202_analysis_approved_only.sql`: with the pending-state seed and the archived-company record present, every aggregate's record count equals the approved non-archived population; no aggregate reads a base dimension table directly
 - [ ] T054 [P] [US11] Write `supabase/tests/203_analysis_reader_set.sql`: Owner, Admin, Analyst and Viewer can read a snapshot; a **Field Supervisor cannot**, in and out of assigned scope; a non-member cannot; `anon` cannot; a suspended tenant's member cannot
 - [ ] T054a [P] [US11] Extend `supabase/tests/203_analysis_reader_set.sql` with the caller-guard and function-grant assertions of `contracts/sql-interface.md` §5 rules 1 and 1a: a tenant-A member calling `app.analysis_compute` with tenant B's id is refused `42501` and leaves B with no snapshot, no dependency row and no queued job; and neither `app.invalidate_analysis_snapshots` nor `app.invalidate_analysis_snapshots_all` holds EXECUTE for `authenticated` or `anon`, and a cross-tenant `app.analysis_touch_read` call stamps nothing
 - [ ] T055 [P] [US11] Add the pending-state and archived-company seed to `supabase/seed.sql` under the Acme tenant, per `quickstart.md` §Seed shape
