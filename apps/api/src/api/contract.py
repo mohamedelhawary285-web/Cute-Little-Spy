@@ -1,0 +1,63 @@
+"""Route contract tagging (spec 001 T032).
+
+Every route carries `x-contract-status`, and the `stable` set must equal
+`contracts/stable.txt`. The point is that promoting a route to `stable` becomes
+a deliberate, reviewable edit to a checked-in file rather than a decorator
+argument someone changes in passing -- and the constitution permits `stable`
+only once a route's tables and RLS exist.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any, Callable, Literal
+
+__all__ = ["CONTRACTS_DIR", "contract", "read_list", "stable_routes"]
+
+Status = Literal["stable", "draft"]
+
+#: Checked in at the repo root, not under apps/api: the lists describe the
+#: published contract, which the generated client and the frontend also read.
+CONTRACTS_DIR = Path(__file__).resolve().parents[4] / "contracts"
+
+
+def contract(status: Status) -> Callable:
+    """Tag an operation. Applied to the route function, read at app build."""
+    if status not in ("stable", "draft"):
+        raise ValueError(f"contract status must be 'stable' or 'draft', got {status!r}")
+
+    def _decorate(func: Callable) -> Callable:
+        func.__contract_status__ = status  # type: ignore[attr-defined]
+        return func
+
+    return _decorate
+
+
+def read_list(name: str) -> set[str]:
+    """Read one of the contract lists; absent file means an empty set.
+
+    Absent rather than an error so a fresh checkout starts with nothing stable,
+    which is the safe direction: a missing list cannot accidentally promote a
+    route.
+    """
+    path = CONTRACTS_DIR / name
+    if not path.exists():
+        return set()
+    return {
+        line.strip()
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+
+
+def stable_routes(app: Any) -> set[str]:
+    """`METHOD /path` for every route tagged stable."""
+    out: set[str] = set()
+    for route in app.routes:
+        endpoint = getattr(route, "endpoint", None)
+        status = getattr(endpoint, "__contract_status__", None)
+        if status == "stable":
+            for method in sorted(getattr(route, "methods", []) or []):
+                if method not in ("HEAD", "OPTIONS"):
+                    out.add(f"{method} {route.path}")
+    return out

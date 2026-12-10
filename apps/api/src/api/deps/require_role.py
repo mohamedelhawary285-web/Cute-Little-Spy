@@ -1,0 +1,53 @@
+"""The role gate (spec 001 T035).
+
+**Explicit role arrays only.** Never an ordinal comparison. Postgres orders
+enum values by declaration order, so `role >= 'analyst'` compiles, reads
+sensibly, and changes meaning the day a value is inserted into the middle of
+`app.member_role` -- silently widening or narrowing every gate that used it
+(FR-025). The array is passed to `app.has_role(tenant, roles[])`, so the
+database and the API agree by construction rather than by two parallel lists.
+
+The check runs in the database rather than against `TenantContext.role` even
+though that field is right there. Principle VI: no layer may assume another has
+already checked, and this is the layer that can be reached by a handler someone
+adds tomorrow without the dependency.
+"""
+
+from __future__ import annotations
+
+from typing import Annotated, Callable, Sequence
+
+from fastapi import Depends, Request
+
+from api.deps.active_tenant import TenantContext, active_tenant
+from api.problems import problem
+
+__all__ = ["ROLES", "require_role"]
+
+#: The five membership roles, as wire values -- the database enum values
+#: verbatim (contract §1 "Enums").
+ROLES = ("owner", "admin", "analyst", "field_supervisor", "viewer")
+
+
+def require_role(*roles: str) -> Callable:
+    """Build a dependency admitting exactly `roles` and nothing else."""
+    if not roles:
+        raise ValueError("require_role needs at least one role: an empty gate admits nobody")
+    unknown = set(roles) - set(ROLES)
+    if unknown:
+        raise ValueError(f"unknown role(s) {sorted(unknown)}; expected a subset of {ROLES}")
+
+    async def _gate(
+        request: Request,
+        tenant: Annotated[TenantContext, Depends(active_tenant)],
+    ) -> TenantContext:
+        ok = await request.state.db.fetchval(
+            "select app.has_role($1, $2::app.member_role[])",
+            tenant.tenant_id,
+            list(roles),
+        )
+        if not ok:
+            raise problem(request, "forbidden")
+        return tenant
+
+    return _gate

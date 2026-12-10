@@ -130,3 +130,99 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
     if sqlstate == "23503":
         return _slug_for_23503(constraint, operation)
     return "internal_error"
+
+
+# ---------------------------------------------------------------------------
+# The RFC 9457 response (spec 001 T028, T034)
+# ---------------------------------------------------------------------------
+# `detail` never names another tenant, an email address, a token or a database
+# message. The mapper above only ever returns a slug and a status, so a
+# database message cannot reach a body through it -- and `problem()` takes no
+# free-text argument from a caller for the same reason. A handler that wants to
+# say more adds a `reason` from the closed set the catalogue names, never prose.
+
+from typing import Any  # noqa: E402
+
+from fastapi import HTTPException, Request  # noqa: E402
+
+#: Human-readable titles. Stable strings, not localised: `title` identifies the
+#: problem type for a developer reading a log, while `detail` is what gets
+#: localised through `Accept-Language`.
+TITLES: dict[str, str] = {
+    "unauthenticated": "Authentication required",
+    "tenant_header_missing": "X-Tenant-Id header required",
+    "tenant_not_member": "Not a member of that tenant",
+    "tenant_suspended": "Tenant suspended",
+    "forbidden": "Insufficient role",
+    "out_of_scope": "Outside assigned scope",
+    "not_found": "Not found",
+    "validation_failed": "Validation failed",
+    "conflict": "Conflict",
+    "rate_limited": "Too many requests",
+    "internal_error": "Internal error",
+}
+
+
+class ProblemException(HTTPException):
+    """An RFC 9457 problem, carried as an exception so a dependency can raise it.
+
+    FastAPI dependencies cannot return a response, so the pipeline has to raise.
+    Subclassing HTTPException means the framework's own handling path still
+    applies and the app factory's handler renders the problem document.
+    """
+
+    def __init__(
+        self,
+        slug: str,
+        *,
+        status: int,
+        instance: str,
+        errors: list[dict[str, Any]] | None = None,
+        reason: str | None = None,
+    ) -> None:
+        super().__init__(status_code=status)
+        self.slug = slug
+        self.instance = instance
+        self.errors = errors
+        self.reason = reason
+
+    def body(self) -> dict[str, Any]:
+        doc: dict[str, Any] = {
+            "type": f"/problems/{self.slug}",
+            "title": TITLES.get(self.slug, self.slug.replace("_", " ").title()),
+            "status": self.status_code,
+            "detail": TITLES.get(self.slug, self.slug),
+            "instance": self.instance,
+        }
+        if self.errors is not None:
+            doc["errors"] = self.errors
+        if self.reason is not None:
+            doc["reason"] = self.reason
+        return doc
+
+
+def problem(
+    request: Request,
+    slug: str,
+    *,
+    errors: list[dict[str, Any]] | None = None,
+    reason: str | None = None,
+) -> ProblemException:
+    """Build the problem for `slug`, with the request id as `instance`.
+
+    Raises on an unknown slug rather than defaulting to 500: the catalogue is
+    frozen and the frontend branches on these values, so a typo must fail in
+    development instead of shipping a slug no client handles.
+    """
+    if slug not in PROBLEMS:
+        raise KeyError(
+            f"{slug!r} is not in the frozen problem catalogue; add it to "
+            "contracts/http-api.md §4 first"
+        )
+    return ProblemException(
+        slug,
+        status=PROBLEMS[slug],
+        instance=getattr(request.state, "request_id", "unknown"),
+        errors=errors,
+        reason=reason,
+    )
