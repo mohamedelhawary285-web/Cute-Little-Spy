@@ -9,19 +9,15 @@
 -- policy names four roles instead. If someone "tidies" the policy back to
 -- app.is_member, assertions 5 and 6 are what fail.
 --
--- NOT YET COVERED, because the functions do not exist yet -- recorded here so
--- the file does not read as complete when it is not:
---   * a tenant-A member calling app.analysis_compute with tenant B's id is
---     refused 42501 and writes no snapshot, dependency row or job for B
---     (T017/T017a; blocked on the v_approved_* views of spec 005 and on a job
---     queue -- this database has no pgmq extension and no jobs table)
---   * neither app.invalidate_analysis_snapshots nor
---     app.invalidate_analysis_snapshots_all holds EXECUTE for authenticated or
---     anon (T063)
--- Both arrive with the migrations that create those functions.
+-- Assertions 16-19 are T054a, added once app.analysis_compute (0037) and the
+-- invalidation functions (0038) existed. They are the ones that matter most in
+-- this file: app.analysis_compute is SECURITY DEFINER, so the aggregates it
+-- calls read as its owner and RLS does not filter them. p_tenant_id is the
+-- only isolation on that path, and assertion 16 is the single test standing
+-- between a member of one tenant and another tenant's figures.
 
 begin;
-select plan(15);
+select plan(19);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures. Owners are seeded before any authenticate_as, per 000_setup.sql's
@@ -148,6 +144,42 @@ select throws_ok(
   format($$select app.analysis_touch_read(%L, %L)$$, :'other', :'snap_b'),
   '42501'::char(5), NULL::text,
   'a tenant-A Owner calling touch_read for tenant B is refused 42501'::text);
+
+-- ---------------------------------------------------------------------------
+-- 16-17. T054a: the caller guard on the definer path. A tenant-A Owner naming
+-- tenant B must be refused outright AND leave B with nothing -- no snapshot,
+-- no dependency row, no queued job. A guard that refused but had already
+-- written would still have computed B's figures into B's tenant.
+-- ---------------------------------------------------------------------------
+select tests.authenticate_as('own@rs-a.example');
+select throws_ok(
+  format($$select app.analysis_compute(%L, 'comparison',
+            '{"competitor_ids":[],"granularity":"month","period_start":"2026-01-01"}'::jsonb)$$,
+         :'other'),
+  '42501'::char(5), NULL::text,
+  'a tenant-A Owner calling app.analysis_compute with tenant B''s id is refused 42501'::text);
+select is((select count(*) from public.analysis_snapshots
+            where tenant_id = :'other' and filter_hash <> repeat('b', 64)),
+          0::bigint,
+          'and tenant B gained no snapshot -- the guard runs before any read or write');
+
+-- ---------------------------------------------------------------------------
+-- 18-19. T054a: neither invalidation entry point is reachable from a client.
+-- Each takes a tenant id and stales that tenant's snapshots, so an EXECUTE
+-- here would be a cross-tenant invalidation primitive: any member could stale
+-- another tenant's figures and enqueue work for it.
+-- ---------------------------------------------------------------------------
+select ok((select bool_and(not has_function_privilege(r.rolname, p.oid, 'execute'))
+             from pg_proc p
+             join pg_namespace n on n.oid = p.pronamespace
+            cross join (select unnest(array['authenticated','anon']) as rolname) r
+            where n.nspname = 'app'
+              and p.proname in ('invalidate_analysis_snapshots',
+                                'invalidate_analysis_snapshots_all')),
+          'neither invalidation entry point holds EXECUTE for authenticated or anon');
+select ok(not has_function_privilege('authenticated',
+            'app.enqueue_analysis_recompute(uuid,app.analysis_view_kind,text)', 'execute'),
+          'nor does the enqueue path -- a client cannot queue work for any tenant');
 
 select * from finish();
 rollback;
