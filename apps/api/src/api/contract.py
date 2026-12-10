@@ -12,7 +12,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-__all__ = ["CONTRACTS_DIR", "contract", "read_list", "stable_routes"]
+from fastapi import FastAPI
+from fastapi.routing import APIRoute
+
+__all__ = [
+    "CONTRACTS_DIR",
+    "contract",
+    "iter_api_routes",
+    "openapi_document",
+    "read_list",
+    "stable_routes",
+]
 
 Status = Literal["stable", "draft"]
 
@@ -50,14 +60,66 @@ def read_list(name: str) -> set[str]:
     }
 
 
+def iter_api_routes(app: Any):
+    """Yield every APIRoute, descending into included routers.
+
+    Recent FastAPI versions wrap `include_router` mounts in `_IncludedRouter`
+    objects; the real APIRoutes hang off the wrapped router's `.routes`,
+    reachable through the mount's `original_router`. Iterating the app's
+    top-level table alone sees none of them (the tagging machinery would
+    quietly tag nothing, and every route would look untagged).
+    """
+    stack: list[Any] = list(app.routes)
+    seen: set[int] = set()
+    while stack:
+        route = stack.pop()
+        if isinstance(route, APIRoute):
+            yield route
+            continue
+        obj_id = id(route)
+        if obj_id in seen:
+            continue
+        seen.add(obj_id)
+        nested = getattr(route, "original_router", None) or getattr(route, "router", None)
+        if nested is not None and hasattr(nested, "routes"):
+            stack.extend(nested.routes)
+
+
 def stable_routes(app: Any) -> set[str]:
     """`METHOD /path` for every route tagged stable."""
     out: set[str] = set()
-    for route in app.routes:
-        endpoint = getattr(route, "endpoint", None)
-        status = getattr(endpoint, "__contract_status__", None)
+    for route in iter_api_routes(app):
+        status = getattr(route.endpoint, "__contract_status__", None)
         if status == "stable":
             for method in sorted(getattr(route, "methods", []) or []):
                 if method not in ("HEAD", "OPTIONS"):
                     out.add(f"{method} {route.path}")
     return out
+
+
+def openapi_document(app: Any) -> dict[str, Any]:
+    """The generated OpenAPI document with each operation's contract status.
+
+    `x-contract-status` is part of the published contract (spec 001 http-api
+    §5: every route carries it), so the document served at `/openapi.json` and
+    the snapshot checked in at `contracts/openapi.foundation.json` both carry
+    it -- the client generator and the frontend read the same file the
+    contract tests assert on, not a second, diverging shape.
+
+    Calls `FastAPI.openapi` unbound: `create_app` overrides the instance
+    method with this function, so `app.openapi()` here would recurse forever.
+    """
+    doc = FastAPI.openapi(app)
+    statuses: dict[tuple[str, str], str] = {}
+    for route in iter_api_routes(app):
+        status = getattr(route.endpoint, "__contract_status__", None)
+        if status:
+            for method in getattr(route, "methods", []):
+                if method in ("GET", "POST", "PATCH", "PUT", "DELETE"):
+                    statuses[(route.path, method)] = status
+    for path, operations in (doc.get("paths") or {}).items():
+        for method, operation in operations.items():
+            status = statuses.get((path, method.upper()))
+            if status:
+                operation["x-contract-status"] = status
+    return doc

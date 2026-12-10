@@ -64,6 +64,12 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(tenant.router)
 
+    # The served document carries each operation's contract status, so it is
+    # byte-for-byte what the snapshot test asserts on (spec 001 http-api §5).
+    from api.contract import openapi_document
+
+    app.openapi = lambda: openapi_document(app)  # type: ignore[method-assign]
+
     @app.on_event("shutdown")
     async def _shutdown() -> None:
         await close_pool()

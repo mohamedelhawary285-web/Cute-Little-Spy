@@ -1,0 +1,44 @@
+# Stable operations of `contracts/stable.txt` not yet implemented in the app.
+#
+# Every stable operation must be either implemented (present in the app's
+# route table) or named here (spec 001 http-api.md §5), so the gap between the
+# frozen contract and the built surface is declared rather than discovered.
+# As an operation lands, remove its line here in the same pull request.
+# Format: `METHOD /path`, one per line; `#` comments and blank lines ignored.
+
+# §2.2 Authentication (spec 002)
+POST /auth/sign-in
+POST /auth/magic-link
+POST /auth/password-reset
+
+# §2.3 Identity and tenant
+GET /me
+PATCH /me
+PATCH /tenant
+
+# §2.4 Members
+GET /members
+PATCH /members/{user_id}
+DELETE /members/{user_id}
+POST /members/transfer-ownership
+
+# §2.5 Regions
+GET /regions
+POST /regions
+PATCH /regions/{id}
+DELETE /regions/{id}
+
+# §2.6 Assignments
+GET /assignments
+POST /assignments
+DELETE /assignments/{id}
+
+# §2.7 Audit
+GET /audit-log
+
+# §2.8 Invitations — shape frozen here, behaviour in spec 002
+GET /invitations
+POST /invitations
+POST /invitations/{id}/resend
+DELETE /invitations/{id}
+POST /invitations/accept

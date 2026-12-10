@@ -21,7 +21,7 @@ router = APIRouter(tags=["tenant"])
 
 
 @router.get("/tenant", summary="Read tenant settings")
-@contract("draft")
+@contract("stable")
 async def read_tenant(
     request: Request,
     tenant: Annotated[

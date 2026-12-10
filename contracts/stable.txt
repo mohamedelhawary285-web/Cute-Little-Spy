@@ -1,0 +1,49 @@
+# The stable contract set (spec 001 http-api.md §2, frozen).
+
+# A route is `stable` only once its tables and RLS exist (constitution,
+# Development Workflow). Promotion and demotion are deliberate, reviewable
+# edits to THIS file in the same pull request as the code change -- never a
+# decorator changed in passing. Format: `METHOD /path`, one per line; `#`
+# comments and blank lines are ignored by the reader.
+
+# §2.1 Health — no authentication
+GET /healthz
+GET /readyz
+
+# §2.2 Authentication — no authentication (RD-01)
+POST /auth/sign-in
+POST /auth/magic-link
+POST /auth/password-reset
+
+# §2.3 Identity and tenant
+GET /me
+PATCH /me
+GET /tenant
+PATCH /tenant
+
+# §2.4 Members
+GET /members
+PATCH /members/{user_id}
+DELETE /members/{user_id}
+POST /members/transfer-ownership
+
+# §2.5 Regions
+GET /regions
+POST /regions
+PATCH /regions/{id}
+DELETE /regions/{id}
+
+# §2.6 Assignments
+GET /assignments
+POST /assignments
+DELETE /assignments/{id}
+
+# §2.7 Audit
+GET /audit-log
+
+# §2.8 Invitations — shape frozen here, behaviour in spec 002
+GET /invitations
+POST /invitations
+POST /invitations/{id}/resend
+DELETE /invitations/{id}
+POST /invitations/accept

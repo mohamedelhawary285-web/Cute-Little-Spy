@@ -323,6 +323,8 @@ async def test_every_route_carries_a_contract_status() -> None:
         and not r.path.startswith(("/openapi", "/docs", "/redoc"))
     ]
     assert untagged == [], f"untagged routes: {untagged}"
-    # /tenant is deliberately draft: the constitution permits `stable` only once
-    # a route's tables and RLS exist AND its shape is frozen.
-    assert "GET /tenant" not in stable_routes(app)
+    # /tenant is `stable`: its tables and RLS exist since spec 001, its shape
+    # is frozen in the contract of record (http-api.md §2.3 marks it S), and
+    # the pipeline proves it end to end -- so the frozen status is now honest
+    # in code as well.
+    assert "GET /tenant" in stable_routes(app)
