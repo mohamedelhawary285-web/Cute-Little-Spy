@@ -55,6 +55,31 @@ Four policies `<table>_select|insert|update|delete`, each `TO authenticated`:
   reading a tenant's business data by status alone (spec `001` FR-027, pgTAP `130_platform_admin_exclusivity`).
 - `insert` / `update` / `delete`: `app.has_role(tenant_id, array['owner','admin','analyst'])`
 
+**What `select` does and does not enforce (the API-mediated boundary).** `app.is_member(tenant_id)`
+is a *tenant* predicate, not a *state* or *scope* predicate. It is the hard, non-negotiable layer:
+no member of one tenant reaches another tenant's row, under any code path, and pgTAP
+`280_market_data_isolation` proves it. It deliberately does **not** filter by `review_state` and
+does **not** narrow a Field Supervisor to an assigned region or store, because neither question can
+be answered correctly in this spec:
+
+- `review_state` has no state machine until spec `005`, which owns the lifecycle and the
+  `v_approved_*` views. Those views are `security_invoker` and take their isolation from these
+  policies (`005` `data-model.md` §5), so the approved-only read rule is layered **on top of** this
+  predicate by `005`, not inside it.
+- `app.in_assigned_scope` is a frozen P0 signature whose body resolves direct store assignments only
+  and correctly returns false for every row that can exist yet; spec `008` replaces the body when
+  locations arrive (`0004_foundation_authz_helpers.sql`). There is also no defined scope path from a
+  company to a store or region in this spec.
+
+Consequently the **base dimension tables are strictly API-mediated for complex filtering**. The
+FastAPI layer reads `review_state` and assignment scope and selects the right surface per caller;
+the database enforces tenant isolation and role-based write authority beneath it. This is a
+narrowing of *where* a filter lives, never a relaxation of Principle VI: no layer assumes another
+has checked, and the two deferred rules are recorded as owned deliverables in §7 rather than left
+implicit. Until they land, a Viewer or Field Supervisor reading a base table directly sees every
+state -- which is why `280_market_data_isolation` asserts exactly that today, and why spec `005`
+owns flipping that assertion when it narrows the read.
+
 Grants:
 - `SELECT` to `authenticated` on all columns.
 - `INSERT` / `UPDATE` column grants to `authenticated` **excluding `review_state`** and the
@@ -86,6 +111,16 @@ The database trigger on each market-data table is the **sole audit writer** for 
 - `source_upload_id` gains its tenant-matched composite FK to `uploads` in spec `006` (R6).
 - `user_assignments`' composite FK to `locations` and the drop of its P0 `location` CHECK are added by
   the spec `006`/P2 migration (D40) — **not** here, but `locations` is created here so that migration has its target.
+- **`review_state` read visibility is spec `005`'s deliverable.** `roles-and-permissions.md` §2
+  rule 3 ("Viewers see approved data only; draft, submitted and rejected records are invisible to
+  them") is binding and is **not** enforced by this spec's `select` policies. Spec `005` owns the
+  narrowing, together with the matching update to `280_market_data_isolation`'s Viewer assertion,
+  because it owns the lifecycle that defines which states exist and who may preview them.
+- **Field Supervisor region/store scope is spec `008`'s deliverable.** It depends on the
+  `app.in_assigned_scope` body that `008` replaces and on the locations model it introduces, and it
+  must be designed together with a Field Supervisor's need to see their own submissions. Neither
+  this spec nor `005` narrows scope, and `app.in_assigned_scope` is **not** to be modified before
+  `008`.
 
 ## 8. SQLSTATE → problem map additions
 
