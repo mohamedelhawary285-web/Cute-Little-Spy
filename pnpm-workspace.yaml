@@ -7,3 +7,45 @@
 packages:
   - 'apps/web'
   - 'packages/api-client'
+
+# pnpm refuses to run dependency build scripts unless they are allowed here.
+# `@parcel/watcher` is Tailwind's file watcher and `@swc/core` is the SWC
+# fallback; both are needed for `pnpm dev` to watch files correctly.
+allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+
+# pnpm 12 holds back packages published within its minimum release age. These
+# four were released too recently to clear the default window and are pinned
+# deliberately, so they are exempt from the age gate.
+minimumReleaseAgeExclude:
+  - '@playwright/test@1.66.0'
+  - jsdom@31.2.0
+  - playwright-core@1.66.0
+  - playwright@1.66.0
+
+# D55: every frontend dependency is pinned exactly, never by range, and the
+# pins are re-asserted here so that no transitive bump can move them. pnpm 12
+# no longer reads the `pnpm` field in `package.json`, so dependency overrides
+# live in `pnpm-workspace.yaml`.
+overrides:
+  next: 16.5.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  next-intl: 4.17.2
+  typescript: 5.9.3
+  tailwindcss: 4.3.5
+  '@tailwindcss/postcss': 4.3.5
+  eslint: 10.16.0
+  vitest: 5.1.2
+  '@playwright/test': 1.66.0
+  '@supabase/ssr': 0.12.7
+  '@supabase/supabase-js': 2.120.0
+  zod: 4.6.7
+  # `eslint-config-next@16.5.1` bundles three plugins whose peer range stops at
+  # ESLint 9, while the config itself supports ESLint 10. This is a known gap in
+  # the Next.js plugin set, so the peer ranges are widened here rather than
+  # pinning an already-deprecated ESLint 9 (docs/app/api-reference/config/eslint).
+  'eslint-plugin-import>eslint:peer': '^9 || ^10'
+  'eslint-plugin-jsx-a11y>eslint:peer': '^9 || ^10'
+  'eslint-plugin-react>eslint:peer': '^9 || ^10'

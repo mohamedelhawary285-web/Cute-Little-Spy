@@ -1,0 +1,71 @@
+/*
+ * GENERATED FILE — do not edit by hand.
+ * Source: design/tokens.json
+ * Regenerate with: pnpm gen:tokens
+ */
+@import 'tailwindcss';
+@import './tokens.css';
+@import 'tw-animate-css';
+
+/* Dark is the default theme (D47); light is opt-in through the attribute. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-destructive: var(--destructive);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --font-arabic: var(--token-font-arabic);
+  --font-latin: var(--token-font-latin);
+  --font-sans: var(--token-font-default);
+  --text-lg: var(--token-font-size-lg);
+  --text-md: var(--token-font-size-md);
+  --text-sm: var(--token-font-size-sm);
+  --tracking-arabic: var(--token-letter-spacing-arabic);
+  --tracking-latin: var(--token-letter-spacing-latin);
+  --leading-arabic: var(--token-line-height-arabic);
+  --leading-latin: var(--token-line-height-latin);
+  --leading-normal: var(--token-line-height-default);
+  --radius-lg: var(--token-radius-lg);
+  --radius-md: var(--token-radius-md);
+  --radius-sm: var(--token-radius-sm);
+  --shadow-md: var(--token-shadow-md);
+  --shadow-sm: var(--token-shadow-sm);
+  --spacing-lg: var(--token-spacing-lg);
+  --spacing-md: var(--token-spacing-md);
+  --spacing-sm: var(--token-spacing-sm);
+  --spacing-xl: var(--token-spacing-xl);
+  --spacing-xs: var(--token-spacing-xs);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  [data-theme='light'] {
+    color-scheme: light;
+  }
+
+  html {
+    font-family: var(--token-font-default);
+    line-height: var(--token-line-height-default);
+    letter-spacing: var(--token-letter-spacing-default);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+}

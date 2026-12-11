@@ -1,0 +1,311 @@
+/* eslint-disable */
+/**
+ * GENERATED FILE - do not edit by hand.
+ *
+ * Source: contracts/openapi.foundation.json
+ * Regenerate with: pnpm gen:client
+ *
+ * A contract change without a regeneration fails the client-drift job.
+ */
+import {z} from 'zod'
+
+// ---------------------------------------------------------------------------
+// Component types
+// ---------------------------------------------------------------------------
+export type CompanyRef = {
+  "archived"?: boolean
+  "company_id": string
+  "is_own": boolean
+  "name": string
+}
+
+export type ComparisonFigures = {
+  "companies"?: Array<CompanyRef>
+  "features"?: Array<FeatureRow>
+  "market_share"?: Record<string, MarketShareFigure>
+  "presence"?: Record<string, PresenceFigure>
+  "prices"?: Record<string, PriceFigure>
+}
+
+export type ComparisonResponse = {
+  "compute_error"?: string | null
+  "computed_at"?: string | null
+  "figures"?: ComparisonFigures | null
+  "filters"?: Record<string, unknown>
+  "record_counts"?: Record<string, unknown>
+  "stale_since"?: string | null
+  "state": SnapshotState
+  "unconvertible_prices"?: number
+}
+
+export type FeatureRow = {
+  "cells": Record<string, "holds" | "does_not_hold" | "not_known">
+  "feature_id": string
+  "own_position": "leads" | "lags" | "level"
+}
+
+export type HTTPValidationError = {
+  "detail"?: Array<ValidationError>
+}
+
+export type MarketShareFigure = {
+  "approved": boolean
+  "share_pct"?: number | null
+}
+
+export type PresenceFigure = {
+  "includes_descendants"?: boolean
+  "locations"?: number
+  "region_id"?: string | null
+}
+
+export type PriceFigure = {
+  "avg"?: number | null
+  "currency": string
+  "index"?: number | null
+  "max"?: number | null
+  "min"?: number | null
+  "records"?: number
+  "unconvertible"?: number
+}
+
+export type SnapshotState = "fresh" | "stale" | "computing"
+
+export type ValidationError = {
+  "ctx"?: Record<string, never>
+  "input"?: unknown
+  "loc": Array<string | number>
+  "msg": string
+  "type": string
+}
+
+// ---------------------------------------------------------------------------
+// Component schemas (zod)
+// ---------------------------------------------------------------------------
+
+export const companyRefSchema = z.object({
+  archived: z.boolean().optional(),
+  company_id: z.string().uuid(),
+  is_own: z.boolean(),
+  name: z.string()
+})
+
+export const featureRowSchema = z.object({
+  cells: z.record(z.string(), z.enum(["holds", "does_not_hold", "not_known"])),
+  feature_id: z.string(),
+  own_position: z.enum(["leads", "lags", "level"])
+})
+
+export const marketShareFigureSchema = z.object({
+  approved: z.boolean(),
+  share_pct: z.union([z.number(), z.null()]).optional()
+})
+
+export const presenceFigureSchema = z.object({
+  includes_descendants: z.boolean().optional(),
+  locations: z.number().int().optional(),
+  region_id: z.union([z.string().uuid(), z.null()]).optional()
+})
+
+export const priceFigureSchema = z.object({
+  avg: z.union([z.number(), z.null()]).optional(),
+  currency: z.string(),
+  index: z.union([z.number(), z.null()]).optional(),
+  max: z.union([z.number(), z.null()]).optional(),
+  min: z.union([z.number(), z.null()]).optional(),
+  records: z.number().int().optional(),
+  unconvertible: z.number().int().optional()
+})
+
+export const comparisonFiguresSchema = z.object({
+  companies: z.array(companyRefSchema).optional(),
+  features: z.array(featureRowSchema).optional(),
+  market_share: z.record(z.string(), marketShareFigureSchema).optional(),
+  presence: z.record(z.string(), presenceFigureSchema).optional(),
+  prices: z.record(z.string(), priceFigureSchema).optional()
+})
+
+export const snapshotStateSchema = z.enum(["fresh", "stale", "computing"])
+
+export const comparisonResponseSchema = z.object({
+  compute_error: z.union([z.string(), z.null()]).optional(),
+  computed_at: z.union([z.string().datetime(), z.null()]).optional(),
+  figures: z.union([comparisonFiguresSchema, z.null()]).optional(),
+  filters: z.record(z.string(), z.unknown()).optional(),
+  record_counts: z.record(z.string(), z.unknown()).optional(),
+  stale_since: z.union([z.string().datetime(), z.null()]).optional(),
+  state: snapshotStateSchema,
+  unconvertible_prices: z.number().int().optional()
+})
+
+export const validationErrorSchema = z.object({
+  ctx: z.object({}).optional(),
+  input: z.unknown().optional(),
+  loc: z.array(z.union([z.string(), z.number().int()])),
+  msg: z.string(),
+  type: z.string()
+})
+
+export const hTTPValidationErrorSchema = z.object({
+  detail: z.array(validationErrorSchema).optional()
+})
+
+// ---------------------------------------------------------------------------
+// Operations
+// ---------------------------------------------------------------------------
+
+export interface Operations {
+  comparison_analysis_comparison_get: {
+    method: 'GET'
+    path: '/analysis/comparison'
+    contractStatus: 'draft'
+    query: {
+    "competitor_ids"?: Array<string>
+    "granularity": string
+    "period_start": string
+    "product_category_id"?: string | null
+    "project_id"?: string | null
+    "region_id"?: string | null
+    }
+    response: ComparisonResponse
+    responseStatus: 200
+  }
+  executive_dashboard_analysis_dashboard_executive_get: {
+    method: 'GET'
+    path: '/analysis/dashboard/executive'
+    contractStatus: 'draft'
+    query: {
+    "competitor_ids"?: Array<string>
+    "granularity": string
+    "period_start": string
+    "product_category_id"?: string | null
+    "project_id"?: string | null
+    "region_id"?: string | null
+    }
+    response: unknown
+    responseStatus: 200
+  }
+  healthz_healthz_get: {
+    method: 'GET'
+    path: '/healthz'
+    contractStatus: 'stable'
+    response: Record<string, string>
+    responseStatus: 200
+  }
+  read_tenant_tenant_get: {
+    method: 'GET'
+    path: '/tenant'
+    contractStatus: 'stable'
+    response: Record<string, unknown>
+    responseStatus: 200
+  }
+  readyz_readyz_get: {
+    method: 'GET'
+    path: '/readyz'
+    contractStatus: 'stable'
+    response: Record<string, string>
+    responseStatus: 200
+  }
+}
+
+export type OperationId = keyof Operations
+
+export const operationPaths = {
+  comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
+  executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
+  healthz_healthz_get: {method: 'GET', path: '/healthz'},
+  read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
+  readyz_readyz_get: {method: 'GET', path: '/readyz'},
+} as const satisfies Record<OperationId, {method: string; path: string}>
+
+// ---------------------------------------------------------------------------
+// The client
+// ---------------------------------------------------------------------------
+
+/**
+ * A non-2xx answer from the API. The body is handed over untouched: turning a
+ * `problem+json` body into a typed error belongs to the wrapper in
+ * `apps/web/src/lib/api/`, which owns that concern and nothing else.
+ */
+export class ApiHttpError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: unknown
+  ) {
+    super(`The API answered ${status}`)
+    this.name = 'ApiHttpError'
+  }
+}
+
+export type ApiClientOptions = {
+  baseUrl: string
+  fetch?: typeof globalThis.fetch
+  headers?: Record<string, string>
+}
+
+export class ApiClient {
+  readonly #options: ApiClientOptions
+
+  constructor(options: ApiClientOptions) {
+    this.#options = options
+  }
+
+  async call<K extends OperationId>(
+    operation: K,
+    init?: {
+      query?: Record<string, unknown>
+      pathParams?: Record<string, unknown>
+      body?: unknown
+      headers?: Record<string, string>
+    }
+  ): Promise<Operations[K]['response']> {
+    const spec = operationPaths[operation]
+    const fetchImpl = this.#options.fetch ?? globalThis.fetch
+
+    let path: string = spec.path
+    for (const [key, value] of Object.entries(init?.pathParams ?? {})) {
+      path = path.replace(`{${key}}`, encodeURIComponent(String(value)))
+    }
+
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(init?.query ?? {})) {
+      if (value === undefined || value === null) continue
+      if (Array.isArray(value)) {
+        for (const item of value) params.append(key, String(item))
+      } else {
+        params.append(key, String(value))
+      }
+    }
+    const search = params.toString()
+
+    const headers: Record<string, string> = {
+      Accept: 'application/json',
+      ...this.#options.headers,
+      ...init?.headers
+    }
+
+    if (init?.body !== undefined) headers['Content-Type'] = 'application/json'
+
+    const response = await fetchImpl(
+      `${this.#options.baseUrl}${path}${search ? `?${search}` : ''}`,
+      {
+        method: spec.method,
+        headers,
+        body: init?.body === undefined ? undefined : JSON.stringify(init.body)
+      }
+    )
+
+    if (!response.ok) {
+      let body: unknown = null
+      try {
+        body = await response.json()
+      } catch {
+        // A body that is not JSON is still an answer; it is handed over as null.
+      }
+      throw new ApiHttpError(response.status, body)
+    }
+
+    if (response.status === 204) return undefined as Operations[K]['response']
+    return (await response.json()) as Operations[K]['response']
+  }
+}

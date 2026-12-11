@@ -1,0 +1,18 @@
+{
+  "Metadata": {
+    "title": "Cute Little Co Spy",
+    "description": "Competitor and market research for multi-tenant teams."
+  },
+  "Home": {
+    "heading": "Cute Little Co Spy",
+    "body": "Competitor and market research for multi-tenant teams, in English and Arabic.",
+    "scaffoldNotice": "This is the Phase 0 application scaffold. Screens arrive with the app-shell specification."
+  },
+  "States": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet.",
+    "error": "Something went wrong.",
+    "retry": "Try again",
+    "partial": "{count, plural, one {# record awaits review} other {# records await review}}"
+  }
+}
