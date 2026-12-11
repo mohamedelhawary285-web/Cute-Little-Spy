@@ -94,8 +94,18 @@ All `set search_path = ''`, all arguments schema-qualified.
    role is the definer, and a nested `invoker` function runs as the current role — so the aggregates
    called *through* `analysis_compute` read as the function owner and RLS does not filter them.
    `p_tenant_id` is then the only isolation on that path, so `analysis_compute` MUST itself reject a
-   caller with no analysis role in `p_tenant_id` when `auth.uid()` is not null (`42501`), exactly as
+   caller with no analysis role in `p_tenant_id` (`42501`), exactly as
    `audit.write` does in `0009_foundation_audit.sql`. See `data-model.md` §7.
+
+   **The guard is keyed on the caller's ROLE, not on the presence of an identity** (corrected by
+   migration `0040`). A caller whose role holds `BYPASSRLS` — the table owner, the service role — is
+   the trusted worker and needs no guard; every other caller must prove membership in `p_tenant_id`.
+   The earlier form, "when `auth.uid()` is not null", left the guard switched off for any session
+   with no identity, and the API opens exactly such a session for every request without a verifiable
+   token: `apps/api/src/api/main.py` calls `request_connection(user_id=… if user else None)`, which
+   sets no claims and still assumes the client role. Verified against the built schema — as
+   `authenticated` with no claims, `analysis_compute` wrote a snapshot for a tenant the caller did
+   not belong to, and `audit.write` wrote a row into another tenant's audit trail.
 
 1a. **Function grants are explicit.** `revoke all on function` ... `from public` accompanies every
    function here: Postgres grants `PUBLIC` EXECUTE on a new function by default, and `0015`'s

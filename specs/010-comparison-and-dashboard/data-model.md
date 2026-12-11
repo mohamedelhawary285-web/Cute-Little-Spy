@@ -242,7 +242,7 @@ function MUST establish the caller's right to that tenant itself:
 
 ```sql
 -- first statements of app.analysis_compute, before any read or write
-if auth.uid() is not null then
+if not app.is_trusted_execution() then
   if not app.has_role(p_tenant_id,
          array['owner','admin','analyst','viewer']::app.member_role[]) then
     raise exception 'analysis_compute: no analysis access in tenant %', p_tenant_id
@@ -253,8 +253,20 @@ end if;
 
 This is not a new pattern: `audit.write` in `0009_foundation_audit.sql` is a `definer` function
 granted to `authenticated` that takes a tenant as an argument, and it guards itself exactly this way
-("when there is an end user, the arguments stop being theirs to choose"). The `auth.uid() is null`
-branch is the worker running as the service role, which legitimately computes for any tenant.
+("when there is an end user, the arguments stop being theirs to choose"). The trusted branch — a
+caller whose role holds `BYPASSRLS`, the service role — legitimately computes for any tenant.
+
+**Corrected (migration `0040`): the condition is the caller's ROLE, not the presence of an
+identity.** The `auth.uid() is null` branch was read as "the worker running as the service role",
+but a null identity is also what the API produces for every request without a verifiable token, so
+the guard was switched off on a path an end user could reach. Verified against the built schema: as
+`authenticated` with no claims, `analysis_compute` wrote a snapshot for a tenant the caller did not
+belong to, and `audit.write` wrote a row into another tenant's audit trail attributing it to any
+user the caller named. Trust is a property of the role: a role that holds `BYPASSRLS` can already do
+what RLS would have prevented, so it needs no in-function guard; every other caller must prove
+membership, and a client session with no identity has no membership to prove.
+`app.effective_role()` and `app.is_trusted_execution()` are the single definition of that, so the
+three guards cannot drift apart.
 
 The guard is required **and** the grant is narrowed — neither alone:
 

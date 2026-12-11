@@ -469,3 +469,19 @@ and unimplemented (D15).
   item 8 is a route to spec `005`'s review queue carrying **no count**; new FR-016a bars every
   non-approved count from both screens; no exemption from Principle V is claimed. T052 is now the
   verification step, not the amendment
+- **The T017a caller guard has been corrected** (2026-12-11, forward-only migration `0040`). T017a
+  as written gated the guard on the presence of an identity — `when auth.uid() is not null` — and
+  read the absent-identity branch as "the worker running as the service role". A null identity is
+  also what the API produces for every request without a verifiable token
+  (`apps/api/src/api/main.py` calls `request_connection(user_id=… if user else None)`, which sets no
+  claims and still assumes the client role), so the guard was switched off on a path an end user
+  could reach. Verified against the built schema: as `authenticated` with no claims,
+  `app.analysis_compute` wrote a snapshot for a tenant the caller did not belong to,
+  `app.analysis_touch_read` returned normally, and `audit.write` wrote a row into another tenant's
+  audit trail attributing it to any user the caller named. The guard is now keyed on the caller's
+  **role** — a role holding `BYPASSRLS` is the trusted worker and is exempt; every other caller must
+  prove membership, so a client session with no identity is refused rather than exempted. The
+  requirement is unchanged and now met more strictly: `analysis_compute` MUST itself reject a
+  caller with no analysis role in `p_tenant_id`. `contracts/sql-interface.md` §5 rule 1 and
+  `data-model.md` §7 carry the corrected wording; `supabase/tests/206_null_identity_guard.sql`
+  holds the regression
