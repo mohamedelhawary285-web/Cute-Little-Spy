@@ -33,22 +33,55 @@ __all__ = ["create_app"]
 
 log = logging.getLogger("api.request")
 
-#: Per-minute cap, per (user or ip). Generous: the throttle this contract
+#: Per-minute cap, per client address. Generous: the throttle this contract
 #: cares about is the auth one in spec 002; this is the blanket backstop that
 #: keeps one caller from monopolising the pool.
 RATE_LIMIT_PER_MINUTE = 600
+
+#: How many limiter keys are kept before the inactive ones are swept. The
+#: addresses are unbounded -- a client controls its own source address -- so
+#: the table has to be bounded or it is a memory-growth primitive.
+RATE_LIMIT_MAX_KEYS = 10_000
+
 _hits: dict[str, deque[float]] = defaultdict(deque)
 
 
 def _rate_limited(key: str) -> bool:
+    """Whether this key is over its quota for the rolling minute."""
     now = time.monotonic()
     window = _hits[key]
     while window and now - window[0] > 60.0:
         window.popleft()
-    if len(window) >= RATE_LIMIT_PER_MINUTE:
-        return True
-    window.append(now)
-    return False
+    over = len(window) >= RATE_LIMIT_PER_MINUTE
+    if not over:
+        window.append(now)
+    _sweep_hits(now)
+    return over
+
+
+def _sweep_hits(now: float) -> None:
+    """Bound the limiter's memory.
+
+    A key's window is pruned when THAT key returns, so without a sweep the
+    table keeps an entry for every address ever seen, forever. The sweep
+    runs only once the table has grown past its cap, so the hot path stays
+    O(1) and the table never exceeds roughly twice the cap.
+    """
+    if len(_hits) <= RATE_LIMIT_MAX_KEYS:
+        return
+    stale = [
+        key
+        for key, window in _hits.items()
+        if not window or now - window[-1] > 60.0
+    ]
+    for key in stale:
+        _hits.pop(key, None)
+    if len(_hits) > RATE_LIMIT_MAX_KEYS:
+        oldest = sorted(
+            _hits.items(), key=lambda item: item[1][-1] if item[1] else 0.0
+        )
+        for key, _ in oldest[: len(_hits) - RATE_LIMIT_MAX_KEYS]:
+            _hits.pop(key, None)
 
 
 def create_app() -> FastAPI:
@@ -75,63 +108,20 @@ def create_app() -> FastAPI:
     async def _shutdown() -> None:
         await close_pool()
 
-    # --- 1. request id -----------------------------------------------------
-    @app.middleware("http")
-    async def _request_id(request: Request, call_next: Callable) -> Any:
-        incoming = request.headers.get("x-request-id")
-        # An incoming id is echoed so a client can correlate, but it is never
-        # trusted as a log key beyond that: it is attacker-controlled, so it is
-        # length-capped and a fresh uuid is used when absent or implausible.
-        request_id = (
-            incoming
-            if incoming and len(incoming) <= 200
-            else str(uuid.uuid4())
-        )
-        request.state.request_id = request_id
-        response = await call_next(request)
-        response.headers["X-Request-Id"] = request_id
-        return response
-
-    # --- 2. structured log context ----------------------------------------
-    @app.middleware("http")
-    async def _log_context(request: Request, call_next: Callable) -> Any:
-        started = time.perf_counter()
-        response = await call_next(request)
-        log.info(
-            json.dumps(
-                {
-                    "request_id": getattr(request.state, "request_id", None),
-                    "tenant_id": request.headers.get("x-tenant-id"),
-                    "user_id": str(getattr(request.state, "user_id", "") or "") or None,
-                    "route": f"{request.method} {request.url.path}",
-                    "status": response.status_code,
-                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
-                }
-            )
-        )
-        return response
-
-    # --- 3. rate limit -----------------------------------------------------
-    @app.middleware("http")
-    async def _rate_limit(request: Request, call_next: Callable) -> Any:
-        if request.url.path in ("/healthz", "/readyz"):
-            # Never throttle a probe: an orchestrator would read 429 as unready
-            # and restart a pod that was merely busy.
-            return await call_next(request)
-        key = request.headers.get("authorization") or (
-            request.client.host if request.client else "anonymous"
-        )
-        if _rate_limited(key[:200]):
-            prob = problem(request, "rate_limited")
-            return JSONResponse(
-                prob.body(),
-                status_code=prob.status_code,
-                media_type="application/problem+json",
-                headers={"Retry-After": "60"},
-            )
-        return await call_next(request)
-
-    # --- 4. the per-request transaction -----------------------------------
+    # --- the per-request transaction --------------------------------------
+    #
+    # REGISTERED FIRST, so it runs LAST. FastAPI runs the last-added
+    # middleware first, so the registration order below is the REVERSE of the
+    # execution order, and the numbering in the comments records the
+    # execution order:
+    #
+    #     request id -> log context -> rate limit -> transaction
+    #
+    # The transaction is last so that a request the limiter rejects never
+    # opens one: the rejection is answered from the limiter alone, with no
+    # connection taken from the pool. The log context is outside the limiter
+    # so that a throttled request is logged like any other, and the request
+    # id is outside both so that every response carries one.
     @app.middleware("http")
     async def _db(request: Request, call_next: Callable) -> Any:
         if request.url.path in ("/healthz", "/readyz", "/openapi.json", "/docs"):
@@ -154,6 +144,67 @@ def create_app() -> FastAPI:
         ) as conn:
             request.state.db = conn
             return await call_next(request)
+
+    # --- 3. rate limit -----------------------------------------------------
+    @app.middleware("http")
+    async def _rate_limit(request: Request, call_next: Callable) -> Any:
+        if request.url.path in ("/healthz", "/readyz"):
+            # Never throttle a probe: an orchestrator would read 429 as unready
+            # and restart a pod that was merely busy.
+            return await call_next(request)
+        # The client ADDRESS, never the Authorization header. The header is
+        # unverified at this point -- nothing has checked it against the
+        # issuer -- so keying on it hands out a fresh quota for every new
+        # token value, and the limiter stops limiting anything.
+        key = request.client.host if request.client else "anonymous"
+        if _rate_limited(key[:200]):
+            prob = problem(request, "rate_limited")
+            return JSONResponse(
+                prob.body(),
+                status_code=prob.status_code,
+                media_type="application/problem+json",
+                headers={"Retry-After": "60"},
+            )
+        return await call_next(request)
+
+    # --- 2. structured log context ----------------------------------------
+    @app.middleware("http")
+    async def _log_context(request: Request, call_next: Callable) -> Any:
+        started = time.perf_counter()
+        response = await call_next(request)
+        log.info(
+            json.dumps(
+                {
+                    "request_id": getattr(request.state, "request_id", None),
+                    "tenant_id": request.headers.get("x-tenant-id"),
+                    "user_id": str(getattr(request.state, "user_id", "") or "") or None,
+                    "route": f"{request.method} {request.url.path}",
+                    "status": response.status_code,
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                }
+            )
+        )
+        return response
+
+    # --- 1. request id -----------------------------------------------------
+    #
+    # REGISTERED LAST, so it runs FIRST: every response carries an id, and
+    # every log line and every rejection is correlated with it.
+    @app.middleware("http")
+    async def _request_id(request: Request, call_next: Callable) -> Any:
+        incoming = request.headers.get("x-request-id")
+        # An incoming id is echoed so a client can correlate, but it is never
+        # trusted as a log key beyond that: it is attacker-controlled, so it is
+        # length-capped and a fresh uuid is used when absent or implausible.
+        request_id = (
+            incoming
+            if incoming and len(incoming) <= 200
+            else str(uuid.uuid4())
+        )
+        request.state.request_id = request_id
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = request_id
+        return response
 
     @app.exception_handler(ProblemException)
     async def _problem_handler(request: Request, exc: ProblemException) -> JSONResponse:
