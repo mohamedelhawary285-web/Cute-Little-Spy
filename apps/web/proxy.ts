@@ -36,7 +36,7 @@ export default async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll()
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headersToSet) {
           // The request carries the refreshed cookies to the handler below.
           for (const { name, value } of cookiesToSet) {
             request.cookies.set(name, value)
@@ -44,6 +44,16 @@ export default async function proxy(request: NextRequest) {
           // And the response carries them back to the browser.
           for (const { name, value, options } of cookiesToSet) {
             response.cookies.set(name, value, options)
+          }
+          // The response that SETS an auth cookie must not be cached. The
+          // library hands the headers for exactly this (`Cache-Control:
+          // private, no-cache, no-store, must-revalidate, max-age=0`,
+          // `Expires: 0`, `Pragma: no-cache`) and the reason is stated in
+          // its own types: without them a CDN or reverse proxy can store
+          // the response and serve one user's session token to another.
+          // Discarding them leaves the response cacheable by default.
+          for (const [name, value] of Object.entries(headersToSet ?? {})) {
+            response.headers.set(name, value)
           }
         }
       }
