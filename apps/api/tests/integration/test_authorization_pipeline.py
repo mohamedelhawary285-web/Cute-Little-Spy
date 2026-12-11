@@ -133,6 +133,50 @@ async def test_an_expired_token_is_unauthenticated(
     problem_json(r, 401, "unauthenticated")
 
 
+async def test_a_token_for_another_audience_is_unauthenticated(
+    api, seeded, token_factory, problem_json, signing_key
+) -> None:
+    """The audience claim is checked, so a token minted for another one is refused.
+
+    The issuer's access tokens carry `aud: "authenticated"`, and PyJWT
+    REFUSES a token that carries an `aud` claim when the decode names no
+    audience -- so a decode that expected none would refuse every real user
+    of a deployment, while the suite stayed green because its tokens carried
+    no `aud` at all. Naming the audience fixes that; this is the other half,
+    the assertion that the audience is actually enforced: a token minted for
+    a different audience must not be accepted.
+    """
+    import time
+
+    import jwt
+
+    now = int(time.time())
+    token = jwt.encode(
+        {
+            "sub": str(seeded["users"]["owner@acme.example"]),
+            "aud": "some-other-audience",
+            "role": "authenticated",
+            "aal": "aal1",
+            "iat": now,
+            "exp": now + 3600,
+        },
+        signing_key,
+        algorithm="RS256",
+        headers={"kid": "spec-001-test-key"},
+    )
+    r = await api.get("/tenant", headers=_auth(token, seeded["tenants"]["acme"]))
+    problem_json(r, 401, "unauthenticated")
+
+
+async def test_a_token_carrying_the_expected_audience_is_accepted(
+    api, seeded, token_factory, problem_json
+) -> None:
+    """The positive half: the issuer's own token shape is served, not refused."""
+    token = token_factory(user_id=seeded["users"]["owner@acme.example"])
+    r = await api.get("/tenant", headers=_auth(token, seeded["tenants"]["acme"]))
+    assert r.status_code == 200, r.text
+
+
 # ---------------------------------------------------------------------------
 # active_tenant: the four outcomes (T034, FR-007, FR-010)
 # ---------------------------------------------------------------------------

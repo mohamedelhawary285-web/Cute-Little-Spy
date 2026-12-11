@@ -62,6 +62,19 @@ MAX_ATTEMPTS = 3
 #: for long.
 VISIBILITY_TIMEOUT = 120
 
+#: The labels of `app.analysis_view_kind` (migration 0027). The message
+#: carries the view kind as a STRING, so nothing stops a malformed payload
+#: from naming a label the enum does not have -- and the enum cast then
+#: rejects it, in the compute call AND in the failure annotation, which is
+#: the one place the exception must not escape.
+#:
+#: Validating the label HERE turns that into an ordinary malformed message:
+#: archived, reported as MALFORMED, and never reaching the compute at all.
+#: The set is duplicated from the database on purpose -- a worker must not
+#: query the database to decide whether a message is well-formed, since a
+#: message is parsed precisely when the database is least available.
+VIEW_KINDS = frozenset({"comparison", "executive_dashboard"})
+
 
 class Outcome(StrEnum):
     COMPUTED = "computed"
@@ -117,6 +130,14 @@ async def handle_once(conn: _Conn) -> Result:
         message = _as_obj(row["message"])
         tenant_id = UUID(str(message["tenant_id"]))
         view_kind = str(message["view_kind"])
+        if view_kind not in VIEW_KINDS:
+            # The enum would reject this label -- and reject it again in the
+            # failure annotation, where the exception would escape
+            # `handle_once` and take the consumer loop down. Archiving it as
+            # malformed is the outcome the contract already names.
+            raise ValueError(
+                f"view_kind must be one of {sorted(VIEW_KINDS)}, got {view_kind!r}"
+            )
         filters = message["filters"]
         if not isinstance(filters, dict):
             raise TypeError(f"filters must be an object, got {type(filters).__name__}")

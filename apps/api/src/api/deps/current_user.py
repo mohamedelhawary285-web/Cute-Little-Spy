@@ -29,6 +29,18 @@ __all__ = ["CurrentUser", "current_user", "optional_current_user"]
 JWKS_TTL_SECONDS = 300
 _jwks_cache: dict[str, Any] = {"fetched_at": 0.0, "keys": {}}
 
+#: The audience an access token must carry, and it is REQUIRED rather than
+#: merely checked when present. The issuer's access tokens carry
+#: `aud: "authenticated"` (Supabase documents the claim as required), and
+#: PyJWT refuses a token that HAS an `aud` claim when no audience is
+#: expected -- `InvalidAudienceError` -- so a decode that names no audience
+#: refuses every valid user of a real deployment while every test still
+#: passes, because the suite's tokens carried no `aud` at all. Naming the
+#: audience is what the claim is FOR: a token minted for another audience
+#: (a refresh token, a service key, a token from a different issuer that
+#: somehow shares the key) is refused.
+EXPECTED_AUDIENCE = os.environ.get("API_JWT_AUDIENCE", "authenticated")
+
 
 @dataclass(frozen=True, slots=True)
 class CurrentUser:
@@ -84,6 +96,7 @@ def _verify(request: Request, token: str) -> CurrentUser:
             token,
             keys[kid],
             algorithms=["RS256"],
+            audience=EXPECTED_AUDIENCE,
             options={"require": ["exp", "sub"]},
         )
     except Exception as exc:

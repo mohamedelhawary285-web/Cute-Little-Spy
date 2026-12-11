@@ -151,6 +151,43 @@ async def test_handle_once_never_raises_on_a_failing_compute(conn) -> None:
     assert result.detail is not None
 
 
+async def test_an_unknown_view_kind_is_archived_not_retried(conn) -> None:
+    """A view kind the enum does not have must not escape the failure path.
+
+    The label reaches the database as a CAST, and the cast is repeated in the
+    failure annotation: `where view_kind = $2::app.analysis_view_kind`. With
+    an invalid label the compute raises, the handler catches it, and the
+    annotation then raises the SAME error again -- outside the savepoint, in
+    the one place that must not throw. The consumer loop would die on it.
+
+    Validating the label while the message is parsed turns it into the
+    malformed outcome the contract already names: archived at once, reported,
+    and never computed.
+    """
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+    await conn.fetchval(
+        "select pgmq.send($1, $2::jsonb)",
+        QUEUE_NAME,
+        json.dumps(
+            {
+                "tenant_id": str(tenant_id),
+                "view_kind": "not_a_view_kind",
+                "filter_hash": "0" * 64,
+                "filters": GOOD_FILTERS,
+            }
+        ),
+    )
+
+    result = await handle_once(conn)  # must not raise
+    assert result.outcome is Outcome.MALFORMED
+    assert "view_kind" in (result.detail or "")
+    # Archived, not left in the queue for a redelivery that would fail the
+    # same way three times.
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+    assert await conn.fetchval("select count(*) from pgmq.a_analysis") == 1
+
+
 async def test_attempts_remaining_leaves_the_message_for_redelivery(conn) -> None:
     await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
     tenant_id = await _tenant(conn)

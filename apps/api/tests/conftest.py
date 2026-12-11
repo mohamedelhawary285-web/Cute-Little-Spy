@@ -245,6 +245,11 @@ def token_factory(signing_key) -> Callable[..., str]:
         payload: dict[str, Any] = {
             "sub": str(user_id),
             "role": "authenticated",
+            # The issuer's access tokens carry `aud: "authenticated"`, and
+            # the API verifies it. A test token without the claim is not the
+            # token a deployment sends, and it is what let a decode that
+            # refused every `aud`-bearing token pass the whole suite.
+            "aud": "authenticated",
             "aal": aal,
             "iat": now,
             "exp": now + expires_in,
