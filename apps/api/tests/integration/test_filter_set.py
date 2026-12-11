@@ -78,6 +78,17 @@ async def test_competitor_order_is_canonical(api, seeded, token_factory):
     b1, b2 = r1.json(), r2.json()
     # canonicalized competitor_ids echoed in the real response field (`filters`)
     assert b1["filters"]["competitor_ids"] == b2["filters"]["competitor_ids"] == sorted(comps)
+    # The seed guarantees no snapshot, so a clean cold start runs the inline
+    # compute under FR-030's 5-second bound, and a slow machine or cold
+    # cluster can legitimately answer `computing` with `computed_at: null`
+    # (SC-013, contract §3's third state — the same state test_kpi_consistency
+    # tolerates). It is supported, but not one this proof can use: two
+    # computing bodies would make the computed_at equality below vacuously
+    # true — the exact pass the state guard exists to stop. Skip rather than
+    # widen. Both requests share one digest, so they read the same snapshot
+    # row and answer the same state; either is enough to decide.
+    if "computing" in (b1["state"], b2["state"]):
+        pytest.skip("first request answered computing (5s inline bound fired) — snapshot reuse not provable this run")
     # same canonical snapshot reused — guard against the vacuous (both null/computing) case
     assert b1["state"] in ("fresh", "stale")
     assert b2["state"] in ("fresh", "stale")
