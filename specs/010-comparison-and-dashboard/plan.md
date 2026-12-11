@@ -73,11 +73,34 @@ than to an implementation task. Both are in Complexity Tracking.
 
 **Language/Version**: SQL / PL/pgSQL on Postgres 17 for every aggregate and every policy; Python
 3.15 (falling back to 3.14 if a dependency lacks 3.15 wheels) for the API and worker; TypeScript
-`strict` on Next.js 14.2.35 / React 18 for the two screens.
+`strict` (**≥ 5.1**) on **Next.js 16.5.x / React 19.3** for the two screens (**D54**, **D55**, ADR
+`../../docs/decisions/0012-nextjs-16-active-lts.md`, constitution **1.5.0**; **D2 superseded**).
+Because `apps/web` does not yet exist, the two screens are written **once**, against 16 — not
+written against 14 and migrated. The 16-specific obligations that shape their code are in
+`../../docs/architecture/frontend.md` §2a and in **T001a**: async-only request APIs, `proxy.ts`
+rather than `middleware.ts`, and an explicit `default.js` for every parallel route slot.
 
 **Primary Dependencies**: Supabase Postgres 17 with `pgmq` (the `q_analysis` queue) and `pg_cron`
-(the sweep and the retention delete); FastAPI, Pydantic v2, asyncpg; **Recharts** (R11), next-intl
-v3, Tailwind and shadcn/ui on the frontend; pgTAP for the schema, RLS and invalidation proofs.
+(the sweep and the retention delete); FastAPI, Pydantic v2, asyncpg; **Recharts** (R11), **next-intl
+4.17.x** (v3 does not support Next.js 16), **Tailwind v4** with CSS-first `@theme` and shadcn/ui on
+the frontend; pgTAP for the schema, RLS and invalidation proofs. Frontend versions are pinned
+exactly and re-asserted through the `overrides` setting in `pnpm-workspace.yaml`, with automated patch-only bumps (**D55**);
+**Charting: Recharts here is an approved exception to the architecture default (C13, resolved).**
+`architecture/frontend.md` §1 names **Apache ECharts** as the architecture default; this plan
+specifies **Recharts** under **R11**, chosen partly because SVG text inherits `dir`, which matters
+for Arabic. The product owner approved **option (c) of C13 on 11 Dec**: Recharts stands as an
+explicit, recorded **spec-010-local exception**, ECharts remains the architecture default, and the
+heavier decision is deferred to the first spec needing what ECharts offers and Recharts does not.
+**T039 is unblocked.**
+
+Two limits travel with the exception: it is **local to spec 010** — a second spec wanting Recharts
+reopens C13 rather than widening it by precedent — and the RTL and theme wrappers are written
+**per library**, so do not build an abstraction spanning both. `recharts@3.11.3` declares
+`react@^19.0.0`, confirmed against `react@19.3.1` under **A24**; it also needs `react-is` at the
+matching major.
+
+**Recharts' own peer range against `react@19.3` is confirmed from its package metadata before the
+lockfile is written**, which is action **A24** applied to this spec's one frontend addition.
 
 **Storage**: Supabase Postgres (`eu-central-1`). Two new tables plus one column on `tenants`. No
 Storage bucket, no new infrastructure.
@@ -122,6 +145,21 @@ entries · 1 worker consumer · 2 endpoints · 2 screens · 9 KPIs.
 *GATE: Must pass before Phase 0 research. Re-checked after Phase 1 design — result below is the
 post-design re-evaluation.*
 
+**Re-stated against constitution 1.5.0 on 2026-12-11** (**D54**, ADR 0012). The frontend baseline
+moved from Next.js 14.2.35 / React 18 to 16.5.x / React 19.3. **No gate below changes outcome**, and
+the reason is worth stating rather than leaving to be inferred: every verdict in this table rests on
+the database and the API — `tenant_id NOT NULL`, the four-policy convention, the narrowed reader set
+in the RLS policy itself, `require_role`, approved-only reads through `v_approved_*` — none of which
+is expressed in framework code. **The three independent authorization layers are unchanged by the
+framework version**: Next.js server-side checks, the FastAPI `require_role` dependency, and Postgres
+RLS. `proxy.ts` inherits `middleware.ts`'s constraint **verbatim and nothing more** — it refreshes
+the session and routes locales, it is **not** an authorization boundary, and every protected page
+re-checks role and scope server-side before rendering. One property of 16 marginally helps: `proxy`
+always runs on the Node.js runtime and cannot be configured onto Edge, which suits `@supabase/ssr`
+and retires an Edge-runtime constraint the session layer would otherwise have carried. Running on
+Node does not make it trusted. Principle **IV**'s verdict likewise stands on logical CSS properties
+and per-locale resources, which 16 does not touch.
+
 | Principle | How this feature complies | Verdict |
 |---|---|---|
 | **I. Tenant Isolation (NON-NEGOTIABLE)** | Both new tables carry `tenant_id NOT NULL`, `UNIQUE (tenant_id, id)`, the `app.tg_tenant_id_immutable()` trigger and exactly four policies named `<table>_select\|insert\|update\|delete`, each `TO authenticated`, satisfying `020_rls_coverage`. The select policy is **narrower** than elsewhere — four named roles, not `app.is_member` (R7) — and insert/update/delete are deny policies with no client grant, so a snapshot is written only by the worker and the inline-compute path. Every aggregation function takes `tenant_id` explicitly, which is the isolation on the service-role path where RLS does not filter (R3). A pgTAP file proves A-cannot-see-B for snapshots, deps and every aggregate function. | PASS |
@@ -129,10 +167,10 @@ post-design re-evaluation.*
 | **III. Test-First Quality Gates** | pgTAP for RLS, the narrowed reader set, invalidation precision and approved-only is written and failing before any DDL. pytest for both endpoints precedes the routers. k6 scenarios for SC-001/002/003/013 exist before the aggregates are tuned. | PASS |
 | **IV. Bilingual and RTL by Default** | FR-034–FR-036: every string from a translation file, CSS logical properties, axis and column order following the reading direction, locale-aware number/currency/date helpers. Recharts was chosen partly because SVG text inherits `dir` and the font stack (R11). Playwright runs both screens in `en` and `ar`; visual regression covers dark × light × LTR × RTL. | PASS |
 | **V. Data Provenance and Human-in-the-Loop AI** | FR-018: figures read `v_approved_*` only, and the pgTAP suite seeds a record in every non-approved state plus an archived-company record and asserts none contributes. FR-019/FR-020 honour both approved-edit policies. **No exemption is claimed**: FR-016a prohibits any non-approved count anywhere on either screen, and KPI item 8 is a route to spec `005`'s review queue carrying no figure (R14, corrected after `/speckit-analyze`). No LLM call is made by this spec — the AI views of FB-006 are R2. | PASS |
-| **VI. Security and Privacy by Design** | Three authorization layers all present and none assuming another: Next.js server-side, the FastAPI `require_role` dependency, and the RLS policy itself — which is why the role narrowing lives in the policy and not only in Python (R7). No secret, credential or token is introduced. Residency unchanged. FR-021 bars a suspended tenant. | PASS |
+| **VI. Security and Privacy by Design** | Three authorization layers all present and none assuming another: Next.js server-side, the FastAPI `require_role` dependency, and the RLS policy itself — which is why the role narrowing lives in the policy and not only in Python (R7). **Unchanged by D54**: the layers are the same three, in the same order, with the same non-reliance on `proxy.ts` that 1.4.0 required of `middleware.ts` — constitution 1.5.0 already anticipated the rename. Identity on the Next.js layer is verified with `getClaims()`/`getUser()`, **never `getSession()`**, which does not verify. Being on a **supported** major is itself the security improvement here: 14.x receives no patches, and this spec self-hosts behind Bunny CDN where `next start` is the production path (**R1 closed**). No secret, credential or token is introduced. Residency unchanged. FR-021 bars a suspended tenant. | PASS |
 | **VII. Simplicity** | One snapshot table rather than six (R1); Postgres is the queue and the scheduler, both already provisioned (R10); the smallest adequate chart library, with the heavier decision deferred to the specs that need it (R11); no new deployable, no new service. | PASS |
 | **VIII. Observable and Recoverable** | Forward-only migrations only — `tenants.timezone` arrives in a new file and `0005` is untouched (R9). Every recomputation is a job with a visible status and its error surfaced on the figure (FR-028). `computed_ms` is stored, so a slow aggregate is measurable rather than anecdotal. | PASS |
-| **IX. Accountable AI-Assisted Implementation** | Migrations, RLS policies, the aggregation and invalidation functions and the **whole pgTAP suite** are authored by Claude Code and never delegated. Endpoint bodies behind this contract go to Qwen Code; the two screens to GLM-5.3 from the approved design; test bodies, fixtures and translations to Nemotron. Every delegated diff passes `/sparc:reviewer`, then Claude Code against this spec, then CI (D45). | PASS |
+| **IX. Accountable AI-Assisted Implementation** | Migrations, RLS policies, the aggregation and invalidation functions and the **whole pgTAP suite** are authored by Claude Code and never delegated. Endpoint bodies behind this contract go to Qwen Code; the two screens to GLM-5.3 from the approved design — **whose brief must carry the Next.js 16 idioms** (async request APIs, `proxy.ts`, `default.js` per parallel slot, logical CSS properties unchanged), or the delegated diffs fail review on the framework rather than on the feature (**D54**); test bodies, fixtures and translations to Nemotron. Every delegated diff passes `/sparc:reviewer`, then Claude Code against this spec, then CI (D45). | PASS |
 | **X. Scope and Approval Integrity** | Scope is the R1 half of FB-006 and nothing more: rows 17 and 18. Rows 19 and 21 and the D15-deferred views stay out, and `/analysis/positioning-map` and `/gaps` stay `draft`. The ten-competitor ceiling, the period granularity, the 5-second bound, the 60-second freshness target and the KPI set are all product-owner-confirmed decisions, recorded in the spec's Clarifications. | PASS |
 
 **Result**: No violations. Two items are recorded in Complexity Tracking — one principle *exemption*

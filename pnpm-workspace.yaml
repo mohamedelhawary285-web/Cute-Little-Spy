@@ -1,6 +1,7 @@
 # pnpm workspace for the JavaScript side. Both members are P0.1 scaffold
-# deliverables: `apps/web` is the Next.js application (specs 002 and 003) and
-# `packages/api-client` is generated from the frozen OpenAPI document (T080).
+# deliverables: `apps/web` is the Next.js 16 application — scaffolded by spec
+# 010 task T001a, after action A24 confirms the peer ranges (D54, ADR 0012) —
+# and `packages/api-client` is generated from the frozen OpenAPI document (T080).
 # pnpm globs these paths, so declaring one before it exists is harmless —
 # unlike uv, which errors on a missing member.
 packages:

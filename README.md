@@ -22,7 +22,7 @@ Tenant and platform administration. PDF, CSV and XLSX output.
 
 | Layer | Choice |
 |---|---|
-| Frontend | Next.js **14.2.35** (pinned), React 18, TypeScript `strict`, Tailwind, shadcn/ui, next-intl v3 |
+| Frontend | Next.js **16.5.x** (exact pin), React **19.3** (exact), TypeScript `strict` (>= 5.1), Tailwind **v4**, shadcn/ui, next-intl **4.17.x** |
 | Backend | Python 3.15 (3.14 fallback), FastAPI, Pydantic v2, uv, Ruff, mypy `--strict` |
 | Data | Supabase Postgres 17 — RLS, PostGIS, pgmq, pg_cron, pg_trgm — plus Supabase Auth, Storage and Vault |
 | AI | One provider-independent adapter: Anthropic (default), OpenAI, Gemini; AWS Bedrock Frankfurt as a configuration switch |
@@ -37,7 +37,7 @@ The top level is fixed by the constitution. Paths marked *(P0)* do not exist yet
 deliverables.
 
 ```
-apps/web          Next.js frontend                              (P0)
+apps/web          Next.js 16 frontend — not scaffolded, spec 010 T001a (P0)
 apps/api          FastAPI service                               (P0)
 apps/worker       Python job runner: parsing, AI, analysis       (P0)
 packages/py-core  shared Python domain and services, incl. llm/  (P0)
@@ -76,9 +76,10 @@ docs/             plan, architecture, design, decisions, briefs
    submission alike — **no code path writes an approved record on insert**, and **nobody approves
    their own work**, including Owners. Only approved records reach dashboards, reports, exports and
    AI retrieval.
-3. **Authorization is enforced three times, independently** — Next.js server-side, FastAPI
-   dependencies, Postgres RLS — and **no layer may assume another already checked**. `middleware.ts`
-   is never an authorization boundary.
+3. **Authorization is enforced three times, independently** — Next.js server components, route
+   handlers and Server Actions; FastAPI dependencies; Postgres RLS — and **no layer may assume
+   another already checked**. `proxy.ts` (which replaces `middleware.ts` in Next.js 16) is never an
+   authorization boundary.
 4. **AI retrieval runs as the calling user**, through RLS and the approved views, so the assistant
    can never surface data the user could not open themselves. Every answer carries record citations.
 

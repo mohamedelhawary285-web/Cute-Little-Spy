@@ -1,6 +1,7 @@
 # Phase 0 Readiness Report
 
-**Version:** 1.2 · **Date:** 2026-12-02 · **Audit scope:** the whole repository and its Git state,
+**Version:** 1.3 · **Date:** 2026-12-11 (audit as at 2026-12-02) · **Audit scope:** the whole
+repository and its Git state,
 all project documents, the constitution, and the four P0 design documents
 **v1.1** re-verified the Git baseline directly (§5.1), resolved the A6 approval-scope contradiction
 (§3.8) and **rebaselined the schedule** (§9.1, conflict **C11**).
@@ -8,6 +9,11 @@ all project documents, the constitution, and the four P0 design documents
 decisions on Wed 2 Dec 2026**. This report is an audit of a point in time and its findings are kept
 as written; the status lines that the approvals changed are marked. Evidence of record:
 `open-items.md` §7.1.
+**v1.3 marks one superseded finding only:** the **R1** row in §8 is closed by **D54 / D55** (ADR
+0012, constitution 1.5.0, 11 Dec). The audit's own text is unaltered and no other finding moves.
+**Note on IDs:** this report's **R16** is the design-token-deliverable risk it raised on 2 Dec and
+keeps that meaning here and in `implementation-plan.md` §10.3; the Next.js Active-LTS risk opened
+on 11 Dec is **R20**, not R16.
 
 > ## ✅ OUTCOME — the audit's blockers are closed
 >
@@ -488,7 +494,7 @@ X-i) · plus **A10**, which **D46 widened from one AI provider account to three*
 | **R18 (new)** | **Seven decisions carried a status their own ADRs contradicted.** Left unchecked, work would have proceeded on "approved" decisions nobody approved | Resolved. The registry now defers to each ADR per decision, and the audit **removed** approval claims rather than adding them. The general mitigation is that `open-items.md` stays the single registry and ADR status lines are now per decision |
 | **R6 / C9** | PDPL residency forces a hosting change | Unchanged, and now **recorded more honestly**: the region selection no longer reads as a partial answer to the compliance question |
 | **R13** | Three local models, one GPU | Unchanged. Delegation is sequential by default; **A16** settles it; no P0 work depends on it |
-| **R1** | Next.js 14 receives no security patches | Unchanged. Accepted by D2 with the compensating controls in the constitution |
+| **R1** | Next.js 14 receives no security patches | **Unchanged as at this audit** — accepted by D2 with the compensating controls in the constitution. **Superseded 11 Dec 2026: R1 is CLOSED**, resolved rather than mitigated, by **D54 / D55** (ADR 0012, constitution **1.5.0**), which move the project to Next.js **16.5.x** Active LTS while `apps/web` was still unscaffolded. D2's compensating-control regime retires with the risk, except that RLS on every query and the non-authoritative proxy survive on their own merits as Principle I and VI requirements. The successor risk is **R20** in `implementation-plan.md` §9 |
 
 ---
 

@@ -1,6 +1,6 @@
 # P0 Design — Monorepo, Toolchain and CI
 
-**Version:** 1.0.1 · **Date:** 2026-12-02 · **Covers:** WP P0.1, P0.2, P0.7 (handoff), P0.8
+**Version:** 1.0.2 · **Date:** 2026-12-11 · **Covers:** WP P0.1, P0.2, P0.7 (handoff), P0.8
 **Status:** design only. P0 does not begin until action **A6** (**plan v2.3** approval) is given,
 together with the other Phase 0 entry criteria in `../implementation-plan.md` §10.1.
 **Normative sources:** constitution §Technology Constraints, §VII, §VIII, §IX ·
@@ -12,6 +12,17 @@ Companion documents: `p0-core-schema.md` (P0.4 and the schema's foundations) ·
 Findings that need a product-owner or registry decision are collected in
 `p0-foundation-tables.md` §9 and `p0-auth-and-contract.md` §9.
 
+**v1.0.2 (11 Dec)** moves the frontend baseline from Next.js 14.2.35 to **16.5.x** (**D54**,
+**D55**, ADR `../decisions/0012-nextjs-16-active-lts.md`, constitution **1.5.0**; **D2
+superseded**). Three places change and nothing else does: §1's `web` line, §2's pinning table, and
+§7, which **gains an explicit `eslint` step** because `next lint` is removed in 16 and `next build`
+no longer lints, **plus a second assertion that `next.config.*` does not enable `cacheComponents`,
+`reactCompiler` or any `experimental.*` key** (**D54**). §6's `web` row records the standalone
+trace's two exclusions. No job is added or
+removed from the 13-job pipeline, no work package moves and the Gate 0 date is untouched — this is
+a baseline change, not a scope change. `apps/web` was still unscaffolded on that date, so none of it
+describes a migration.
+
 ## 1. Repository layout
 
 The constitution fixes the top level. This is the full P0 scaffold, with every file that exists at
@@ -20,14 +31,15 @@ Gate 0. Nothing here anticipates P2 work.
 ```
 .
 ├─ apps/
-│  ├─ web/                  Next.js 14.2.35, App Router, /[locale]
+│  ├─ web/                  Next.js 16.5.x, App Router, /[locale]
 │  │  ├─ app/[locale]/      layout.tsx, page.tsx, healthz/route.ts
 │  │  ├─ design/tokens.json W3C DTCG tokens from Claude Design (§9)
-│  │  ├─ src/styles/        generated tokens.css, globals.css
+│  │  ├─ src/styles/        generated tokens.css, globals.css (@theme, v4)
 │  │  ├─ src/lib/api/       thin wrapper over packages/api-client
 │  │  ├─ messages/          en.json, ar.json
-│  │  ├─ next.config.mjs    middleware for session + locale only
-│  │  ├─ tailwind.config.ts consumes the generated preset
+│  │  ├─ proxy.ts           session refresh + locale routing ONLY (§2a)
+│  │  ├─ next.config.mjs    no experimental.*, no cacheComponents
+│  │  ├─ eslint.config.mjs  flat config, eslint-config-next@16 (ESLint 9+)
 │  │  └─ Dockerfile
 │  ├─ api/
 │  │  ├─ src/api/main.py    app factory, middleware, router registration
@@ -79,14 +91,22 @@ over adding a workspace package (Principle VII):
 | Area | Rule at scaffold time |
 |---|---|
 | Node | 22 LTS, recorded in `.nvmrc` and `engines`; the `packageManager` field pins pnpm exactly |
-| Next.js | **`14.2.35` exact** in `dependencies` (no `^`, no `~`), re-asserted through `pnpm.overrides` so no transitive bump can move it |
-| React | 18 exact, pinned the same way; **no React Compiler** |
-| TypeScript | `strict: true`, `noUncheckedIndexedAccess: true`; the highest 5.x the 14.2.x types accept |
-| Frontend libraries | Every dependency pinned exactly, never by range (risk R8). A new library is added only after confirming Next 14 support |
+| Next.js | **`16.5.x` exact** in `dependencies` (no `^`, no `~`), re-asserted through the `overrides` setting in `pnpm-workspace.yaml` so no transitive bump can move it — the **Active LTS** line (**D54**) |
+| React | **`react` and `react-dom` 19.3 exact**, pinned the same way. **React Compiler off by decision (D54), reversible** on the INP budget in `../architecture/frontend.md` §7 — it is no longer a framework constraint |
+| next-intl | **`4.17.x`** — v3 does not support Next.js 16. The `[locale]` segment, `dir` on `<html>` and the EN/AR scope are unchanged |
+| Tailwind CSS | **v4**, CSS-first `@theme`, which is where the D47 dark/light token sets land (§9) |
+| Off at scaffold time | `cacheComponents` / `"use cache"`, the React Compiler, and **every `experimental.*` flag** — each needs its own decision (**D54**, **R20**) |
+| TypeScript | `strict: true`, `noUncheckedIndexedAccess: true`; **≥ 5.1**, which is Next.js 16's floor |
+| Frontend libraries | Every dependency pinned exactly, never by range, re-asserted through the `overrides` setting in `pnpm-workspace.yaml`, and paired with an **automated patch-only** Renovate/Dependabot bump that auto-merges on a green gate (**D55**). Minor and major bumps stay manual. **R8 is closed**; its forward-looking residue is action **A24** — confirm the real peer ranges of `next-intl`, `@supabase/ssr`, TanStack Query and TanStack Table against `next@16.5` and `react@19.3`, from each package's own metadata, **before the lockfile is written** |
 | Python | `.python-version` = `3.15`; `requires-python = ">=3.14,<3.16"` in every `pyproject.toml` |
 | Python tooling | uv workspaces, Ruff (lint + format), mypy `--strict`, pytest + pytest-asyncio + coverage |
 | Supabase CLI | Pinned by exact version in devDependencies and invoked through `pnpm supabase`, so laptops and CI run the same binary |
 | Postgres | 17, hosted and local (`config.toml` major version 17) |
+
+**Minimum platform, for the `engines` field and the browser targets:** Next.js 16 requires Node
+**≥ 20.9** (22 LTS satisfies it, unchanged from D2), TypeScript **≥ 5.1**, and Chrome/Edge/Firefox
+**111+** and Safari **16.4+**. The browser floor is the one of these that is a product statement
+rather than a toolchain one, so it is recorded here and tested in `../architecture/frontend.md` §7.
 
 **Why the Python range is `>=3.14,<3.16`:** the constitution permits falling back to 3.14 if a
 dependency lacks 3.15 wheels (risk R12). With that range the fallback is a one-line change to
@@ -151,9 +171,15 @@ One Dockerfile per deployable, multi-stage, non-root, slim final layer:
 
 | Image | Build | Runtime | Health |
 |---|---|---|---|
-| `web` | `pnpm build` with standalone output | Node 22 slim | `GET /healthz` (static) |
+| `web` | `pnpm build` (**Turbopack is the default bundler** in 16, for `dev` and `build`) with `output: 'standalone'` | Node 22 slim | `GET /healthz` (static) |
 | `api` | `uv sync --frozen --no-dev` into `/app/.venv` | Python slim, uvicorn | `/healthz`, `/readyz` |
 | `worker` | same base as `api` | Python slim, no port exposed | heartbeat on `jobs` (P2); a log line in P0 |
+
+**The `web` image has one step that is easy to omit and silently breaks the page.** The standalone
+trace does **not** include `public/` or `.next/static`; both are copied in explicitly at image
+build and served from Bunny CDN (`../architecture/frontend.md` §1). `output: 'standalone'` with
+Docker supports every feature this project uses with **no deployment adapter** — the Build
+Adapters API introduced in 16.2 targets serverless platforms and is not used.
 
 Images are built once per commit and promoted by tag (`infrastructure.md` §3). The build takes no
 secrets: every value arrives as a runtime environment variable, so the identical image runs in all
@@ -169,7 +195,7 @@ dependency is listed; `concurrency` cancels superseded runs on the same ref.
 | `py-lint` | `ruff check` + `ruff format --check` across the uv workspace | — |
 | `py-types` | `mypy --strict` over `py-core`, `api`, `worker` | — |
 | `py-test` | `pytest --cov` on `py-core/domain` and `py-core/services`, **fail under 80 %** | — |
-| `web-lint` | `eslint`, `prettier --check`, **physical-property ban** (§9) | — |
+| `web-lint` | **`eslint` invoked directly as its own step** (see below), `prettier --check`, **physical-property ban** (§9), the **resolved-`next`-version** assertion and the **D54 off-flags** assertion | — |
 | `web-types` | `tsc --noEmit` | — |
 | `web-test` | `vitest run` | — |
 | `db` | `supabase start`, `supabase db reset` from scratch, `supabase db lint`, `supabase test db` (pgTAP) | — |
@@ -179,6 +205,44 @@ dependency is listed; `concurrency` cancels superseded runs on the same ref.
 | `schema-docs-drift` | run `scripts/gen_schema_docs.py` against the local stack, fail if `docs/database/` changes | `db` |
 | `secrets` | gitleaks over the diff; over full history on `main` | — |
 | `e2e` | Playwright, EN and AR. Wired in P0, first real specs in P1 | `db` |
+
+**`web-lint` must run ESLint itself, and this is not a formality.** In Next.js 16 `next lint` is
+**removed** and **`next build` no longer lints**, so a pipeline that relies on the build to catch a
+lint failure catches nothing — including the physical-property ban of §9, which is the guard
+standing in for human review on RTL correctness (**D54**). `web-lint` therefore calls the **ESLint
+CLI** against a flat `eslint.config.mjs`; `eslint-config-next@16` requires **ESLint 9+** (16.4 and
+later also accept ESLint 10). The codemod that performs this conversion is
+`next-lint-to-eslint-cli`. The **job count stays at 13** and no required check is renamed, so
+branch protection and action **A17** are unaffected — the change is inside `web-lint`, not a new
+job.
+
+**The CI assertion on the resolved `next` version is retained, with the new number**: `pnpm why
+next` must resolve to **16.5.x and nothing else**, which is what makes the the `overrides` setting in `pnpm-workspace.yaml`
+re-assertion of D54's pins verifiable rather than aspirational.
+
+**A second assertion of the same kind: the three capabilities D54 holds off are machine-checked, not
+merely written down.** `web-lint` fails if the **resolved** Next.js config enables any of
+`cacheComponents` (including the enablement of the `"use cache"` directive), `reactCompiler`, or
+**any `experimental.*` key**. It reads the resolved configuration rather than grepping the file, so
+a value arriving through a spread, an import or a conditional is caught too. Three reasons this is a
+gate and not a review item:
+
+- **`cacheComponents` is a tenant-isolation question before it is a performance one.** Every surface
+  in this product is tenant-scoped and RLS-governed, so caching a server render is exactly the kind
+  of change whose consequence is invisible in the diff that makes it. Turning it on requires its own
+  decision, preceded by isolation tests.
+- **`next.config.*` sits inside the frontend layer**, which ADR 0011 assigns to GLM-5.3.
+  `../ai-dev-workflow.md` §5 puts the file under integration-owner-only ownership, but an ownership
+  rule is enforced by review, and a one-line config change is the single thing review is most likely
+  to wave through.
+- **An `experimental.*` flag imports the churn R20 is about.** Active LTS minors remove them —
+  `experimental.viewTransition` in 16.3.0, `appNewScrollHandler` in 16.4.0, `lockDistDir` in
+  16.5.0 — so a build that depends on one breaks on a patch-only bump, which is precisely what D55's
+  auto-merge-on-green is allowed to apply unattended.
+
+Both assertions are the same move: a machine-verified statement that the baseline is what the
+decision record says it is. Each of the three flags stays off until its own decision reverses it,
+and reversing one is then a visible change to this gate rather than a quiet change to a config file.
 
 **Required status checks on `main`** (branch protection, configured at Gate 0): every job above
 except `e2e`, plus linear history and no force push. `e2e` becomes required at Gate 1.
@@ -224,9 +288,10 @@ start on day two.
   theme added after components exist is a repaint of every screen.
 - **Build:** `pnpm gen:tokens` emits `src/styles/tokens.css` (CSS custom properties: a `:root`
   block carrying the **dark** defaults, a `[data-theme="light"]` block, and a `[dir="rtl"]` block
-  for directional overrides) and `tailwind.preset.ts`. The generated output is committed and
-  drift-checked exactly like the API client.
-- **Consumption:** components use Tailwind utilities bound to the preset. A raw hex value or a
+  for directional overrides) and, under **Tailwind v4**, the CSS-first **`@theme`** block that
+  exposes them as utilities — v4's replacement for a JS preset, so there is no `tailwind.config.ts`
+  (**D54**). The generated output is committed and drift-checked exactly like the API client.
+- **Consumption:** components use Tailwind utilities bound to the theme. A raw hex value or a
   bare pixel value inside a component is a lint failure.
 - **The RTL guard:** `web-lint` fails on physical direction in any form — CSS `left`, `right`,
   `margin-left`, `padding-right`, `text-align: left|right`, and the Tailwind classes `ml-*`,
