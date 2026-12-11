@@ -58,15 +58,21 @@ select isnt(app.enqueue_analysis_recompute(:'acme', 'comparison', repeat('a', 64
             'after the queue drains, the next approval enqueues again');
 
 -- ---------------------------------------------------------------------------
--- 7-8. the queue is not a client surface. It carries no RLS, so the grant is
--- the only thing between a Viewer and every tenant's filter sets.
+-- 7-8. the queue tables are not a client surface. They carry no RLS, so the
+-- grant is the only thing between a Viewer and every tenant's filter sets.
+-- The enqueue FUNCTION became one in migration 42: FR-030's computing answer
+-- calls it as authenticated, and what makes that grantable is the in-function
+-- caller guard — 208 holds that guard's regression. The pgmq schema itself
+-- stays closed to every client role: pgmq.send runs inside the definer, so
+-- the caller needs no pgmq privilege at all.
 -- ---------------------------------------------------------------------------
 select ok(not has_schema_privilege('authenticated', 'pgmq', 'usage'),
           'authenticated holds no USAGE on the pgmq schema');
-select ok(not has_function_privilege('authenticated',
+select ok(has_function_privilege('authenticated',
             'app.enqueue_analysis_recompute(uuid,app.analysis_view_kind,text)', 'execute'),
-          'nor EXECUTE on the enqueue function -- it is reached from triggers and '
-          'from app.analysis_compute, which runs as its owner');
+          'and does hold EXECUTE on the enqueue function since migration 42 -- '
+          'FR-030''s request-path computing answer calls it as authenticated, '
+          'guarded by the role-keyed caller check that 208 proves');
 
 select * from finish();
 rollback;

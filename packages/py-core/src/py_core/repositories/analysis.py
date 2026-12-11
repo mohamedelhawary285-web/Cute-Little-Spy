@@ -183,10 +183,24 @@ class AnalysisRepository:
         transaction. Outside one, asyncpg autocommits each statement and the
         `set local` would be gone before the compute began — the bound would
         silently not apply, which is the failure mode R6 names.
+
+        The compute runs inside a SAVEPOINT, and the savepoint is rolled back
+        on failure. Postgres aborts the whole transaction when a statement
+        fails, and the abort survives a savepoint RELEASE — so without this
+        the two expected failures would leave the transaction unusable: the
+        caller's `set local statement_timeout = 0` would fail with
+        InFailedSQLTransactionError (25P02) and the request would 500
+        instead of answering `computing`. Rolling back TO the savepoint
+        undoes the failed statement and clears the abort, so the caller can
+        still reset the timeout, enqueue the recompute and commit. The
+        savepoint must be opened BEFORE the statement: SAVEPOINT itself is
+        refused in an already-aborted transaction.
         """
         await self._conn.execute(
             f"set local statement_timeout = '{INLINE_COMPUTE_TIMEOUT}'"
         )
+        savepoint = self._conn.transaction()
+        await savepoint.start()
         try:
             await self._conn.execute(
                 "select app.analysis_compute($1, $2::app.analysis_view_kind, $3::jsonb)",
@@ -198,14 +212,23 @@ class AnalysisRepository:
             code = getattr(exc, "sqlstate", None) or getattr(exc, "pgcode", None)
             if code == SQLSTATE_QUERY_CANCELED:
                 # The bound did its job. Not an error, and not logged as one.
+                # Undo the cancelled statement first, so the caller's next
+                # statement can run in this transaction.
+                await savepoint.rollback()
                 return None
             if code == SQLSTATE_UNIQUE_VIOLATION:
                 # Two users asked the same new question at once; the loser
                 # adopts the winner's snapshot (contract §9), so fall through
-                # to the read below rather than failing.
-                pass
+                # to the read below rather than failing. The loser's own
+                # writes are undone — the winner's row is the one that counts.
+                await savepoint.rollback()
             else:
+                await savepoint.rollback()
                 raise
+        else:
+            # Release the savepoint: the computed snapshot stays in the
+            # caller's transaction.
+            await savepoint.commit()
 
         from py_core.domain.analysis import filter_hash  # noqa: PLC0415 — avoids a cycle
 

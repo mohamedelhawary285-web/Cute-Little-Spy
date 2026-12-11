@@ -74,15 +74,21 @@ async function apiUserPassword() {
   try {
     url = new URL(dsn)
   } catch {
-    fail(`could not parse the DSN as a URL: ${dsn}`)
+    // The DSN itself is NOT echoed: it carries the password.
+    fail('could not parse the DSN as a URL — check SUPABASE_API_DB_URL')
   }
   const password = decodeURIComponent(url.password)
   if (!password) {
     fail('the DSN carries no password: api_user cannot be provisioned without one')
   }
-  // A newline would break psql's `-v name=value` argument (it is one argv
-  // element, so spaces survive; a newline does not).
-  return password.replace(/[\r\n]/g, '')
+  // The password is used VERBATIM. Silently editing it would provision a role
+  // whose password is not the one the API connects with, and the failure would
+  // surface later as an authentication error with nothing to explain it. A
+  // value psql's `-v name=value` cannot carry is refused here instead.
+  if (/[\r\n]/.test(password)) {
+    fail('the password contains a newline, which psql cannot pass as a variable')
+  }
+  return password
 }
 
 // ---------------------------------------------------------------------------
@@ -102,6 +108,13 @@ function runPsql(container, sql, password) {
         'postgres',
         '-d',
         'postgres',
+        // ON_ERROR_STOP is set HERE, at the invocation, rather than relying on
+        // the `\set` inside the SQL file: psql's default is to CONTINUE after
+        // a SQL error and exit 0, so a failed statement would be reported as
+        // a successful provisioning. The file sets it too; this makes the
+        // guarantee independent of the file's own first executable line.
+        '-v',
+        'ON_ERROR_STOP=1',
         '-v',
         `api_user_password=${password}`,
       ],

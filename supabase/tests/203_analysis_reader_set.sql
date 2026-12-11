@@ -195,9 +195,16 @@ select ok((select bool_and(not has_function_privilege(r.rolname, p.oid, 'execute
               and p.proname in ('invalidate_analysis_snapshots',
                                 'invalidate_analysis_snapshots_all')),
           'neither invalidation entry point holds EXECUTE for authenticated or anon');
-select ok(not has_function_privilege('authenticated',
-            'app.enqueue_analysis_recompute(uuid,app.analysis_view_kind,text)', 'execute'),
-          'nor does the enqueue path -- a client cannot queue work for any tenant');
+-- The enqueue path became a client surface in migration 42 -- FR-030's
+-- computing answer calls it as authenticated -- so its isolation can no
+-- longer be the absence of a grant: it is the role-keyed caller guard the
+-- function now carries. The caller here is a member of tenant A naming
+-- tenant B, which the guard refuses exactly as analysis_compute does;
+-- 208 holds that guard's full regression.
+select throws_ok(
+  format($$select app.enqueue_analysis_recompute(%L, 'comparison', repeat('a', 64))$$, :'other'),
+  '42501'::char(5), NULL::text,
+  'the enqueue path is guarded, not unreachable -- a client cannot queue work for another tenant');
 
 select * from finish();
 rollback;

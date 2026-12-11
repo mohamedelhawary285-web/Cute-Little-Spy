@@ -2,6 +2,7 @@ import {
   ApiClient as GeneratedApiClient,
   ApiHttpError,
   type OperationId,
+  type OperationInit,
   type Operations
 } from '@cute-little-spy/api-client'
 
@@ -26,12 +27,12 @@ export type ApiClientConfig = {
   fetch?: typeof globalThis.fetch
 }
 
-export type RequestOptions = {
-  query?: Record<string, unknown>
-  pathParams?: Record<string, unknown>
-  body?: unknown
-  headers?: Record<string, string>
-}
+/**
+ * The request arguments of one operation, taken from the generated client
+ * rather than restated here. A query parameter the contract does not declare
+ * is a compile error at the call site, not a value the API silently ignores.
+ */
+export type RequestOptions<K extends OperationId> = OperationInit<K>
 
 /** A non-problem body is still an answer; it becomes the fallback problem. */
 export function toApiError(cause: unknown): Error {
@@ -48,7 +49,7 @@ export function createApiClient(config: ApiClientConfig) {
   return {
     async call<K extends OperationId>(
       operation: K,
-      init?: RequestOptions
+      init?: RequestOptions<K>
     ): Promise<Operations[K]['response']> {
       const headers: Record<string, string> = { ...init?.headers }
 
@@ -66,7 +67,15 @@ export function createApiClient(config: ApiClientConfig) {
       }
 
       try {
-        return await client.call(operation, { ...init, headers })
+        // The cast is the price of a GENERIC operation: TypeScript cannot
+        // prove that a spread of `OperationInit<K>` plus a headers record is
+        // still an `OperationInit<K>` while K is unresolved, even though the
+        // spread preserves every contract-typed field and `headers` is a
+        // field the type already allows. The alternative — restating the
+        // request shape here — is what this file used to do, and it is the
+        // duplication the generated client exists to remove.
+        const requestInit = { ...init, headers } as OperationInit<K>
+        return await client.call(operation, requestInit)
       } catch (cause) {
         // 3. the typed error the UI branches on
         throw toApiError(cause)

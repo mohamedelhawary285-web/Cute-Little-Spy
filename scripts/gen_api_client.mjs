@@ -165,6 +165,16 @@ for (const path of Object.keys(document.paths ?? {}).sort()) {
   for (const method of METHODS) {
     const operation = item[method]
     if (!operation) continue
+    // The success response is the first 2xx that carries a JSON schema, not
+    // the key '200'. A contract whose successful answer is a 201 (a POST that
+    // creates something) would otherwise get `response: unknown` while the
+    // client still parsed the body -- a type that says nothing about a body
+    // it does return. The 2xx is also the status the client compares against,
+    // so the two come from the same place.
+    const success = Object.keys(operation.responses ?? {})
+      .filter((code) => /^2\d\d$/.test(code))
+      .map((code) => ({code, schema: operation.responses[code]?.content?.['application/json']?.schema ?? null}))
+      .find((candidate) => candidate.schema !== null)
     operations.push({
       operationId: operation.operationId,
       method: method.toUpperCase(),
@@ -173,8 +183,8 @@ for (const path of Object.keys(document.paths ?? {}).sort()) {
       summary: operation.summary ?? '',
       parameters: (operation.parameters ?? []).slice().sort((a, b) => a.name.localeCompare(b.name)),
       requestBody: operation.requestBody ?? null,
-      response: operation.responses?.['200']?.content?.['application/json']?.schema ?? null,
-      responseStatus: Object.keys(operation.responses ?? {})[0] ?? '200'
+      response: success?.schema ?? null,
+      responseStatus: success?.code ?? '200'
     })
   }
 }
@@ -320,6 +330,23 @@ lines.push('}')
 lines.push('')
 lines.push('export type OperationId = keyof Operations')
 lines.push('')
+lines.push(`/**
+ * The request arguments of one operation, DERIVED from \`Operations[K]\` rather
+ * than restated by hand. A query parameter the contract does not declare, or
+ * one with the wrong type, is a compile error at the call site instead of a
+ * value the API silently ignores.
+ *
+ * \`headers\` is the one field that is not the contract's alone: the declared
+ * headers keep their types through the intersection, and any further header
+ * (an Authorization bearer, a request id) is still accepted.
+ */`)
+lines.push(
+  'export type OperationInit<K extends OperationId> = Omit<Operations[K],',
+)
+lines.push("  'method' | 'path' | 'contractStatus' | 'response' | 'responseStatus'> & {")
+lines.push('  headers?: Record<string, string>')
+lines.push('}')
+lines.push('')
 lines.push('export const operationPaths = {')
 for (const operation of operations) {
   lines.push(
@@ -362,23 +389,28 @@ lines.push('  }')
 lines.push('')
 lines.push('  async call<K extends OperationId>(')
 lines.push('    operation: K,')
-lines.push('    init?: {')
-lines.push('      query?: Record<string, unknown>')
-lines.push('      pathParams?: Record<string, unknown>')
-lines.push('      body?: unknown')
-lines.push('      headers?: Record<string, string>')
-lines.push('    }')
+lines.push('    init?: OperationInit<K>,')
 lines.push('  ): Promise<Operations[K][\'response\']> {')
 lines.push("    const spec = operationPaths[operation]")
 lines.push("    const fetchImpl = this.#options.fetch ?? globalThis.fetch")
 lines.push('')
+lines.push('    // The public signature is typed by the contract; the body works with a')
+lines.push('    // widened view of it, because Operations[K] stays unresolved while K is')
+lines.push('    // generic and its fields cannot be indexed yet.')
+lines.push('    const args = init as {')
+lines.push('      query?: Record<string, unknown>')
+lines.push('      pathParams?: Record<string, unknown>')
+lines.push('      body?: unknown')
+lines.push('      headers?: Record<string, string>')
+lines.push('    } | undefined')
+lines.push('')
 lines.push('    let path: string = spec.path')
-lines.push('    for (const [key, value] of Object.entries(init?.pathParams ?? {})) {')
+lines.push('    for (const [key, value] of Object.entries(args?.pathParams ?? {})) {')
 lines.push('      path = path.replace(`{${key}}`, encodeURIComponent(String(value)))')
 lines.push('    }')
 lines.push('')
 lines.push('    const params = new URLSearchParams()')
-lines.push('    for (const [key, value] of Object.entries(init?.query ?? {})) {')
+lines.push('    for (const [key, value] of Object.entries(args?.query ?? {})) {')
 lines.push('      if (value === undefined || value === null) continue')
 lines.push('      if (Array.isArray(value)) {')
 lines.push('        for (const item of value) params.append(key, String(item))')
@@ -391,17 +423,17 @@ lines.push('')
 lines.push('    const headers: Record<string, string> = {')
 lines.push("      Accept: 'application/json',")
 lines.push('      ...this.#options.headers,')
-lines.push('      ...init?.headers')
+lines.push('      ...args?.headers')
 lines.push('    }')
 lines.push('')
-lines.push("    if (init?.body !== undefined) headers['Content-Type'] = 'application/json'")
+lines.push("    if (args?.body !== undefined) headers['Content-Type'] = 'application/json'")
 lines.push('')
 lines.push('    const response = await fetchImpl(')
 lines.push("      `${this.#options.baseUrl}${path}${search ? `?${search}` : ''}`,")
 lines.push('      {')
 lines.push('        method: spec.method,')
 lines.push('        headers,')
-lines.push('        body: init?.body === undefined ? undefined : JSON.stringify(init.body)')
+lines.push('        body: args?.body === undefined ? undefined : JSON.stringify(args.body)')
 lines.push('      }')
 lines.push('    )')
 lines.push('')

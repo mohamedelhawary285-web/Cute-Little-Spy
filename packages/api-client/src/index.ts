@@ -210,6 +210,21 @@ export interface Operations {
 
 export type OperationId = keyof Operations
 
+/**
+ * The request arguments of one operation, DERIVED from `Operations[K]` rather
+ * than restated by hand. A query parameter the contract does not declare, or
+ * one with the wrong type, is a compile error at the call site instead of a
+ * value the API silently ignores.
+ *
+ * `headers` is the one field that is not the contract's alone: the declared
+ * headers keep their types through the intersection, and any further header
+ * (an Authorization bearer, a request id) is still accepted.
+ */
+export type OperationInit<K extends OperationId> = Omit<Operations[K],
+  'method' | 'path' | 'contractStatus' | 'response' | 'responseStatus'> & {
+  headers?: Record<string, string>
+}
+
 export const operationPaths = {
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
@@ -252,23 +267,28 @@ export class ApiClient {
 
   async call<K extends OperationId>(
     operation: K,
-    init?: {
-      query?: Record<string, unknown>
-      pathParams?: Record<string, unknown>
-      body?: unknown
-      headers?: Record<string, string>
-    }
+    init?: OperationInit<K>,
   ): Promise<Operations[K]['response']> {
     const spec = operationPaths[operation]
     const fetchImpl = this.#options.fetch ?? globalThis.fetch
 
+    // The public signature is typed by the contract; the body works with a
+    // widened view of it, because Operations[K] stays unresolved while K is
+    // generic and its fields cannot be indexed yet.
+    const args = init as {
+      query?: Record<string, unknown>
+      pathParams?: Record<string, unknown>
+      body?: unknown
+      headers?: Record<string, string>
+    } | undefined
+
     let path: string = spec.path
-    for (const [key, value] of Object.entries(init?.pathParams ?? {})) {
+    for (const [key, value] of Object.entries(args?.pathParams ?? {})) {
       path = path.replace(`{${key}}`, encodeURIComponent(String(value)))
     }
 
     const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(init?.query ?? {})) {
+    for (const [key, value] of Object.entries(args?.query ?? {})) {
       if (value === undefined || value === null) continue
       if (Array.isArray(value)) {
         for (const item of value) params.append(key, String(item))
@@ -281,17 +301,17 @@ export class ApiClient {
     const headers: Record<string, string> = {
       Accept: 'application/json',
       ...this.#options.headers,
-      ...init?.headers
+      ...args?.headers
     }
 
-    if (init?.body !== undefined) headers['Content-Type'] = 'application/json'
+    if (args?.body !== undefined) headers['Content-Type'] = 'application/json'
 
     const response = await fetchImpl(
       `${this.#options.baseUrl}${path}${search ? `?${search}` : ''}`,
       {
         method: spec.method,
         headers,
-        body: init?.body === undefined ? undefined : JSON.stringify(init.body)
+        body: args?.body === undefined ? undefined : JSON.stringify(args.body)
       }
     )
 
