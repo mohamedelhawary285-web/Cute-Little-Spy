@@ -146,12 +146,24 @@ async def _assert_filters_in_tenant(
     `not_found` 404 — a 403 would confirm the id exists somewhere. Validated as
     the caller, so RLS and the explicit tenant predicate agree.
 
-    `project_id` is carried verbatim without validation for now: D25 makes it a
-    pure narrowing filter, spec `009`'s projects do not exist yet, and no
-    access decision may consult project membership — validating against a
-    table that does not exist would be inventing one. `product_category_id`
-    likewise: the category dimension arrives with a later spec, and the filter
-    set carries the uuid either way (data-model §6 lists it as a filter key).
+    `project_id` gets the same §6 answer as soon as there is a table to
+    validate it against: a well-formed uuid naming no membership row of this
+    tenant is `not_found`. That is a tenancy-existence question, not a
+    membership one — D25 forbids consulting whether the CALLER belongs to a
+    project, and nothing here does; the caller's role remains the only
+    access input. The membership table is the tenancy signal because it is
+    the only project table any code artifact names — the projects table is
+    spec `009`'s to land, and validating against a name this repo has not
+    fixed would be inventing a contract. While `009` has not landed the
+    table, the probe below raises `UndefinedTable` and the id is carried
+    verbatim, as before — validating against a table that does not exist
+    would be inventing one. Known edge, accepted until the projects table
+    lands: a real project with no member companies is indistinguishable from
+    an absent one here and answers 404; when `009` publishes the projects
+    table the check retargets to its row and the memberless project narrows
+    (contract §2). `product_category_id` likewise: the category dimension
+    arrives with a later spec, and the filter set carries the uuid either way
+    (data-model §6 lists it as a filter key).
     """
     db = request.state.db
     if filters["competitor_ids"]:
@@ -173,6 +185,28 @@ async def _assert_filters_in_tenant(
         )
         if not found:
             raise problem(request, "not_found")
+    if filters["project_id"] is not None:
+        # Contract §6's row covers project_id exactly as it covers region_id:
+        # an id naming no row of this tenant is 404, so a foreign or garbage
+        # uuid confirms nothing. Savepoint-guarded for the same reason the
+        # narrowing below is — `request_connection` wraps the whole request in
+        # one transaction with no implicit savepoints, so a missing relation
+        # must be caught inside one or the whole request would abort.
+        try:
+            async with db.transaction():
+                found = await db.fetchval(
+                    "select 1 from public.research_project_companies"
+                    " where tenant_id = $1 and project_id = $2",
+                    tenant.tenant_id,
+                    filters["project_id"],
+                )
+        except asyncpg.UndefinedTableError:
+            # Table absent until spec 009 — carried verbatim, exactly as the
+            # docstring above records.
+            pass
+        else:
+            if not found:
+                raise problem(request, "not_found")
 
 
 async def _narrow_competitors_for_project(
