@@ -52,11 +52,13 @@ class ViewKind(StrEnum):
 class SnapshotState(StrEnum):
     """The three observable states of `data-model.md` §10, and no others.
 
-    `COMPUTING` and `STALE` are told apart by whether `computed_at` has ever
-    been set, not by `stale_at` alone: `app.analysis_compute` registers a
+    `COMPUTING` and `STALE` are told apart by whether a payload was ever
+    computed, not by `stale_at` alone: `app.analysis_compute` registers a
     snapshot **born stale** with an empty payload before it reads anything, so a
-    row can be stale and have no figures yet. Serving that as `STALE` would
-    promise the reader values it does not have.
+    row can be stale and have no figures yet. `computed_at` cannot be the
+    marker — the column is NOT NULL default now(), so it is set at
+    registration too; the empty payload is what marks never-computed. Serving
+    that as `STALE` would promise the reader values it does not have.
     """
 
     FRESH = "fresh"
@@ -95,8 +97,13 @@ def _state_of(row: Any) -> SnapshotState:
     if row["stale_at"] is None:
         return SnapshotState.FRESH
     # Stale AND never computed is the computing state — the born-stale row
-    # app.analysis_compute writes before it reads (data-model §7).
-    if row["computed_at"] is None or not row["payload"]:
+    # app.analysis_compute writes before it reads (data-model §7). The
+    # discriminator is the empty payload, read through `_as_dict`: asyncpg
+    # hands jsonb back as text unless a codec is registered, and `'{}'` as
+    # text is truthy, so testing the raw column classified every born-stale
+    # row as STALE — found by forcing the 5-second bound and repeating the
+    # request: it answered stale while carrying no figures at all.
+    if row["computed_at"] is None or not _as_dict(row["payload"]):
         return SnapshotState.COMPUTING
     return SnapshotState.STALE
 
