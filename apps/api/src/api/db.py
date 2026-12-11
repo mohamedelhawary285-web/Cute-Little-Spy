@@ -32,9 +32,10 @@ __all__ = ["DEFAULT_DSN", "close_pool", "get_pool", "request_connection"]
 
 #: The password is runtime-supplied: `create_api_user.sql` takes it as a
 #: parameter so it never enters the change history. The fallback is the local
-#: stack's conventional value; the assertions below are what keep a real
+#: stack's conventional value - the local-only password that script was run
+#: with on this machine - and the assertions below are what keep a real
 #: deployment honest, whatever DSN it is given.
-DEFAULT_DSN = "postgresql://api_user:api_user@localhost:54322/postgres"
+DEFAULT_DSN = "postgresql://api_user:local_dev_password@localhost:54322/postgres"
 
 _pool: asyncpg.Pool | None = None
 

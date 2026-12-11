@@ -40,9 +40,10 @@ import pytest
 # The api_user credentials are runtime-supplied: `create_api_user.sql` (P0.9)
 # takes the password as a parameter so it never enters the change history.
 # The fallback is the local stack's conventional port with a local-only
-# password; the assertions in `db_session` are what actually keep the suite
-# honest, whatever DSN is used.
-DEFAULT_DSN = "postgresql://api_user:api_user@localhost:54322/postgres"
+# password - the one `create_api_user.sql` was run with on this machine - and
+# the assertions in `db_session` are what actually keep the suite honest,
+# whatever DSN is used.
+DEFAULT_DSN = "postgresql://api_user:local_dev_password@localhost:54322/postgres"
 
 TEST_KID = "spec-001-test-key"
 
