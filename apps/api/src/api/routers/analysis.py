@@ -15,6 +15,7 @@ from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
+import asyncpg
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from api.contract import contract
@@ -174,6 +175,52 @@ async def _assert_filters_in_tenant(
             raise problem(request, "not_found")
 
 
+async def _narrow_competitors_for_project(
+    request: Request, tenant: TenantContext, filters: dict[str, Any]
+) -> dict[str, Any]:
+    """Apply the project filter as a NARROWING only (FR-033 / T074, D25).
+
+    A project may reduce the comparison set; it may never add a company the
+    caller could not already see, and no access decision consults project
+    membership. When a project_id is present we intersect the requested
+    competitor_ids with the project's company set; an excluded competitor is
+    silently dropped (never an error). If spec 009's membership table does not
+    exist yet, we return the filters unchanged — which preserves the "never
+    widen / never error" invariants and keeps the filter key in the digest so
+    the project-filtered population stays structurally separate (FR-032/T075).
+
+    The lookup runs inside a SAVEPOINT so a missing relation (UndefinedTable,
+    asyncpg) does NOT poison the request transaction (request_connection wraps
+    the whole request in one tx with no implicit savepoints). Only the
+    "relation does not exist" case is swallowed; every other error (timeouts,
+    permission failures, bad SQL) propagates.
+    """
+    project_id = filters.get("project_id")
+    if project_id is None:
+        return filters
+    db = request.state.db
+    # spec 009 lands the project->company membership; probe defensively.
+    try:
+        async with db.transaction():
+            rows = await db.fetch(
+                """
+                select company_id::text
+                  from public.research_project_companies
+                 where tenant_id = $1 and project_id = $2
+                """,
+                tenant.tenant_id,
+                project_id,
+            )
+    except asyncpg.UndefinedTableError:
+        # Table absent until spec 009 — narrowing is a no-op (never widen).
+        return filters
+    allowed = {str(r["company_id"]) for r in rows}
+    narrowed = [cid for cid in filters["competitor_ids"] if cid in allowed]
+    out = dict(filters)
+    out["competitor_ids"] = narrowed
+    return out
+
+
 async def _assert_period_valid(
     request: Request, tenant: TenantContext, filters: dict[str, Any]
 ) -> None:
@@ -292,6 +339,9 @@ async def comparison(
     )
     await _assert_period_valid(request, tenant, filters)
     await _assert_filters_in_tenant(request, tenant, filters)
+    filters = await _narrow_competitors_for_project(request, tenant, filters)
+    if not filters["competitor_ids"]:
+        raise problem(request, "comparison_no_competitors")
 
     served = await _serve(request, response, tenant, ViewKind.COMPARISON, filters)
     if served.get("not_modified"):
@@ -359,6 +409,16 @@ async def executive_dashboard(
     )
     await _assert_period_valid(request, tenant, filters)
     await _assert_filters_in_tenant(request, tenant, filters)
+    # The project filter narrows here, exactly as on /analysis/comparison
+    # (FR-033 / T074, D25): the aggregate never consults project membership, so
+    # this intersection is the ONLY narrowing there is. Skipping it would let
+    # the dashboard answer a different question than the comparison under the
+    # same filter set -- FR-017's no-disagreement rule -- under a digest that
+    # still carries project_id, so the wrong population would be cached.
+    # Narrowing may empty the set (an optional competitor list on this route),
+    # and per FR-033 it never errors: the aggregate answers over the implicit
+    # own company alone, and the echoed filters say so.
+    filters = await _narrow_competitors_for_project(request, tenant, filters)
 
     served = await _serve(request, response, tenant, ViewKind.EXECUTIVE_DASHBOARD, filters)
     if served.get("not_modified"):
