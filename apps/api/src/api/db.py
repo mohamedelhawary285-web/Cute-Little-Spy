@@ -20,8 +20,10 @@ misconfiguration is a startup failure rather than a silent disclosure.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
+import weakref
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 from uuid import UUID
@@ -38,6 +40,28 @@ __all__ = ["DEFAULT_DSN", "close_pool", "get_pool", "request_connection"]
 DEFAULT_DSN = "postgresql://api_user:local_dev_password@localhost:54322/postgres"
 
 _pool: asyncpg.Pool | None = None
+
+#: Guards the lazy creation of ``_pool``, one lock per event loop.
+#:
+#: A single module-level ``asyncio.Lock`` would be wrong here: a lock that has
+#: ever had to WAIT binds itself to the loop it waited on, and the pytest
+#: suite runs each test on a fresh event loop. The second loop to make the
+#: lock wait would be refused with "is bound to a different event loop".
+#: Keying the locks by the running loop keeps the guarantee -- one creation
+#: at a time -- in every loop the process uses.
+_pool_locks: weakref.WeakKeyDictionary[asyncio.AbstractEventLoop, asyncio.Lock] = (
+    weakref.WeakKeyDictionary()
+)
+
+
+def _pool_lock() -> asyncio.Lock:
+    """The creation lock for the running loop."""
+    loop = asyncio.get_running_loop()
+    lock = _pool_locks.get(loop)
+    if lock is None:
+        lock = asyncio.Lock()
+        _pool_locks[loop] = lock
+    return lock
 
 
 def dsn() -> str:
@@ -80,19 +104,36 @@ async def _assert_rls_applies(conn: asyncpg.Connection) -> None:
 
 
 async def get_pool() -> asyncpg.Pool:
+    """The one shared pool, created once.
+
+    The creation is SERIALIZED. Two requests arriving together on a cold
+    start would otherwise both see ``_pool is None``, both call
+    ``create_pool``, and the second assignment would orphan the first pool:
+    its connections are never closed and ``close_pool`` can only reach the
+    one still held in the module. The budget is per pool, so a burst of
+    concurrent cold requests would multiply the intended connection count
+    by the size of the burst, against a database that has a finite number of
+    connections to give.
+
+    The re-check inside the lock is what makes it correct rather than merely
+    serialized: a request that waited for the lock must see the pool the
+    winner created instead of building a second one.
+    """
     global _pool
     if _pool is None:
-        _pool = await asyncpg.create_pool(
-            dsn(),
-            min_size=1,
-            max_size=10,
-            # Required behind Supavisor in transaction mode, where a pooled
-            # connection is not the same backend between statements, and
-            # harmless against a direct connection — so production and the
-            # tests behave identically.
-            statement_cache_size=0,
-            init=_assert_rls_applies,
-        )
+        async with _pool_lock():
+            if _pool is None:
+                _pool = await asyncpg.create_pool(
+                    dsn(),
+                    min_size=1,
+                    max_size=10,
+                    # Required behind Supavisor in transaction mode, where a pooled
+                    # connection is not the same backend between statements, and
+                    # harmless against a direct connection — so production and the
+                    # tests behave identically.
+                    statement_cache_size=0,
+                    init=_assert_rls_applies,
+                )
     return _pool
 
 
