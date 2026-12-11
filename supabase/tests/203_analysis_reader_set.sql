@@ -56,8 +56,26 @@ values (:'acme',      'comparison', repeat('a', 64), '{}'::jsonb, '{}'::jsonb, '
         now() - interval '10 days'),
        (:'suspended', 'comparison', repeat('c', 64), '{}'::jsonb, '{}'::jsonb, '{}'::jsonb, 1,
         now() - interval '10 days');
+-- The tenant-wide (company_id NULL) fx_rate dependency, for the three
+-- snapshots this file created.
+--
+-- Scoped to this file's own tenants and made idempotent on purpose. The
+-- original statement took EVERY snapshot in the table, which broke in two
+-- ways the moment the database was not empty: it wrote dependency rows into
+-- tenants the file does not own, and it collided with the
+-- (tenant_id, snapshot_id, dimension, company_id) unique constraint -- which
+-- is UNIQUE NULLS NOT DISTINCT, so the NULL company_id participates -- for
+-- any snapshot that already had an fx_rate dependency. Such a snapshot is
+-- exactly what app.analysis_compute writes, so running the pytest gate
+-- first and this file second aborted the whole file on a duplicate key.
+-- `on conflict do nothing` keeps the intent (each of this file's snapshots
+-- HAS an fx_rate dependency) and makes the file re-runnable against a
+-- database that already holds computed snapshots.
 insert into public.analysis_snapshot_deps (tenant_id, snapshot_id, dimension, company_id)
-select tenant_id, id, 'fx_rate', null from public.analysis_snapshots;
+select tenant_id, id, 'fx_rate', null
+  from public.analysis_snapshots
+ where tenant_id in (:'acme', :'other', :'suspended')
+on conflict do nothing;
 
 select id as snap_a from public.analysis_snapshots where tenant_id = :'acme'  \gset
 select id as snap_b from public.analysis_snapshots where tenant_id = :'other' \gset
