@@ -1,6 +1,6 @@
 # Cute Little Co Spy AI — repository ignore rules
 #
-# Stack: pnpm + Next.js 14 (apps/web) · uv + Python (apps/api, apps/worker, packages/py-core)
+# Stack: pnpm + Next.js 16 (apps/web) · uv + Python (apps/api, apps/worker, packages/py-core)
 # · Supabase CLI (supabase/) · Docker · Playwright · Windows development machine.
 #
 # Two rules this file exists to protect (constitution §I, §VI):
@@ -267,8 +267,8 @@ logs/
 # it and fails the build when the result differs (design/p0-monorepo-and-ci.md §8).
 # Ignoring any of them would silently disable the guard that depends on it.
 #
-#   pnpm-lock.yaml, uv.lock                  reproducible installs; Next 14.2.35 is
-#                                            pinned through the lockfile (D2)
+#   pnpm-lock.yaml, uv.lock                  reproducible installs; Next 16.5.x is
+#                                            pinned through the lockfile (D54, D55)
 #   .python-version, .nvmrc                  interpreter and Node pins
 #   packages/api-client/**                   generated from OpenAPI; `client-drift` job
 #   contracts/openapi.foundation.json        the frozen Gate 0 contract; `contract` job
@@ -276,9 +276,14 @@ logs/
 #   supabase/migrations/.manifest.json       forward-only hash guard
 #   docs/database/*.md                       ERD, RLS matrix and grants; `schema-docs-drift`
 #   apps/web/src/styles/tokens.css           built from design/tokens.json
-#   apps/web/tailwind.preset.ts              built from design/tokens.json
+#   apps/web/src/styles/globals.css          the Tailwind v4 `@theme` block, built from
+#                                            design/tokens.json (there is no tailwind.preset.ts)
 #   apps/web/next-env.d.ts                   required by Next's TypeScript setup
-. o p e n c o d e / a g e n t s / c o d e - c l e a n . m d  
- . o p e n c o d e / a g e n t s / c o d e - c l e a n . m d  
- . o p e n c o d e / a g e n t s / c o d e - c l e a n . m d  
- 
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Local, per-developer assistant configuration
+# ──────────────────────────────────────────────────────────────────────────────
+# Custom .opencode agents that belong to one machine, not to the project. The
+# shared agent briefs in .opencode/agents/ ARE committed, so ignore by exact
+# path rather than by a glob over that directory.
+.opencode/agents/code-clean.md
