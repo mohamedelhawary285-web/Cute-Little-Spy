@@ -190,20 +190,27 @@ Any string works as a custom agent type.
 - ALWAYS run tests after code changes; verify before committing
 
 ```bash
-pnpm run db:verify      # database gate: check_migrations + db reset + pgTAP (needs Docker)
+pnpm run db:verify      # database gate: check_migrations + db reset + provision api_user + pgTAP (needs Docker)
 uv run pytest apps/api  # API gate — MUST be scoped. Bare `uv run pytest` gives 71 collection
                         # errors: the root pyproject has no [tool.pytest], and
                         # asyncio_mode="auto" lives in apps/api/pyproject.toml
-pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 35 files, 550 tests
+pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 37 files, 579 tests
 pnpm run db:check       # forward-only migration guard, no DB needed (exit 2 = could not check)
 pnpm run db:start       # local Supabase stack (required for reset/test)
+pnpm run db:provision   # re-create the api_user connection role (db reset drops it)
 ```
 
 The full gate is both: `pnpm run db:verify` **and** `uv run pytest apps/api` after any API change.
 There is no `pnpm build` or `pnpm test` — this repo is database-first.
 
-As of 2026-12-11 the DB gate is **green** (550 pgTAP tests). `apps/api` is **23F/41P** — that is
-pre-existing, per the "suite not yet green" WIP commit, so do not assume your change broke it.
+`db:reset` recreates the cluster's roles, so it **drops `api_user`** — the role the API
+connects as. `db:verify` therefore re-provisions it (`db:provision`) after the reset; if you
+run `pnpm run db:reset` on its own, run `pnpm run db:provision` before the pytest gate or
+every test fails with `password authentication failed for user "api_user"`.
+
+As of 2026-12-11 the DB gate is **green** (579 pgTAP tests). `apps/api` is **88P/4S/0F** and
+`apps/worker` is **7P/0F** — the 4 skips are the spec-009 `research_project_companies` cases,
+which skip until that table lands.
 
 ## Gotchas
 

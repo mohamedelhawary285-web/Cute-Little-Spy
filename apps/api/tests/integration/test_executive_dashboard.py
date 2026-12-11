@@ -165,8 +165,14 @@ async def test_dashboard_project_filter_narrows_to_project_members(
     import asyncpg
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+    acme = seeded["tenants"]["acme"]
+    member_project = uuid.uuid4()
+    member_company = seeded["competitors"][0]
+    proj_col: str | None = None
+    # Only true once THIS test's membership row is actually in the table; the
+    # cleanup below must never touch a membership it did not insert.
+    inserted = False
     try:
-        acme = seeded["tenants"]["acme"]
         cols = await conn.fetch(
             """
             select column_name from information_schema.columns
@@ -182,8 +188,6 @@ async def test_dashboard_project_filter_narrows_to_project_members(
         if proj_col is None or "company_id" not in colnames or "tenant_id" not in colnames:
             pytest.skip("research_project_companies shape not recognized for seeding")
 
-        member_project = uuid.uuid4()
-        member_company = seeded["competitors"][0]
         try:
             await conn.execute(
                 f'insert into public.research_project_companies (tenant_id, {proj_col}, company_id) values ($1,$2,$3)',
@@ -191,6 +195,7 @@ async def test_dashboard_project_filter_narrows_to_project_members(
                 member_project,
                 member_company,
             )
+            inserted = True
         except Exception:
             pytest.skip("could not seed a project membership row (project FK/shape) — narrowing case not exercisable")
 
@@ -208,12 +213,18 @@ async def test_dashboard_project_filter_narrows_to_project_members(
         assert returned == {member_company}
         assert returned.issubset(set(seeded["competitors"]))
     finally:
-        try:
-            await conn.execute(
-                "delete from public.research_project_companies where tenant_id=$1 and company_id=$2",
-                seeded["tenants"]["acme"],
-                seeded["competitors"][0],
-            )
-        except Exception:
-            pass
+        # Delete ONLY the row this test inserted, matched on the exact
+        # (tenant_id, project_id, company_id) tuple. A skip (insert failed or
+        # the table shape was unrecognized) leaves `inserted` False, so no
+        # deletion happens and pre-existing memberships are preserved.
+        if inserted and proj_col is not None:
+            try:
+                await conn.execute(
+                    f"delete from public.research_project_companies where tenant_id=$1 and {proj_col}=$2 and company_id=$3",
+                    acme,
+                    member_project,
+                    member_company,
+                )
+            except Exception:
+                pass
         await conn.close()

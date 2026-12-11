@@ -204,6 +204,8 @@ async def test_project_filter_empty_project_returns_no_competitors(
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     acme = seeded["tenants"]["acme"]
     member_project: uuid.UUID | None = None
+    member_company: uuid.UUID | None = None
+    inserted = False
     try:
         cols = await conn.fetch(
             """
@@ -221,7 +223,7 @@ async def test_project_filter_empty_project_returns_no_competitors(
             pytest.skip("research_project_companies shape not recognized for seeding")
 
         member_project = uuid.uuid4()
-        member_company = seeded["competitors"][0]
+        member_company = uuid.UUID(seeded["competitors"][0])
         try:
             await conn.execute(
                 f"insert into public.research_project_companies (tenant_id, {proj_col}, company_id) values ($1,$2,$3)",
@@ -229,6 +231,7 @@ async def test_project_filter_empty_project_returns_no_competitors(
                 member_project,
                 member_company,
             )
+            inserted = True
         except Exception:
             member_project = None
             pytest.skip("could not seed a project membership row (project FK/shape) — exclusion case not exercisable")
@@ -241,12 +244,17 @@ async def test_project_filter_empty_project_returns_no_competitors(
         )
         problem_json(r, 422, "comparison_no_competitors")
     finally:
-        if member_project is not None:
+        # Delete ONLY the row this test inserted, matched on the exact
+        # (tenant_id, project_id, company_id) tuple. A skip (insert failed or
+        # the table shape was unrecognized) leaves `inserted` False, so no
+        # deletion happens and pre-existing memberships are preserved.
+        if inserted and proj_col is not None and member_project is not None:
             try:
                 await conn.execute(
-                    "delete from public.research_project_companies where tenant_id=$1 and project_id=$2",
+                    f"delete from public.research_project_companies where tenant_id=$1 and {proj_col}=$2 and company_id=$3",
                     acme,
                     member_project,
+                    member_company,
                 )
             except Exception:
                 pass
