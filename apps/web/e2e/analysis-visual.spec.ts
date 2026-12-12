@@ -9,7 +9,7 @@ const themes = ['dark', 'light'] as const
 
 for (const route of routes) {
   for (const theme of themes) {
-    test(`visual ${route.name} ${theme} renders without horizontal overflow`, async ({ page }, testInfo) => {
+    test(`visual ${route.name} ${theme} matches baseline`, async ({ page }, testInfo) => {
       const locale = testInfo.project.name
       await page.addInitScript((t) => {
         window.localStorage.setItem('theme', t)
@@ -27,10 +27,10 @@ for (const route of routes) {
       })
       expect(hasOverflow).toBe(false)
 
-      await page.screenshot({
-        path: `test-results/visual-${route.name}-${locale}-${theme}.png`,
+      await expect(page).toHaveScreenshot(`${route.name}-${locale}-${theme}.png`, {
         fullPage: true,
-        animations: 'disabled'
+        animations: 'disabled',
+        maxDiffPixelRatio: 0.02
       })
     })
   }

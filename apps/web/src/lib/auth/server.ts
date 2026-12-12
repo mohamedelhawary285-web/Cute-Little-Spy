@@ -32,6 +32,15 @@ export type ServerApiContext = {
 }
 
 export async function getServerApiContext(): Promise<ServerApiContext | null> {
+  // E2E-only deterministic bypass for Playwright server-component rendering.
+  // Enabled explicitly by test runner env; never a production auth path.
+  if (process.env.E2E_AUTH_BYPASS === '1') {
+    return {
+      getAccessToken: async () => 'e2e-test-token',
+      getTenantId: () => process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'
+    }
+  }
+
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
   const supabasePublishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 

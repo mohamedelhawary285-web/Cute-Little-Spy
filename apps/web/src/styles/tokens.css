@@ -30,13 +30,13 @@
   --chart-competitor: #8b949e;
   --chart-grid: #21262d;
   --chart-label: #8b949e;
-  --chart-own: #4c8dff;
+  --chart-own: #58a6ff;
   --destructive: #f85149;
   --foreground: #e6edf3;
   --muted: #1c2430;
   --muted-foreground: #8b949e;
-  --primary: #4c8dff;
-  --primary-foreground: #ffffff;
+  --primary: #58a6ff;
+  --primary-foreground: #0b0f14;
   --token-font-default: var(--token-font-latin);
   --token-line-height-default: var(--token-line-height-latin);
   --token-letter-spacing-default: var(--token-letter-spacing-latin);

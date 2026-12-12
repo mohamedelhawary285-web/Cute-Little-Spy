@@ -14,12 +14,26 @@ export default defineConfig({
   },
   // `pnpm build` must have run before this: the tests run against the
   // production server, not the development one.
-  webServer: {
-    command: 'pnpm start',
-    url: `${baseURL}/en`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000
-  },
+  webServer: [
+    {
+      command: 'node ./e2e/mock-api.mjs',
+      url: 'http://127.0.0.1:4010/healthz',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000
+    },
+    {
+      command: 'pnpm start',
+      url: `${baseURL}/en`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+      env: {
+        ...process.env,
+        API_BASE_URL: process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:4010',
+        E2E_AUTH_BYPASS: '1',
+        E2E_TENANT_ID: '00000000-0000-0000-0000-000000000001'
+      }
+    }
+  ],
   // Every story runs in both locales: English left-to-right and Arabic
   // right-to-left (constitution Principle IV).
   projects: [

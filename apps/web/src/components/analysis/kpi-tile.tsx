@@ -45,7 +45,7 @@ export function KpiTile({ label, value, emptyText, href, openLabel, note, tone =
 
   if (href) {
     return (
-      <Link href={href} className="block h-full rounded-lg" aria-label={`${label}: ${openLabel ?? ''}`.trim()}>
+      <Link href={href} className="block h-full rounded-lg">
         {body}
       </Link>
     )
