@@ -166,7 +166,7 @@ select is((select count(*) from app.analysis_dep_pairs('comparison',
 select is((select count(*) from app.analysis_dep_pairs('comparison',
             '{"competitor_ids":[],"granularity":"month","period_start":"2026-01-01"}'::jsonb)),
           2::bigint,
-          'an empty competitor set still depends on the feature dictionary and fx_rates');
+          'an empty competitor set still yields the 2 tenant-wide pairs: fx_rate, and the reserved-but-inert feature dimension (A26)');
 select is((select array_agg(dimension::text order by dimension::text)
              from app.analysis_dep_pairs('comparison',
                     '{"competitor_ids":[],"granularity":"month","period_start":"2026-01-01"}'::jsonb)),

@@ -44,17 +44,23 @@ both lacked an implementation and collided with the dimension slug. It advertise
 nothing could serve. Withdrawn rather than re-scoped: if a tenant-wide feature dictionary is wanted,
 it needs a table, a spec and its own row.
 
-> **The concept outlives the route, in five places this withdrawal does not reach.**
-> `docs/architecture/database.md:40` still lists "`features`, `product_features` | tenant feature
-> dictionary + per-product values" — **`product_features` does not exist** either; only
-> `public.features` does. `docs/implementation-plan.md:248` still lists a "feature dictionary" as a
-> P2.3 deliverable. And the snapshot-dependency layer treats `features` as **tenant-wide**
-> (`company_id NULL`): `specs/010-comparison-and-dashboard/data-model.md:123`,
-> `supabase/migrations/0026_analysis_snapshot_deps.sql:17`, and a live passing assertion at
-> `supabase/tests/204_analysis_filter_hash.sql:169`. That last group may well be deliberate — the set
-> of feature *names* across a tenant is plausibly tenant-scoped — so it is **reported, not changed**:
-> the intent was not verified and the tests are green. Reconciling the three vocabularies
-> (`features` / `product_features` / "feature dictionary") is a separate pass.
+> **The vocabulary is now reconciled (12 Dec), and the verdict was “intentional, not a defect”.**
+> There is **one** table, `public.features`, and it is **per-product** (`product_id NOT NULL` with a
+> composite FK to `products`); **`product_features` never existed**. `0036_analysis_aggregates.sql:133-135`
+> says so itself — features are “per-company by construction” — and the comparison matrix takes its
+> rows from feature *names* within the comparison set.
+> `0038_analysis_invalidation.sql:249` maps table `features` to the **per-company**
+> `product_feature` dimension, so invalidation is already correct.
+> The `app.analysis_dimension` enum additionally **reserves** a tenant-wide `feature` value for a
+> dictionary that does not exist, and `app.analysis_dep_pairs` writes it on every snapshot. **No
+> table maps to it, so nothing can ever fire it**: the row is inert, which is correct while there is
+> no dictionary. That is anticipatory design, so the enum, the dependency row and the test assertion
+> were **kept**, with their comments corrected to stop stating a dictionary as fact. **The trap is
+> recorded as `A26`:** if the dictionary table is ever built and nobody adds its row to 0038's map,
+> snapshots will carry a dependency that silently never invalidates — an FR-025 breach that every
+> current test would still pass. Stale table names were corrected in `database.md`,
+> `multi-tenancy.md`, `traceability.md`, `feature-briefs/002`, `implementation-plan.md` and spec
+> 010's `data-model.md` and `contracts/README.md`.
 
 ## Identity, tenancy, members
 

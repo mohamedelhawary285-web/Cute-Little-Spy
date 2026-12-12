@@ -124,8 +124,8 @@ ALTER TABLE products
   FOREIGN KEY (tenant_id, company_id) REFERENCES companies (tenant_id, id) ON DELETE CASCADE;
 ```
 
-This pattern is mandatory for: `products`, `product_features`, `prices`, `market_shares`,
-`revenues`, `reviews`, `messaging`, `headcounts`, `locations`, `store_images`, `campaigns`,
+This pattern is mandatory for: `products`, `features`, `prices`, `market_share`,
+`revenue`, `reviews`, `messaging`, `headcount`, `locations`, `store_images`, `campaigns`,
 `sales_estimates`, `field_visits`, `observations`, `uploads`, `project_companies`,
 `project_members`, `user_assignments`, `ai_conversations`, `reports`. A migration that adds a
 tenant-owned table without it fails review.

@@ -245,7 +245,7 @@ phase, because it is the proof of tenant isolation rather than an ordinary test 
 |---|---|---|
 | P2.1 | Market-data schema: companies, products, features, prices, promotions, campaigns, market shares, revenues, sales estimates, messaging, reviews, headcounts, locations (PostGIS), store images, fx rates — with the review-state block, provenance, composite FKs, history trigger | A |
 | P2.2 | Review lifecycle in the database: `review_state` enum, `app.transition_record`, direct-update rejection trigger, `record_reviews`, self-approval trigger, `v_approved_*` views | A |
-| P2.3 | Companies and records APIs (all dimensions), feature dictionary, FX rates | B |
+| P2.3 | Companies and records APIs (all dimensions), feature dictionary (**a new tenant-wide table — it does not exist; `public.features` is per-product**, see `A26`), FX rates | B |
 | P2.4 | Uploads: signed URLs, magic-byte validation, dedupe, `jobs`, spreadsheet preview and column mapping, mapping templates — imports write `submitted` | B |
 | P2.5 | Worker parsers: CSV/XLSX (encoding detection incl. Windows-1256), PDF via PyMuPDF, images via Pillow with EXIF GPS and nearest-store match | B |
 | P2.6 | AI extraction and bilingual summaries through the provider adapter; **all three provider adapters implemented and registered — Anthropic (default), OpenAI, Gemini — with routing and fallback across them (D26, D46)**; `ai_usage`; eval harness with the product owner's samples (A1), run against each provider | B |

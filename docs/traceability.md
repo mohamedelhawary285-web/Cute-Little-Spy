@@ -20,8 +20,8 @@ and row 12's wording with **D40** and **D25**.
 | 4 | Field Supervisors restricted to assigned regions and stores | `regions`, `user_assignments` (**region targets in P0/P1**), `locations.region_id` and the composite FK for store targets (**P2**, D40) | `require_scope()`, `/assignments` (422 for `location` until P2.3), `/field/scope` | field shell, admin assignment screens | scope tests at API and SQL; region-tree resolution | Out-of-scope store is invisible and unwritable, enforced server-side | R1 — region scope by Gate 1, store scope by Gate 2 |
 | 5 | Our Company profile | `companies.kind='own'` + market tables | `/companies/own` | `/app/company` with completeness | form and RLS tests | Profile saved partially, visible to the tenant only | R1 |
 | 6 | Competitors module | `companies.kind='competitor'`, archive | `/companies*` | registry + detail tabs | CRUD, archive, RLS | Competitor added, all its data on one page | R1 |
-| 7 | Competitor products and pricing | `products`, `features`, `product_features`, `prices` | `/products|prices|features` (filter `?company_id=`) | product and pricing tabs | parser golden files; currency conversion | Price list imported, reviewed, visible in base currency | R1 |
-| 8 | Sales and estimated revenue | `revenues`, `sales_estimates` | `/revenue|sales-estimates` (filter `?company_id=`) | sales tab | aggregation tests | Reported vs estimated distinguished and sourced | schema R1 · UI **R2** |
+| 7 | Competitor products and pricing | `products`, `features`, `prices` | `/products|prices|features` (filter `?company_id=`) | product and pricing tabs | parser golden files; currency conversion | Price list imported, reviewed, visible in base currency | R1 |
+| 8 | Sales and estimated revenue | `revenue`, `sales_estimates` (no table yet) | `/revenue|sales-estimates` (filter `?company_id=`) | sales tab | aggregation tests | Reported vs estimated distinguished and sourced | schema R1 · UI **R2** |
 | 9 | Marketing campaigns and promotions | `campaigns`, `promotions`, `messaging` | `/campaigns|promotions|messaging` (filter `?company_id=`) | campaigns tab | date-overlap and scope tests | Promotion linked to product and period | schema R1 · UI **R2** |
 | 10 | Store locations and photos | `locations` (PostGIS), `store_images` | `/locations|store-images` (filter `?company_id=`) | map picker, gallery | EXIF GPS, nearest-store match | Branch mapped from spreadsheet lat/lng or a photo's GPS | R1 |
 | 11 | Field operations and store visits | `field_visits`, `observations`, `field-photos` bucket | `/field/*` | `/app/field*` | submit/scope/no-edit-after-submit | Supervisor submits a visit with photos from an assigned store | R1 |
@@ -56,7 +56,7 @@ Each is now covered above.
 | `correction_requests` as a first-class entity | "Request correction" was a workflow state with no record of who asked, for what, or whether it was resolved | row 16 |
 | `record_reviews` transition log | The approval trail needs every transition, not just the final state; `record_history` captures data, not decisions | row 15 |
 | `promotions` separate from `prices` | Campaigns and promotional mechanics do not fit a price row | row 9 |
-| `sales_estimates` separate from `revenues` | Store-level estimated units and values differ from company revenue | row 8 |
+| `sales_estimates` separate from `revenue` | Store-level estimated units and values differ from company revenue | row 8 |
 | A dedicated `field-photos` bucket with scope policies | Field photos may show people and carry GPS; they need stricter policies than catalogue images | row 11, `security.md` §5 |
 | `ai_conversations` / `ai_messages` with citations | AI chat was named as MVP but had no storage, history or provenance model | row 20 |
 | Retrieval as the AI security boundary | Chat could otherwise answer from rows the caller cannot open | `ai.md` §5 |

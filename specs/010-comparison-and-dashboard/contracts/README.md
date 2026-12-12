@@ -21,7 +21,7 @@ entry-checklist item and not this spec's to make.
 
 | Belongs to | What |
 |---|---|
-| Spec `004` | `companies`, `products`, `features`, `product_features`, `prices`, `market_share`, `locations`, `fx_rates`, and the dimension-read path a drill-through uses |
+| Spec `004` | `companies`, `products`, `features` (per-product; there is no `product_features` table), `prices`, `market_share`, `locations`, `fx_rates`, and the dimension-read path a drill-through uses — `GET /{dimension}` filtered by `?company_id=` (C15) |
 | Spec `005` | the `v_approved_*` views, `v_prices_base_currency`, the review transition machine, and the two approved-edit policies |
 | Spec `009` | `research_projects`, and the composite foreign key it adds to `analysis_snapshots.project_id` |
 | Spec `012` | exports and reports, including FR-037's positive audit half |

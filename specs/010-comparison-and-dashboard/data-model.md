@@ -120,7 +120,7 @@ What a snapshot consumed, at the grain invalidation needs (research R4).
 | `tenant_id` | `uuid NOT NULL` | House rule 1 |
 | `snapshot_id` | `uuid NOT NULL` | Tenant-matched composite FK (rule 3): `FOREIGN KEY (tenant_id, snapshot_id) REFERENCES public.analysis_snapshots (tenant_id, id) ON DELETE CASCADE` |
 | `dimension` | `app.analysis_dimension NOT NULL` | Which dimension was read |
-| `company_id` | `uuid NULL` | The company whose data was read. `NULL` means a **tenant-wide** dependency — FX rates and the feature dictionary belong to the tenant, not to a company |
+| `company_id` | `uuid NULL` | The company whose data was read. `NULL` means a **tenant-wide** dependency. Today that is **`fx_rate` only** in practice: a retroactive rate restates every converted figure. The enum also reserves a tenant-wide **`feature`** dimension for a feature *dictionary*, but no such table exists — `public.features` is per-product and invalidates through the per-company `product_feature` dimension (`0038_analysis_invalidation.sql:249`). The reserved `feature` dependency is written and currently **inert**: no table maps to it, so no trigger can fire it. See **A26** |
 | `created_at` | `timestamptz NOT NULL default now()` | |
 
 **Constraints and indexes**

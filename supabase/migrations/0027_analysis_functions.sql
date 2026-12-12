@@ -168,8 +168,14 @@ comment on function app.analysis_period_bounds(uuid, app.analysis_period_granula
 -- row alone (research R4):
 --
 --   per company  company, product, product_feature, price, market_share, location
---   tenant-wide  feature (the dictionary is the tenant's, not a company's)
---                fx_rate (a retroactive rate restates every converted figure)
+--   tenant-wide  fx_rate (a retroactive rate restates every converted figure)
+--                feature  -- RESERVED, and currently INERT. Intended for a
+--                  tenant-wide feature DICTIONARY, which does not exist:
+--                  `public.features` is per-product and invalidates via the
+--                  per-company `product_feature` dimension above. 0038's
+--                  table->dimension map has no `feature` entry, so nothing
+--                  can fire this row. Kept so the shape is ready, not because
+--                  it does anything today. See A26.
 --
 -- NOTE -- our own company is absent here, necessarily: this function's
 -- signature carries no tenant id, and our company is implicit in the filter

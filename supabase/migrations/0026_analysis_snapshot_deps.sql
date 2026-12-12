@@ -13,8 +13,19 @@ create table public.analysis_snapshot_deps (
   tenant_id   uuid not null references public.tenants(id) on delete cascade,
   snapshot_id uuid not null,
   dimension   app.analysis_dimension not null,
-  -- The company whose data was read. NULL means a TENANT-WIDE dependency: FX
-  -- rates and the feature dictionary belong to the tenant, not to a company.
+  -- The company whose data was read. NULL means a TENANT-WIDE dependency.
+  -- In practice today that is `fx_rate` ALONE: a retroactive rate restates
+  -- every converted figure, so no single company owns the dependency.
+  --
+  -- The enum also reserves a tenant-wide `feature` dimension for a feature
+  -- DICTIONARY, and app.analysis_dep_pairs writes it -- but no such table
+  -- exists. `public.features` is per-product (product_id NOT NULL) and
+  -- invalidates through the per-company `product_feature` dimension; see
+  -- 0038's table->dimension map, where `feature` is deliberately absent. The
+  -- reserved dependency is therefore INERT: no trigger can fire it. That is
+  -- correct while there is no dictionary. If one is ever built, 0038's map
+  -- must gain its row or the dependency will silently never invalidate --
+  -- tracked as A26 in docs/open-items.md.
   --
   -- Deliberately no foreign key to companies. data-model.md §4.2 specifies
   -- none: this is a dimension key recording what was read, and the per-company
