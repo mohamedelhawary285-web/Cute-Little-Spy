@@ -32,8 +32,9 @@ This spec's migrations are forward-only **`0023`–`0027`** (recorded in plan.md
 - [x] T001 Verify prerequisites: spec `004`'s migrations apply, `npm run db:check` reports OK with
       the next free slots `0023`–`0027` (already recorded in plan.md Technical Context), and the
       pgTAP suite is green before any change. (Claude Code)
-- [ ] T002 [P] Extend `apps/api/src/api/problems.py` with `invalid_transition` (P0011→409) and
-      `self_approval_forbidden` (P0012→409) — the two slugs spec `001` §4 reserved. (Qwen Code)
+- [x] T002 [P] Extend `apps/api/src/api/problems.py` with `invalid_transition` (P0011→409) and
+      `self_approval_forbidden` (P0012→409) — the two slugs spec `001` §4 reserved. (Qwen Code) — **done, verified on disk 2026-12-12:
+      both live at `problems.py:48-49`**
 - [x] T003 [P] Extend the audit-action registry `packages/py-core/src/py_core/domain/audit_actions.py`
       with the review actions of `contracts/sql-interface.md` §8 (`review.submitted`, `review.claimed`,
       `review.approved`, `review.rejected`, `review.correction_requested`, `review.resubmitted`,
@@ -52,22 +53,28 @@ confirmed failing before its migration.
 > 510 tests). Still open in the DB layer: the three pgTAP files below that were not written
 > (`400_review_settings`, `410_review_tables`, `430_self_approval_scope`, `460_auto_approval` --
 > the self-approval ban IS proved, inside `420_transition_matrix`, but not as its own file), and
-> **T011's `app.edit_approved_record`** (data-model §6 / contract §5), which `transition_record`
-> currently refuses with P0011 and a message naming it. The whole API layer (T002, T016-T031)
-> is untouched.
+> **`app.edit_approved_record`** (data-model §6 / contract §5), which `transition_record`
+> currently refuses with P0011 and a message naming it. **Attributed to T011 here in error — it is
+> T010's deliverable** (corrected 2026-12-12); `app.try_auto_approve` is T010's too and is likewise
+> absent. Both are now tracked as **T035**. The API layer is untouched except **T002, which is
+> done** (`problems.py:48-49`): T016-T031 remain.
+>
+> **Re-verified on disk 2026-12-12**, not taken from this note: `app.transition_record` is defined
+> (`0030`, re-created in `0041`); `app.edit_approved_record` and `app.try_auto_approve` have **zero**
+> definitions anywhere in `supabase/migrations/`.
 
 - [ ] T004 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/400_review_settings.sql`:
       `tenants.auto_approve_enabled` defaults false, `auto_approve_dimensions` defaults empty,
       `ai_confidence_threshold` nullable with the 0–1 CHECK; `companies.archived_at` null by
       default and **withheld from every client write grant**; an Owner-path setting write works
       through the definer helper only. (Claude Code)
-- [x] T005 Migration `0023_review_tenant_settings.sql`: the three tenant settings + the
+- [x] T005 Migration `0028_review_tenant_settings.sql`: the three tenant settings + the
       `companies.archived_at` flag per `data-model.md` §2, with grants withholding both from
       clients. (Claude Code)
 - [ ] T006 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/410_review_tables.sql`: both new
       tables' columns, the nine house rules, four policies with writes denied outright and reads
       for Owner/Admin/Analyst, the `entity_type` CHECK, and **no client write grant**. (Claude Code)
-- [x] T007 Migration `0024_review_tables.sql`: `record_reviews` and `record_history` per
+- [x] T007 Migration `0029_review_tables.sql`: `record_reviews` and `record_history` per
       `data-model.md` §3–§4. (Claude Code)
 - [x] T008 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/420_transition_matrix.sql`:
       **table-driven over the §7 matrix** — every legal pair succeeds with its review + audit
@@ -80,14 +87,20 @@ confirmed failing before its migration.
       but can never approve, in or out of scope; a submitted field observation cannot be edited or
       deleted by its submitter; a direct client `review_state` update is refused by the immutability
       trigger; in-review rows cannot be edited or deleted by any client path. (Claude Code)
-- [x] T010 Migration `0025_review_transition.sql`: `app.transition_record(...)` (§3 of
+- [ ] T010 Migration `0030_review_transition.sql`: `app.transition_record(...)` (§3 of
       `contracts/sql-interface.md`), `app.edit_approved_record(...)` (§5), `app.try_auto_approve(...)`
       (FR-011's mechanism: no-op unless the tenant enabled it, the record is `ai`, its confidence is
       at or above the tenant threshold and its dimension is listed; approves with a system-attributed
       entry) — and, **in the same migration**, the drop of spec `004`'s draft-only guard from every
       reviewable dimension plus the attach of `tg_review_state_immutable` and
       `tg_reviewed_row_lock` per dimension (research R2: no window where the column is client-
-      writable). (Claude Code)
+      writable). (Claude Code) — **PARTIAL, reconciled 2026-12-12. Delivers
+      `app.transition_record` only; `app.edit_approved_record` and `app.try_auto_approve` do NOT
+      exist on disk** (`edit_approved_record` appears only as a comment and an error string at
+      `0030_review_transition.sql:164,169`; `try_auto_approve` has no definition anywhere in the
+      repo). **T022, US3 and US4 are blocked on them.** Tracked as T035 below. The tick was
+      removed rather than kept with a caveat: two of the three named functions are absent, so a
+      reader scanning the checkboxes would otherwise believe the approved-edit path exists
 - [x] T011 [P] [US2] pgTAP (write first, FAIL) `supabase/tests/440_approved_views.sql`: the purity
       sweep (US11-style) — one record per dimension in every pending state plus an approved record
       on an archived company; every approved view returns exactly the approved, non-archived set;
@@ -96,12 +109,12 @@ confirmed failing before its migration.
       re-approval by another person; conversion dates per R5 (a mid-period rate change yields
       different conversions per record date; unconvertible prices are absent, never zeroed).
       (Claude Code)
-- [x] T012 Migration `0026_review_views.sql`: the eleven approved views + `v_prices_base_currency`
+- [x] T012 Migration `0031_review_views.sql`: the eleven approved views + `v_prices_base_currency`
       per `data-model.md` §5. (Claude Code)
 - [x] T013 [P] [US5] pgTAP (write first, FAIL) `supabase/tests/450_queue_view.sql`: the queue view
       exposes exactly the pending population across the eleven dimensions with provenance and
       confidence, contains no approved row, and is readable by the queue's role set. (Claude Code)
-- [x] T014 Migration `0027_review_queue_view.sql`: `v_review_queue` per `contracts/sql-interface.md`
+- [x] T014 Migration `0033_review_queue_view.sql`: `v_review_queue` per `contracts/sql-interface.md`
       §7. (Claude Code)
 - [ ] T015 [P] [US4] pgTAP (write first, FAIL) `supabase/tests/460_auto_approval.sql`: off by
       default (a high-confidence AI record waits); Owner-enabled (via the settings write path) → an
@@ -151,7 +164,13 @@ with spec `010`'s aggregates. **No task**; the checkpoint records the dependency
 - [ ] T021 [P] [US3] pytest `apps/api/tests/integration/test_approved_edit_policies.py`: both
       policies over `PATCH`, the Analyst refusal under `allow_with_audit`, the mandatory reason,
       and the immediate view visibility change (asserted through the approved views).
-      (Nemotron)
+      (Nemotron) — **the file exists but does NOT cover this task (verified 2026-12-12).**
+      `apps/api/tests/integration/test_approved_edit_policies.py` holds exactly one test,
+      `test_review_state_cannot_be_flipped_by_client_role`, which exercises the immutability
+      trigger — T009's subject, not this one. **A second test is still needed** for the two
+      approved-edit policies over `PATCH`, the Analyst refusal under `allow_with_audit`, the
+      mandatory reason, and the view-visibility change. It cannot be written until
+      `app.edit_approved_record` exists (T035)
 
 ### Implementation
 
@@ -205,14 +224,58 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
       This **replaces** the current assertion at `280:138`, which asserts a Viewer reading a draft
       and encodes today's gap as expected behaviour -- it must flip in the same change that narrows
       the policy, not before, or the suite goes red between the two. Confirm failing first
-- [x] T033 Narrow `<table>_select` on `companies`, `products`, `prices` and `signals` in a **new**
+- [x] T033 **Shipped as `supabase/migrations/0032_review_approved_only_reads.sql`.** Narrow `<table>_select` on `companies`, `products`, `prices` and `signals` in a **new**
       forward-only migration (`0016`-`0019` are not edited): a non-writer sees approved rows only,
       writers (`owner`, `admin`, `analyst`) keep full visibility so the queue and the transition
       function still work. Reviewers preview pending data through the queue surface, never by a
-      widened base-table read (`spec.md` assumption 1)
+      widened base-table read (`spec.md` assumption 1) — **task-text gap, flagged 2026-12-12, no
+      code change:** this task says "a non-writer sees approved rows only", but the shipped
+      predicate in `0032` narrows only `viewer`
+      (`not app.has_role(..., array['viewer']) or review_state = 'approved'`). `field_supervisor`
+      is a non-writer and is NOT narrowed. The code followed the binding rule —
+      `roles-and-permissions.md` §2 rule 3 names *Viewers* — and the choice is deliberate and
+      test-marked at `supabase/tests/470_approved_only_reads.sql:70`, which records that spec `008`
+      should change it "on purpose, not by accident". **The task text is the thing that is wrong
+      here, not the migration.** Consequence to keep in view: a Field Supervisor can read pending
+      rows, and therefore `v_review_queue` directly, since the view is `security_invoker` and
+      carries no role gate of its own
 - [x] T034 Re-run `npm run db:verify` and confirm `280`, `310` and the `v_approved_*` tests are all
       green together -- the views are `security_invoker`, so narrowing the base policy narrows the
       views too, and any view test that assumed a wider base read must be reconciled here
+
+---
+
+## Phase 10: The controlled approved-record mutation path (opened 2026-12-12)
+
+> **Why this phase exists.** Spec `005` assumed every change to an approved record would go through
+> a definer function that applies the tenant's policy, demands a reason and writes an audit entry.
+> That function was never built (T010 shipped one of its three), so there is no controlled path at
+> all — and because `app.tg_reviewed_row_lock()` guards only `submitted` / `under_review` /
+> `resubmitted`, an **approved** row is left unguarded in both directions. Verified empirically
+> 2026-12-12: an Analyst deleted an approved `companies` row through an ordinary client session
+> (`DELETE 1`), with no Owner/Admin check, no reason and no audit entry. The row lock is the
+> *guard*; this phase is the *path*. Both are needed — a lock with no controlled path means
+> approved records simply cannot be corrected, which FR-009 and FR-010 require.
+
+- [ ] T035 [US3] [US4] Build the controlled approved-record mutation path in a **new forward-only**
+      migration: `app.edit_approved_record(...)` per `contracts/sql-interface.md` §5 and
+      `app.try_auto_approve(...)` per FR-011. Both apply the tenant policy
+      (`approved_edit_policy`), **gate approved deletion to Owner/Admin**, require a **mandatory
+      reason**, and write the audit actions already registered in
+      `packages/py-core/src/py_core/domain/audit_actions.py` — `review.deleted_approved`,
+      `review.approved_edited`, `review.auto_approved`. pgTAP first and confirmed failing.
+      **Blocks T021, T022, US3 and US4**; the approved-row delete lock is the sibling guard and is
+      tracked separately. Three open questions to settle in the migration, each found while
+      verifying this: `record_history.reason` is `NOT NULL`, so an omitted `reopen_review` note
+      needs an explicit non-null representation or a nullable column (CodeRabbit, data-model §6);
+      `app.try_auto_approve` has **no caller** — defining it approves nothing unless the AI
+      insert path invokes it; and the self-approval check must be able to name the editor of a
+      *pending* edit, which research R1's derivation reads from approved-edit history that does not
+      yet exist.
+- [ ] T036 [P] [US3] [US4] pgTAP for T035: both policies, the Owner/Admin delete gate, the
+      mandatory reason, the audit entry per action, and — as the regression that would have caught
+      the 2026-12-12 finding — that **no client role can delete or edit an approved row outside
+      the function**, asserted per reviewable dimension rather than on `companies` alone.
 
 ---
 

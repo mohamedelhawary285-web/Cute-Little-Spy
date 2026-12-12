@@ -332,3 +332,140 @@ async def test_project_filter_partial_intersection_retains_only_members(
             except Exception:
                 pass
         await conn.close()
+async def test_own_position_is_derived_from_the_cells_it_reports(api, seeded, token_factory):
+    """T031a / FR-004: `own_position` is leads / lags / level, our company against
+    the rest of the comparison set.
+
+    This recomputes the expected value from the `cells` the same response
+    returned, rather than only checking the enum membership. A figure that
+    reported `level` for everything would satisfy an `in (...)` assertion and
+    fail this one.
+    """
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"]),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None, "a served snapshot must carry figures"
+
+    own_ids = {c["company_id"] for c in figures["companies"] if c["is_own"]}
+    assert own_ids, "the comparison set must identify our own company"
+
+    features = figures["features"]
+    assert features, "the seed carries approved features; an empty list would hide this figure"
+
+    for feat in features:
+        cells = feat["cells"]
+        # FR-003: no company absent from any feature's cells.
+        assert set(cells) == {c["company_id"] for c in figures["companies"] if not c["archived"]}, (
+            f"feature {feat['feature_id']} omits a company from its cells"
+        )
+        own_holds = any(v == "holds" for k, v in cells.items() if k in own_ids)
+        other_holds = any(v == "holds" for k, v in cells.items() if k not in own_ids)
+        if own_holds and not other_holds:
+            expected = "leads"
+        elif not own_holds and other_holds:
+            expected = "lags"
+        else:
+            expected = "level"
+        assert feat["own_position"] == expected, (
+            f"feature {feat['feature_id']}: own_position is {feat['own_position']!r} but its own "
+            f"cells say {expected!r} (own_holds={own_holds}, other_holds={other_holds})"
+        )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "FR-008 is violated on this route TODAY: the body carries share_pct=null instead of "
+        "omitting the key. The SQL is correct -- app.analysis_comparison returns {approved:false} "
+        "with no share_pct -- and MarketShareFigure.model_dump (schemas/analysis.py:105-109) pops "
+        "the key as intended. But FastAPI serialises a declared response_model through "
+        "pydantic-core, which never calls a Python model_dump override, so the pop is dead code on "
+        "this path. The executive-dashboard route avoids it by declaring response_model=None and "
+        "calling body.model_dump(mode='json') itself (routers/analysis.py:418,521); the comparison "
+        "route returns ComparisonResponse directly (:363,:399) and does not. strict=True so this "
+        "turns red the moment it is fixed and the marker must be removed. See the T027 note in "
+        "specs/010-comparison-and-dashboard/tasks.md."
+    ),
+)
+async def test_a_company_with_no_approved_share_has_no_share_pct_key(api, seeded, token_factory):
+    """T031b / FR-008: the market-share figure's negative half.
+
+    A company with no approved share for the period answers `approved: false`
+    with **no `share_pct` key at all** -- never 0, never an inferred value. A
+    zero would read as a real measurement of no market presence.
+
+    Driven by asking for a period the seed has no approved shares in, which
+    needs no writes: the seeded shares are all period 2026-12.
+    """
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    params: list[tuple[str, str]] = [("competitor_ids", c) for c in seeded["competitors"]]
+    params += [("granularity", "month"), ("period_start", "2026-11-01")]
+    r = await api.get(
+        "/analysis/comparison",
+        params=params,
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+
+    share = figures["market_share"]
+    assert share, "every company in the set must appear, present or not"
+    for company_id, entry in share.items():
+        assert entry["approved"] is False, (
+            f"{company_id} reports approved={entry['approved']!r} for a period with no approved share"
+        )
+        assert "share_pct" not in entry, (
+            f"{company_id} carries share_pct={entry.get('share_pct')!r} with approved=false -- FR-008 "
+            "forbids a zero or an inferred value here"
+        )
+
+
+async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, token_factory):
+    """T032 / FR-006, FR-007, D5: the index puts the comparison set's average at 100.
+
+    Asserted two ways: each company's index against the formula recomputed from
+    the averages in the same response, and the set's own mean against 100. The
+    second is what makes it a *scale* -- a figure that divided by the wrong
+    denominator could still be internally consistent.
+
+    Per-record-date conversion (FR-013 / research R5) is NOT re-asserted here:
+    it is proved at the data layer in `supabase/tests/440_approved_views.sql:104-116`,
+    and the committed API seed holds no mid-period rate change to drive it.
+    """
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"]),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+
+    prices = figures["prices"]
+    priced = {cid: e for cid, e in prices.items() if e.get("avg") is not None}
+    assert len(priced) >= 2, "the index is only meaningful across a set; the seed must price at least two"
+
+    avgs = [float(e["avg"]) for e in priced.values()]
+    set_avg = sum(avgs) / len(avgs)
+    assert set_avg > 0
+
+    for cid, entry in priced.items():
+        assert entry["index"] is not None, f"{cid} has an average but no index"
+        expected = round(100 * float(entry["avg"]) / set_avg, 1)
+        assert abs(float(entry["index"]) - expected) <= 0.05, (
+            f"{cid}: index {entry['index']} != {expected} recomputed from the response's own averages"
+        )
+        assert entry["currency"] == figures["prices"][cid]["currency"], "currency must be the base"
+
+    mean_index = sum(float(e["index"]) for e in priced.values()) / len(priced)
+    assert abs(mean_index - 100.0) <= 0.1, (
+        f"the comparison set's mean index is {mean_index}, not 100 -- the index is not on the scale "
+        "FR-007 defines"
+    )

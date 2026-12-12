@@ -4,7 +4,7 @@ The database contract the migrations MUST satisfy and the pgTAP suite MUST prove
 as the interface, not as verbatim DDL; the migrations carry the exact text. Objects live in `public`
 (tables/views) and reuse the `app` / `audit` helper schemas from spec `001`.
 
-## 1. Tenant settings and archive flag (migration `0023`)
+## 1. Tenant settings and archive flag (migration `0028`)
 
 ```sql
 alter table public.tenants
@@ -21,7 +21,7 @@ alter table public.companies
   them), readable per the tenants read policy.
 - `ai_confidence_threshold` CHECK `is null or (between 0 and 1)`.
 
-## 2. New tables (migration `0024`)
+## 2. New tables (migration `0029`)
 
 `record_reviews` and `record_history` per `data-model.md` §3–§4:
 
@@ -35,7 +35,7 @@ alter table public.companies
   `prices`, `revenue`, `market_share`, `reviews`, `messaging`, `headcount`, `locations`,
   `store_images`).
 
-## 3. The transition function (migration `0025`)
+## 3. The transition function (migration `0030`)
 
 ```sql
 app.transition_record(p_entity_type text, p_entity_id uuid,
@@ -59,11 +59,16 @@ Unknown (entity_type, entity_id) raises no error distinguishable from a cross-te
 caller gets the same `not_found` outcome either way (FR-010's sibling rule, spec `001` FR-003
 posture).
 
-## 4. The two per-dimension guards (migration `0025`)
+## 4. The two per-dimension guards (migration `0030`)
 
 - `app.tg_review_state_immutable()` — `BEFORE UPDATE OF review_state` on every reviewable
-  dimension: refuses a `review_state` change from a client session (42501). The definer boundary
-  (`current_user <> session_user`) is the only allowed path — see `data-model.md` §6. **The same
+  dimension: refuses a `review_state` change from a client session (42501). The definer path
+  is the only allowed one, discriminated by
+  **`has_column_privilege(current_user, p_relid, 'review_state', 'UPDATE')`** — see
+  `data-model.md` §6. **Corrected 2026-12-12:** this contract previously specified
+  `current_user <> session_user`, which is true for an ordinary Supabase request (`set role
+  authenticated` over a different authenticator role) and so **failed open**. The implementation in
+  `0030_review_transition.sql:9-46` never used it; the contract was the stale half. **The same
   migration drops spec `004`'s `app.tg_review_state_draft_only()`** from every dimension and
   reattaches nothing in its place; the two events are one transaction (research R2).
 - `app.tg_reviewed_row_lock()` — `BEFORE UPDATE OR DELETE` on every reviewable dimension: a row in
@@ -73,7 +78,7 @@ posture).
 Both guards are attached with per-table trigger names in the house convention
 (`tg_<table>_review_state_immutable`, `tg_<table>_reviewed_row_lock`).
 
-## 5. The approved-edit function (migration `0025`)
+## 5. The approved-edit function (migration `0030`) — NOT IMPLEMENTED
 
 ```sql
 app.edit_approved_record(p_entity_type text, p_entity_id uuid,
@@ -91,7 +96,7 @@ tenant setting):
 
 Role failures → 42501/403; missing reason → `validation_failed` 422.
 
-## 6. Approved views (migration `0026`)
+## 6. Approved views (migration `0031`)
 
 `v_approved_<table>` for the eleven reviewable dimensions (`data-model.md` §5):
 `review_state = 'approved'` **and** the owning company's `archived_at is null`, resolved per R4.
@@ -103,7 +108,7 @@ Role failures → 42501/403; missing reason → `validation_failed` 422.
 (`amount * rate`); a price with no effective rate is **excluded**, not zeroed (R5; spec `010`
 counts the difference).
 
-## 7. The queue view (migration `0027`)
+## 7. The queue view (migration `0033`)
 
 `v_review_queue`: the pending population (`submitted`, `under_review`, `correction_requested`,
 `resubmitted`) across the eleven reviewable dimensions, normalised to
@@ -111,7 +116,7 @@ counts the difference).
 updated_at)` plus the submitter's review entry timestamp. Read grant to `authenticated`; the
 route's role gate (Analyst/Admin/Owner) sits above it (FR-014). Never read by any aggregate (R8).
 
-## 8. Registry additions (migration `0024`'s companion)
+## 8. Registry additions (migration `0029`'s companion)
 
 `packages/py-core/src/py_core/domain/audit_actions.py` gains the review actions the transition
 function writes: `review.submitted`, `review.claimed`, `review.approved`, `review.rejected`,

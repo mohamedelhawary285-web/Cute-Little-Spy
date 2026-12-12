@@ -163,20 +163,120 @@ competitor, `not_known` distinct from `does_not_hold`, base-currency prices conv
 record's own effective date, an index above 100 for an above-average competitor, presence equal to
 approved locations in the region and its descendants, and every figure stating its provenance.
 
+> **Phase 3 status, reconciled 2026-12-12 against the tree, not against the ticks.**
+> 18 tasks: **11 done, 7 open.** The whole server side of US9 is delivered and gated
+> (T030–T037, T036a). The count moved twice: T026 gained a tick it had earned, T031b lost one it
+> had not.
+>
+> **The pattern worth remembering: three ticked tasks each said "asserted in T027", and none of
+> those assertions existed.** A tick that depends on another task's evidence is only as good as
+> that evidence. All three have now been written, and writing them changed two verdicts and
+> produced one defect:
+>
+> - **T031a, T032 — ticks stand, now on real evidence.** `own_position` is asserted by recomputing
+>   it from the same response's `cells`; the price index by recomputing the formula *and* checking
+>   the set's mean index is 100. Both pass.
+> - **T031b — unticked.** Writing its assertion found that the guarantee holds in SQL but **not
+>   over HTTP**: FastAPI serialises a declared `response_model` through pydantic-core and never
+>   calls the `model_dump` override that strips the key, so the body carries `share_pct: null`
+>   where FR-008 requires no key. Pinned as `xfail(strict=True)`. The fix is known and deliberately
+>   not applied here.
+> - **T026 ticked** — 10 assertions on disk. Its "three response states" and `figures` shape sit in
+>   T027's file, which needs a seeded snapshot; recorded, not moved.
+> - **T027 stays open.** The three borrowed assertions now exist, but US9's acceptance scenarios
+>   1–7 are still not walked one by one, which is what the task asks for.
+> - **T028's test now exists** (`test_comparison_limits.py`, both halves, verified to fail under an
+>   injected `>=`). Left unticked pending review.
+> - **T029 is blocked upstream**, not merely unstarted: the frozen envelope names no drill-through
+>   field, so SC-004 has nothing response-visible to compare against.
+> - **T038/T039/T040 are unblocked** — T001a landed 2026-12-11 — and simply not started.
+>
+> No tick was added for anything absent from disk, and no assertion was weakened to make a tick
+> true — where an assertion and a tick disagreed, the tick lost.
+
 ### Tests for User Story 9 (write first, confirm failing)
 
-- [ ] T026 [P] [US9] Contract test for `GET /analysis/comparison` — parameters, the three response states, and the `figures` shape of `contracts/http-api.md` §4 — in `apps/api/tests/contract/test_analysis_comparison.py`
-- [ ] T027 [P] [US9] Integration test for every US9 acceptance scenario 1–7 in `apps/api/tests/integration/test_comparison_figures.py`
-- [ ] T028 [P] [US9] Test the ten-competitor ceiling: 10 succeeds, 11 returns `comparison_too_many_competitors` 422 and is **never** truncated, in `apps/api/tests/integration/test_comparison_limits.py`
-- [ ] T029 [P] [US9] Test the drill-through identity — each figure's `record_counts` value equals the row count the drill-through returns (SC-004) — in `apps/api/tests/integration/test_drillthrough_counts.py`
+- [x] T026 [P] [US9] Contract test for `GET /analysis/comparison` — parameters, the three response states, and the `figures` shape of `contracts/http-api.md` §4 — in `apps/api/tests/contract/test_analysis_comparison.py` — **done (reconciled 2026-12-12):**
+      the file holds 10 test functions and asserts the parameters and all eight problem slugs of
+      T037. The *three response states* and the `figures` shape named here are asserted in T027's
+      file instead (`test_comparison_figures.py:102-104` walks the envelope keys and pins
+      `state in ("fresh","stale","computing")`), so the subject is covered but split across the two
+      files. Recorded rather than moved: the assertions need a seeded snapshot, which is why they
+      landed on the integration side
+- [ ] T027 [P] [US9] Integration test for every US9 acceptance scenario 1–7 in `apps/api/tests/integration/test_comparison_figures.py` — **partial (reconciled 2026-12-12).**
+      The file exists with 5 test functions, but only two are US9's own
+      (`test_comparison_returns_figure_with_competitor_rows`,
+      `test_pending_and_archived_records_do_not_contribute`); the other three are US13's
+      project-filter cases.
+      **Updated 2026-12-12 — the three phantom dependencies are now written.** The file gained
+      `test_own_position_is_derived_from_the_cells_it_reports` (T031a, passes),
+      `test_a_company_with_no_approved_share_has_no_share_pct_key` (T031b, **xfail(strict)** — it
+      found a real FR-008 divergence on the route, see T031b) and
+      `test_the_price_index_is_a_scale_whose_set_average_is_100` (T032, passes). **This task stays
+      open**: US9's acceptance scenarios 1–7 are still not walked one by one, which is what the
+      task actually asks for. What landed is the three assertions other tasks were leaning on, not
+      the full scenario sweep
+- [ ] T028 [P] [US9] Test the ten-competitor ceiling: 10 succeeds, 11 returns `comparison_too_many_competitors` 422 and is **never** truncated, in `apps/api/tests/integration/test_comparison_limits.py` — **half done, and the missing half is the one that can fail (reconciled 2026-12-12).**
+      `test_comparison_limits.py` does not exist. The **refusal** side lives in T026's file as
+      `test_an_eleventh_competitor_is_422_and_never_truncated`, which also covers
+      `comparison_no_competitors` for the empty set. The **positive** side — that 10 competitors
+      succeed — is asserted nowhere, so the only two cardinalities under test are 0 and 11. An
+      off-by-one that refused a legal tenth competitor would pass the whole suite. The
+      implementation is in fact correct (`routers/analysis.py:121` reads
+      `len(ids) > MAX_COMPETITORS`, strictly greater), so this is a coverage gap and not a live
+      defect — but it is the gap that would hide the regression.
+      **Written 2026-12-12, left unticked pending review.**
+      `apps/api/tests/integration/test_comparison_limits.py` now exists with both halves:
+      `test_exactly_ten_competitors_succeed` (using ten **real in-tenant** ids, since the ceiling is
+      checked before the ids are resolved and random uuids would 404) and
+      `test_an_eleventh_competitor_is_refused_and_never_truncated`, which also asserts no `figures`
+      key comes back, so a silent truncation to ten would fail. **Verified to discriminate:**
+      injecting `>=` for `>` fails the ten-competitor case with `assert 422 == 200` while the
+      refusal case still passes. Ready to tick on review — left open as instructed
+- [ ] T029 [P] [US9] Test the drill-through identity — each figure's `record_counts` value equals the row count the drill-through returns (SC-004) — in `apps/api/tests/integration/test_drillthrough_counts.py` — **blocked, confirmed
+      2026-12-12, and the blocker is upstream of this task.** The file does not exist and cannot be
+      written as specified: SC-004 compares each figure's `record_counts` against the rows its
+      drill-through returns, but T036a records that the target builder
+      (`py_core/domain/analysis.py::drill_through_target`) **is not attached to the response body**,
+      because the frozen envelope of T019 names no drill-through field. There is no response-visible
+      target to follow, so the identity has nothing to assert against. Unblocking it needs the
+      contract amendment T036a already asks for, not work in this task
 
 ### Implementation for User Story 9
 
 - [x] T030 [US9] Implement `app.analysis_comparison(uuid, jsonb) → jsonb` (**security invoker**, stable) in `supabase/migrations/NNNN_analysis_comparison.sql`, reading `v_approved_*` **only**, returning the feature matrix, price min/avg/max, index, share, presence and `record_counts` together per `data-model.md` §7 and `research.md` R3
 - [x] T031 [US9] Implement the three-state feature cell — `holds` / `does_not_hold` / `not_known` — inside T030, with no company absent from any feature's cells (FR-003)
-- [x] T031a [US9] Implement `own_position` per feature — `leads` / `lags` / `level`, our company against the rest of the comparison set — inside T030, per `contracts/http-api.md` §4 (FR-004), and assert it in T027
-- [x] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027
+- [x] T031a [US9] Implement `own_position` per feature — `leads` / `lags` / `level`, our company against the rest of the comparison set — inside T030, per `contracts/http-api.md` §4 (FR-004), and assert it in T027 — **phantom dependency discharged 2026-12-12.** The
+      assertion now exists: `test_own_position_is_derived_from_the_cells_it_reports` recomputes the
+      expected position from the `cells` of the same response rather than checking enum membership,
+      so a figure reporting `level` everywhere would fail it. **Passes.** The tick is kept because
+      the evidence now exists on disk, not because it was there before
+- [ ] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027 — **UNTICKED
+      2026-12-12: delivered in SQL, NOT over HTTP.** `app.analysis_comparison` is correct — called
+      directly it returns `{"approved": false}` with no `share_pct` key — and
+      `MarketShareFigure.model_dump` (`apps/api/src/api/schemas/analysis.py:105-109`) pops the key
+      as intended. **But FastAPI serialises a declared `response_model` through pydantic-core, which
+      never calls a Python `model_dump` override, so that pop is dead code on this route** and the
+      body carries `share_pct: null`. The sibling executive-dashboard route escapes this by
+      declaring `response_model=None` and calling `body.model_dump(mode="json")` itself
+      (`routers/analysis.py:418`, `:521`); the comparison route returns `ComparisonResponse`
+      directly (`:363`, `:399`) and does not. Pinned by
+      `test_a_company_with_no_approved_share_has_no_share_pct_key`, marked
+      **`xfail(strict=True)`** so it turns red the moment the route is fixed and the marker must
+      come off. `null` is milder than the `0` FR-008 chiefly guards against — a reader cannot
+      mistake it for a measurement — but the requirement says *no key at all*, and the two routes
+      disagreeing is its own defect. **Fix is two lines on the comparison route, in the pattern the
+      dashboard route already proves; not applied here because it changes a response path with
+      ETag/304 behaviour and 100 passing tests, and that wants its own review.**
 - [x] T032 [US9] Implement price conversion inside T030 through `v_prices_base_currency` at each record's own effective date, and the index on a scale where the comparison set's average is 100 (FR-006, FR-007, D5)
+      — **phantom dependency discharged 2026-12-12.**
+      `test_the_price_index_is_a_scale_whose_set_average_is_100` asserts it twice over: each
+      company's index against `round(100 * avg / set_avg, 1)` recomputed from the averages in the
+      same response, and the set's **mean index against 100**, which is what makes it a scale rather
+      than merely self-consistent. **Passes** (the seeded set's five indices sum to exactly 500).
+      Per-record-date conversion (FR-013 / R5) is deliberately **not** re-asserted here — it is
+      proved at the data layer in `supabase/tests/440_approved_views.sql:104-116`, and the committed
+      API seed holds no mid-period rate change to drive it. The tick is kept on that split evidence
 - [x] T033 [US9] Implement `app.analysis_unconvertible_prices(uuid, jsonb) → integer` in the T030 migration as the set difference between `v_approved_prices` and `v_prices_base_currency`, per `research.md` R8
 - [x] T034 [US9] Implement presence as a count over approved `locations` resolved through `app.region_descendants` inside T030 — a count, no geometry (FR-009)
 - [x] T035 [US9] Register `comparison` dependency rows — `(dimension, company_id)` pairs plus the tenant-wide `fx_rate` row — from T030's inputs so `app.analysis_compute` can persist them per `data-model.md` §4.2
@@ -195,9 +295,9 @@ approved locations in the region and its descendants, and every figure stating i
   > of service context.**
 - [x] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to spec `004`'s `GET /companies/{id}/{dimension}` read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint — `research.md` R15) — **the target builder landed in `py_core/domain/analysis.py::drill_through_target`; it is not yet attached to the response body because the frozen envelope (T019) names no drill-through field — wiring it into the body needs a contract amendment or an envelope field, tracked for the screen tasks**
 - [x] T037 [US9] Implement the problem responses of `contracts/http-api.md` §6 for this route — `comparison_too_many_competitors`, `comparison_no_competitors`, `analysis_granularity_invalid`, `analysis_period_invalid`, `role_not_permitted`, `not_a_member`, `tenant_suspended`, and `not_found` for a cross-tenant id — **all eight slugs asserted by `tests/contract/test_analysis_comparison.py`; `role_not_permitted`/`not_a_member` required translating the shared pipeline slugs at the analysis gate (`resolve_tenant` factored out of `active_tenant` behaviour-preservingly)**
-- [ ] T038 [US9] Implement the comparison screen at `apps/web/app/[locale]/app/comparison/page.tsx` per `contracts/ui-contract.md` §2–§4 — filter bar, feature matrix with three visually distinct cell states not relying on colour alone, price and presence figures (**depends on T001a**)
-- [ ] T039 [P] [US9] Implement the price-index chart component in `apps/web/components/analysis/price-index-chart.tsx` with Recharts, series colours from CSS custom properties, per `research.md` R11 and the project's `dataviz` conventions (**depends on T001a**. **C13 resolved — PO 11 Dec, option (c)**: Recharts is an approved **spec-010-local exception** to the architecture's ECharts default, so this task proceeds as written. Keep the exception local — the RTL and theme wrappers are per library, not shared with ECharts — and note `recharts@3.11.3` also requires `react-is` at the matching major)
-- [ ] T040 [P] [US9] Vitest for the matrix cell states and the competitor control's refusal of an eleventh selection in `apps/web/components/analysis/__tests__/` (**depends on T001a**)
+- [ ] T038 [US9] Implement the comparison screen at `apps/web/app/[locale]/app/comparison/page.tsx` per `contracts/ui-contract.md` §2–§4 — filter bar, feature matrix with three visually distinct cell states not relying on colour alone, price and presence figures (**T001a is DONE — 2026-12-11 — so this is unblocked; not started**)
+- [ ] T039 [P] [US9] Implement the price-index chart component in `apps/web/components/analysis/price-index-chart.tsx` with Recharts, series colours from CSS custom properties, per `research.md` R11 and the project's `dataviz` conventions (**T001a is DONE — 2026-12-11 — so this is unblocked; not started.** **C13 resolved — PO 11 Dec, option (c)**: Recharts is an approved **spec-010-local exception** to the architecture's ECharts default, so this task proceeds as written. Keep the exception local — the RTL and theme wrappers are per library, not shared with ECharts — and note `recharts@3.11.3` also requires `react-is` at the matching major)
+- [ ] T040 [P] [US9] Vitest for the matrix cell states and the competitor control's refusal of an eleventh selection in `apps/web/components/analysis/__tests__/` (**T001a is DONE — 2026-12-11 — so this is unblocked; not started.** The directory does not exist)
 
 **Checkpoint**: The comparison works end to end and is demonstrable on its own.
 

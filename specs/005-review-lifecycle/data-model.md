@@ -17,7 +17,7 @@ tenant-matched composite references, the `tenant_id` immutability trigger, RLS w
 policies `TO authenticated`, explicit grants, leading `(tenant_id, …)` indexes, the `updated_at`
 trigger, and a pgTAP file per table in the same pull request.
 
-## 2. Tenant settings additions (T004, migration `0023`)
+## 2. Tenant settings additions (T004, migration `0028`)
 
 | Column | Type | Rule |
 |---|---|---|
@@ -31,7 +31,7 @@ archived company keep their state and simply stop appearing in the approved view
 is withheld from every client write grant; archiving is an Admin/Owner API action (spec `010`'s
 company routes exercise it; the column and its audit live here).
 
-## 3. `record_reviews` (T005, migration `0024`)
+## 3. `record_reviews` (T005, migration `0029`)
 
 The review trail: one row per accepted transition (FR-007).
 
@@ -56,7 +56,7 @@ The review trail: one row per accepted transition (FR-007).
 - Submit derivation (research R1): the submitter of a record is the `actor_id` of its earliest
   `to_state = 'submitted'` entry.
 
-## 4. `record_history` (T005, migration `0024`)
+## 4. `record_history` (T005, migration `0029`)
 
 The version log for approved-record edits (FR-009) and the last-editor source for the
 self-approval ban (research R1).
@@ -73,7 +73,7 @@ self-approval ban (research R1).
 - Same write posture as `record_reviews`: definer-only writes, read Owner/Admin/Analyst.
 - Index: `(tenant_id, entity_type, entity_id, version_no)`.
 
-## 5. Approved views (T012, migration `0026`)
+## 5. Approved views (T012, migration `0031`)
 
 One view per reviewable dimension — `companies`, `products`, `features`, `prices`, `revenue`,
 `market_share`, `reviews`, `messaging`, `headcount`, `locations`, `store_images` — named
@@ -105,7 +105,7 @@ Over `v_approved_prices` joined to `fx_rates` on the tenant, the price's currenc
 not converted, by spec `010`'s unconvertible-prices figure. No source record ever carries a
 pre-converted column (spec `004` FR-005).
 
-## 6. The transition function and the row locks (T008, migration `0025`)
+## 6. The transition function and the row locks (T008, migration `0030`)
 
 `app.transition_record(p_entity_type text, p_entity_id uuid, p_to_state app.review_state,
 p_reason text default null) → uuid` (the new review entry's id) — **SECURITY DEFINER**,
@@ -128,9 +128,16 @@ p_reason text default null) → uuid` (the new review entry's id) — **SECURITY
 **The immutability trigger** `app.tg_review_state_immutable()` (BEFORE UPDATE OF `review_state`, per
 dimension): a `review_state` change from a plain client session is refused with 42501 — only a
 security-definer context may move the column (spec `004`'s draft-only guard is dropped in the same
-migration; research R2). The discriminator is the definer boundary itself: inside a definer
-function `current_user` is the function owner while `session_user` remains the client role, so the
-trigger allows exactly the definer path and nothing else — a client cannot forge it.
+migration; research R2). **The discriminator corrected, 2026-12-12.** This section originally named
+`current_user <> session_user` as the test for "am I inside a definer function". **That test fails
+open and is not what shipped.** Supabase's request path issues `set role authenticated` on a
+connection owned by a different authenticator role, so an ordinary client session *already* has
+`current_user <> session_user` — the guard would have treated every client write as a definer
+write. The shipped discriminator is a privilege test instead:
+`pg_catalog.has_column_privilege(current_user, p_relid, 'review_state', 'UPDATE')`. No client role
+holds that column privilege and none can grant itself one, while the definer function runs as its
+owner, which does. See `supabase/migrations/0030_review_transition.sql:9-46`, which records the
+same reasoning at the point of implementation.
 
 **The in-review row lock** `app.tg_reviewed_row_lock()` (BEFORE UPDATE OR DELETE, per dimension): a
 row in `submitted`, `under_review` or `resubmitted` cannot be edited or deleted from a client
