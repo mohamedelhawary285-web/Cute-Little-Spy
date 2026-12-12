@@ -40,7 +40,10 @@
       "project": "المشروع",
       "allRegions": "كل المناطق",
       "allCategories": "كل الفئات",
-      "noProject": "بدون مرشح مشروع"
+      "noProject": "بدون مرشح مشروع",
+      "region": "المنطقة",
+      "category": "الفئة",
+      "projectNarrows": "اختيار مشروع يضيّق المقارنة على هذا المشروع."
     },
     "statement": {
       "competitors": "{count, plural, one {منافس واحد} two {منافسان} few {# منافسين} many {# منافسًا} other {# منافس}}",
@@ -122,6 +125,7 @@
     "freshnessAge": "أقدم رقم محسوب {age}",
     "freshnessRecomputing": "جارٍ إعادة الحساب الآن",
     "freshnessCurrent": "محدّث",
-    "retry": "أعد المحاولة"
+    "retry": "أعد المحاولة",
+    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
   }
 }

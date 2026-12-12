@@ -40,7 +40,10 @@
       "project": "Project",
       "allRegions": "All regions",
       "allCategories": "All categories",
-      "noProject": "No project filter"
+      "noProject": "No project filter",
+      "region": "Region",
+      "category": "Category",
+      "projectNarrows": "Selecting a project narrows the comparison to that project."
     },
     "statement": {
       "competitors": "{count, plural, one {# competitor} other {# competitors}}",
@@ -122,6 +125,7 @@
     "freshnessAge": "Oldest figure computed {age}",
     "freshnessRecomputing": "Recomputing now",
     "freshnessCurrent": "Up to date",
-    "retry": "Try again"
+    "retry": "Try again",
+    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
   }
 }

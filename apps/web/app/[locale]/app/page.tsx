@@ -98,23 +98,48 @@ export default async function DashboardPage({
     )
   }
 
+  let comparisonCompanies: FilterCompanyOption[] = []
   try {
     const client = createApiClient({
       baseUrl: process.env.API_BASE_URL ?? 'http://localhost:8000',
       getAccessToken: context.getAccessToken,
       getTenantId: context.getTenantId
     })
-    const raw = await client.call('executive_dashboard_analysis_dashboard_executive_get', {
-      query: {
-        competitor_ids: filters.competitorIds,
-        granularity: filters.granularity,
-        period_start: filters.periodStart,
-        region_id: filters.regionId,
-        product_category_id: filters.productCategoryId,
-        project_id: filters.projectId
-      }
-    })
-    response = normalizeDashboardResponse(raw)
+    const [rawDashboard, rawComparison] = await Promise.all([
+      client.call('executive_dashboard_analysis_dashboard_executive_get', {
+        query: {
+          competitor_ids: filters.competitorIds,
+          granularity: filters.granularity,
+          period_start: filters.periodStart,
+          region_id: filters.regionId,
+          product_category_id: filters.productCategoryId,
+          project_id: filters.projectId
+        }
+      }),
+      client.call('comparison_analysis_comparison_get', {
+        query: {
+          competitor_ids: filters.competitorIds,
+          granularity: filters.granularity,
+          period_start: filters.periodStart,
+          region_id: filters.regionId,
+          product_category_id: filters.productCategoryId,
+          project_id: filters.projectId
+        }
+      }).catch(() => null)
+    ])
+    response = normalizeDashboardResponse(rawDashboard)
+    const companiesRaw = (rawComparison?.figures?.companies ?? []) as Array<{
+      company_id: string
+      name: string
+      is_own: boolean
+      archived?: boolean
+    }>
+    comparisonCompanies = companiesRaw.map((company) => ({
+      id: company.company_id,
+      name: company.name,
+      isOwn: company.is_own,
+      archived: company.archived ?? false
+    }))
   } catch (cause) {
     const problem = cause instanceof ApiError ? cause.problem : null
     loadError = problem?.detail ?? problem?.title ?? t('loadFailed')
@@ -153,7 +178,7 @@ export default async function DashboardPage({
   if (filters.productCategoryId) query.set('product_category_id', filters.productCategoryId)
   if (filters.projectId) query.set('project_id', filters.projectId)
   const comparisonHref = `/app/comparison?${query.toString()}`
-  const companies: FilterCompanyOption[] = []
+  const companies: FilterCompanyOption[] = comparisonCompanies
   const freshness = figures?.data_freshness
   const freshnessValue = freshness?.oldest_computed_at
     ? t('freshnessAge', { age: formatAge(locale, freshness.oldest_computed_at) })
@@ -161,10 +186,23 @@ export default async function DashboardPage({
   const freshnessNote = freshness?.recomputing ? t('freshnessRecomputing') : freshness?.oldest_computed_at ? t('freshnessCurrent') : null
 
   function withFilterSet(href: string | undefined, fallback: string): string {
-    if (!href) return fallback
-    // Preserve API-provided href; append filter set only when it has no query.
-    if (href.includes('?')) return href
-    return `${href}?${query.toString()}`
+    const base = href ?? fallback
+    const [pathPart, existingQuery = ''] = base.split('?')
+    const path = pathPart || base
+    const merged = new URLSearchParams(existingQuery)
+    // Carry the active filter set so drill-through preserves provenance (FR-002/FR-011).
+    for (const id of filters.competitorIds) {
+      if (!merged.getAll('competitor_ids').includes(id)) merged.append('competitor_ids', id)
+    }
+    if (!merged.has('granularity')) merged.set('granularity', filters.granularity)
+    if (!merged.has('period_start')) merged.set('period_start', filters.periodStart)
+    if (filters.regionId && !merged.has('region_id')) merged.set('region_id', filters.regionId)
+    if (filters.productCategoryId && !merged.has('product_category_id')) {
+      merged.set('product_category_id', filters.productCategoryId)
+    }
+    if (filters.projectId && !merged.has('project_id')) merged.set('project_id', filters.projectId)
+    const qs = merged.toString()
+    return qs ? `${path}?${qs}` : path
   }
 
   return (
@@ -228,11 +266,16 @@ export default async function DashboardPage({
           <KpiTile label={t('tiles.ownShareLargestSegment')} value={figures?.own_share_largest_segment?.value == null ? null : formatPercent(locale, figures.own_share_largest_segment.value)} emptyText={t('empty.ownShareLargestSegment')} href={withFilterSet(figures?.own_share_largest_segment?.link, comparisonHref)} openLabel={t('openTile')} note={figures?.own_share_largest_segment?.segment ?? null} />
           <KpiTile
             label={t('tiles.ownVsCompetitorLocations')}
-            value={
-              figures?.own_vs_competitor_locations?.own == null && figures?.own_vs_competitor_locations?.competitors == null
-                ? null
-                : `${t('locationsOwn')}: ${formatNumber(locale, figures?.own_vs_competitor_locations?.own ?? 0)} / ${t('locationsCompetitors')}: ${formatNumber(locale, figures?.own_vs_competitor_locations?.competitors ?? 0)}`
-            }
+            value={(() => {
+              const locations = figures?.own_vs_competitor_locations
+              if (locations?.own == null || locations?.competitors == null) return null
+              return t('locationsValue', {
+                ownLabel: t('locationsOwn'),
+                own: formatNumber(locale, locations.own),
+                competitorsLabel: t('locationsCompetitors'),
+                competitors: formatNumber(locale, locations.competitors)
+              })
+            })()}
             emptyText={t('empty.ownVsCompetitorLocations')}
             href={withFilterSet(figures?.own_vs_competitor_locations?.link, comparisonHref)}
             openLabel={t('openTile')}
