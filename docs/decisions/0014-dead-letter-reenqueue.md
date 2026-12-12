@@ -143,11 +143,32 @@ revokes (`0038:294-297`), the tenant id is derived from the written row (`0038:1
 attacker-chosen, and `0042`'s role guard still binds through `app.effective_role()`.
 
 **Cost.** Nil in the common path — no new query, no new scan, and `create or replace function` takes
-no table lock and runs sub-millisecond. Rollback under forward-only is `0045` restoring the prior
-body verbatim; the function has no schema footprint, so that is an exact reversal.
+no table lock and runs sub-millisecond. Rollback under forward-only is a new migration restoring the prior
+body verbatim; the function has no schema footprint, so that is an exact reversal. (This said
+`0045` when written; `0045_approved_row_lock.sql` has since taken that slot, so the number is
+deliberately not named here -- a rollback takes whatever the next free one is at the time.)
 
-**Not fixed here.** The hourly backstop (see Context) and the absence of any signal for this defect
-class: there is no Sentry, no OpenTelemetry wiring and no `.github/` in this repo, so a dead-letter's
+**Residual, found in review 2026-12-12 and NOT fixed.** An approval that arrives while the retry
+is in flight neither enqueues nor protects its own generation. Walk it: the gate fires, clears the
+error columns and sends message M; M is read, so it is invisible to `0042`'s pending-only dedup; a
+second approval now finds the snapshot already stale (`newly_stale` false) and no longer failed
+(`failed` false), so it bumps `stale_gen` and sends **nothing**; M then exhausts its attempts
+against the *older* inputs and the worker annotates the row, whose guard checks only
+`stale_at is not null` and not the generation. The snapshot is dead-lettered again, the backstop
+excludes it by design, and the newer generation has no queued work -- so it waits for a *third*
+approval to fire the `failed` gate.
+
+This is a narrowing of this ADR's guarantee, not a return to the original defect: recovery is still
+event-driven and bounded by invalidation frequency rather than never. It is also the direct price of
+the self-limiting clear above -- making that approval enqueue is exactly the unbounded growth the
+clear exists to prevent. The clean fix is a generation-aware annotation: carry `stale_gen` in the
+message and, on terminal failure, annotate only when the generation is unchanged and otherwise
+re-enqueue. **That needs a payload change**, since `0042:76-81` sends only
+`(tenant_id, view_kind, filter_hash, filters)`, so it is a new migration plus a worker change and
+not a tightening of this one.
+
+**Also not fixed here.** The hourly backstop (see Context) and the absence of any signal for this
+defect class: there is no Sentry, no OpenTelemetry wiring and no `.github/` in this repo, so a dead-letter's
 only trace is one worker log line. Both are in the handoff note.
 
 ## Verification

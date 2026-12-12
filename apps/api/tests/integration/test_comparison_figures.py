@@ -38,11 +38,18 @@ async def seeded() -> dict[str, Any]:
             """,
             tenants["acme"],
         )
+        # Read independently of the response, so the currency assertion in the
+        # price-index test compares against something the endpoint did not
+        # supply. Comparing a response field with itself always passes.
+        base_currency = await conn.fetchval(
+            "select base_currency from public.tenants where id = $1", tenants["acme"]
+        )
         return {
             "tenants": tenants,
             "users": users,
             "competitors": [str(r["id"]) for r in comps],
             "comp_names": [r["name"] for r in comps],
+            "base_currency": base_currency,
         }
     finally:
         await conn.close()
@@ -455,7 +462,10 @@ async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, 
         assert abs(float(entry["index"]) - expected) <= 0.05, (
             f"{cid}: index {entry['index']} != {expected} recomputed from the response's own averages"
         )
-        assert entry["currency"] == figures["prices"][cid]["currency"], "currency must be the base"
+        assert entry["currency"] == seeded["base_currency"], (
+            f"{cid} reports {entry['currency']!r}; the index and the min/avg/max are only "
+            f"comparable in the tenant's base currency {seeded['base_currency']!r} (FR-006)"
+        )
 
     mean_index = sum(float(e["index"]) for e in priced.values()) / len(priced)
     assert abs(mean_index - 100.0) <= 0.1, (

@@ -259,9 +259,16 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 
 - [ ] T035 [US3] [US4] Build the controlled approved-record mutation path in a **new forward-only**
       migration: `app.edit_approved_record(...)` per `contracts/sql-interface.md` §5 and
-      `app.try_auto_approve(...)` per FR-011. Both apply the tenant policy
-      (`approved_edit_policy`), **gate approved deletion to Owner/Admin**, require a **mandatory
-      reason**, and write the audit actions already registered in
+      `app.try_auto_approve(...)` per FR-011. `app.edit_approved_record` applies the tenant policy
+      (`approved_edit_policy`) and **gates approved deletion to Owner/Admin**. **The reason is
+      mandatory for an `allow_with_audit` edit and for an approved deletion, and OPTIONAL for a
+      `reopen_review` edit** — `data-model.md` line 71 permits the note to be omitted there, and
+      `record_history.reason` being `NOT NULL` is the open question below, not a licence to demand
+      one. `app.try_auto_approve` is a **separate** concern: it is system auto-approval of an
+      eligible AI record, not an approved-record edit, so the approved-edit policy and the reason
+      requirement do not apply to it — what it owes is the eligibility checks (tenant enabled,
+      method `ai`, confidence at or above the threshold, dimension listed) and a system-attributed
+      entry. Both write the audit actions already registered in
       `packages/py-core/src/py_core/domain/audit_actions.py` — `review.deleted_approved`,
       `review.approved_edited`, `review.auto_approved`. pgTAP first and confirmed failing.
       **Blocks T021, T022, US3 and US4**; the approved-row delete lock is the sibling guard and is
@@ -291,6 +298,31 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
       untouched, and it passes with or without the migration, so nothing is masked). **This makes
       T035 blocking rather than merely desirable:** until the controlled path exists, an approved
       record cannot be corrected at all.
+- [ ] T038 [US3] **OPEN SECURITY GAP, confirmed empirically 2026-12-12 — the reviewed-row lock
+      does not hold against an `ON DELETE CASCADE`.** PostgreSQL executes a referential action as
+      the **referencing table's owner**, so inside a cascaded delete `current_user` is `postgres`
+      and `app.review_writer_context()` returns **true** — the guard permits it. Measured on PG
+      17.12: an Analyst deleted a **draft** company and the cascade destroyed its **approved**
+      `market_share` child (`approved_child_left = 0`), with no Owner/Admin gate, no reason and no
+      audit entry. **This predates `0045`**: the same probe with a **`submitted`** child, a state
+      `0030` has guarded since spec 005 landed, also returns 0. `0045` inherited a porous guard
+      rather than introducing one, and `480` test 6 could not catch it because its draft row has no
+      children. Reachable FKs: `headcount`, `locations`, `market_share` cascade from `companies`
+      (`products` is RESTRICT); `features`, `prices`, `market_share`, `messaging` cascade from
+      `products`; `locations`, `market_share` cascade from `regions`.
+      **Two candidate fixes, and the choice is a real fork — do not pick one silently:**
+      (a) *Guard the parent.* A `BEFORE DELETE` trigger on `companies` / `products` / `regions`
+      refusing when a reviewed-or-approved child exists and the caller is not a writer. Additive,
+      changes no FK and no existing semantics, and at the parent level `current_user` is still the
+      client so the present discriminator works. Needs the FK graph enumerated.
+      (b) *Strengthen the discriminator.* Require privilege **and** a transaction-local intent
+      marker that only the controlled path sets, so a cascade — which has the privilege but no
+      marker — is refused. More robust and closes the class rather than the instance, but it
+      redefines `app.review_writer_context`, which `tg_review_state_immutable`,
+      `app.transition_record`, `420_transition_matrix.sql`, `300_review_state_draft_only.sql` and
+      `apps/api/tests/integration/test_approved_edit_policies.py` all depend on — that last one
+      asserts the owner IS a writer context with no marker set, and would have to change.
+      (a) is recommended as the containment step; (b) as the follow-up if the class is to be closed.
 - [ ] T036 [P] [US3] [US4] pgTAP for T035: both policies, the Owner/Admin delete gate, the
       mandatory reason, the audit entry per action, and — as the regression that would have caught
       the 2026-12-12 finding — that **no client role can delete or edit an approved row outside
