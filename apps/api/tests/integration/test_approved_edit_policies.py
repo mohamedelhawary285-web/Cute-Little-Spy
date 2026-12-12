@@ -70,12 +70,28 @@ async def test_review_state_cannot_be_flipped_by_client_role():
     await tr.start()
     try:
         acme = await conn.fetchval("select id from public.tenants where slug='acme'")
+        # A DRAFT row, deliberately. The control probe below updates a
+        # non-protected column on this same row to prove RLS and identity are
+        # reachable, and since migration 0045 a client session may not update
+        # ANY column of an *approved* row -- app.tg_reviewed_row_lock now
+        # covers the approved state, so annotating an approved record is itself
+        # an approved edit and belongs to app.edit_approved_record (FR-009 /
+        # FR-010). This test was written against 'Competitor A', which the seed
+        # approves; the control is what broke, never an assertion. Keeping
+        # control and layer 1 on the SAME row is the point -- it is what makes
+        # the layer-1 refusal attributable to the column privilege rather than
+        # to a filtered row.
         row = await conn.fetchrow(
             "select id, review_state from public.companies "
-            "where tenant_id=$1 and name='Competitor A'",
+            "where tenant_id=$1 and review_state = 'draft' "
+            "order by name limit 1",
             acme,
         )
-        assert row is not None
+        assert row is not None, (
+            "the seed must carry a draft company: the control probe needs a row "
+            "the approved-row lock (0045) does not hold"
+        )
+        assert row["review_state"] == "draft"
         member = await conn.fetchval(
             """
             select m.user_id

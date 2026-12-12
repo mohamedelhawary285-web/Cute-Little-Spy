@@ -272,6 +272,25 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
       insert path invokes it; and the self-approval check must be able to name the editor of a
       *pending* edit, which research R1's derivation reads from approved-edit history that does not
       yet exist.
+- [x] T037 [US3] **The guard, shipped 2026-12-12 as forward-only migration
+      `supabase/migrations/0045_approved_row_lock.sql`.** Add `approved` to
+      `app.tg_reviewed_row_lock()`, which guarded only `submitted` / `under_review` /
+      `resubmitted` and so left an approved row open to any client session holding the dimension's
+      DELETE policy — `analyst` among them. Reuses `app.review_writer_context`, the same
+      discriminator as the in-review branch, so T035's `app.edit_approved_record` will pass it
+      unchanged once written, exactly as `app.transition_record` already does. Proven by
+      `supabase/tests/480_approved_row_lock.sql` (9 assertions): **withholding the migration fails
+      5 of 9** (1–5), and the four that pass either way are the ones that prove it did not widen —
+      a draft row still deletable, an in-review row still frozen, a writer context still able to
+      mutate, and the lock attached to all eleven dimensions. The original hand probe that returned
+      `DELETE 1` now raises 42501. **Consequence, deliberate and wider than deletion:** a client
+      session may no longer update *any* column of an approved row, `notes` included — annotating
+      an approved record is itself an approved edit. That broke the control probe of
+      `apps/api/tests/integration/test_approved_edit_policies.py`, which updated `notes` on the
+      seed's approved `Competitor A`; the probe was repointed at a draft row (its assertions
+      untouched, and it passes with or without the migration, so nothing is masked). **This makes
+      T035 blocking rather than merely desirable:** until the controlled path exists, an approved
+      record cannot be corrected at all.
 - [ ] T036 [P] [US3] [US4] pgTAP for T035: both policies, the Owner/Admin delete gate, the
       mandatory reason, the audit entry per action, and — as the regression that would have caught
       the 2026-12-12 finding — that **no client role can delete or edit an approved row outside
