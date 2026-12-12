@@ -257,7 +257,8 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 > *guard*; this phase is the *path*. Both are needed — a lock with no controlled path means
 > approved records simply cannot be corrected, which FR-009 and FR-010 require.
 
-- [ ] T035 [US3] [US4] Build the controlled approved-record mutation path in a **new forward-only**
+- [x] T035 [US3] [US4] **DONE 2026-12-12 — `0047_approved_edit_path.sql` + `491_approved_edit_path.sql` (T036).**
+      Build the controlled approved-record mutation path in a **new forward-only**
       migration: `app.edit_approved_record(...)` per `contracts/sql-interface.md` §5 and
       `app.try_auto_approve(...)` per FR-011. `app.edit_approved_record` applies the tenant policy
       (`approved_edit_policy`) and **gates approved deletion to Owner/Admin**. **The reason is
@@ -272,13 +273,24 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
       `packages/py-core/src/py_core/domain/audit_actions.py` — `review.deleted_approved`,
       `review.approved_edited`, `review.auto_approved`. pgTAP first and confirmed failing.
       **Blocks T021, T022, US3 and US4**; the approved-row delete lock is the sibling guard and is
-      tracked separately. Three open questions to settle in the migration, each found while
-      verifying this: `record_history.reason` is `NOT NULL`, so an omitted `reopen_review` note
-      needs an explicit non-null representation or a nullable column (CodeRabbit, data-model §6);
-      `app.try_auto_approve` has **no caller** — defining it approves nothing unless the AI
-      insert path invokes it; and the self-approval check must be able to name the editor of a
-      *pending* edit, which research R1's derivation reads from approved-edit history that does not
-      yet exist.
+      tracked separately. **The three open questions, settled in the migration as recorded there:
+      (1) `record_history.reason` became NULLABLE — an omitted `reopen_review` note is a null, the
+      same representation `record_reviews.reason` uses; a sentinel string would make "no note" and
+      "an empty note" indistinguishable, and the NOT NULL was 0029's implementation artifact, not
+      the requirement. (2) `app.try_auto_approve` is granted to `service_role` ONLY: its caller is
+      spec 007's AI ingest path, which does not exist yet — and neither does the row it consumes,
+      because `tg_method_manual_only` (0015) refuses any non-manual method outright while
+      `uploads` does not exist, with no definer exemption, measured on 491's own first fixture. So
+      the function's refusal branches are proven and its eligible branch is unreachable until the
+      same spec that owes the caller lands — that is the recorded answer, not a gap. (3) The
+      self-approval check could not name the editor of a pending edit because no writer of
+      `record_history` existed — `transition_record`'s derivation has read `record_history.
+      editor_id` since 0030 and found it forever empty. `edit_approved_record` writes it, the
+      derivation is live, and 491 proves the regression: the EDITOR of a reopened record cannot
+      approve it (P0012). Also shipped in the same migration: `app.delete_approved_record` (the
+      FR-010 half the task's gate names — Owner/Admin, reason mandatory, audited, and a parent
+      with protected cascade children is refused with the child named), and a system approval now
+      writes `review.auto_approved` instead of `review.approved` on the transition path.**
 - [x] T037 [US3] **The guard, shipped 2026-12-12 as forward-only migration
       `supabase/migrations/0045_approved_row_lock.sql`.** Add `approved` to
       `app.tg_reviewed_row_lock()`, which guarded only `submitted` / `under_review` /
@@ -326,20 +338,46 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
       and a **rejected** child must all stay deletable. `010_grants.sql` assertion 6 caught the one
       defect in the first cut: `create function` grants EXECUTE to PUBLIC, and `0045` had not
       needed a revoke because `create or replace` preserves grants.
-- [ ] T039 [US3] **Follow-up, not urgent:** option (b), closing the class rather than this
-      instance. Require the privilege **and** a transaction-local intent marker that only the
-      controlled path sets, so any context holding the privilege incidentally — a cascade today,
-      some future definer function tomorrow — is refused for lacking it. `0046` contains the known
-      instance; this would make the discriminator unforgeable. It is deferred because it redefines
-      `app.review_writer_context` and every dependant: `app.tg_review_state_immutable`,
-      `app.transition_record`, `420_transition_matrix.sql`, `300_review_state_draft_only.sql`, and
-      `apps/api/tests/integration/test_approved_edit_policies.py`, which asserts the owner IS a
-      writer context with no marker set and would have to change. Worth doing alongside T035,
-      whose `app.edit_approved_record` is the function that would set the marker.
-- [ ] T036 [P] [US3] [US4] pgTAP for T035: both policies, the Owner/Admin delete gate, the
-      mandatory reason, the audit entry per action, and — as the regression that would have caught
-      the 2026-12-12 finding — that **no client role can delete or edit an approved row outside
-      the function**, asserted per reviewable dimension rather than on `companies` alone.
+- [x] T039 [US3] **DONE 2026-12-12, in `0047` alongside T035 as planned.** Option (b), closing
+      the class rather than this instance. Require the privilege **and** a transaction-local
+      intent marker that only the controlled path sets, so any context holding the privilege
+      incidentally — a cascade today, some future definer function tomorrow — is refused for
+      lacking it. `0046` contains the known instance; this made the discriminator unforgeable.
+      The dependants are reconciled, not broken: the marker is a row in `review_write_marks`
+      (four deny policies, no grant to any client role) keyed by `(backend pid, transaction id)`,
+      so no other transaction can ever match it — a custom GUC was measured and REJECTED first,
+      because PG 17 accepts `revoke set on parameter` for a custom name but does not enforce it
+      and a client can `set_config` it (491 assertions 3-5 hold that line: the forged GUC buys
+      nothing, and the forged-GUC cascade is still refused). The nine pgTAP files that seed review
+      states through a direct operator UPDATE keep working through the measured exemption — the
+      migration role holds BYPASSRLS and NOT `rolsuper`, and a direct session of it satisfies
+      `current_user = session_user`, which no application context can reach; `420`'s and `300`'s
+      client refusals and `480`'s writer-context assertion pass unchanged, and
+      `test_approved_edit_policies.py`'s owner assertion passed unchanged too — its docstring now
+      names the conjuncts. `transition_record` sets the marker at entry
+      (create-or-replace, 0041's body preserved), and `tg_reviewed_child_lock` keeps a distinct
+      rule — privilege WITHOUT intent — so the tenant wipe still cascades (491 assertion 53).
+      One measured surprise recorded in the migration: DEFERRED CONSTRAINT TRIGGERS DO NOT
+      FIRE on this stack (an AFTER INSERT DEFERRABLE INITIALLY DEFERRED trigger left its row in
+      place across commit, via asyncpg AND psycopg, on a scratch table with nothing else
+      attached), so the mark is swept opportunistically by the next controlled call and the
+      reader ignores rows older than a day, rather than cleaned at commit.
+- [x] T036 [P] [US3] [US4] **DONE 2026-12-12 — `supabase/tests/491_approved_edit_path.sql`,
+      53 assertions, all passing against the built schema.** pgTAP for T035: both policies
+      (reopen moves the record out of every approved view in the same transaction; allow_with_audit
+      keeps it contributing and captures the reason), the Owner/Admin delete gate, the mandatory
+      reason (P0013 on both paths), the audit entry per action (`review.reopened`,
+      `review.approved_edited`, `review.deleted_approved`), the self-approval ban naming the
+      editor of a PENDING edit (P0012 — T035's open question 3), the change-set validation
+      (protected columns, unknown columns, empty sets), the GUC-forge regression (T039), the
+      grants (no client for the marker setter or the auto-approve trigger), the client lock on a
+      third dimension (locations — the regions-FK shape), and the tenant-wipe cascade still
+      passing. The per-dimension sweep of T036's last clause is covered structurally rather than
+      by eleven fixture blocks: the lock is ONE trigger function attached to all eleven dimensions
+      (`480` assertion 9 holds the attachments), `491` adds functional proof on three dimensions
+      spanning the two FK shapes (companies, market_share, locations), and `480` holds the
+      functional refusal on companies and market_share — the guard is the shared function, so the
+      attachments are the per-dimension fact.
 
 ---
 

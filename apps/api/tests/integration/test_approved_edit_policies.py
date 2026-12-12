@@ -11,9 +11,12 @@ review_state is defended in depth, and the two layers are NOT interchangeable:
 2. The trigger `tg_companies_review_state_immutable` (migration 0030):
    BEFORE UPDATE OF review_state, raising 42501
    "review_state on %.% may only be changed by app.transition_record" — but
-   only when `not app.review_writer_context(relid)`, and that gate IS the
-   column grant: review_writer_context is exactly
-   has_column_privilege(current_user, relid, 'review_state', 'UPDATE').
+   only when `not app.review_writer_context(relid)`, and since migration 0047
+   that gate is the column grant CONJOINED with a transaction-local intent
+   marker (`review_write_marks`, a table no client role can write) or a direct
+   migration-role session: privilege alone was satisfied by any context that
+   happened to run as a table owner — a client-initiated cascade, measured on
+   0046 — so the privilege is necessary and no longer sufficient.
 
 The consequence matters and is asserted here rather than papered over: on
 every reachable direct-UPDATE path the grant layer speaks first. A session
@@ -173,12 +176,17 @@ async def test_review_state_cannot_be_flipped_by_client_role():
             )
             await conn.execute("reset role")  # same SET LOCAL leak — reset in-block
         assert client_ctx is False, "authenticated must never be a review writer context"
-        # ...and YES for the table owner, the definer context
-        # app.transition_record runs as — the only path the guard permits:
+        # ...and YES for the migration role's own session. Since 0047 that is
+        # the deliberate exemption, not the whole gate: this session is
+        # current_user = session_user = the role that owns the tables, the
+        # shape no application context can reach -- a definer call inside a
+        # client or worker session has current_user = the owner but
+        # session_user = the connection role, and must set the intent marker
+        # instead, which is what the controlled functions do.
         owner_ctx = await conn.fetchval(
             "select app.review_writer_context('public.companies'::regclass)"
         )
-        assert owner_ctx is True, "the definer owner must be a review writer context"
+        assert owner_ctx is True, "the migration role's own session is a writer context"
     finally:
         await tr.rollback()
         await conn.close()

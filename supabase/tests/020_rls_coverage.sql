@@ -76,11 +76,17 @@ select is((select coalesce(string_agg(c.relname || '.' || p.polname, ', '
           'every policy in public is granted TO authenticated');
 
 -- ---------------------------------------------------------------------------
--- 5. every table is tenant-scoped, or is one of the seven named exceptions
+-- 5. every table is tenant-scoped, or is one of the eight named exceptions
 -- ---------------------------------------------------------------------------
 -- The allow-list is spelled out rather than derived, so adding a table to it is
 -- a visible edit to this file and has to be argued for in review. The six
--- untenanted tables of data-model section 1, plus `tenants` itself.
+-- untenanted tables of data-model section 1, plus `tenants` itself — plus
+-- `review_write_marks` (0047), the T039 intent marker: a transaction-local
+-- mechanism row keyed by (backend pid, transaction id), carrying no business
+-- data at all; a tenant_id on it would be meaningless, since the mark names
+-- the WRITING TRANSACTION, not a tenant. Its posture is the strictest in the
+-- schema: RLS with four deny policies and no grant of any kind to any client
+-- role.
 select is((select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
              from pg_class c
             where c.relnamespace = 'public'::regnamespace
@@ -90,9 +96,10 @@ select is((select coalesce(string_agg(c.relname, ', ' order by c.relname), '')
                                  and a.attnum > 0 and not a.attisdropped)
               and c.relname not in ('tenants', 'profiles', 'platform_admins',
                                     'platform_audit_log', 'security_events',
-                                    'auth_throttle', 'auth_throttle_pairs')),
+                                    'auth_throttle', 'auth_throttle_pairs',
+                                    'review_write_marks')),
           '',
-          'every table carries tenant_id or is one of the seven named exceptions');
+          'every table carries tenant_id or is one of the eight named exceptions');
 
 -- ---------------------------------------------------------------------------
 -- 6. house rule 4 — tenant_id is immutable on every tenant-owned table

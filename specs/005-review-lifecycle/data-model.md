@@ -68,7 +68,7 @@ self-approval ban (research R1).
 | `before` | `jsonb NOT NULL` | The row's client-writable columns before the edit (`to_jsonb` of the old row) |
 | `after` | `jsonb NOT NULL` | The same columns after — under `reopen_review` this is the pending new version; under `allow_with_audit` the applied one |
 | `editor_id` | `uuid NULL REFERENCES auth.users(id) ON DELETE RESTRICT` | |
-| `reason` | `text NOT NULL` | Mandatory under `allow_with_audit` (FR-009); under `reopen_review` an optional note is accepted |
+| `reason` | `text NULL` — nullable since migration `0047` | Mandatory under `allow_with_audit` (FR-009) and for an approved deletion (FR-010, audited rather than versioned); under `reopen_review` an optional note is accepted, and an omitted note is a null — the same representation `record_reviews.reason` uses. `0029` shipped the column as `NOT NULL` on the assumption every version requires a reason; `data-model.md` line 71's own "optional" rule and the NOT NULL could not both hold, and the review of 2026-12-12 settled it for the null |
 
 - Same write posture as `record_reviews`: definer-only writes, read Owner/Admin/Analyst.
 - Index: `(tenant_id, entity_type, entity_id, version_no)`.
@@ -143,6 +143,21 @@ same reasoning at the point of implementation.
 row in `submitted`, `under_review` or `resubmitted` cannot be edited or deleted from a client
 session at all (FR-008 — the submitted field observation included, whatever its submitter asks).
 The same definer-boundary discriminator lets the transition function move the state.
+
+**The discriminator strengthened, 2026-12-12 (migration 0047, spec 005 T039).** The privilege test
+above was proven *necessary but not sufficient*: a referential action executes as the referencing
+table's owner, so inside a client-initiated cascade `current_user` holds the privilege and the
+discriminator as shipped waved the delete through — measured on PG 17.12 (0046's finding).
+`app.review_writer_context` is now the privilege **AND** a transaction-local intent marker: a row
+in `review_write_marks`, a table no client role can write, inserted by `app.begin_review_write()`
+— which every controlled function calls at entry — keyed by `(backend pid, transaction id)` so no
+other transaction can ever match it. A custom GUC was measured first and rejected: PG 17 accepts
+`revoke set on parameter` for a custom name but does not enforce it, so a client could `set_config`
+the marker a GUC would be. A direct migration-role session (`current_user = session_user`, the
+role holding BYPASSRLS — measured: not `rolsuper`) keeps the exemption the nine pgTAP fixture
+files rely on; no application context can reach it, because `session_user` is fixed by the
+connection and `set role` cannot climb to the owner. The parent-side child lock keeps a distinct
+rule — privilege WITHOUT intent — so the system cascade (a tenant wipe) still passes.
 
 **`allow_with_audit` / `reopen_review` application** (T011): editing an approved row is the existing
 spec `004` `PATCH` path extended — the service reads `tenants.approved_edit_policy` (a spec `001`
