@@ -383,8 +383,16 @@ product decision, and showing a pending count to Viewers breaks approved archite
 
 **Finding.** FR-037 requires an audit entry for "each export or drill-through disclosure of approved
 data initiated from these screens". Exports are spec `012`. Drill-through, per FR-011, returns a list
-of approved records — which is the existing `GET /companies/{id}/{dimension}` surface from spec
-`004`, not a new endpoint in this spec.
+of approved records — which is spec `004`'s existing dimension-read surface, **`GET /{dimension}`
+filtered by `?company_id=`** (`specs/004-market-data-model/contracts/http-api.md` §Dimensions), not a
+new endpoint in this spec.
+
+> **Corrected 2026-12-12 (C15).** This paragraph previously named
+> `GET /companies/{id}/{dimension}` and attributed it to spec `004`. Spec `004` never defined that
+> path — it came from `docs/architecture/api-contracts.md:47`, which defined a per-company
+> sub-resource the spec did not. The misattribution propagated into spec 010's **T036a** and from
+> there into `drill_through_target`, which emitted the wrong path for a day. The flat form above is
+> the shape ruled canonical by the product owner on 12 Dec.
 
 **First resolution, withdrawn.** It read: FR-037's drill-through half "is satisfied by whatever spec
 `004`'s dimension-read path already does". Code review asked whether that path audits a disclosure.

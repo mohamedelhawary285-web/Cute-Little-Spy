@@ -8,10 +8,11 @@ So the criterion holds at two levels:
 2. **Drill-through** -- each company's own count equals the rows its drill-through
    returns, fetched as the caller.
 
-Level 1 needs no endpoint and is asserted here. Level 2 is gated on a drill-through
-read path existing, which conflict **C15** must settle first -- see
-`test_level_2_per_company_drillthrough_identity`, which skips until the route exists
-rather than asserting a path that is still in dispute.
+Level 1 needs no endpoint and is asserted here. Level 2 is gated on the route being
+**implemented**: C15 settled its *shape* on 2026-12-12 (spec 004's flat
+`GET /{dimension}` filtered by `company_id`), but no market-data router exists in
+`apps/api` yet -- see `test_level_2_per_company_drillthrough_identity`, which skips
+until it does.
 
 Also asserted here: that `record_counts` covers **every** figure the response carries
 (FR-010's "every figure"), which the five hard-coded keys in
@@ -153,10 +154,9 @@ async def test_the_drillthrough_target_round_trips_the_responses_own_filter_set(
     Built from the response's OWN `filters`, so this is an internal-consistency
     assertion -- nothing invented, nothing dropped.
 
-    `target["path"]` is deliberately NOT asserted: which read path a drill-through
-    resolves to is in dispute (conflict **C15**), and pinning the disputed path here
-    would freeze the wrong route into the suite and make the eventual correction a
-    test-breaking change.
+    `target["path"]` IS now asserted: C15 was ruled on 2026-12-12 in favour of spec
+    004's flat `GET /{dimension}` filtered by `company_id`, so the path is settled
+    and pinning it is correct rather than premature.
     """
     from py_core.domain.analysis import drill_through_target
 
@@ -168,6 +168,9 @@ async def test_the_drillthrough_target_round_trips_the_responses_own_filter_set(
     for company_id in company_ids:
         target = drill_through_target(company_id, "prices", filters)
         params = target["params"]
+        # C15: flat dimension path, company as a filter -- never a sub-resource.
+        assert target["path"] == "/prices", target["path"]
+        assert params["company_id"] == str(company_id)
         for key in ("period_start", "granularity", "region_id", "product_category_id", "project_id"):
             assert key in params, f"{key} dropped from the drill-through target"
             assert params[key] == filters.get(key), (
@@ -176,11 +179,48 @@ async def test_the_drillthrough_target_round_trips_the_responses_own_filter_set(
             )
 
 
+def test_figure_keys_map_to_real_spec_004_dimension_slugs():
+    """C15: a figure key is NOT a dimension slug, and passing one through was the bug.
+
+    Every slug this maps to must be one spec 004 actually contracts, and must match
+    the implemented table name. `market_share` -> `market-share` is the case the old
+    code got wrong in both respects (underscore, and it had no mapping at all).
+    """
+    from py_core.domain.analysis import FIGURE_DIMENSIONS
+
+    # Spec 004 contracts/http-api.md SSDimensions, verbatim.
+    spec_004_dimensions = {
+        "products", "features", "prices", "market-share", "revenue", "reviews",
+        "messaging", "headcount", "locations", "store-images", "fx-rates",
+    }
+    for figure, slug in FIGURE_DIMENSIONS.items():
+        assert slug in spec_004_dimensions, (
+            f"figure {figure!r} maps to {slug!r}, which spec 004 does not contract"
+        )
+    assert FIGURE_DIMENSIONS["presence"] == "locations"
+    assert FIGURE_DIMENSIONS["market_share"] == "market-share"
+
+
+def test_a_figure_with_no_per_company_count_has_no_drillthrough_target():
+    """C16: no target is invented for a figure SC-004's identity cannot reach.
+
+    `features` is a three-state cell matrix and `companies` is the comparison set
+    itself; neither carries a per-company record count, so neither can satisfy the
+    row-count identity. Returning a plausible-looking path for them is what would
+    re-create the C16 mismatch, so the builder refuses instead.
+    """
+    from py_core.domain.analysis import DrillThroughUnavailable, drill_through_target
+
+    for figure in ("companies", "features"):
+        with pytest.raises(DrillThroughUnavailable):
+            drill_through_target("00000000-0000-0000-0000-000000000001", figure, {})
+
+
 @pytest.mark.skip(
-    reason="SC-004 level 2 (per-company drill-through row count) is gated on C15: no "
-    "market-data dimension read route exists in apps/api, and which path it should be "
-    "is still in dispute. Unskip with the route, asserting rows against that company's "
-    "own prices[id].records / presence[id].locations -- never the set-wide total."
+    reason="SC-004 level 2 (per-company drill-through row count) is gated on the route "
+    "being implemented: C15 settled the shape (flat GET /{dimension}?company_id=) but no "
+    "market-data router exists in apps/api. Unskip with the route, asserting rows against "
+    "that company's own prices[id].records / presence[id].locations -- never the total."
 )
 async def test_level_2_per_company_drillthrough_identity(api, seeded, token_factory):
     """SC-004 level 2 (C16): one company's drill-through row count equals ITS own count.

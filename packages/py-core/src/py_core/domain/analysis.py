@@ -162,31 +162,66 @@ def filter_hash(filters: dict[str, Any]) -> str:
     return hashlib.sha256(canonical_filter_set(filters).encode("utf-8")).hexdigest()
 
 
+#: Comparison figure key -> spec 004 dimension slug (C15, resolved 2026-12-12).
+#:
+#: A figure key is NOT a dimension slug, and passing one through was the defect
+#: C15 recorded. `presence` is a count of `locations`; `market_share` is the
+#: `market-share` dimension (hyphen, singular, matching `public.market_share`).
+#: `companies` and `features` are deliberately ABSENT as drill-through targets:
+#: `companies` is the comparison set itself, not a record dimension, and the
+#: `features` figure is a per-feature matrix of three-state cells with no
+#: per-company record count behind it, so SC-004's identity does not reach it
+#: (C16). Adding a key here without a per-company count in the figure would
+#: re-create exactly the mismatch C16 was opened for.
+FIGURE_DIMENSIONS: dict[str, str] = {
+    "prices": "prices",
+    "presence": "locations",
+    "market_share": "market-share",
+}
+
+
+class DrillThroughUnavailable(ValueError):
+    """Raised for a figure that has no drill-through target (C15/C16)."""
+
+
 def drill_through_target(
-    company_id: str | UUID, dimension: str, filters: dict[str, Any]
+    company_id: str | UUID, figure: str, filters: dict[str, Any]
 ) -> dict[str, Any]:
     """The read path behind one comparison figure (spec 010 T036a, FR-011).
 
-    Every figure's drill-through resolves to spec 004's `GET
-    /companies/{company_id}/{dimension}` read path, called AS THE CALLER — no
-    new endpoint, no server-side proxy (research R15). The target is built from
-    the figure's own filter set and dimension, so the record list a reviewer
-    opens answers exactly the question the figure answers.
+    Resolves to spec 004's dimension-read surface, `GET /{dimension}` narrowed
+    by `company_id`, called AS THE CALLER — no new endpoint and no server-side
+    proxy (research R15). The target is built from the figure's own filter set,
+    so the record list a reviewer opens answers exactly the question the figure
+    answers.
 
-    Its row count must equal **that company's own** count in the figure -
-    `prices[company_id].records`, `presence[company_id].locations` - and NOT the
+    **The path shape is C15's resolution (PO 12 Dec 2026): flat, filtered.**
+    This function previously emitted `/companies/{id}/{dimension}`, a
+    per-company sub-resource that `docs/architecture/api-contracts.md` defined
+    but spec 004 never did; `api-contracts.md` v1.2 now carries the flat form.
+
+    Its row count must equal **that company's own** count in the figure —
+    `prices[company_id].records`, `presence[company_id].locations` — and NOT the
     set-wide `record_counts` total, which is the sum across the comparison set.
-    This is SC-004 as amended under C16; the pre-amendment wording compared a
+    That is SC-004 as amended under C16; the pre-amendment wording compared a
     per-company row count against a set total and could not hold.
-    
 
-    `dimension` is the drill-through's scope for that figure — e.g. a price
-    figure drills into `prices`, a feature row into `features`, presence into
-    `locations` — restricted to the one company the figure is about.
+    `figure` is a key of `ComparisonFigures`, mapped to a dimension slug by
+    `FIGURE_DIMENSIONS`. A figure with no drill-through target raises
+    `DrillThroughUnavailable` rather than inventing a path.
     """
+    try:
+        dimension = FIGURE_DIMENSIONS[figure]
+    except KeyError:
+        raise DrillThroughUnavailable(
+            f"figure {figure!r} has no drill-through dimension; "
+            f"available: {sorted(FIGURE_DIMENSIONS)}"
+        ) from None
+
     return {
-        "path": f"/companies/{company_id}/{dimension}",
+        "path": f"/{dimension}",
         "params": {
+            "company_id": str(company_id),
             "period_start": filters.get("period_start"),
             "granularity": filters.get("granularity"),
             "region_id": filters.get("region_id"),

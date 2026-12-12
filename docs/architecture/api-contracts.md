@@ -1,6 +1,6 @@
 # API Contracts
 
-**Version:** 1.1 · **Date:** 2026-12-02 · OpenAPI 3.1 at `/openapi.json`.
+**Version:** 1.2 · **Date:** 2026-12-12 · OpenAPI 3.1 at `/openapi.json`.
 `S` = contract frozen (`x-contract-status: stable`) and safe for frontend integration ·
 `D` = draft, may change.
 All tenant routes require `Authorization: Bearer <jwt>` and `X-Tenant-Id`.
@@ -23,6 +23,26 @@ nobody validated:
 | all `/platform/*` | `S` | **`D` until P3** | Service-role path and per-call audit are **P3.4** work (`design/p0-auth-and-contract.md` §9.5) |
 | `POST /invitations/accept` | "no session required" | **`S`, two-step for a person with no account** | **D39**; see `invitations.md` §2 |
 
+**v1.2 (12 Dec)** resolves conflict **C15**: this document and
+`specs/004-market-data-model/contracts/http-api.md` defined **incompatible** read surfaces for the
+same market-data dimensions, and spec `010`'s R15 cited this document's surface while attributing it
+to spec `004`. **Spec 004's flat shape wins** (PO 12 Dec), because spec 004 is the artifact with the
+implemented tables and RLS behind it and its problem rules and role matrix are written against the
+flat form. Nothing frozen was broken: `contracts/stable.txt` contained **neither** shape, so the `S`
+marker on the old row was an intention the registry never confirmed (the **A24** pattern).
+
+| Endpoint | Was | Now | Why |
+|---|---|---|---|
+| market-data dimensions | `GET /companies/{id}/{dimension}` · `POST` · `PATCH /{record_id}` · `DELETE /{record_id}` | **`GET /{dimension}`** · `GET /{dimension}/{id}` · `POST` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}`, with **`?company_id=`** to narrow | C15. One route family instead of two; a per-company view is a filter, not a separate resource |
+| dimension slugs | `product-features`, `market-shares`, `revenues`, `headcounts` | **`features`, `market-share`, `revenue`, `headcount`** | These four plural slugs matched **no table**. The implemented tables are `public.features`, `public.market_share`, `public.revenue`, `public.headcount`, and spec 004's contract already used the singular names. Slug now equals table name for every spec-004 dimension |
+
+> **Open, not resolved here:** `GET /features` · `POST /features` · `POST /features/merge` below is
+> described as a tenant-wide **feature dictionary** and marked `S`, but **no such table exists** —
+> `public.features` is *product* features (`product_id NOT NULL`, `specs/004.../data-model.md` §4.3),
+> which is the dimension renamed above. So that row both lacks an implementation and now collides
+> with the dimension slug. Carried as the residual of **C15** rather than silently deleted, because
+> withdrawing an advertised route is a product decision.
+
 ## Identity, tenancy, members
 
 | Method & path | Purpose | Min role | |
@@ -44,8 +64,8 @@ nobody validated:
 |---|---|---|---|
 | `GET /companies` · `POST /companies` · `PATCH /companies/{id}` · `POST /companies/{id}/archive` | competitor registry | Viewer R / Analyst C U | S |
 | `GET /companies/own` · `PUT /companies/own` | our company profile | Viewer R / Analyst U | S |
-| `GET /companies/{id}/{dimension}` · `POST` · `PATCH /{record_id}` · `DELETE /{record_id}` | records for `products`, `product-features`, `prices`, `promotions`, `market-shares`, `revenues`, `sales-estimates`, `campaigns`, `messaging`, `reviews`, `headcounts`, `locations`, `store-images` | Viewer R (approved only) / Analyst C U D | S |
-| `GET /companies/{id}/{dimension}/{record_id}/history` | change history | Analyst | D |
+| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `revenue`, `sales-estimates`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
+| `GET /{dimension}/{id}/history` | change history | Analyst | D |
 | `GET /features` · `POST /features` · `POST /features/merge` | feature dictionary | Analyst | S |
 | `GET /fx-rates` · `PUT /fx-rates` | FX rates. **Draft until P2.3**: the `fx_rates` table is created in P2.1, so this cannot be frozen at Gate 0 | Viewer R / Admin U | **D** |
 
