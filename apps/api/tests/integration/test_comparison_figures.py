@@ -472,3 +472,226 @@ async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, 
         f"the comparison set's mean index is {mean_index}, not 100 -- the index is not on the scale "
         "FR-007 defines"
     )
+
+async def test_us9_scenario_1_only_selected_competitors_appear(api, seeded, token_factory):
+    """US9 scenario 1: our company + exactly the 3 chosen competitors; 4th never appears."""
+    chosen = seeded["competitors"][:3]  # A,B,C
+    omitted = seeded["competitors"][3]   # D
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(chosen),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+    companies = figures["companies"]
+    ids = {c["company_id"] for c in companies}
+    names = {c["name"] for c in companies}
+    assert "Acme Retail Co" in names
+    assert set(chosen).issubset(ids)
+    assert omitted not in ids
+    assert "Competitor D" not in names
+    # Four columns total: own + 3 chosen (archived excluded by design).
+    assert len([c for c in companies if not c["archived"]]) == 4
+
+
+async def test_us9_scenario_2_not_known_is_distinct_from_does_not_hold(api, seeded, token_factory):
+    """US9 scenario 2: no record at all => not_known, distinct from explicit does_not_hold."""
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"]),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+    companies = {c["name"]: c["company_id"] for c in figures["companies"]}
+    delivery = next(f for f in figures["features"] if f["feature_id"] == "Delivery")
+    cells = delivery["cells"]
+    # Own holds Delivery; B explicitly does not hold; C has no record at all.
+    assert cells[companies["Acme Retail Co"]] == "holds"
+    assert cells[companies["Competitor B"]] == "does_not_hold"
+    assert cells[companies["Competitor C"]] == "not_known"
+    assert cells[companies["Competitor C"]] != cells[companies["Competitor B"]]
+
+
+async def test_us9_scenario_3_prices_are_base_currency_converted_at_record_effective_date(
+    api, seeded, token_factory
+):
+    """US9 scenario 3: SAR+USD prices shown in tenant base currency (SAR), converted via fx rate.
+
+    Per-record effective-date conversion is proven at the SQL layer
+    (supabase/tests/440_approved_views.sql); this asserts the API returns base-currency
+    figures consistent with that conversion (seed: USD rate 3.75, 2026-01-01).
+    """
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"]),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+    companies = {c["name"]: c["company_id"] for c in figures["companies"]}
+    prices = figures["prices"]
+
+    # B has 80 USD (=300 SAR at 3.75) and 300 SAR => min/avg/max 300 SAR.
+    b = prices[companies["Competitor B"]]
+    assert b["currency"] == seeded["base_currency"] == "SAR"
+    assert float(b["avg"]) == 300.0
+    assert float(b["min"]) == 300.0
+    assert float(b["max"]) == 300.0
+
+    # A has 120 SAR and 32 USD (=120 SAR at 3.75) => avg 120 SAR.
+    a = prices[companies["Competitor A"]]
+    assert a["currency"] == "SAR"
+    assert float(a["avg"]) == 120.0
+
+    # Every priced company reports the tenant base currency.
+    for cid, entry in prices.items():
+        if entry.get("avg") is not None:
+            assert entry["currency"] == seeded["base_currency"], (
+                f"{cid} is not in base currency {seeded['base_currency']!r}"
+            )
+
+
+async def test_us9_scenario_4_price_index_above_average_is_over_100(api, seeded, token_factory):
+    """US9 scenario 4: competitor above set average has index > 100; own on same scale."""
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"]),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+    companies = {c["name"]: c["company_id"] for c in figures["companies"]}
+    prices = figures["prices"]
+    own = prices[companies["Acme Retail Co"]]
+    b = prices[companies["Competitor B"]]  # avg 300 SAR, above set average
+    assert float(b["avg"]) > float(own["avg"])
+    assert float(b["index"]) > 100
+    # Our company's index is shown on the same scale.
+    assert own["index"] is not None
+    assert float(own["index"]) > 0
+    assert b["currency"] == own["currency"] == seeded["base_currency"]
+
+
+async def test_us9_scenario_5_presence_counts_filtered_region_and_descendants(
+    api, seeded, token_factory
+):
+    """US9 scenario 5: presence counts approved locations in region + descendants only."""
+    import asyncpg
+
+    conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+    try:
+        rows = await conn.fetch(
+            "select id, parent_region_id from public.regions where tenant_id=$1",
+            seeded["tenants"]["acme"],
+        )
+    finally:
+        await conn.close()
+
+    root = next(str(r["id"]) for r in rows if r["parent_region_id"] is None)
+    child = next(str(r["id"]) for r in rows if str(r["parent_region_id"]) == root)
+
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    hdr = _auth(token, seeded["tenants"]["acme"])
+
+    # Root filter includes root + descendants.
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"], region_id=root),
+        headers=hdr,
+    )
+    assert r.status_code == 200, r.text
+    figures = r.json()["figures"]
+    assert figures is not None
+    companies = {c["name"]: c["company_id"] for c in figures["companies"]}
+    presence = figures["presence"]
+    # Root: own has Riyadh(root)+Dammam(child)=2; A Riyadh=1; B Riyadh=1; C Dammam(child)=1; D none=0.
+    assert presence[companies["Acme Retail Co"]]["locations"] == 2
+    assert presence[companies["Competitor A"]]["locations"] == 1
+    assert presence[companies["Competitor B"]]["locations"] == 1
+    assert presence[companies["Competitor C"]]["locations"] == 1
+    assert presence[companies["Competitor D"]]["locations"] == 0
+    assert presence[companies["Acme Retail Co"]]["includes_descendants"] is True
+
+    # Child filter: only child region locations; no location outside it is counted.
+    r2 = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"], region_id=child),
+        headers=hdr,
+    )
+    assert r2.status_code == 200, r2.text
+    presence2 = r2.json()["figures"]["presence"]
+    assert presence2[companies["Acme Retail Co"]]["locations"] == 1  # Dammam only
+    assert presence2[companies["Competitor C"]]["locations"] == 1     # Dammam
+    assert presence2[companies["Competitor A"]]["locations"] == 0     # Riyadh is outside child
+    assert presence2[companies["Competitor B"]]["locations"] == 0
+    assert presence2[companies["Competitor D"]]["locations"] == 0
+
+
+async def test_us9_scenario_6_figures_carry_provenance_and_record_counts(api, seeded, token_factory):
+    """US9 scenario 6: figure states dimension/period/region used and approved-record counts behind it."""
+    import asyncpg
+
+    conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+    try:
+        root = await conn.fetchval(
+            "select id from public.regions where tenant_id=$1 and parent_region_id is null",
+            seeded["tenants"]["acme"],
+        )
+    finally:
+        await conn.close()
+
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params=_comparison_params(seeded["competitors"], region_id=str(root)),
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    # Filter/provenance echoed (dimension/period/region).
+    filters = body["filters"]
+    assert filters["granularity"] == "month"
+    assert filters["period_start"] == MONTH_START
+    assert filters["region_id"] == str(root)
+    assert set(filters["competitor_ids"]) == set(seeded["competitors"])
+
+    # Approved-record counts behind the figures.
+    counts = body["record_counts"]
+    assert isinstance(counts, dict)
+    for key in ("companies", "features", "prices", "market_share", "presence"):
+        assert key in counts
+        assert isinstance(counts[key], int)
+        assert counts[key] >= 0
+    # Prices also expose per-company record counts / unconvertible counts.
+    assert isinstance(body["unconvertible_prices"], int)
+    for entry in body["figures"]["prices"].values():
+        assert "records" in entry
+        assert "unconvertible" in entry
+
+
+async def test_us9_scenario_7_no_competitor_selected_returns_named_problem(
+    api, seeded, token_factory, problem_json
+):
+    """US9 scenario 7 (API mapping): no competitor selected is refused with the named problem.
+
+    The screen renders this as the "select at least one competitor" empty state (UI contract);
+    the API contract names the refusal as comparison_no_competitors (422) so the client can
+    distinguish it from other errors.
+    """
+    token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
+    r = await api.get(
+        "/analysis/comparison",
+        params={"granularity": "month", "period_start": MONTH_START},
+        headers=_auth(token, seeded["tenants"]["acme"]),
+    )
+    problem_json(r, 422, "comparison_no_competitors")

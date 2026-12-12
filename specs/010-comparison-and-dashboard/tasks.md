@@ -205,20 +205,14 @@ approved locations in the region and its descendants, and every figure stating i
       `state in ("fresh","stale","computing")`), so the subject is covered but split across the two
       files. Recorded rather than moved: the assertions need a seeded snapshot, which is why they
       landed on the integration side
-- [ ] T027 [P] [US9] Integration test for every US9 acceptance scenario 1–7 in `apps/api/tests/integration/test_comparison_figures.py` — **partial (reconciled 2026-12-12).**
-      The file exists with 5 test functions, but only two are US9's own
-      (`test_comparison_returns_figure_with_competitor_rows`,
-      `test_pending_and_archived_records_do_not_contribute`); the other three are US13's
-      project-filter cases.
-      **Updated 2026-12-12 — the three phantom dependencies are now written.** The file gained
-      `test_own_position_is_derived_from_the_cells_it_reports` (T031a, passes),
-      `test_a_company_with_no_approved_share_has_no_share_pct_key` (T031b — was **xfail(strict)**
-      when written, because it found a real FR-008 divergence on the route; the marker came off in
-      `620224b` when the serialisation was fixed, and the assertion now passes unmarked) and
-      `test_the_price_index_is_a_scale_whose_set_average_is_100` (T032, passes). **This task stays
-      open**: US9's acceptance scenarios 1–7 are still not walked one by one, which is what the
-      task actually asks for. What landed is the three assertions other tasks were leaning on, not
-      the full scenario sweep
+- [x] T027 [P] [US9] Integration test for every US9 acceptance scenario 1-7 in `apps/api/tests/integration/test_comparison_figures.py` - **done (2026-12-12).**
+      Added explicit scenario tests 1-7: selected-competitors-only (4th excluded), `not_known` distinct
+      from `does_not_hold`, base-currency prices converted via FX (seed rates/effective dates),
+      price index > 100 for above-average competitor on same scale, presence counts filtered region +
+      descendants, provenance/filter echo + approved `record_counts`/unconvertible counts, and
+      no-competitor-selected refused as `comparison_no_competitors` (API mapping of the screen empty
+      state). File now has 12 passing US9/scenario tests plus 2 skipped spec-009 project-membership
+      cases and 1 existing archived/pending exclusion test (total: 13 passed, 2 skipped).
 - [x] T028 [P] [US9] Test the ten-competitor ceiling: 10 succeeds, 11 returns `comparison_too_many_competitors` 422 and is **never** truncated, in `apps/api/tests/integration/test_comparison_limits.py` — **DONE 2026-12-12.**
       `test_comparison_limits.py` now exists (132 lines) and holds both cardinalities:
       `test_exactly_ten_competitors_succeed`, which sends ten real in-tenant ids, and
