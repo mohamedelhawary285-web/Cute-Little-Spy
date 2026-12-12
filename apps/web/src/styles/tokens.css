@@ -27,6 +27,10 @@
   --background: #0b0f14;
   --border: #21262d;
   --card: #111820;
+  --chart-competitor: #8b949e;
+  --chart-grid: #21262d;
+  --chart-label: #8b949e;
+  --chart-own: #4c8dff;
   --destructive: #f85149;
   --foreground: #e6edf3;
   --muted: #1c2430;
@@ -42,6 +46,10 @@
   --background: #ffffff;
   --border: #d0d7de;
   --card: #f6f8fa;
+  --chart-competitor: #57606a;
+  --chart-grid: #d0d7de;
+  --chart-label: #57606a;
+  --chart-own: #0969da;
   --destructive: #cf222e;
   --foreground: #0b0f14;
   --muted: #eef1f4;

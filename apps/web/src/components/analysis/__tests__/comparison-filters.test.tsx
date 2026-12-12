@@ -1,0 +1,134 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import {
+  ComparisonFilters,
+  MAX_COMPETITORS,
+  periodStarts,
+  type FilterCompanyOption,
+  type FilterLabels
+} from '../comparison-filters'
+
+/**
+ * T040, the filter half: the competitor control refuses an ELEVENTH
+ * selection, with the maximum named (ui-contract §2, FR-012) — so the user
+ * never submits a request the API would answer 422. Also: the period picker
+ * can only land on a whole period (FR-002a).
+ */
+
+vi.mock('@/i18n/navigation', () => ({
+  usePathname: () => '/en/app/comparison',
+  useRouter: () => ({ push })
+}))
+
+const push = vi.fn()
+
+const labels: FilterLabels = {
+  heading: 'Filters',
+  competitors: 'Competitors',
+  competitorsMax: (max: number) => `At most ${max} competitors — remove one first`,
+  granularity: 'Granularity',
+  month: 'Month',
+  quarter: 'Quarter',
+  year: 'Year',
+  periodStart: 'Period',
+  apply: 'Apply'
+}
+
+const companies: FilterCompanyOption[] = Array.from({ length: 12 }, (_, index) => ({
+  id: `company-${index}`,
+  name: `Company ${index}`,
+  isOwn: index === 0,
+  archived: false
+}))
+
+function renderFilters(selected: string[] = []) {
+  render(
+    <ComparisonFilters
+      companies={companies}
+      values={{
+        competitorIds: selected,
+        granularity: 'month',
+        periodStart: '2026-12-01',
+        regionId: null,
+        productCategoryId: null,
+        projectId: null
+      }}
+      labels={labels}
+    />
+  )
+}
+
+beforeEach(() => {
+  cleanup()
+  push.mockClear()
+})
+
+describe('the competitor ceiling', () => {
+  it('refuses the eleventh selection and names the maximum', () => {
+    renderFilters(
+      Array.from({ length: MAX_COMPETITORS }, (_, index) => `company-${index + 1}`)
+    )
+
+    // Ten are already selected; the eleventh box is refused, not checked.
+    const eleventh = screen.getByRole('checkbox', { name: 'Company 11' }) as HTMLInputElement
+    fireEvent.click(eleventh)
+
+    expect(eleventh.checked).toBe(false)
+    expect(screen.getByRole('alert').textContent).toContain(
+      `At most ${MAX_COMPETITORS} competitors`
+    )
+  })
+
+  it('lets the tenth selection through, so the ceiling is ten and not nine', () => {
+    renderFilters(Array.from({ length: 9 }, (_, index) => `company-${index + 1}`))
+
+    const tenth = screen.getByRole('checkbox', { name: 'Company 10' }) as HTMLInputElement
+    fireEvent.click(tenth)
+
+    expect(tenth.checked).toBe(true)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('still allows removing a selection when the ceiling is reached', () => {
+    renderFilters(
+      Array.from({ length: MAX_COMPETITORS }, (_, index) => `company-${index + 1}`)
+    )
+
+    const first = screen.getByRole('checkbox', { name: 'Company 1' }) as HTMLInputElement
+    fireEvent.click(first)
+
+    expect(first.checked).toBe(false)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('the period picker', () => {
+  it('offers only whole-period starts', () => {
+    const today = new Date('2026-12-18T10:00:00Z')
+
+    const months = periodStarts('month', today, 3)
+    expect(months).toEqual(['2026-12-01', '2026-11-01', '2026-10-01'])
+
+    const quarters = periodStarts('quarter', today, 3)
+    expect(quarters).toEqual(['2026-10-01', '2026-07-01', '2026-04-01'])
+
+    const years = periodStarts('year', today, 3)
+    expect(years).toEqual(['2026-01-01', '2025-01-01', '2024-01-01'])
+  })
+
+  it('navigates with the selected competitors on apply', async () => {
+    renderFilters(['company-1'])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledTimes(1)
+    })
+
+    const target = String(push.mock.calls.at(0)?.at(0) ?? '')
+    expect(target).toContain('competitor_ids=company-1')
+    expect(target).toContain('granularity=month')
+    expect(target).toContain('period_start=2026-12-01')
+  })
+})

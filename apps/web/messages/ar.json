@@ -14,5 +14,67 @@
     "error": "حدث خطأ ما.",
     "retry": "أعد المحاولة",
     "partial": "{count, plural, one {سجل واحد بانتظار المراجعة} other {# سجلات بانتظار المراجعة}}"
+  },
+  "Comparison": {
+    "title": "مقارنة السوق",
+    "signedOut": "سجّل الدخول لعرض المقارنة.",
+    "signedOutHint": "تدفق تسجيل الدخول يصل مع هيكل التطبيق.",
+    "loadFailed": "تعذّر تحميل المقارنة.",
+    "asOf": "بيانات حتى {time}",
+    "staleNotice": "جارٍ إعادة الحساب — الأرقام المعروضة هي آخر القيم المحسوبة.",
+    "computingTitle": "نحسب هذه النتيجة للمرة الأولى…",
+    "computeError": "فشلت إعادة الحساب: {error}. تُعرض آخر القيم المحسوبة.",
+    "noPriorFigure": "لا توجد نتيجة لهذا السؤال بعد.",
+    "filters": {
+      "heading": "عوامل التصفية",
+      "competitors": "المنافسون",
+      "competitorsMax": "الحد الأقصى {max} منافسين — أزل اختيارًا واحدًا أولًا",
+      "granularity": "المدى",
+      "month": "شهر",
+      "quarter": "ربع سنة",
+      "year": "سنة",
+      "periodStart": "الفترة",
+      "apply": "تطبيق",
+      "directoryPending": "تصل القائمة الكاملة مع مسارات الدليل"
+    },
+    "statement": {
+      "competitors": "{count, plural, one {منافس واحد} other {# منافسين}}",
+      "allCompanies": "كل الشركات",
+      "period": "{granularity} بدءًا من {period}",
+      "region": "منطقة {name}",
+      "category": "فئة {name}",
+      "project": "مشروع {name}"
+    },
+    "matrix": {
+      "heading": "مصفوفة الميزات",
+      "feature": "الميزة",
+      "ownCompany": "شركتنا",
+      "holds": "متوفرة",
+      "doesNotHold": "غير متوفرة",
+      "notKnown": "غير معروفة",
+      "leads": "نحن متقدمون",
+      "lags": "نحن متأخرون",
+      "level": "على المستوى نفسه",
+      "empty": "لا ميزات معتمدة في هذه الفترة بعد."
+    },
+    "prices": {
+      "heading": "الأسعار",
+      "company": "الشركة",
+      "min": "الأدنى",
+      "avg": "المتوسط",
+      "max": "الأعلى",
+      "index": "المؤشر",
+      "unconvertible": "{count, plural, one {تعذّر تحويل سعر واحد} other {تعذّر تحويل # أسعار}} وهو مستثنى من كل المبالغ.",
+      "empty": "لا أسعار معتمدة في هذه الفترة بعد."
+    },
+    "indexChart": {
+      "heading": "مؤشر السعر",
+      "axisLabel": "المؤشر، متوسط السوق = 100"
+    },
+    "presence": {
+      "heading": "الانتشار",
+      "locations": "{count, plural, one {موقع واحد} other {# مواقع}}",
+      "empty": "لا مواقع معتمدة في هذه الفترة بعد."
+    }
   }
 }

@@ -14,5 +14,67 @@
     "error": "Something went wrong.",
     "retry": "Try again",
     "partial": "{count, plural, one {# record awaits review} other {# records await review}}"
+  },
+  "Comparison": {
+    "title": "Market comparison",
+    "signedOut": "Sign in to see your comparison.",
+    "signedOutHint": "The sign-in flow arrives with the app shell.",
+    "loadFailed": "The comparison could not be loaded.",
+    "asOf": "As of {time}",
+    "staleNotice": "Recomputing — the figures are the last computed values.",
+    "computingTitle": "Working this out for the first time…",
+    "computeError": "Recomputation failed: {error}. The last computed values are shown.",
+    "noPriorFigure": "No figure for this question yet.",
+    "filters": {
+      "heading": "Filters",
+      "competitors": "Competitors",
+      "competitorsMax": "At most {max} competitors — remove one first",
+      "granularity": "Granularity",
+      "month": "Month",
+      "quarter": "Quarter",
+      "year": "Year",
+      "periodStart": "Period",
+      "apply": "Apply",
+      "directoryPending": "The full list arrives with the directory routes"
+    },
+    "statement": {
+      "competitors": "{count, plural, one {# competitor} other {# competitors}}",
+      "allCompanies": "every company",
+      "period": "{granularity} starting {period}",
+      "region": "region {name}",
+      "category": "category {name}",
+      "project": "project {name}"
+    },
+    "matrix": {
+      "heading": "Feature matrix",
+      "feature": "Feature",
+      "ownCompany": "Us",
+      "holds": "Holds",
+      "doesNotHold": "Does not hold",
+      "notKnown": "Not known",
+      "leads": "We lead",
+      "lags": "We lag",
+      "level": "Level",
+      "empty": "No approved features in this period yet."
+    },
+    "prices": {
+      "heading": "Prices",
+      "company": "Company",
+      "min": "Min",
+      "avg": "Average",
+      "max": "Max",
+      "index": "Index",
+      "unconvertible": "{count, plural, one {# price could not be converted} other {# prices could not be converted}} and is excluded from every amount.",
+      "empty": "No approved prices in this period yet."
+    },
+    "indexChart": {
+      "heading": "Price index",
+      "axisLabel": "Index, market average = 100"
+    },
+    "presence": {
+      "heading": "Presence",
+      "locations": "{count, plural, one {# location} other {# locations}}",
+      "empty": "No approved locations in this period yet."
+    }
   }
 }

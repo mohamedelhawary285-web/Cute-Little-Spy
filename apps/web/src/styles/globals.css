@@ -14,6 +14,10 @@
   --color-background: var(--background);
   --color-border: var(--border);
   --color-card: var(--card);
+  --color-chart-competitor: var(--chart-competitor);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-label: var(--chart-label);
+  --color-chart-own: var(--chart-own);
   --color-destructive: var(--destructive);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
