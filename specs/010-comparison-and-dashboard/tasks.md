@@ -212,14 +212,23 @@ approved locations in the region and its descendants, and every figure stating i
       project-filter cases.
       **Updated 2026-12-12 — the three phantom dependencies are now written.** The file gained
       `test_own_position_is_derived_from_the_cells_it_reports` (T031a, passes),
-      `test_a_company_with_no_approved_share_has_no_share_pct_key` (T031b, **xfail(strict)** — it
-      found a real FR-008 divergence on the route, see T031b) and
+      `test_a_company_with_no_approved_share_has_no_share_pct_key` (T031b — was **xfail(strict)**
+      when written, because it found a real FR-008 divergence on the route; the marker came off in
+      `620224b` when the serialisation was fixed, and the assertion now passes unmarked) and
       `test_the_price_index_is_a_scale_whose_set_average_is_100` (T032, passes). **This task stays
       open**: US9's acceptance scenarios 1–7 are still not walked one by one, which is what the
       task actually asks for. What landed is the three assertions other tasks were leaning on, not
       the full scenario sweep
-- [ ] T028 [P] [US9] Test the ten-competitor ceiling: 10 succeeds, 11 returns `comparison_too_many_competitors` 422 and is **never** truncated, in `apps/api/tests/integration/test_comparison_limits.py` — **half done, and the missing half is the one that can fail (reconciled 2026-12-12).**
-      `test_comparison_limits.py` does not exist. The **refusal** side lives in T026's file as
+- [x] T028 [P] [US9] Test the ten-competitor ceiling: 10 succeeds, 11 returns `comparison_too_many_competitors` 422 and is **never** truncated, in `apps/api/tests/integration/test_comparison_limits.py` — **DONE 2026-12-12.**
+      `test_comparison_limits.py` now exists (132 lines) and holds both cardinalities:
+      `test_exactly_ten_competitors_succeed`, which sends ten real in-tenant ids, and
+      `test_an_eleventh_competitor_is_refused_and_never_truncated`, which also asserts
+      `"figures" not in r.json()` so a truncating implementation cannot pass. The positive side
+      was verified to DISCRIMINATE, not merely pass: injecting `>=` for `>` at
+      `routers/analysis.py:121` fails it with
+      `AssertionError: exactly 10 competitors must be accepted, got 422`, and restoring `>` passes
+      both. **The note below is the state BEFORE that work and is kept for the record.**
+      ~~`test_comparison_limits.py` does not exist.~~ The **refusal** side lives in T026's file as
       `test_an_eleventh_competitor_is_422_and_never_truncated`, which also covers
       `comparison_no_competitors` for the empty set. The **positive** side — that 10 competitors
       succeed — is asserted nowhere, so the only two cardinalities under test are 0 and 11. An

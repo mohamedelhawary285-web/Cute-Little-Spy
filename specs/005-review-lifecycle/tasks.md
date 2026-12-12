@@ -94,9 +94,19 @@ confirmed failing before its migration.
       entry) — and, **in the same migration**, the drop of spec `004`'s draft-only guard from every
       reviewable dimension plus the attach of `tg_review_state_immutable` and
       `tg_reviewed_row_lock` per dimension (research R2: no window where the column is client-
-      writable). (Claude Code) — **PARTIAL, reconciled 2026-12-12. Delivers
-      `app.transition_record` only; `app.edit_approved_record` and `app.try_auto_approve` do NOT
-      exist on disk** (`edit_approved_record` appears only as a comment and an error string at
+      writable). (Claude Code) — **DONE 2026-12-12, across three migrations rather than one.**
+      All three named functions now exist on disk and in the database:
+      `app.transition_record` (`0030:90`, re-created at `0041:95` and `0047:246`),
+      `app.edit_approved_record` (`0047:499`) and `app.try_auto_approve` (`0047:876`), plus
+      `app.delete_approved_record` (`0047:730`), which §5 implies and the task text does not name.
+      **The "in the same migration" clause cannot be satisfied and should not be read as a
+      deliverable:** forward-only means `0030` could not grow the two missing functions once it
+      shipped, so T035 delivered them in `0047` — which is the correct discharge of this task's
+      substance, not a deviation from it. Verified by definition lookup and by
+      `pg_proc`, not by the tracker. **The note below is the state BEFORE T035 and is kept for the
+      record.**
+      ~~**PARTIAL. Delivers `app.transition_record` only; the other two do NOT
+      exist on disk**~~ (`edit_approved_record` appears only as a comment and an error string at
       `0030_review_transition.sql:164,169`; `try_auto_approve` has no definition anywhere in the
       repo). **T022, US3 and US4 are blocked on them.** Tracked as T035 below. The tick was
       removed rather than kept with a caveat: two of the three named functions are absent, so a
