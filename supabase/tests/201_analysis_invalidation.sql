@@ -38,13 +38,25 @@ select format('{"competitor_ids":["%s"],"granularity":"month","period_start":"20
 select app.analysis_compute(:'acme', 'comparison', :'fa'::jsonb) as snap_a \gset
 select app.analysis_compute(:'acme', 'comparison', :'fb'::jsonb) as snap_b \gset
 
+-- A SECOND pass on each, because a cold compute no longer publishes (migration
+-- 0043): it registers the rows an invalidation must join to, and those are
+-- invisible outside its transaction, so it stores the figures and stays stale.
+-- This file is about the PRECISION of invalidation, which needs snapshots that
+-- are actually fresh to begin with -- so the warm pass that publishes them is
+-- part of the fixture, not part of what is under test. The cold rule itself is
+-- asserted in 209_cold_compute_registration.sql.
+select app.analysis_compute(:'acme', 'comparison', :'fa'::jsonb);
+select app.analysis_compute(:'acme', 'comparison', :'fb'::jsonb);
+select pgmq.purge_queue('analysis');
+
 -- ---------------------------------------------------------------------------
--- 1-3. a cold compute lands fresh, with dependency rows, including our own
+-- 1-3. a published (warm) compute lands fresh, with dependency rows, including our own
 -- company's -- which app.analysis_dep_pairs cannot supply (no tenant argument)
 -- and app.analysis_compute adds explicitly.
 -- ---------------------------------------------------------------------------
 select is((select stale_at from public.analysis_snapshots where id = :'snap_a'), NULL::timestamptz,
-          'a completed compute leaves the snapshot fresh');
+          'a completed compute over a COMMITTED registration leaves the snapshot '
+          'fresh (the cold pass before it stays stale by design -- migration 0043)');
 select ok((select count(*) > 0 from public.analysis_snapshot_deps
             where snapshot_id = :'snap_a' and company_id = :'a'),
           'the competitor''s dependency rows were registered');

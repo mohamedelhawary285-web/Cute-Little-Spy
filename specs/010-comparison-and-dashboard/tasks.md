@@ -113,6 +113,7 @@ until this phase is green.
 - [x] T017a Add `app.analysis_compute`'s **caller guard** in the T014 migration, before any read or write: when `auth.uid() is not null`, require `app.has_role(p_tenant_id, array['owner','admin','analyst','viewer']::app.member_role[])` and raise `42501` otherwise, per `contracts/sql-interface.md` §5 rule 1 and `data-model.md` §7. The nested `security invoker` aggregates do **not** carry the caller's RLS inside a definer function, so `p_tenant_id` is the only isolation on this path. Mirror `audit.write` in `0009_foundation_audit.sql`
 - [x] T017b Add explicit function grants in the T014 migration: `revoke all on function` … `from public` for every function this spec creates (a new function gets `PUBLIC` EXECUTE by default and `0015`'s blanket revoke does not reach it), **no** grant to any client role for the trigger-only `app.invalidate_analysis_snapshots` **and `app.invalidate_analysis_snapshots_all`** (each takes a tenant id and stales that tenant's snapshots, so an `authenticated` EXECUTE on either is a cross-tenant invalidation primitive), and `app.analysis_compute` plus `app.analysis_touch_read` to `service_role` and `authenticated` only on the strength of their in-function caller guards, per `contracts/sql-interface.md` §5 rules 1a and 7
 - [x] T017c Implement `app.analysis_compute`'s **register-before-read** order in the T014 migration per `data-model.md` §7 and `contracts/sql-interface.md` §5 rules 6–7: upsert the snapshot **born stale** with an empty `payload` and insert its dependency rows from the filter set *before* running any aggregate, capturing `stale_gen`; then store the payload and clear `stale_at` only `where stale_gen = <captured>`; on `not found` store the newer payload, leave the snapshot stale and re-enqueue. Without this order a cold compute has nothing for a concurrent approval to invalidate
+- [x] T017f Gate the publish on a **visible** registration in forward-only migration `0043`: clear `stale_at` only when the snapshot row already existed, committed by an earlier transaction, **and** this compute created no new dependency row for it — otherwise store the payload, stay stale and enqueue one pass. T017c's register-before-read fixed the *order* of the writes but not their *visibility*, so the window it was written to close stayed open (see the correction note below, ADR `docs/decisions/0013-cold-compute-registration-race.md`, and `supabase/tests/209_cold_compute_registration.sql`)
 - [x] T017d Implement `app.analysis_dep_pairs(app.analysis_view_kind, jsonb)` in the T014 migration, returning the `(dimension, company_id)` pairs a view kind and filter set will consume, derived from the filter set alone and never from the data — which is what lets T017c write the dependency rows before reading
 - [x] T017e Implement `app.analysis_touch_read(uuid, uuid)` (**definer**, same caller guard as T017a) in the T014 migration, setting `last_read_at` and no other column, per `contracts/sql-interface.md` §5 rule 7
 - [x] T018 Run `supabase/tests/020_rls_coverage.sql` **unchanged** with both new tables present and confirm all seven assertions still pass — RLS enabled, exactly four policies, names matching their commands, `TO authenticated`, `tenant_id` present, the immutability trigger enabled, and no fixture tables. **Do not edit that file**: its assertion 5 is an allow-list of *untenanted* tables, and adding these two — which both carry `tenant_id` — would exempt them from the tenant-scoping assertion and weaken the gate this task exists to satisfy
@@ -473,6 +474,21 @@ and unimplemented (D15).
   item 8 is a route to spec `005`'s review queue carrying **no count**; new FR-016a bars every
   non-approved count from both screens; no exemption from Principle V is claimed. T052 is now the
   verification step, not the amendment
+- **The T017c register-before-read order has been corrected** (2026-12-12, forward-only migration
+  `0043`, task T017f). T017c moved the snapshot and dependency registration ahead of the aggregate
+  read and recorded that this closed the window an approval could slip through. It did not. Both run
+  in **one transaction**, so the registered rows are invisible to every other session until it
+  commits: an approval committing after the aggregate read and before that commit calls
+  `app.invalidate_analysis_snapshots`, whose matcher joins `analysis_snapshots` to
+  `analysis_snapshot_deps`, finds neither row, and bumps no `stale_gen`. The compute's
+  `and s.stale_gen = v_gen` test then passed on an unmoved counter and cleared `stale_at` —
+  publishing as **fresh** a payload that predated the approval, which FR-029's backstop can never
+  recover because it sweeps only snapshots still marked stale. `stale_gen` was only ever able to
+  defend a row an invalidation could **find**. `0043` clears `stale_at` only over a registration
+  that was already committed and gained no new dependency row; otherwise the figures are stored,
+  the snapshot stays stale and one pass is enqueued. **Consequence to reconcile:** a cold request
+  now answers with figures labelled `state: stale` rather than `fresh`, which FR-030 still words as
+  compute-inline-and-return — see the ADR's handoff note.
 - **The T017a caller guard has been corrected** (2026-12-11, forward-only migration `0040`). T017a
   as written gated the guard on the presence of an identity — `when auth.uid() is not null` — and
   read the absent-identity branch as "the worker running as the service role". A null identity is

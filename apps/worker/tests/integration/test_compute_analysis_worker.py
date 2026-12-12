@@ -114,7 +114,12 @@ async def test_a_good_message_computes_and_is_deleted(conn) -> None:
 
     # Deleted, not archived: a succeeded message must not reserve the
     # idempotence key, or the next approval would enqueue nothing.
-    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+    assert (
+        await conn.fetchval(
+            "select count(*) from pgmq.q_analysis where msg_id = $1", result.msg_id
+        )
+        == 0
+    )
     assert (
         await conn.fetchval(
             "select count(*) from public.analysis_snapshots where tenant_id = $1",
@@ -122,6 +127,28 @@ async def test_a_good_message_computes_and_is_deleted(conn) -> None:
         )
         == 1
     )
+
+    # This was a COLD compute, so it does not publish (migration 0043): it
+    # registered the very rows a concurrent invalidation would have to join to,
+    # and those are invisible outside its transaction, so it stores the figures,
+    # leaves the snapshot STALE and asks for exactly one more pass.
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 1
+    assert await conn.fetchval(
+        "select stale_at is not null from public.analysis_snapshots"
+        " where tenant_id = $1",
+        tenant_id,
+    ), "a cold compute must not publish a registration only it can see"
+
+    # And that pass TERMINATES. The registration is findable now, so the warm
+    # compute publishes and enqueues nothing further -- two passes for a new
+    # filter set, never a loop.
+    assert (await handle_once(conn)).outcome is Outcome.COMPUTED
+    assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
+    assert await conn.fetchval(
+        "select stale_at is null from public.analysis_snapshots where tenant_id = $1",
+        tenant_id,
+    ), "the warm pass publishes, so the cold rule costs one extra compute and stops"
+
 
 
 async def test_a_malformed_message_is_archived_immediately(conn) -> None:
@@ -261,6 +288,11 @@ async def test_exhausted_attempts_record_the_error_on_an_EXISTING_figure(conn) -
     # A good compute first, so a figure exists.
     await _send(conn, tenant_id, GOOD_FILTERS)
     assert (await handle_once(conn)).outcome is Outcome.COMPUTED
+    # That compute was cold, so it enqueued a warm pass of its own (migration
+    # 0043). It is fixture work, not the subject here -- this test is about what
+    # a DEAD-LETTERED recompute records -- so clear it and start from an empty
+    # queue, or the forced read_ct below would apply to it too.
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
     await conn.execute(
         "update public.analysis_snapshots set stale_at = now() where tenant_id = $1",
         tenant_id,

@@ -349,6 +349,16 @@ insert matches nothing, bumps nothing, and the brand-new snapshot is published f
 already-superseded data. `app.analysis_compute` therefore **registers before it reads**, in this
 order, and the order is not an implementation detail:
 
+**Ordering alone does not close that window** — migration `0043` corrects this. The registration and
+the aggregate run in one transaction, so those rows are invisible to every other session until it
+**commits**. An approval committing after the aggregate read and before that commit still matches
+nothing and still bumps nothing. Registering first fixes the *order* of the writes; it does not make
+them *visible*. So a compute publishes only over a registration other sessions could already see:
+`stale_at` is cleared only when the snapshot row already existed, committed by an earlier
+transaction, **and** this compute created no new dependency row for it. Otherwise the payload is
+stored, the snapshot stays stale, and a recompute is enqueued. ADR
+`docs/decisions/0013-cold-compute-registration-race.md` records the options and the costs.
+
 ```sql
 -- 1. Register the snapshot and its dependency rows FIRST, born stale.
 --    The dependency pairs come from the filter set and the view kind alone (§4.2) —
@@ -369,14 +379,22 @@ select p_tenant_id, v_snapshot_id, d.dimension, d.company_id
 
 -- 2. Only now read the aggregates (these are the seconds that need protecting).
 
--- 3. Store the payload, then clear staleness only if nothing moved underneath.
-update public.analysis_snapshots
-   set payload = v_payload, record_counts = v_counts,
-       computed_at = now(), computed_ms = v_ms,
-       stale_at = null
- where tenant_id = p_tenant_id and id = v_snapshot_id
-   and stale_gen = v_gen_at_start;        -- 0 rows ⇒ invalidated mid-compute
-if not found then
+-- 3. Store the payload, then clear staleness only if nothing moved underneath --
+--    AND only if step 1 registered nothing itself (migration 0043). A row this
+--    transaction created is invisible to the invalidation that would have to
+--    bump stale_gen, so the counter cannot defend it and it must not publish.
+if v_may_publish then          -- snapshot pre-existed AND no new dependency row
+  update public.analysis_snapshots
+     set payload = v_payload, record_counts = v_counts,
+         computed_at = now(), computed_ms = v_ms,
+         stale_at = null
+   where tenant_id = p_tenant_id and id = v_snapshot_id
+     and stale_gen = v_gen_at_start;      -- 0 rows ⇒ invalidated mid-compute
+  v_did_publish := found;
+else
+  v_did_publish := false;
+end if;
+if not v_did_publish then
   -- Store the newer payload but leave it STALE, and ask for another pass.
   update public.analysis_snapshots
      set payload = v_payload, record_counts = v_counts,
@@ -386,7 +404,7 @@ if not found then
 end if;
 ```
 
-Two consequences worth stating plainly, because both are load-bearing:
+Three consequences worth stating plainly, because all of them are load-bearing:
 
 - **Born stale, not born fresh.** A snapshot exists from step 1 with an empty payload and
   `stale_at = now()`. The read path serves only `stale_at is null` as fresh (§10), and a stale
@@ -395,6 +413,12 @@ Two consequences worth stating plainly, because both are load-bearing:
   `NOT NULL default now()` (§4.1), so step 1's born-stale row already carries a computation time
   and can never report "never computed". FR-026's three states are therefore defined on `stale_at`
   together with the emptiness of `payload`.
+- **A cold request answers `stale`, and that is deliberate.** Because a cold compute registers the
+  rows an invalidation would need, it cannot publish (migration `0043`), so the first answer for a
+  new filter set carries **real figures** with `state: stale` and one recompute is enqueued. The
+  warm pass that follows publishes them. A new filter set therefore costs two computes, and FR-030's
+  compute-inline-and-return still returns inline — with the honest label. The warm path, every
+  repeat read, is unchanged.
 - **The re-enqueue in step 3 must not be swallowed.** It carries the same `(job_type, payload_hash)`
   key as the job that is running it, so a deduplication rule covering *running* work would collapse
   the successor into its own predecessor and leave the snapshot stale until the five-minute
