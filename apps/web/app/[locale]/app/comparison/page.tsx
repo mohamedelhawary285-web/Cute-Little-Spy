@@ -1,6 +1,7 @@
 import type { ComparisonResponse } from '@cute-little-spy/api-client'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
+import { ActiveFilters } from '@/components/analysis/active-filters'
 import {
   ComparisonFilters,
   type FilterCompanyOption,
@@ -25,20 +26,6 @@ import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { getServerApiContext } from '@/lib/auth/server'
 
-/**
- * The unified market comparison (ui-contract §2–§4, FR-002/FR-003/FR-012).
- *
- * The filter set lives in the URL — the bar edits it and the Server Component
- * re-renders from it — and the bar states the active set in WORDS above the
- * figures (FR-002), so a screenshot carries its own provenance. The three
- * response states render as three renderings, never error pages (§3).
- *
- * The browser never queries the database (D10): the single fetch goes through
- * the generated client to the FastAPI service, as the caller, with the
- * active tenant. Authorization is the API's and the database's to decide
- * (Principle VI); this component only renders what it is given.
- */
-
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
 type SearchInput = Record<string, string | string[] | undefined>
@@ -62,9 +49,7 @@ function normalizeOptionalId(value: string | string[] | undefined): string | nul
 }
 
 function formatDateTime(locale: string, iso: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(iso)
-  )
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
 }
 
 export default async function ComparisonPage({
@@ -77,9 +62,7 @@ export default async function ComparisonPage({
 
   const t = await getTranslations({ locale, namespace: 'Comparison' })
 
-  const granularity = normalizeGranularity(
-    typeof search.granularity === 'string' ? search.granularity : undefined
-  )
+  const granularity = normalizeGranularity(typeof search.granularity === 'string' ? search.granularity : undefined)
   const periodStart =
     typeof search.period_start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.period_start)
       ? search.period_start
@@ -100,8 +83,6 @@ export default async function ComparisonPage({
   let loadError: string | null = null
 
   if (!context) {
-    // No session exists to act as — the named signed-out state, never an
-    // invented one. The sign-in flow arrives with the app shell.
     return (
       <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
         <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
@@ -177,13 +158,11 @@ export default async function ComparisonPage({
   }))
 
   const responseCompanies = response?.figures?.companies ?? []
-
   const filterOptions: FilterCompanyOption[] = companies.map((company) => ({
     id: company.id,
     name: company.name,
     isOwn: company.isOwn,
-    archived:
-      responseCompanies.find((entry) => entry.company_id === company.id)?.archived ?? false
+    archived: responseCompanies.find((entry) => entry.company_id === company.id)?.archived ?? false
   }))
 
   const hasFigures = response !== null && response.figures !== null
@@ -201,28 +180,15 @@ export default async function ComparisonPage({
             : 'stale'
           : 'fresh'
 
-  const computedAtText =
-    response?.computed_at != null
-      ? t('asOf', { time: formatDateTime(locale, response.computed_at) })
-      : null
-
-  const granularityLabels: Record<Granularity, string> = {
-    month: t('filters.month'),
-    quarter: t('filters.quarter'),
-    year: t('filters.year')
-  }
-
-  const statementParts = [
-    t('statement.competitors', { count: filters.competitorIds.length }),
-    t('statement.period', {
-      granularity: granularityLabels[filters.granularity],
-      period: filters.periodStart
-    })
+  const computedAtText = response?.computed_at != null ? t('asOf', { time: formatDateTime(locale, response.computed_at) }) : null
+  const granularityLabels: Record<Granularity, string> = { month: t('filters.month'), quarter: t('filters.quarter'), year: t('filters.year') }
+  const activeFilters = [
+    { label: t('filters.competitors'), value: t('statement.competitors', { count: filters.competitorIds.length }) },
+    { label: t('filters.periodStart'), value: `${granularityLabels[filters.granularity]} / ${filters.periodStart}` },
+    { label: t('filters.region'), value: filters.regionId ?? t('filters.allRegions') },
+    { label: t('filters.category'), value: filters.productCategoryId ?? t('filters.allCategories') },
+    { label: t('filters.project'), value: filters.projectId ?? t('filters.noProject') }
   ]
-  if (filters.regionId) statementParts.push(t('statement.region', { name: filters.regionId }))
-  if (filters.productCategoryId)
-    statementParts.push(t('statement.category', { name: filters.productCategoryId }))
-  if (filters.projectId) statementParts.push(t('statement.project', { name: filters.projectId }))
 
   const unconvertible = response?.unconvertible_prices ?? 0
 
@@ -245,10 +211,12 @@ export default async function ComparisonPage({
               ? t('computeError', { error: response.compute_error })
               : null
           }
+          retryText={bannerState === 'stale_error' ? t('retry') : null}
+          retryHref={bannerState === 'stale_error' ? `/${locale}/app/comparison` : null}
         />
       )}
 
-      <p className="text-sm text-muted-foreground">{statementParts.join(' · ')}</p>
+      <ActiveFilters heading={t('filters.heading')} items={activeFilters} />
 
       <ComparisonFilters
         companies={filterOptions}
@@ -262,7 +230,14 @@ export default async function ComparisonPage({
           quarter: t('filters.quarter'),
           year: t('filters.year'),
           periodStart: t('filters.periodStart'),
-          apply: t('filters.apply')
+          apply: t('filters.apply'),
+          region: t('filters.region'),
+          allRegions: t('filters.allRegions'),
+          category: t('filters.category'),
+          allCategories: t('filters.allCategories'),
+          project: t('filters.project'),
+          noProject: t('filters.noProject'),
+          projectNarrows: t('filters.projectNarrows')
         }}
       />
 
@@ -308,8 +283,7 @@ export default async function ComparisonPage({
               avg: t('prices.avg'),
               max: t('prices.max'),
               index: t('prices.index'),
-              unconvertible:
-                unconvertible > 0 ? t('prices.unconvertible', { count: unconvertible }) : null
+              unconvertible: unconvertible > 0 ? t('prices.unconvertible', { count: unconvertible }) : null
             }}
           />
 

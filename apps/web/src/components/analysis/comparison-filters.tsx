@@ -39,6 +39,11 @@ export type FilterCompanyOption = {
   archived: boolean
 }
 
+export type FilterSelectOption = {
+  id: string
+  name: string
+}
+
 export type FilterValues = {
   competitorIds: string[]
   granularity: Granularity
@@ -61,14 +66,27 @@ export type FilterLabels = {
   year: string
   periodStart: string
   apply: string
+  region?: string
+  allRegions?: string
+  category?: string
+  allCategories?: string
+  project?: string
+  noProject?: string
+  projectNarrows?: string
 }
 
 export function ComparisonFilters({
   companies,
+  regions = [],
+  categories = [],
+  projects = [],
   values,
   labels
 }: {
   companies: FilterCompanyOption[]
+  regions?: FilterSelectOption[]
+  categories?: FilterSelectOption[]
+  projects?: FilterSelectOption[]
   values: FilterValues
   labels: FilterLabels
 }) {
@@ -79,6 +97,9 @@ export function ComparisonFilters({
   const [selected, setSelected] = useState<string[]>(values.competitorIds)
   const [granularity, setGranularity] = useState<Granularity>(values.granularity)
   const [periodStart, setPeriodStart] = useState(values.periodStart)
+  const [regionId, setRegionId] = useState(values.regionId ?? '')
+  const [productCategoryId, setProductCategoryId] = useState(values.productCategoryId ?? '')
+  const [projectId, setProjectId] = useState(values.projectId ?? '')
   const [ceiling, setCeiling] = useState(false)
 
   const selectable = companies.filter((company) => !company.isOwn)
@@ -96,9 +117,7 @@ export function ComparisonFilters({
     }
 
     setCeiling(false)
-    setSelected(
-      alreadySelected ? selected.filter((entry) => entry !== id) : [...selected, id]
-    )
+    setSelected(alreadySelected ? selected.filter((entry) => entry !== id) : [...selected, id])
   }
 
   function apply(event: React.FormEvent<HTMLFormElement>) {
@@ -110,9 +129,9 @@ export function ComparisonFilters({
     }
     params.set('granularity', granularity)
     params.set('period_start', periodStart)
-    if (values.regionId) params.set('region_id', values.regionId)
-    if (values.productCategoryId) params.set('product_category_id', values.productCategoryId)
-    if (values.projectId) params.set('project_id', values.projectId)
+    if (regionId) params.set('region_id', regionId)
+    if (productCategoryId) params.set('product_category_id', productCategoryId)
+    if (projectId) params.set('project_id', projectId)
 
     const query = params.toString()
     router.push(query ? `${pathname}?${query}` : pathname)
@@ -135,9 +154,7 @@ export function ComparisonFilters({
       </h2>
 
       <fieldset className="flex flex-col gap-xs">
-        <legend className="mb-xs text-xs text-muted-foreground">
-          {labels.competitors}
-        </legend>
+        <legend className="mb-xs text-xs text-muted-foreground">{labels.competitors}</legend>
         {selectable.length === 0 ? null : (
           <ul className="flex flex-wrap gap-sm">
             {selectable.map((company) => (
@@ -166,9 +183,7 @@ export function ComparisonFilters({
       </fieldset>
 
       <fieldset className="flex flex-wrap items-center gap-md">
-        <legend className="mb-xs text-xs text-muted-foreground">
-          {labels.granularity}
-        </legend>
+        <legend className="mb-xs text-xs text-muted-foreground">{labels.granularity}</legend>
         {granularityOptions.map((option) => (
           <label key={option.value} className="flex items-center gap-xs text-sm">
             <input
@@ -188,25 +203,81 @@ export function ComparisonFilters({
         ))}
       </fieldset>
 
-      <label className="flex items-center gap-sm text-sm">
-        <span className="text-xs text-muted-foreground">{labels.periodStart}</span>
-        <select
-          value={periods.includes(periodStart) ? periodStart : periods[0]}
-          onChange={(event) => setPeriodStart(event.target.value)}
-          className="rounded-md border bg-background px-sm py-xs text-sm"
-        >
-          {periods.map((period) => (
-            <option key={period} value={period}>
-              {period}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid gap-md md:grid-cols-2 xl:grid-cols-4">
+        <label className="flex flex-col gap-xs text-sm">
+          <span className="text-xs text-muted-foreground">{labels.periodStart}</span>
+          <select
+            value={periods.includes(periodStart) ? periodStart : periods[0]}
+            onChange={(event) => setPeriodStart(event.target.value)}
+            className="rounded-md border bg-background px-sm py-xs text-sm"
+          >
+            {periods.map((period) => (
+              <option key={period} value={period}>
+                {period}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <button
-        type="submit"
-        className="w-fit rounded-md bg-primary px-md py-xs text-sm text-primary-foreground"
-      >
+        {labels.region ? (
+          <label className="flex flex-col gap-xs text-sm">
+            <span className="text-xs text-muted-foreground">{labels.region}</span>
+            <select
+              value={regionId}
+              onChange={(event) => setRegionId(event.target.value)}
+              className="rounded-md border bg-background px-sm py-xs text-sm"
+            >
+              <option value="">{labels.allRegions ?? ''}</option>
+              {regions.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        {labels.category ? (
+          <label className="flex flex-col gap-xs text-sm">
+            <span className="text-xs text-muted-foreground">{labels.category}</span>
+            <select
+              value={productCategoryId}
+              onChange={(event) => setProductCategoryId(event.target.value)}
+              className="rounded-md border bg-background px-sm py-xs text-sm"
+            >
+              <option value="">{labels.allCategories ?? ''}</option>
+              {categories.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
+
+        {labels.project ? (
+          <label className="flex flex-col gap-xs text-sm">
+            <span className="text-xs text-muted-foreground">{labels.project}</span>
+            <select
+              value={projectId}
+              onChange={(event) => setProjectId(event.target.value)}
+              className="rounded-md border bg-background px-sm py-xs text-sm"
+            >
+              <option value="">{labels.noProject ?? ''}</option>
+              {projects.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+            {projectId && labels.projectNarrows ? (
+              <span className="text-xs text-muted-foreground">{labels.projectNarrows}</span>
+            ) : null}
+          </label>
+        ) : null}
+      </div>
+
+      <button type="submit" className="w-fit rounded-md bg-primary px-md py-xs text-sm text-primary-foreground">
         {labels.apply}
       </button>
     </form>

@@ -35,7 +35,12 @@
       "year": "Year",
       "periodStart": "Period",
       "apply": "Apply",
-      "directoryPending": "The full list arrives with the directory routes"
+      "directoryPending": "The full list arrives with the directory routes",
+      "activeSummary": "Showing: {competitors} · {period} · {region} · {category}{project}",
+      "project": "Project",
+      "allRegions": "All regions",
+      "allCategories": "All categories",
+      "noProject": "No project filter"
     },
     "statement": {
       "competitors": "{count, plural, one {# competitor} other {# competitors}}",
@@ -75,6 +80,48 @@
       "heading": "Presence",
       "locations": "{count, plural, one {# location} other {# locations}}",
       "empty": "No approved locations in this period yet."
-    }
+    },
+    "retry": "Try again"
+  },
+  "Dashboard": {
+    "title": "Executive dashboard",
+    "signedOut": "Sign in to see your dashboard.",
+    "signedOutHint": "The sign-in flow arrives with the app shell.",
+    "loadFailed": "The dashboard could not be loaded.",
+    "asOf": "As of {time}",
+    "staleNotice": "Recomputing - the figures are the last computed values.",
+    "computingTitle": "Working this out for the first time.",
+    "computeError": "Recomputation failed: {error}. The last computed values are shown.",
+    "noPriorFigure": "No figure for this question yet.",
+    "openTile": "Open details",
+    "tiles": {
+      "competitorsTracked": "Competitors tracked",
+      "approvedRecordsAdded": "Approved records added in the period",
+      "ownPriceIndex": "Our price index vs market",
+      "featuresLeading": "Features where we lead",
+      "featuresLagging": "Features where we lag",
+      "ownShareLargestSegment": "Our share in the largest segment",
+      "ownVsCompetitorLocations": "Our locations vs competitors",
+      "reviewQueue": "Review queue",
+      "dataFreshness": "Data freshness"
+    },
+    "empty": {
+      "competitorsTracked": "No competitors tracked yet - add a competitor to begin.",
+      "approvedRecordsAdded": "No approved records in this period - approve records to see this figure.",
+      "ownPriceIndex": "No approved price in this period - approve a price list to see your index.",
+      "featuresLeading": "No approved feature data in this period - approve feature records to compare.",
+      "featuresLagging": "No approved feature data in this period - approve feature records to compare.",
+      "ownShareLargestSegment": "No approved market share in this period - approve a share record to see it.",
+      "ownVsCompetitorLocations": "No approved locations in this region - approve location records to see presence.",
+      "dataFreshness": "No computed figures yet."
+    },
+    "reviewQueueCta": "Open review queue",
+    "reviewQueueHint": "Review pending records in the review queue.",
+    "locationsOwn": "Ours",
+    "locationsCompetitors": "Competitors",
+    "freshnessAge": "Oldest figure computed {age}",
+    "freshnessRecomputing": "Recomputing now",
+    "freshnessCurrent": "Up to date",
+    "retry": "Try again"
   }
 }
