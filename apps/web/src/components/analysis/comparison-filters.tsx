@@ -3,6 +3,7 @@
 import { useId, useState, type ChangeEvent } from 'react'
 
 import { usePathname, useRouter } from '@/i18n/navigation'
+import { MAX_COMPETITORS, periodStarts, type Granularity } from '@/lib/analysis/periods'
 import { cn } from '@/lib/utils'
 
 /**
@@ -26,7 +27,10 @@ import { cn } from '@/lib/utils'
  * completeness is not faked with a dead dropdown.
  */
 
-export type Granularity = 'month' | 'quarter' | 'year'
+// Re-exported as a TYPE only. Types are erased, so a server importer gets
+// nothing at runtime; re-exporting the VALUES here would recreate the client
+// reference this split exists to remove.
+export type { Granularity }
 
 export type FilterCompanyOption = {
   id: string
@@ -47,50 +51,16 @@ export type FilterValues = {
 export type FilterLabels = {
   heading: string
   competitors: string
-  competitorsMax: (max: number) => string
+  // A STRING, not (max: number) => string. React cannot serialize an
+  // ordinary server-created function as a Client Component prop, and the
+  // ceiling is a constant both sides already know, so the caller formats it.
+  competitorsMax: string
   granularity: string
   month: string
   quarter: string
   year: string
   periodStart: string
   apply: string
-}
-
-export const MAX_COMPETITORS = 10
-
-/** Whole-period starts, most recent first, for a granularity. */
-export function periodStarts(
-  granularity: Granularity,
-  today: Date,
-  count = 12
-): string[] {
-  const starts: string[] = []
-  const cursor = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
-
-  for (let i = 0; i < count; i += 1) {
-    let year = cursor.getUTCFullYear()
-    let month = cursor.getUTCMonth()
-
-    if (granularity === 'year') {
-      year -= i
-      month = 0
-    } else if (granularity === 'quarter') {
-      month -= i * 3
-    } else {
-      month -= i
-    }
-
-    // Date.UTC normalises negative/overflowing months itself, but the
-    // quarter month must first snap to the period's OWN start.
-    if (granularity === 'quarter') {
-      month = Math.floor(month / 3) * 3
-    }
-
-    const date = new Date(Date.UTC(year, month, 1))
-    starts.push(date.toISOString().slice(0, 10))
-  }
-
-  return starts
 }
 
 export function ComparisonFilters({
@@ -190,7 +160,7 @@ export function ComparisonFilters({
         )}
         {ceiling ? (
           <p id={ceilingId} role="alert" className="text-sm text-destructive">
-            {labels.competitorsMax(MAX_COMPETITORS)}
+            {labels.competitorsMax}
           </p>
         ) : null}
       </fieldset>

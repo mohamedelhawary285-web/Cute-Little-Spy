@@ -38,7 +38,7 @@
       "directoryPending": "تصل القائمة الكاملة مع مسارات الدليل"
     },
     "statement": {
-      "competitors": "{count, plural, one {منافس واحد} other {# منافسين}}",
+      "competitors": "{count, plural, one {منافس واحد} two {منافسان} few {# منافسين} many {# منافسًا} other {# منافس}}",
       "allCompanies": "كل الشركات",
       "period": "{granularity} بدءًا من {period}",
       "region": "منطقة {name}",
@@ -64,7 +64,7 @@
       "avg": "المتوسط",
       "max": "الأعلى",
       "index": "المؤشر",
-      "unconvertible": "{count, plural, one {تعذّر تحويل سعر واحد} other {تعذّر تحويل # أسعار}} وهو مستثنى من كل المبالغ.",
+      "unconvertible": "{count, plural, one {تعذّر تحويل سعر واحد وهو مستثنى من كل المبالغ.} two {تعذّر تحويل سعرين وهما مستثنيان من كل المبالغ.} other {تعذّر تحويل # أسعار وهي مستثناة من كل المبالغ.}}",
       "empty": "لا أسعار معتمدة في هذه الفترة بعد."
     },
     "indexChart": {
@@ -73,7 +73,7 @@
     },
     "presence": {
       "heading": "الانتشار",
-      "locations": "{count, plural, one {موقع واحد} other {# مواقع}}",
+      "locations": "{count, plural, one {موقع واحد} two {موقعان} few {# مواقع} many {# موقعًا} other {# موقع}}",
       "empty": "لا مواقع معتمدة في هذه الفترة بعد."
     }
   }

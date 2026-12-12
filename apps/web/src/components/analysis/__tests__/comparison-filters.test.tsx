@@ -1,10 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
+
 import {
   ComparisonFilters,
-  MAX_COMPETITORS,
-  periodStarts,
   type FilterCompanyOption,
   type FilterLabels
 } from '../comparison-filters'
@@ -26,7 +26,7 @@ const push = vi.fn()
 const labels: FilterLabels = {
   heading: 'Filters',
   competitors: 'Competitors',
-  competitorsMax: (max: number) => `At most ${max} competitors — remove one first`,
+  competitorsMax: `At most ${MAX_COMPETITORS} competitors — remove one first`,
   granularity: 'Granularity',
   month: 'Month',
   quarter: 'Quarter',

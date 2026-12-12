@@ -3,7 +3,6 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import {
   ComparisonFilters,
-  periodStarts,
   type FilterCompanyOption,
   type FilterValues,
   type Granularity
@@ -21,6 +20,7 @@ import {
   type SnapshotBannerState
 } from '@/components/analysis/snapshot-state'
 import { directionFor } from '@/i18n/direction'
+import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { getServerApiContext } from '@/lib/auth/server'
@@ -256,7 +256,7 @@ export default async function ComparisonPage({
         labels={{
           heading: t('filters.heading'),
           competitors: t('filters.competitors'),
-          competitorsMax: (max: number) => t('filters.competitorsMax', { max }),
+          competitorsMax: t('filters.competitorsMax', { max: MAX_COMPETITORS }),
           granularity: t('filters.granularity'),
           month: t('filters.month'),
           quarter: t('filters.quarter'),

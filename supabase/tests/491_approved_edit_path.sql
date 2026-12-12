@@ -29,7 +29,7 @@
 --   the migration-role session.
 
 begin;
-select plan(53);
+select plan(54);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures. Owners are seeded before any authenticate_as, per 000_setup.sql.
@@ -288,20 +288,45 @@ select throws_ok(
   'nor an empty change set');
 
 -- ---------------------------------------------------------------------------
--- 32-33. The path is for approved rows; an absent or cross-tenant id tells
+-- 32-34. The path is for approved rows; an absent or cross-tenant id tells
 -- the caller nothing.
+--
+-- CORRECTED 2026-12-12. Assertion 32 ran as `oadm@ep.example`, who is a member
+-- of `aud` only (line 55), against `draft_co`, which belongs to `acme`
+-- (line 73) -- a CROSS-TENANT call. It expected and got P0011 "the record is
+-- not approved (found draft)", so the function was handing an out-of-tenant
+-- caller a record's existence AND its review state for a guessed uuid, with
+-- no membership and outside RLS. Assertion 33 asserted the opposite property
+-- IN PROSE -- "indistinguishable from a cross-tenant one" -- while testing
+-- only the absent id, so the suite claimed the guarantee one line below the
+-- assertion that disproved it. The state report now comes after the tenant
+-- check (0047), and the three cases are separated: an in-tenant draft still
+-- reports its state to a member, and an absent id and a cross-tenant id are
+-- answered identically.
 -- ---------------------------------------------------------------------------
+select tests.authenticate_as('own@ep.example');
 select throws_ok(
   format($$select app.edit_approved_record('companies', %L,
              jsonb_build_object('name', 'X'), 'no')$$, :'draft_co'),
   'P0011'::char(5), NULL::text,
-  'a draft record is not this path''s to edit');
+  'a draft record is not this path''s to edit -- reported to a MEMBER of its '
+  'tenant, which is the only caller entitled to the record''s state');
+
+select tests.authenticate_as('oadm@ep.example');
+select throws_ok(
+  format($$select app.edit_approved_record('companies', %L,
+             jsonb_build_object('name', 'X'), 'no')$$, :'draft_co'),
+  'P0002'::char(5), NULL::text,
+  'the SAME draft id, asked by an Admin of another tenant, is answered "no '
+  'such record" -- not P0011: the state must not cross the tenant boundary');
+
 select throws_ok(
   $$select app.edit_approved_record('companies',
              '00000000-0000-4000-8000-000000000000',
              jsonb_build_object('name', 'X'), 'no')$$,
   'P0002'::char(5), NULL::text,
-  'an unknown id is indistinguishable from a cross-tenant one');
+  'and an id that was never minted is answered identically, so the pair above '
+  'leaks nothing by comparison');
 
 -- ---------------------------------------------------------------------------
 -- 34-39. Deletion (FR-010).

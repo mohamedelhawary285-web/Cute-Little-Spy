@@ -600,11 +600,16 @@ and unimplemented (D15).
   to `newly_stale or failed` and clears the error columns when marking, which keeps the new
   condition self-limiting and re-arms the backstop. **Consequence to reconcile:** the error now
   leaves the figure on the next approval, before the retry resolves, which departs from FR-028 as
-  worded. **Also found and NOT fixed:** the production backstop is hourly, not five-minutely —
+  worded. **Also found, and fixed OUTSIDE the migration series:** the production backstop is hourly, not five-minutely —
   `0039` reads `app.cron_backstop_schedule` once at migration time, so `alter database … set`
   reschedules nothing and `cron.job` still holds `0 * * * *`. **Delivered 2026-12-12:**
   `supabase/scripts/tighten_analysis_backstop.sql` is the production call the ADR's handoff
   prescribed — re-register directly at `*/5`, with the post-deploy check in the same output.
+  **The two statements are not in conflict:** a migration replay still registers the hourly
+  default, because `0039` is forward-only and reads the schedule once; the script is what
+  moves a live database to `*/5`, and it has to be re-run after any `db:reset`. A local
+  `cron.job` therefore still reads `0 * * * *` until someone runs it — measured again
+  2026-12-12 — which is expected, not a regression.
   Measured while delivering: `alter database … set` on a custom parameter needs a parameter
   privilege Supabase's `postgres` does not hold, so the script records the GUC best-effort and
   the registered schedule is authoritative. See the ADR's handoff note.

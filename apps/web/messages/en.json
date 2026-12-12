@@ -64,7 +64,7 @@
       "avg": "Average",
       "max": "Max",
       "index": "Index",
-      "unconvertible": "{count, plural, one {# price could not be converted} other {# prices could not be converted}} and is excluded from every amount.",
+      "unconvertible": "{count, plural, one {# price could not be converted and is excluded from every amount.} other {# prices could not be converted and are excluded from every amount.}}",
       "empty": "No approved prices in this period yet."
     },
     "indexChart": {

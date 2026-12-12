@@ -349,7 +349,7 @@ begin
     -- A note is required (data-model.md §7). An in-scope Field Supervisor may
     -- ask for a correction -- the one reviewer-ish act the role has -- which is
     -- why app.in_assigned_scope is consulted only on this branch.
-    if p_reason is null or pg_catalog.btrim(p_reason) = '' then
+    if p_reason is null or p_reason !~ '[^[:space:]]' then
       raise exception 'transition_record: a correction request requires a note'
         using errcode = 'P0011';
     end if;
@@ -398,7 +398,7 @@ begin
         using errcode = '42501';
     end if;
     if p_to_state = 'rejected'
-       and (p_reason is null or pg_catalog.btrim(p_reason) = '') then
+       and (p_reason is null or p_reason !~ '[^[:space:]]') then
       raise exception 'transition_record: a rejection requires a reason'
         using errcode = 'P0011';
     end if;
@@ -543,15 +543,25 @@ begin
       using errcode = 'P0002';
   end if;
 
+  -- Tenant visibility is checked BEFORE the record's state is reported, and
+  -- an out-of-tenant id now answers exactly what an unminted one answers.
+  -- Reporting the state first let a caller distinguish "exists in another
+  -- tenant, and is draft" (P0011) from "does not exist" (P0002), handing them
+  -- a record's existence AND its review state for a guessed uuid, with no
+  -- membership and outside RLS -- the read path's whole isolation story. The
+  -- old 42501 "not a member of tenant %" also echoed the tenant id back.
+  -- Found in review 2026-12-12: 491 assertions 32-33 had codified the leak
+  -- while the comment above them claimed a cross-tenant id tells the caller
+  -- nothing.
+  if not v_system and not app.is_member(v_tenant) then
+    raise exception 'edit_approved_record: no such record'
+      using errcode = 'P0002';
+  end if;
+
   if v_from <> 'approved' then
     raise exception 'edit_approved_record: the record is not approved (found %)',
       coalesce(v_from::text, 'null')
       using errcode = 'P0011';
-  end if;
-
-  if not v_system and not app.is_member(v_tenant) then
-    raise exception 'edit_approved_record: not a member of tenant %', v_tenant
-      using errcode = '42501';
   end if;
 
   -- Who may edit an approved record at all: the dimension writers. The
@@ -629,7 +639,7 @@ begin
       raise exception 'edit_approved_record: allow_with_audit requires Admin or Owner'
         using errcode = '42501';
     end if;
-    if p_reason is null or pg_catalog.btrim(p_reason) = '' then
+    if p_reason is null or p_reason !~ '[^[:space:]]' then
       raise exception 'edit_approved_record: allow_with_audit requires a reason'
         using errcode = 'P0013';
     end if;
@@ -757,6 +767,14 @@ begin
       using errcode = 'P0002';
   end if;
 
+  -- Same ordering fix as edit_approved_record above: this path had no
+  -- membership check at all before reporting state -- has_role() came later,
+  -- so the state report was reached first.
+  if not v_system and not app.is_member(v_tenant) then
+    raise exception 'delete_approved_record: no such record'
+      using errcode = 'P0002';
+  end if;
+
   if v_from <> 'approved' then
     raise exception 'delete_approved_record: the record is not approved (found %)',
       coalesce(v_from::text, 'null')
@@ -770,7 +788,7 @@ begin
       using errcode = '42501';
   end if;
 
-  if p_reason is null or pg_catalog.btrim(p_reason) = '' then
+  if p_reason is null or p_reason !~ '[^[:space:]]' then
     raise exception 'delete_approved_record: a reason is mandatory (FR-010)'
       using errcode = 'P0013';
   end if;
@@ -895,7 +913,15 @@ begin
 
   if not coalesce(v_enabled, false)
      or v_threshold is null
-     or not (v_type::text = any (coalesce(v_dimensions, array[]::text[])))
+     -- coalesce(..., false), not a bare NOT: `x = any (array[null])` is NULL,
+     -- `not NULL` is NULL, and a NULL disjunct leaves the whole OR-chain NULL
+     -- when every other test is false -- `if NULL then` does not fire, so the
+     -- refusal was SKIPPED and an UNLISTED dimension auto-approved. Measured:
+     -- `auto_approve_dimensions = array[null]::text[]` stores fine, there is
+     -- no constraint against it. Latent only because method='ai' is still
+     -- refused ("provenance method not yet supported"), so this would have
+     -- gone live with spec 007 rather than failing now.
+     or not coalesce(v_type::text = any (coalesce(v_dimensions, array[]::text[])), false)
      or v_method <> 'ai'
      or v_confidence is null or v_confidence < v_threshold
      or v_from <> 'submitted' then
