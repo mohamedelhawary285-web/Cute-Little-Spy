@@ -418,8 +418,10 @@ approved locations in the region and its descendants, and every figure stating i
       docstring (`:177-179`) directs callers to pass a figure's dimension, and the figure keys are
       `ComparisonFigures`' field names (`schemas/analysis.py:185-190`), but mapped against
       `api-contracts.md:47`: `prices` -> `prices` (ok); `presence` -> `locations` (needs translation,
-      the docstring says so); `features` -> **`product-features`**, because `GET /features`
-      (`api-contracts.md:49`) is the tenant-wide *feature dictionary*, a different resource;
+      the docstring says so); `features` -> **`product-features`**, because `GET /features` was then
+      listed as a tenant-wide *feature dictionary*, a different resource (that row has since been
+      **withdrawn** in `api-contracts.md` v1.2 - it had no table behind it - so `features` is now
+      unambiguously the dimension);
       `market_share` -> **`market-shares`** (underscore and plurality both wrong); and `companies` is
       **not a dimension in either list**, so it has no drill-through target at all. Whoever wires
       this needs an explicit figure-key -> dimension-slug map; passing the figure key through is

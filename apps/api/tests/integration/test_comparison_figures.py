@@ -629,7 +629,12 @@ async def test_us9_scenario_5_presence_counts_filtered_region_and_descendants(
         headers=hdr,
     )
     assert r2.status_code == 200, r2.text
-    presence2 = r2.json()["figures"]["presence"]
+    figures2 = r2.json()["figures"]
+    assert figures2 is not None, (
+        "a served snapshot must carry figures; state="
+        f"{r2.json()['state']!r} (contract §3: `computing` carries figures: null)"
+    )
+    presence2 = figures2["presence"]
     assert presence2[companies["Acme Retail Co"]]["locations"] == 1  # Dammam only
     assert presence2[companies["Competitor C"]]["locations"] == 1     # Dammam
     assert presence2[companies["Competitor A"]]["locations"] == 0     # Riyadh is outside child
@@ -674,7 +679,12 @@ async def test_us9_scenario_6_figures_carry_provenance_and_record_counts(api, se
         assert counts[key] >= 0
     # Prices also expose per-company record counts / unconvertible counts.
     assert isinstance(body["unconvertible_prices"], int)
-    for entry in body["figures"]["prices"].values():
+    figures = body["figures"]
+    assert figures is not None, (
+        "a served snapshot must carry figures; state="
+        f"{body['state']!r} (contract §3: `computing` carries figures: null)"
+    )
+    for entry in figures["prices"].values():
         assert "records" in entry
         assert "unconvertible" in entry
 

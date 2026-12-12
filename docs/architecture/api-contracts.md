@@ -36,12 +36,25 @@ marker on the old row was an intention the registry never confirmed (the **A24**
 | market-data dimensions | `GET /companies/{id}/{dimension}` · `POST` · `PATCH /{record_id}` · `DELETE /{record_id}` | **`GET /{dimension}`** · `GET /{dimension}/{id}` · `POST` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}`, with **`?company_id=`** to narrow | C15. One route family instead of two; a per-company view is a filter, not a separate resource |
 | dimension slugs | `product-features`, `market-shares`, `revenues`, `headcounts` | **`features`, `market-share`, `revenue`, `headcount`** | These four plural slugs matched **no table**. The implemented tables are `public.features`, `public.market_share`, `public.revenue`, `public.headcount`, and spec 004's contract already used the singular names. Slug now equals table name for every spec-004 dimension |
 
-> **Open, not resolved here:** `GET /features` · `POST /features` · `POST /features/merge` below is
-> described as a tenant-wide **feature dictionary** and marked `S`, but **no such table exists** —
-> `public.features` is *product* features (`product_id NOT NULL`, `specs/004.../data-model.md` §4.3),
-> which is the dimension renamed above. So that row both lacks an implementation and now collides
-> with the dimension slug. Carried as the residual of **C15** rather than silently deleted, because
-> withdrawing an advertised route is a product decision.
+**Also withdrawn in v1.2 (PO 12 Dec):** the row `GET /features` · `POST /features` ·
+`POST /features/merge`, described as a tenant-wide **feature dictionary** and marked `S`. **No such
+table exists** — `public.features` is *product* features (`product_id NOT NULL`,
+`specs/004-market-data-model/data-model.md` §4.3), which is the dimension renamed above, so the row
+both lacked an implementation and collided with the dimension slug. It advertised a frozen surface
+nothing could serve. Withdrawn rather than re-scoped: if a tenant-wide feature dictionary is wanted,
+it needs a table, a spec and its own row.
+
+> **The concept outlives the route, in five places this withdrawal does not reach.**
+> `docs/architecture/database.md:40` still lists "`features`, `product_features` | tenant feature
+> dictionary + per-product values" — **`product_features` does not exist** either; only
+> `public.features` does. `docs/implementation-plan.md:248` still lists a "feature dictionary" as a
+> P2.3 deliverable. And the snapshot-dependency layer treats `features` as **tenant-wide**
+> (`company_id NULL`): `specs/010-comparison-and-dashboard/data-model.md:123`,
+> `supabase/migrations/0026_analysis_snapshot_deps.sql:17`, and a live passing assertion at
+> `supabase/tests/204_analysis_filter_hash.sql:169`. That last group may well be deliberate — the set
+> of feature *names* across a tenant is plausibly tenant-scoped — so it is **reported, not changed**:
+> the intent was not verified and the tests are green. Reconciling the three vocabularies
+> (`features` / `product_features` / "feature dictionary") is a separate pass.
 
 ## Identity, tenancy, members
 
@@ -66,7 +79,6 @@ marker on the old row was an intention the registry never confirmed (the **A24**
 | `GET /companies/own` · `PUT /companies/own` | our company profile | Viewer R / Analyst U | S |
 | `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `revenue`, `sales-estimates`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
 | `GET /{dimension}/{id}/history` | change history | Analyst | D |
-| `GET /features` · `POST /features` · `POST /features/merge` | feature dictionary | Analyst | S |
 | `GET /fx-rates` · `PUT /fx-rates` | FX rates. **Draft until P2.3**: the `fx_rates` table is created in P2.1, so this cannot be frozen at Gate 0 | Viewer R / Admin U | **D** |
 
 ## Field operations
