@@ -284,7 +284,8 @@ end $fn$;
 -- a parallel query. FR-017 requires that a KPI and the comparison figure
 -- behind it can never disagree, and two implementations make that a promise
 -- nobody can keep and no test can prove (research R5). One call, nine readings
--- of it.
+-- of it -- and the nine are FR-016's, which is a product-owner-confirmed MUST
+-- fixed for R1, not this function's to choose (C17).
 --
 -- Item 8 is `review_queue` with count ALWAYS null (FR-016a, research R14): a
 -- pending count is information about non-approved records, and no figure on
@@ -298,43 +299,93 @@ language plpgsql stable security invoker set search_path = '' as $fn$
 declare
   v_cmp   jsonb;
   v_own   uuid;
-  v_base  text;
 begin
   v_cmp := app.analysis_comparison(p_tenant_id, p_filters);
   select c.id into v_own
     from public.v_approved_companies c
    where c.tenant_id = p_tenant_id and c.kind = 'own';
-  select t.base_currency into v_base from public.tenants t where t.id = p_tenant_id;
 
+  -- The nine of FR-016 / contracts/http-api.md 5, under the contract's own
+  -- names. C17: this function previously emitted `features_tracked`,
+  -- `our_price_avg`, `our_market_share` and `our_presence` -- a set that is in
+  -- no contract and no requirement -- so the dashboard UI, which was built
+  -- against the contract, matched nothing and rendered no tile at all.
+  --
+  -- `link` carries NO query string on purpose. Contract 5 rule 1 requires the
+  -- client to resolve each link `carrying the same filter set`, and the client
+  -- appends the active filter set to a link that has no query of its own; a
+  -- link that arrived with `?view=...` would be passed through untouched and
+  -- would silently drop the filter set. The view a tile came from is a screen
+  -- here, not a route per dimension, so the screen's path is the whole target.
+  --
+  -- `period` is NOT added here: it is the filter set's, and the API attaches it
+  -- to every item from the same filters this function was called with.
   return pg_catalog.jsonb_build_object(
+    -- 1. Competitors tracked: the comparison set minus our own company.
     'competitors_tracked', pg_catalog.jsonb_build_object(
         'value', pg_catalog.jsonb_array_length(v_cmp -> 'companies')
-                 - case when v_own is null then 0 else 1 end),
-    'features_tracked', pg_catalog.jsonb_build_object(
-        'value', pg_catalog.jsonb_array_length(v_cmp -> 'features')),
-    -- null means NO APPROVED DATA and renders a named empty state; 0 renders
-    -- as zero (FR-013). The distinction is carried here rather than in the
-    -- API, so every reader of the payload sees the same thing.
-    'our_price_avg', pg_catalog.jsonb_build_object(
-        'value', (v_cmp -> 'prices' -> v_own::text -> 'avg'),
-        'currency', v_base),
-    'our_price_index', pg_catalog.jsonb_build_object(
-        'value', (v_cmp -> 'prices' -> v_own::text -> 'index')),
-    'our_market_share', pg_catalog.jsonb_build_object(
-        'value', (v_cmp -> 'market_share' -> v_own::text -> 'share_pct')),
-    'our_presence', pg_catalog.jsonb_build_object(
-        'value', (v_cmp -> 'presence' -> v_own::text -> 'locations')),
-    'unconvertible_prices', pg_catalog.jsonb_build_object(
-        'value', app.analysis_unconvertible_prices(p_tenant_id, p_filters)),
+                 - case when v_own is null then 0 else 1 end,
+        'link', '/app/comparison'),
+    -- 2. Approved records added in the period: the approved market-data rows
+    -- behind this period's figures. `companies` and `features` are excluded --
+    -- they are entity and dictionary cardinalities, not records added.
+    'approved_records_added', pg_catalog.jsonb_build_object(
+        'value', coalesce((v_cmp -> 'record_counts' ->> 'prices')::bigint, 0)
+               + coalesce((v_cmp -> 'record_counts' ->> 'market_share')::bigint, 0)
+               + coalesce((v_cmp -> 'record_counts' ->> 'presence')::bigint, 0),
+        'link', '/app/comparison'),
+    -- 3. Our price index against the market average (100 = set average).
+    'own_price_index', pg_catalog.jsonb_build_object(
+        'value', (v_cmp -> 'prices' -> v_own::text -> 'index'),
+        'link', '/app/comparison'),
+    -- 4/5. Features where we lead and lag. `own_position` is already computed
+    -- per feature by app.analysis_comparison, so these are counts over the
+    -- comparison's OWN output and cannot disagree with the matrix (FR-017).
+    'features_leading', pg_catalog.jsonb_build_object(
+        'value', (select count(*)
+                    from pg_catalog.jsonb_array_elements(v_cmp -> 'features') f
+                   where f.value ->> 'own_position' = 'leads'),
+        'link', '/app/comparison'),
+    'features_lagging', pg_catalog.jsonb_build_object(
+        'value', (select count(*)
+                    from pg_catalog.jsonb_array_elements(v_cmp -> 'features') f
+                   where f.value ->> 'own_position' = 'lags'),
+        'link', '/app/comparison'),
+    -- 6. Our share in the largest segment for which a share is approved. The
+    -- segment is named beside the number: a share without its segment is
+    -- unreadable (FR-016 item 6).
+    'own_share_largest_segment', pg_catalog.jsonb_build_object(
+        'value', (v_cmp -> 'market_share' -> v_own::text -> 'share_pct'),
+        'segment', (v_cmp -> 'market_share' -> v_own::text -> 'segment'),
+        'link', '/app/comparison'),
+    -- 7. Our approved locations against the tracked competitors' TOTAL: a pair,
+    -- not one number, so neither half is inferred from the other.
+    'own_vs_competitor_locations', pg_catalog.jsonb_build_object(
+        'own', (v_cmp -> 'presence' -> v_own::text -> 'locations'),
+        'competitors', (select coalesce(sum((p.value ->> 'locations')::bigint), 0)
+                          from pg_catalog.jsonb_each(v_cmp -> 'presence') p
+                         where v_own is null or p.key <> v_own::text),
+        'link', '/app/comparison'),
+    -- 8. A way through to the review queue. `count` is null BY CONTRACT: a
+    -- pending count counts NON-approved records, which Principle V forbids any
+    -- figure from carrying (FR-016a). Role gating is the API's, not this
+    -- function's -- a Viewer's body omits the key entirely.
     'review_queue', pg_catalog.jsonb_build_object(
         'count', null,
         'href', '/app/reviews'),
+    -- 9. Data freshness: the age of the OLDEST figure on the screen.
     'data_freshness', pg_catalog.jsonb_build_object(
-        'value', (select min(s.computed_at) from public.analysis_snapshots s
-                   where s.tenant_id = p_tenant_id),
+        'oldest_computed_at', (select min(s.computed_at)
+                                 from public.analysis_snapshots s
+                                where s.tenant_id = p_tenant_id),
         'recomputing', (select exists (select 1 from public.analysis_snapshots s
                                         where s.tenant_id = p_tenant_id
                                           and s.stale_at is not null))),
+    -- Envelope fields, not KPIs (contract 3). `unconvertible_prices`
+    -- qualifies every price figure on the screen rather than being one of the
+    -- nine; it was a tile until C17, which is why FR-016's item 2 had no
+    -- implementation and this had one it was never owed.
+    'unconvertible_prices', app.analysis_unconvertible_prices(p_tenant_id, p_filters),
     'record_counts', v_cmp -> 'record_counts');
 end $fn$;
 

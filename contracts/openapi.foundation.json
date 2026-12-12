@@ -155,6 +155,390 @@
         "title": "ComparisonResponse",
         "type": "object"
       },
+      "DataFreshnessItem": {
+        "additionalProperties": false,
+        "description": "The freshness KPI (contract \u00a75): the oldest `as of` on the screen, and\nwhether any contributing figure is currently recomputing.",
+        "properties": {
+          "oldest_computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Computed At"
+          },
+          "recomputing": {
+            "default": false,
+            "title": "Recomputing",
+            "type": "boolean"
+          }
+        },
+        "title": "DataFreshnessItem",
+        "type": "object"
+      },
+      "ExecutiveFigures": {
+        "$defs": {
+          "DataFreshnessItem": {
+            "additionalProperties": false,
+            "description": "The freshness KPI (contract \u00a75): the oldest `as of` on the screen, and\nwhether any contributing figure is currently recomputing.",
+            "properties": {
+              "oldest_computed_at": {
+                "anyOf": [
+                  {
+                    "format": "date-time",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Oldest Computed At"
+              },
+              "recomputing": {
+                "default": false,
+                "title": "Recomputing",
+                "type": "boolean"
+              }
+            },
+            "title": "DataFreshnessItem",
+            "type": "object"
+          },
+          "KpiItem": {
+            "additionalProperties": false,
+            "properties": {
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Link"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/KpiPeriod"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Value"
+              }
+            },
+            "title": "KpiItem",
+            "type": "object"
+          },
+          "KpiPeriod": {
+            "additionalProperties": false,
+            "description": "The period a KPI covers (contract \u00a75 rule 1, FR-015).\n\nAn object, as \u00a75 writes it (`\"period\": {...}`), not a bare label: the\nscreen needs the machine-readable pair to re-apply the filter set on a\ndrill-through, and `label` is what it prints. All three come from the\nfilter set the figures were computed for, so a tile can never claim a\nperiod its numbers do not belong to.",
+            "properties": {
+              "granularity": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Granularity"
+              },
+              "label": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Label"
+              },
+              "period_start": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Period Start"
+              }
+            },
+            "title": "KpiPeriod",
+            "type": "object"
+          },
+          "LocationsKpiItem": {
+            "additionalProperties": false,
+            "description": "KPI item 7 \u2014 our approved locations against the competitors' total.\n\nA pair, not one number, and neither half is inferred from the other: a\n`None` competitor total means *no approved competitor locations*, which is\nnot zero (FR-013). Collapsing it to 0 would state a fact nobody approved.",
+            "properties": {
+              "competitors": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Competitors"
+              },
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Link"
+              },
+              "own": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Own"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/KpiPeriod"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "title": "LocationsKpiItem",
+            "type": "object"
+          },
+          "ReviewQueueItem": {
+            "additionalProperties": false,
+            "description": "KPI item 8 \u2014 a route, not a count (FR-016a, research R14).\n\n`count` is `null` BY CONTRACT and populating it is a constitution\nviolation rather than a feature: a review-queue size is information about\nnon-approved records, and Principle V admits no figure derived from them.\nThe type is `None` rather than `int | None` so a future edit that tries to\nput a number here fails at the model instead of shipping.\n\nOmitted entirely from a Viewer's body, because\n`roles-and-permissions.md` \u00a72 rule 3 makes non-approved work invisible to\nthem \u2014 a Viewer's dashboard is complete at eight items, with no gap and no\ndisabled tile.",
+            "properties": {
+              "count": {
+                "title": "Count",
+                "type": "null"
+              },
+              "href": {
+                "title": "Href",
+                "type": "string"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "title": "ReviewQueueItem",
+            "type": "object"
+          },
+          "ShareKpiItem": {
+            "additionalProperties": false,
+            "description": "KPI item 6 \u2014 our share in the largest segment with an approved share.\n\nThe segment is named beside the number because a share percentage without\nits segment is unreadable: 30% of *what* is the figure (FR-016 item 6).\n`None` means no segment had an approved share, which is the same *no\napproved data* case `value: None` reports.",
+            "properties": {
+              "link": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Link"
+              },
+              "period": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/KpiPeriod"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "segment": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Segment"
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Value"
+              }
+            },
+            "title": "ShareKpiItem",
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The nine KPIs of FR-016, under the names `contracts/http-api.md` \u00a75 gives\nthem (**C17**).\n\nThe set is a product-owner-confirmed **MUST**, *fixed for R1*: every one of\nthe nine renders, and no tenth is added without a contract change. Until\n2026-12-13 this model declared a different seven -- `features_tracked`,\n`our_price_avg`, `our_market_share`, `our_presence` and an\n`unconvertible_prices` *tile* -- which appear in no contract and no\nrequirement, flat on the envelope with no `figures` wrapper. The dashboard\nUI was built against the contract and so matched nothing: `figures` was\nalways absent and the screen rendered zero tiles. The contract was not the\nside that was wrong.\n\n`unconvertible_prices` is an **envelope** field (\u00a73) and deliberately not a\nKPI: it qualifies every price figure on the screen rather than being one.",
+        "properties": {
+          "approved_records_added": {
+            "$ref": "#/$defs/KpiItem"
+          },
+          "competitors_tracked": {
+            "$ref": "#/$defs/KpiItem"
+          },
+          "data_freshness": {
+            "$ref": "#/$defs/DataFreshnessItem"
+          },
+          "features_lagging": {
+            "$ref": "#/$defs/KpiItem"
+          },
+          "features_leading": {
+            "$ref": "#/$defs/KpiItem"
+          },
+          "own_price_index": {
+            "$ref": "#/$defs/KpiItem"
+          },
+          "own_share_largest_segment": {
+            "$ref": "#/$defs/ShareKpiItem"
+          },
+          "own_vs_competitor_locations": {
+            "$ref": "#/$defs/LocationsKpiItem"
+          },
+          "review_queue": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/ReviewQueueItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "competitors_tracked",
+          "approved_records_added",
+          "own_price_index",
+          "features_leading",
+          "features_lagging",
+          "own_share_largest_segment",
+          "own_vs_competitor_locations",
+          "data_freshness"
+        ],
+        "title": "ExecutiveFigures",
+        "type": "object"
+      },
+      "ExecutiveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "compute_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Error"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutiveFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "additionalProperties": true,
+            "title": "Filters",
+            "type": "object"
+          },
+          "record_counts": {
+            "additionalProperties": true,
+            "title": "Record Counts",
+            "type": "object"
+          },
+          "stale_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Since"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SnapshotState"
+          },
+          "unconvertible_prices": {
+            "default": 0,
+            "title": "Unconvertible Prices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ExecutiveResponse",
+        "type": "object"
+      },
       "FeatureRow": {
         "additionalProperties": false,
         "properties": {
@@ -206,6 +590,140 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "KpiItem": {
+        "additionalProperties": false,
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "KpiItem",
+        "type": "object"
+      },
+      "KpiPeriod": {
+        "additionalProperties": false,
+        "description": "The period a KPI covers (contract \u00a75 rule 1, FR-015).\n\nAn object, as \u00a75 writes it (`\"period\": {...}`), not a bare label: the\nscreen needs the machine-readable pair to re-apply the filter set on a\ndrill-through, and `label` is what it prints. All three come from the\nfilter set the figures were computed for, so a tile can never claim a\nperiod its numbers do not belong to.",
+        "properties": {
+          "granularity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granularity"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          }
+        },
+        "title": "KpiPeriod",
+        "type": "object"
+      },
+      "LocationsKpiItem": {
+        "additionalProperties": false,
+        "description": "KPI item 7 \u2014 our approved locations against the competitors' total.\n\nA pair, not one number, and neither half is inferred from the other: a\n`None` competitor total means *no approved competitor locations*, which is\nnot zero (FR-013). Collapsing it to 0 would state a fact nobody approved.",
+        "properties": {
+          "competitors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitors"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "own": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "LocationsKpiItem",
         "type": "object"
       },
       "MarketShareFigure": {
@@ -328,6 +846,79 @@
           "currency"
         ],
         "title": "PriceFigure",
+        "type": "object"
+      },
+      "ReviewQueueItem": {
+        "additionalProperties": false,
+        "description": "KPI item 8 \u2014 a route, not a count (FR-016a, research R14).\n\n`count` is `null` BY CONTRACT and populating it is a constitution\nviolation rather than a feature: a review-queue size is information about\nnon-approved records, and Principle V admits no figure derived from them.\nThe type is `None` rather than `int | None` so a future edit that tries to\nput a number here fails at the model instead of shipping.\n\nOmitted entirely from a Viewer's body, because\n`roles-and-permissions.md` \u00a72 rule 3 makes non-approved work invisible to\nthem \u2014 a Viewer's dashboard is complete at eight items, with no gap and no\ndisabled tile.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "null"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "title": "ReviewQueueItem",
+        "type": "object"
+      },
+      "ShareKpiItem": {
+        "additionalProperties": false,
+        "description": "KPI item 6 \u2014 our share in the largest segment with an approved share.\n\nThe segment is named beside the number because a share percentage without\nits segment is unreadable: 30% of *what* is the figure (FR-016 item 6).\n`None` means no segment had an approved share, which is the same *no\napproved data* case `value: None` reports.",
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "ShareKpiItem",
         "type": "object"
       },
       "SnapshotState": {
@@ -593,7 +1184,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutiveResponse"
+                }
               }
             },
             "description": "Successful Response"

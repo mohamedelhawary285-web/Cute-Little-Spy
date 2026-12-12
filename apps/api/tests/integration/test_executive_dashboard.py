@@ -91,23 +91,35 @@ async def test_executive_returns_nine_kpis(api, seeded, token_factory):
         assert key in body
     assert body["filters"]["granularity"] == "month"
 
-    # 9 KPI fields on the executive response (schema: ExecutiveResponse)
+    # The nine of FR-016, nested under `figures` (contract §5). These names are
+    # the CONTRACT's, taken from `contracts/http-api.md` §5 -- not from
+    # `ExecutiveResponse`'s fields, which is how this test passed for as long as
+    # the implementation disagreed with FR-016 and so locked the divergence in
+    # rather than detecting it (C17). `test_executive_contract.py` (T041) is the
+    # authority on the set; this test checks the route end to end.
+    figures = body["figures"]
     expected = {
         "competitors_tracked",
-        "features_tracked",
-        "our_price_avg",
-        "our_price_index",
-        "our_market_share",
-        "our_presence",
-        "unconvertible_prices",  # KPI field (also top-level envelope field exists)
+        "approved_records_added",
+        "own_price_index",
+        "features_leading",
+        "features_lagging",
+        "own_share_largest_segment",
+        "own_vs_competitor_locations",
         "data_freshness",
         "review_queue",
     }
-    assert expected.issubset(set(body.keys()))
+    assert expected == set(figures), (
+        f"missing {sorted(expected - set(figures))}, "
+        f"unexpected {sorted(set(figures) - expected)}"
+    )
+    # `unconvertible_prices` is an ENVELOPE field (§3), never a tile.
+    assert "unconvertible_prices" not in figures
+    assert "unconvertible_prices" in body
 
-    # KPI items carry period/href/value semantics per schema
-    assert body["competitors_tracked"]["period"] is not None
-    assert "href" in body["competitors_tracked"]
+    # KPI items carry their period and a link (§5 rule 1, FR-015)
+    assert figures["competitors_tracked"]["period"] is not None
+    assert "link" in figures["competitors_tracked"]
 
 
 async def test_data_freshness_and_review_queue_shape(api, seeded, token_factory):
@@ -120,11 +132,11 @@ async def test_data_freshness_and_review_queue_shape(api, seeded, token_factory)
     assert r.status_code == 200, r.text
     body = r.json()
     # T047: freshness derived from computed_at + recomputing flag
-    freshness = body["data_freshness"]
+    freshness = body["figures"]["data_freshness"]
     assert "recomputing" in freshness
     assert "oldest_computed_at" in freshness
     # T046: review_queue is a route link with count always null for non-viewer
-    rq = body["review_queue"]
+    rq = body["figures"]["review_queue"]
     assert rq["count"] is None
     assert isinstance(rq["href"], str) and rq["href"]
 

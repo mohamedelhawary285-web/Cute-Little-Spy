@@ -38,6 +38,34 @@ export type ComparisonResponse = {
   "unconvertible_prices"?: number
 }
 
+export type DataFreshnessItem = {
+  "oldest_computed_at"?: string | null
+  "recomputing"?: boolean
+}
+
+export type ExecutiveFigures = {
+  "approved_records_added": KpiItem
+  "competitors_tracked": KpiItem
+  "data_freshness": DataFreshnessItem
+  "features_lagging": KpiItem
+  "features_leading": KpiItem
+  "own_price_index": KpiItem
+  "own_share_largest_segment": ShareKpiItem
+  "own_vs_competitor_locations": LocationsKpiItem
+  "review_queue"?: ReviewQueueItem | null
+}
+
+export type ExecutiveResponse = {
+  "compute_error"?: string | null
+  "computed_at"?: string | null
+  "figures"?: ExecutiveFigures | null
+  "filters"?: Record<string, unknown>
+  "record_counts"?: Record<string, unknown>
+  "stale_since"?: string | null
+  "state": SnapshotState
+  "unconvertible_prices"?: number
+}
+
 export type FeatureRow = {
   "cells": Record<string, "holds" | "does_not_hold" | "not_known">
   "feature_id": string
@@ -46,6 +74,25 @@ export type FeatureRow = {
 
 export type HTTPValidationError = {
   "detail"?: Array<ValidationError>
+}
+
+export type KpiItem = {
+  "link"?: string | null
+  "period"?: KpiPeriod | null
+  "value"?: number | number | null
+}
+
+export type KpiPeriod = {
+  "granularity"?: string | null
+  "label"?: string | null
+  "period_start"?: string | null
+}
+
+export type LocationsKpiItem = {
+  "competitors"?: number | null
+  "link"?: string | null
+  "own"?: number | null
+  "period"?: KpiPeriod | null
 }
 
 export type MarketShareFigure = {
@@ -67,6 +114,18 @@ export type PriceFigure = {
   "min"?: number | null
   "records"?: number
   "unconvertible"?: number
+}
+
+export type ReviewQueueItem = {
+  "count"?: null
+  "href": string
+}
+
+export type ShareKpiItem = {
+  "link"?: string | null
+  "period"?: KpiPeriod | null
+  "segment"?: string | null
+  "value"?: number | number | null
 }
 
 export type SnapshotState = "fresh" | "stale" | "computing"
@@ -138,6 +197,65 @@ export const comparisonResponseSchema = z.object({
   unconvertible_prices: z.number().int().optional()
 })
 
+export const dataFreshnessItemSchema = z.object({
+  oldest_computed_at: z.union([z.string().datetime(), z.null()]).optional(),
+  recomputing: z.boolean().optional()
+})
+
+export const kpiPeriodSchema = z.object({
+  granularity: z.union([z.string(), z.null()]).optional(),
+  label: z.union([z.string(), z.null()]).optional(),
+  period_start: z.union([z.string(), z.null()]).optional()
+})
+
+export const kpiItemSchema = z.object({
+  link: z.union([z.string(), z.null()]).optional(),
+  period: z.union([kpiPeriodSchema, z.null()]).optional(),
+  value: z.union([z.number(), z.number().int(), z.null()]).optional()
+})
+
+export const locationsKpiItemSchema = z.object({
+  competitors: z.union([z.number().int(), z.null()]).optional(),
+  link: z.union([z.string(), z.null()]).optional(),
+  own: z.union([z.number().int(), z.null()]).optional(),
+  period: z.union([kpiPeriodSchema, z.null()]).optional()
+})
+
+export const reviewQueueItemSchema = z.object({
+  count: z.null().optional(),
+  href: z.string()
+})
+
+export const shareKpiItemSchema = z.object({
+  link: z.union([z.string(), z.null()]).optional(),
+  period: z.union([kpiPeriodSchema, z.null()]).optional(),
+  segment: z.union([z.string(), z.null()]).optional(),
+  value: z.union([z.number(), z.number().int(), z.null()]).optional()
+})
+
+export const executiveFiguresSchema = z.object({
+  approved_records_added: kpiItemSchema,
+  competitors_tracked: kpiItemSchema,
+  data_freshness: dataFreshnessItemSchema,
+  features_lagging: kpiItemSchema,
+  features_leading: kpiItemSchema,
+  own_price_index: kpiItemSchema,
+  own_share_largest_segment: shareKpiItemSchema,
+  own_vs_competitor_locations: locationsKpiItemSchema,
+  review_queue: z.union([reviewQueueItemSchema, z.null()]).optional()
+})
+
+export const executiveResponseSchema = z.object({
+  compute_error: z.union([z.string(), z.null()]).optional(),
+  computed_at: z.union([z.string().datetime(), z.null()]).optional(),
+  figures: z.union([executiveFiguresSchema, z.null()]).optional(),
+  filters: z.record(z.string(), z.unknown()).optional(),
+  record_counts: z.record(z.string(), z.unknown()).optional(),
+  stale_since: z.union([z.string().datetime(), z.null()]).optional(),
+  state: snapshotStateSchema,
+  unconvertible_prices: z.number().int().optional()
+})
+
 export const validationErrorSchema = z.object({
   ctx: z.object({}).optional(),
   input: z.unknown().optional(),
@@ -182,7 +300,7 @@ export interface Operations {
     "project_id"?: string | null
     "region_id"?: string | null
     }
-    response: unknown
+    response: ExecutiveResponse
     responseStatus: 200
   }
   healthz_healthz_get: {
@@ -325,7 +443,7 @@ export class ApiClient {
       throw new ApiHttpError(response.status, body)
     }
 
-    if (response.status === 204) return undefined as Operations[K]['response']
+    if (response.status === 204) return undefined as unknown as Operations[K]['response']
     return (await response.json()) as Operations[K]['response']
   }
 }

@@ -12,10 +12,13 @@ from pydantic import ValidationError
 
 from api.schemas.analysis import (
     DataFreshnessItem,
+    ExecutiveFigures,
     ExecutiveResponse,
     KpiItem,
+    LocationsKpiItem,
     MarketShareFigure,
     ReviewQueueItem,
+    ShareKpiItem,
     SnapshotState,
 )
 
@@ -63,24 +66,48 @@ def test_review_queue_count_cannot_carry_a_number() -> None:
 def test_a_viewers_body_omits_review_queue() -> None:
     """Eight items, not nine with a hole (R14 resolution point 3)."""
     kpi = KpiItem(value=1)
-    viewer = ExecutiveResponse(
-        state=SnapshotState.FRESH,
+    figures = ExecutiveFigures(
         competitors_tracked=kpi,
-        features_tracked=kpi,
-        our_price_avg=kpi,
-        our_price_index=kpi,
-        our_market_share=kpi,
-        our_presence=kpi,
-        unconvertible_prices=kpi,
+        approved_records_added=kpi,
+        own_price_index=kpi,
+        features_leading=kpi,
+        features_lagging=kpi,
+        own_share_largest_segment=ShareKpiItem(value=1, segment="Premium"),
+        own_vs_competitor_locations=LocationsKpiItem(own=1, competitors=2),
         # `data_freshness` is its own shape (contract §5): the oldest `as of`
         # on the screen plus the recomputing flag, not a value KPI.
         data_freshness=DataFreshnessItem(oldest_computed_at=None, recomputing=False),
     )
-    assert viewer.review_queue is None
+    viewer = ExecutiveResponse(state=SnapshotState.FRESH, figures=figures)
+    assert viewer.figures is not None
+    assert viewer.figures.review_queue is None
     # Omitted from the body, not sent as null: a null would render as a tile
     # with no number, which is the "gap, placeholder or disabled tile" the
     # resolution explicitly rules out.
-    assert "review_queue" not in viewer.model_dump(exclude_none=True)
+    #
+    # Asserted against the PLAIN dump. This read `model_dump(exclude_none=True)`
+    # until C17, which could not fail for the right reason: that flag drops
+    # every null, so the key would have been absent whether or not the omission
+    # worked. What FR-016a actually requires is that this one key disappears
+    # while other nulls survive -- which is `ExecutiveFigures`'
+    # `model_serializer`, and is only visible in a dump that keeps nulls.
+    dumped = viewer.figures.model_dump()
+    assert "review_queue" not in dumped
+    # The control: a null `value` MUST still be present as null (FR-013).
+    kept = ExecutiveFigures(
+        competitors_tracked=KpiItem(value=None),
+        approved_records_added=kpi,
+        own_price_index=kpi,
+        features_leading=kpi,
+        features_lagging=kpi,
+        own_share_largest_segment=ShareKpiItem(value=None, segment=None),
+        own_vs_competitor_locations=LocationsKpiItem(own=None, competitors=None),
+        data_freshness=DataFreshnessItem(oldest_computed_at=None, recomputing=False),
+        review_queue=ReviewQueueItem(href="/app/reviews"),
+    ).model_dump()
+    assert kept["competitors_tracked"]["value"] is None
+    assert "value" in kept["competitors_tracked"]
+    assert "review_queue" in kept
 
 
 def test_extra_fields_are_refused() -> None:

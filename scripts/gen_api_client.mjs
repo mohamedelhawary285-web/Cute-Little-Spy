@@ -447,7 +447,14 @@ lines.push('      }')
 lines.push('      throw new ApiHttpError(response.status, body)')
 lines.push('    }')
 lines.push('')
-lines.push('    if (response.status === 204) return undefined as Operations[K][\'response\']')
+// A 204 carries no body. The cast goes through `unknown` because a typed
+// operation's response is a concrete object type, which `undefined` does not
+// overlap: TS2352. This only compiled while some operation still had an
+// `unknown` response -- the executive dashboard's, until it gained a schema
+// (C17) -- so typing the last untyped route turned a latent bug into a
+// build error. Fixed here, in the generator: the emitted file is generated
+// and a hand-edit would be erased by the next run and fail the drift job.
+lines.push("    if (response.status === 204) return undefined as unknown as Operations[K]['response']")
 lines.push('    return (await response.json()) as Operations[K][\'response\']')
 lines.push('  }')
 lines.push('}')

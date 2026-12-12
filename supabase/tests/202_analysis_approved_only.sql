@@ -9,7 +9,7 @@
 -- exactly.
 
 begin;
-select plan(14);
+select plan(15);
 
 select tests.create_user('own@ao2.example') as owner \gset
 select tests.create_tenant('ao2-acme') as acme \gset
@@ -162,9 +162,23 @@ select is((select c.obj ->> 'archived'
 -- 14. FR-017 structurally: the executive KPIs read the comparison's own
 -- output, so a KPI and the figure behind it cannot disagree.
 -- ---------------------------------------------------------------------------
-select is((app.analysis_executive(:'acme', :'f'::jsonb) -> 'our_price_avg' ->> 'value')::numeric,
-          (:'cmp'::jsonb -> 'prices' -> :'us' ->> 'avg')::numeric,
-          'the price KPI equals the comparison figure behind it (FR-017)');
+-- Copied straight through: the KPI IS the comparison's own figure. The key is
+-- `own_price_index` since C17 -- it was `our_price_avg`, a tile FR-016 never
+-- named, against a figure FR-016 never asked for.
+select is((app.analysis_executive(:'acme', :'f'::jsonb)
+             -> 'own_price_index' ->> 'value')::numeric,
+          (:'cmp'::jsonb -> 'prices' -> :'us' ->> 'index')::numeric,
+          'the price-index KPI equals the comparison figure behind it (FR-017)');
+
+-- Derived, not copied: FR-016 items 4 and 5 are counts OVER the comparison's
+-- feature rows, so this is the harder half of FR-017 -- a KPI computed from the
+-- comparison's output still cannot disagree with the matrix the user reads.
+select is((app.analysis_executive(:'acme', :'f'::jsonb)
+             -> 'features_leading' ->> 'value')::bigint,
+          (select count(*)
+             from pg_catalog.jsonb_array_elements(:'cmp'::jsonb -> 'features') as f(obj)
+            where f.obj ->> 'own_position' = 'leads'),
+          'the features-leading KPI counts the same rows the matrix shows (FR-017)');
 
 select * from finish();
 rollback;

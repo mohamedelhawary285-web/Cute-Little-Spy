@@ -221,15 +221,62 @@ class ComparisonResponse(_Envelope):
     figures: ComparisonFigures | None = None
 
 
+class KpiPeriod(_Base):
+    """The period a KPI covers (contract §5 rule 1, FR-015).
+
+    An object, as §5 writes it (`"period": {...}`), not a bare label: the
+    screen needs the machine-readable pair to re-apply the filter set on a
+    drill-through, and `label` is what it prints. All three come from the
+    filter set the figures were computed for, so a tile can never claim a
+    period its numbers do not belong to.
+    """
+
+    granularity: str | None = None
+    period_start: str | None = None
+    #: The printable form -- `2026-12`, `2026-Q4`, `2026`.
+    label: str | None = None
+
+
 class KpiItem(_Base):
     #: None means NO APPROVED DATA and renders a named empty state; 0 renders
     #: as zero (FR-013).
     value: float | int | None = None
-    currency: str | None = None
-    period: str | None = None
+    period: KpiPeriod | None = None
     #: The view this KPI came from, so every tile is activatable to its source
-    #: with the filter set carried.
-    href: str | None = None
+    #: with the filter set carried (contract §5 rule 1, FR-015). Named `link`
+    #: because that is what §5 rule 1 calls it; only item 8 uses `href`, which
+    #: is also §5's own spelling for a route rather than a figure.
+    #:
+    #: Carries NO query string: the client appends the active filter set to a
+    #: link that has none, so a link arriving with `?view=...` would be passed
+    #: through untouched and would silently drop the filter set.
+    link: str | None = None
+
+
+class ShareKpiItem(KpiItem):
+    """KPI item 6 — our share in the largest segment with an approved share.
+
+    The segment is named beside the number because a share percentage without
+    its segment is unreadable: 30% of *what* is the figure (FR-016 item 6).
+    `None` means no segment had an approved share, which is the same *no
+    approved data* case `value: None` reports.
+    """
+
+    segment: str | None = None
+
+
+class LocationsKpiItem(_Base):
+    """KPI item 7 — our approved locations against the competitors' total.
+
+    A pair, not one number, and neither half is inferred from the other: a
+    `None` competitor total means *no approved competitor locations*, which is
+    not zero (FR-013). Collapsing it to 0 would state a fact nobody approved.
+    """
+
+    own: int | None = None
+    competitors: int | None = None
+    period: KpiPeriod | None = None
+    link: str | None = None
 
 
 class ReviewQueueItem(_Base):
@@ -260,14 +307,96 @@ class DataFreshnessItem(_Base):
     recomputing: bool = False
 
 
-class ExecutiveResponse(_Envelope):
+class ExecutiveFigures(_Base):
+    """The nine KPIs of FR-016, under the names `contracts/http-api.md` §5 gives
+    them (**C17**).
+
+    The set is a product-owner-confirmed **MUST**, *fixed for R1*: every one of
+    the nine renders, and no tenth is added without a contract change. Until
+    2026-12-13 this model declared a different seven -- `features_tracked`,
+    `our_price_avg`, `our_market_share`, `our_presence` and an
+    `unconvertible_prices` *tile* -- which appear in no contract and no
+    requirement, flat on the envelope with no `figures` wrapper. The dashboard
+    UI was built against the contract and so matched nothing: `figures` was
+    always absent and the screen rendered zero tiles. The contract was not the
+    side that was wrong.
+
+    `unconvertible_prices` is an **envelope** field (§3) and deliberately not a
+    KPI: it qualifies every price figure on the screen rather than being one.
+    """
+
     competitors_tracked: KpiItem
-    features_tracked: KpiItem
-    our_price_avg: KpiItem
-    our_price_index: KpiItem
-    our_market_share: KpiItem
-    our_presence: KpiItem
-    unconvertible_prices: KpiItem
-    data_freshness: DataFreshnessItem
-    #: Owner, Admin and Analyst only.
+    approved_records_added: KpiItem
+    own_price_index: KpiItem
+    features_leading: KpiItem
+    features_lagging: KpiItem
+    own_share_largest_segment: ShareKpiItem
+    own_vs_competitor_locations: LocationsKpiItem
+    #: Owner, Admin and Analyst only — OMITTED, never nulled (FR-016a).
     review_queue: ReviewQueueItem | None = None
+    data_freshness: DataFreshnessItem
+
+    @model_serializer(mode="wrap")
+    def _omit_review_queue_for_viewer(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        """Drop item 8 entirely when it is absent, rather than sending null.
+
+        FR-016a makes the distinction load-bearing: *a Viewer's dashboard is
+        complete at eight items -- no gap, no placeholder, no disabled tile*. A
+        `review_queue: null` would be a ninth tile reporting nothing, which is
+        the gap the requirement forbids.
+
+        This is the hook pydantic-core itself calls, so it governs the HTTP body
+        and `model_dump()` alike. The route previously achieved the same thing
+        with `response_model=None` plus a hand-dumped dict, which worked on the
+        wire but erased the response schema from the OpenAPI document -- the
+        dashboard's `200` content was `{}`, so `packages/api-client` typed the
+        whole body `unknown` and nothing could see C17's divergence. See
+        `MarketShareFigure._omit_share_when_unapproved`, which chose this hook
+        over that trade for the same reason.
+
+        Deliberately NOT `response_model_exclude_none`: every `value` here is
+        `| None` precisely so a null can mean *we looked and found nothing*
+        (FR-013), and stripping all nulls would destroy that. Only this one key
+        is conditional.
+        """
+        data = handler(self)
+        if self.review_queue is None:
+            data.pop("review_queue", None)
+        return data
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: Any, handler: GetJsonSchemaHandler
+    ) -> dict[str, Any]:
+        """Restore the shape the wrap serializer hides from the schema.
+
+        Same mechanism and same reason as
+        `MarketShareFigure.__get_pydantic_json_schema__`: a `model_serializer`
+        returns an unannotated mapping, so pydantic emits a bare open object in
+        **serialization** mode, which is the mode FastAPI uses for response
+        schemas. Without this the `response_model` added for C17 would publish
+        an empty object and the generated client would be no better typed than
+        the `response_model=None` it replaced.
+
+        `review_queue` stays OUT of `required` and keeps its nullable entry,
+        which is what makes the omission contract-valid: the schema permits the
+        key to be absent and FR-016a is the rule that it MUST be for a Viewer.
+        """
+        schema = handler(core_schema)
+        if "properties" in schema:
+            return schema
+        restored = dict(cls.model_json_schema(mode="validation"))
+        restored.pop("default", None)
+        restored["properties"] = {
+            name: {k: v for k, v in prop.items() if k != "default"}
+            for name, prop in restored.get("properties", {}).items()
+        }
+        return restored
+
+
+class ExecutiveResponse(_Envelope):
+    #: `null` only in the `computing` state, exactly as on the comparison route
+    #: (contract §3): a question with no prior figure carries no figures at all.
+    figures: ExecutiveFigures | None = None

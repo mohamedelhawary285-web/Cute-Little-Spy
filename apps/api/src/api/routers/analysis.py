@@ -24,6 +24,7 @@ from api.deps.current_user import CurrentUser, current_user
 from api.problems import ProblemException, problem
 from api.schemas.analysis import (
     ComparisonResponse,
+    ExecutiveFigures,
     ExecutiveResponse,
     ReviewQueueItem,
     SnapshotState,
@@ -412,10 +413,19 @@ async def comparison(
     "/analysis/dashboard/executive",
     summary="The executive KPI set",
     # The Viewer's ninth tile is OMITTED, not nulled (FR-016a, contract §5
-    # rule 5), so the handler returns a dumped dict with the key absent and
-    # the response model is skipped at serialization -- the model itself is
-    # still the validator, every body is built through it.
-    response_model=None,
+    # rule 5). That is `ExecutiveFigures`' own `model_serializer`, which is the
+    # hook pydantic-core calls, so the omission survives a declared
+    # `response_model` and this route no longer has to hand-dump its body.
+    #
+    # It was `response_model=None` until C17, and that was the root cause of
+    # C17 rather than a detail of it: with no declared model FastAPI published
+    # no response schema, so the dashboard's `200` content was `{}`,
+    # `contracts/openapi.foundation.json` carried nothing, and
+    # `packages/api-client` typed the whole body `unknown`. The backend could
+    # then drift from its own frozen contract -- a different KPI set under a
+    # different envelope -- with every gate still green and no type, test or
+    # client-drift job able to see it.
+    response_model=ExecutiveResponse,
 )
 @contract("draft")
 async def executive_dashboard(
@@ -458,67 +468,66 @@ async def executive_dashboard(
     if served.get("not_modified"):
         return Response(status_code=304, headers=dict(response.headers))  # type: ignore[return-value]
 
-    # The period label every KPI carries (contract §5 rule 1): derived from the
-    # filter set, the same period the figures were computed for.
-    period = _period_label(filters["period_start"], filters["granularity"])
-    figures: dict[str, Any] = dict(served["snapshot"].figures) if served.get("snapshot") else {}
+    # The period every KPI carries (contract §5 rule 1): an object, derived
+    # from the filter set, for the same period the figures were computed for.
+    period = {
+        "granularity": filters["granularity"],
+        "period_start": filters["period_start"],
+        "label": _period_label(filters["period_start"], filters["granularity"]),
+    }
 
     if served.get("computing"):
-        # A question with no prior figure past the bound: the KPI set has
-        # nothing to say yet. Every value is null — which per FR-013 renders
-        # the named empty state, honestly, while the queue computes.
-        freshness = {"oldest_computed_at": None, "recomputing": True}
-        review = None if tenant.role == "viewer" else {"count": None, "href": "/app/reviews"}
+        # A question with no prior figure past the inline bound carries NO
+        # figures at all -- contract §3: `figures: null`, `computed_at: null`,
+        # and the client renders the computing state rather than an empty
+        # dashboard (FR-030). This returned a fully nulled KPI set until C17,
+        # which read on the wire as nine tiles that had all found nothing --
+        # FR-013's *no approved data*, which is a different and false claim.
         return ExecutiveResponse(
             state=SnapshotState.COMPUTING,
             computed_at=None,
             stale_since=None,
             filters=served["filters"],
-            competitors_tracked={"value": None, "period": period},
-            features_tracked={"value": None, "period": period},
-            our_price_avg={"value": None, "currency": None, "period": period},
-            our_price_index={"value": None, "period": period},
-            our_market_share={"value": None, "period": period},
-            our_presence={"value": None, "period": period},
-            unconvertible_prices={"value": 0, "period": period},
-            data_freshness=freshness,
-            review_queue=ReviewQueueItem(**review) if review else None,
+            figures=None,
         )
 
     snap = served["snapshot"]
-    payload = figures
-    # review_queue is the API's to gate, not the aggregate's (0036 note): a
-    # Viewer's body omits it entirely (FR-016a, contract §5 rule 5).
-    review = payload.pop("review_queue", None)
+    payload = dict(snap.figures)
+    # Envelope fields (contract §3) travel in the aggregate's payload beside
+    # the KPIs; they are not KPIs and are lifted out before the set is built.
     record_counts: dict[str, Any] = payload.pop("record_counts", {})
-    raw_freshness = payload.get("data_freshness") or {}
+    unconvertible = payload.pop("unconvertible_prices", 0)
+    # review_queue is the API's to gate, not the aggregate's (0036 note).
+    # FR-016a: a Viewer's dashboard is complete at eight items -- no gap, no
+    # placeholder, no disabled tile -- so item 8 is dropped to None here and
+    # `ExecutiveFigures`' serializer removes the key entirely.
+    review = payload.pop("review_queue", None)
+    if tenant.role == "viewer":
+        review = None
 
-    body = ExecutiveResponse(
+    def _kpi(key: str) -> dict[str, Any]:
+        """One KPI, with the period it covers attached (contract §5 rule 1)."""
+        return {**payload[key], "period": period}
+
+    return ExecutiveResponse(
         state=snap.state,
         computed_at=snap.computed_at,
         stale_since=snap.stale_since,
         filters=snap.filters,
-        competitors_tracked={**payload["competitors_tracked"], "period": period},
-        features_tracked={**payload["features_tracked"], "period": period},
-        our_price_avg={**payload["our_price_avg"], "period": period},
-        our_price_index={**payload["our_price_index"], "period": period},
-        our_market_share={**payload["our_market_share"], "period": period},
-        our_presence={**payload["our_presence"], "period": period},
-        unconvertible_prices={**payload["unconvertible_prices"], "period": period},
-        data_freshness={
-            "oldest_computed_at": raw_freshness.get("value"),
-            "recomputing": bool(raw_freshness.get("recomputing", False)),
-        },
-        review_queue=ReviewQueueItem(**review) if review else None,
         record_counts=record_counts,
+        unconvertible_prices=unconvertible,
+        figures=ExecutiveFigures(
+            competitors_tracked=_kpi("competitors_tracked"),
+            approved_records_added=_kpi("approved_records_added"),
+            own_price_index=_kpi("own_price_index"),
+            features_leading=_kpi("features_leading"),
+            features_lagging=_kpi("features_lagging"),
+            own_share_largest_segment=_kpi("own_share_largest_segment"),
+            own_vs_competitor_locations=_kpi("own_vs_competitor_locations"),
+            review_queue=ReviewQueueItem(**review) if review else None,
+            data_freshness=payload.get("data_freshness") or {},
+        ),
     )
-    if tenant.role == "viewer":
-        # FR-016a: a Viewer's dashboard is complete at eight items — no gap, no
-        # placeholder. Omitted, not nulled (contract §5 rule 5).
-        dumped = body.model_dump(mode="json")
-        dumped.pop("review_queue", None)
-        return dumped
-    return body.model_dump(mode="json")
 
 
 def _period_label(period_start: str, granularity: str) -> str:
