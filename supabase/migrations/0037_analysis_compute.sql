@@ -68,8 +68,10 @@ begin
   -- Born stale rather than born fresh: the read path serves only
   -- `stale_at is null` as fresh, and a stale snapshot with an empty payload is
   -- the COMPUTING state, not the stale state -- the two are told apart by
-  -- whether computed_at has ever been set, which is why FR-026's three states
-  -- are defined on both columns and not on stale_at alone.
+  -- whether the payload is empty, NOT by computed_at: that column is NOT NULL
+  -- default now(), so the born-stale row below already carries a computation
+  -- time and can never report "never computed". FR-026's three states are
+  -- defined on stale_at together with the emptiness of payload.
   insert into public.analysis_snapshots
          (tenant_id, view_kind, filter_hash, filters, payload, record_counts,
           computed_ms, stale_at, project_id)

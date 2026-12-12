@@ -391,8 +391,10 @@ Two consequences worth stating plainly, because both are load-bearing:
 - **Born stale, not born fresh.** A snapshot exists from step 1 with an empty payload and
   `stale_at = now()`. The read path serves only `stale_at is null` as fresh (§10), and a stale
   snapshot with an empty `payload` is the **computing** state, not the stale state — the two are
-  distinguished by whether `computed_at` has ever been set, which is why FR-026's three states are
-  defined on both columns and not on `stale_at` alone.
+  told apart by whether `payload` is empty, **not** by `computed_at`. `computed_at` is
+  `NOT NULL default now()` (§4.1), so step 1's born-stale row already carries a computation time
+  and can never report "never computed". FR-026's three states are therefore defined on `stale_at`
+  together with the emptiness of `payload`.
 - **The re-enqueue in step 3 must not be swallowed.** It carries the same `(job_type, payload_hash)`
   key as the job that is running it, so a deduplication rule covering *running* work would collapse
   the successor into its own predecessor and leave the snapshot stale until the five-minute

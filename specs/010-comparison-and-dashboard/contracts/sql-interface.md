@@ -170,7 +170,12 @@ itself. Without this, a snapshot that was already stale when a compute began is 
 on a payload that predates the approval, and FR-029's backstop — which sweeps only snapshots still
 marked stale — can never recover it.
 
-Then one `pgmq` message per row just marked, payload `(tenant_id, view_kind, filter_hash)`.
+Then one `pgmq` message per row just marked, payload
+`(tenant_id, view_kind, filter_hash, filters)`. The hash is the deduplication key; `filters` is
+the canonical filter set, read from the snapshot row being marked, because `filter_hash` is a
+one-way digest and the worker cannot reverse it (`plan.md` §2 and T067 both require `filters`).
+Migration `0042` is the single enqueue path and sends both fields; where no snapshot row exists
+the hash is unusable, so there is nothing to enqueue.
 
 - The `newly_stale` flag is the idempotence (FR-027): a bulk approval of 500 records enqueues each
   affected snapshot once, and the enqueued jobs deduplicate by `(job_type, payload_hash)`.
