@@ -27,7 +27,9 @@ from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_serializer
+from pydantic.json_schema import GetJsonSchemaHandler
+from pydantic.functional_serializers import SerializerFunctionWrapHandler
 
 __all__ = [
     "ComparisonFigures",
@@ -102,11 +104,74 @@ class MarketShareFigure(_Base):
     #: Absent entirely when `approved` is false — not null, not zero (FR-008).
     share_pct: float | None = Field(default=None, exclude=False)
 
-    def model_dump(self, **kwargs: Any) -> dict[str, Any]:  # type: ignore[override]
-        data = super().model_dump(**kwargs)
+    @model_serializer(mode="wrap")
+    def _omit_share_when_unapproved(
+        self, handler: SerializerFunctionWrapHandler
+    ) -> dict[str, Any]:
+        """Drop `share_pct` entirely when nothing is approved (FR-008).
+
+        This was a `model_dump` override until 2026-12-12, and that override was
+        **dead code on the response path**. FastAPI serialises a declared
+        `response_model` through pydantic-core's serialiser, which never calls a
+        Python-level `model_dump`, so the key survived as `share_pct: null` in
+        every HTTP body while `model_dump()` called directly looked correct --
+        which is why the unit-level reasoning and the wire disagreed for so long.
+
+        A `model_serializer` is the hook pydantic-core itself invokes, so it
+        applies to the HTTP body and to `model_dump()` alike. Deliberately NOT
+        fixed by giving the route `response_model=None` and dumping by hand, the
+        way the executive-dashboard route omits its ninth tile: that works, but
+        it erases the response schema from the OpenAPI document (the dashboard's
+        `200` content is `{}` for exactly this reason), and
+        `contracts/openapi.foundation.json` is what `packages/api-client` is
+        generated from. Keeping `ComparisonResponse` typed on the wire matters
+        more than symmetry with the sibling route.
+
+        Also deliberately not `response_model_exclude_none`: every other value
+        field here is `| None` precisely so a null can mean "we looked and found
+        nothing", and stripping all of them would destroy that distinction. Only
+        this one key is conditional, and only when `approved` is false.
+        """
+        data = handler(self)
         if not self.approved:
             data.pop("share_pct", None)
         return data
+
+    @classmethod
+    def __get_pydantic_json_schema__(
+        cls, core_schema: Any, handler: GetJsonSchemaHandler
+    ) -> dict[str, Any]:
+        """Restore the shape the wrap serializer hides from the schema.
+
+        A `model_serializer` returns an unannotated mapping, so pydantic cannot
+        infer the output shape and emits a bare open object
+        (`{"type": "object", "additionalProperties": true}`) in **serialization**
+        mode -- which is the mode FastAPI uses for response schemas. Left alone
+        that would silently gut this figure's entry in
+        `contracts/openapi.foundation.json`, and `packages/api-client` is
+        generated from that document, so the screens would lose the type.
+
+        Validation mode is untouched by the serializer, and for this model the
+        two shapes are the same, so it is the honest source to rebuild from. The
+        input `default` is dropped: a serialization schema describes a body that
+        has already been produced, where a validation default means nothing --
+        and the frozen document records none, so this keeps the generated
+        document byte-identical rather than quietly rewriting the contract.
+
+        `share_pct` stays OUT of `required` and keeps `number | null`, which is
+        what makes the omission contract-valid: the schema permits the key to be
+        absent, and FR-008 is the rule that it MUST be when nothing is approved.
+        """
+        schema = handler(core_schema)
+        if "properties" in schema:
+            return schema
+        restored = dict(cls.model_json_schema(mode="validation"))
+        restored.pop("default", None)
+        restored["properties"] = {
+            name: {k: v for k, v in prop.items() if k != "default"}
+            for name, prop in restored.get("properties", {}).items()
+        }
+        return restored
 
 
 class PresenceFigure(_Base):

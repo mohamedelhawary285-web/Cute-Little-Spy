@@ -377,21 +377,6 @@ async def test_own_position_is_derived_from_the_cells_it_reports(api, seeded, to
         )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "FR-008 is violated on this route TODAY: the body carries share_pct=null instead of "
-        "omitting the key. The SQL is correct -- app.analysis_comparison returns {approved:false} "
-        "with no share_pct -- and MarketShareFigure.model_dump (schemas/analysis.py:105-109) pops "
-        "the key as intended. But FastAPI serialises a declared response_model through "
-        "pydantic-core, which never calls a Python model_dump override, so the pop is dead code on "
-        "this path. The executive-dashboard route avoids it by declaring response_model=None and "
-        "calling body.model_dump(mode='json') itself (routers/analysis.py:418,521); the comparison "
-        "route returns ComparisonResponse directly (:363,:399) and does not. strict=True so this "
-        "turns red the moment it is fixed and the marker must be removed. See the T027 note in "
-        "specs/010-comparison-and-dashboard/tasks.md."
-    ),
-)
 async def test_a_company_with_no_approved_share_has_no_share_pct_key(api, seeded, token_factory):
     """T031b / FR-008: the market-share figure's negative half.
 
@@ -401,6 +386,14 @@ async def test_a_company_with_no_approved_share_has_no_share_pct_key(api, seeded
 
     Driven by asking for a period the seed has no approved shares in, which
     needs no writes: the seeded shares are all period 2026-12.
+
+    This was `xfail(strict=True)` when first written on 2026-12-12: the SQL was
+    right but the HTTP body carried `share_pct: null`, because FastAPI
+    serialises a declared `response_model` through pydantic-core and never calls
+    a Python `model_dump` override -- so the override that was meant to strip
+    the key was dead code on this path. Fixed by replacing it with a
+    `model_serializer`, the hook pydantic-core does invoke. The marker is gone
+    because the behaviour is correct, not because the assertion was relaxed.
     """
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     params: list[tuple[str, str]] = [("competitor_ids", c) for c in seeded["competitors"]]

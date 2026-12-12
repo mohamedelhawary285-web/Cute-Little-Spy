@@ -164,9 +164,9 @@ record's own effective date, an index above 100 for an above-average competitor,
 approved locations in the region and its descendants, and every figure stating its provenance.
 
 > **Phase 3 status, reconciled 2026-12-12 against the tree, not against the ticks.**
-> 18 tasks: **11 done, 7 open.** The whole server side of US9 is delivered and gated
-> (T030–T037, T036a). The count moved twice: T026 gained a tick it had earned, T031b lost one it
-> had not.
+> 18 tasks: **12 done, 6 open.** The whole server side of US9 is delivered and gated
+> (T030–T037, T036a). The count moved three times: T026 gained a tick it had earned, T031b lost
+> one it had not — and then earned it back once the defect its new assertion exposed was fixed.
 >
 > **The pattern worth remembering: three ticked tasks each said "asserted in T027", and none of
 > those assertions existed.** A tick that depends on another task's evidence is only as good as
@@ -176,11 +176,13 @@ approved locations in the region and its descendants, and every figure stating i
 > - **T031a, T032 — ticks stand, now on real evidence.** `own_position` is asserted by recomputing
 >   it from the same response's `cells`; the price index by recomputing the formula *and* checking
 >   the set's mean index is 100. Both pass.
-> - **T031b — unticked.** Writing its assertion found that the guarantee holds in SQL but **not
->   over HTTP**: FastAPI serialises a declared `response_model` through pydantic-core and never
->   calls the `model_dump` override that strips the key, so the body carries `share_pct: null`
->   where FR-008 requires no key. Pinned as `xfail(strict=True)`. The fix is known and deliberately
->   not applied here.
+> - **T031b — unticked, then fixed and re-ticked.** Writing its assertion found that the
+>   guarantee held in SQL but **not over HTTP**: FastAPI serialises a declared `response_model`
+>   through pydantic-core and never calls the `model_dump` override that strips the key, so the
+>   body carried `share_pct: null` where FR-008 requires no key. Replaced with a
+>   `model_serializer`, with the JSON-schema shape restored so the frozen contract is untouched.
+>   This is the one that justifies the whole exercise: the defect was invisible to every
+>   unit-level check, because `model_dump()` called directly behaved correctly.
 > - **T026 ticked** — 10 assertions on disk. Its "three response states" and `figures` shape sit in
 >   T027's file, which needs a seeded snapshot; recorded, not moved.
 > - **T027 stays open.** The three borrowed assertions now exist, but US9's acceptance scenarios
@@ -251,7 +253,7 @@ approved locations in the region and its descendants, and every figure stating i
       expected position from the `cells` of the same response rather than checking enum membership,
       so a figure reporting `level` everywhere would fail it. **Passes.** The tick is kept because
       the evidence now exists on disk, not because it was there before
-- [ ] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027 — **UNTICKED
+- [x] T031b [US9] Implement the market-share figure's negative half inside T030: a company with no approved share for the period returns `approved: false` with **no `share_pct` key at all**, never `0` and never an inferred value (FR-008), asserted in T027 — **UNTICKED
       2026-12-12: delivered in SQL, NOT over HTTP.** `app.analysis_comparison` is correct — called
       directly it returns `{"approved": false}` with no `share_pct` key — and
       `MarketShareFigure.model_dump` (`apps/api/src/api/schemas/analysis.py:105-109`) pops the key
@@ -265,9 +267,22 @@ approved locations in the region and its descendants, and every figure stating i
       **`xfail(strict=True)`** so it turns red the moment the route is fixed and the marker must
       come off. `null` is milder than the `0` FR-008 chiefly guards against — a reader cannot
       mistake it for a measurement — but the requirement says *no key at all*, and the two routes
-      disagreeing is its own defect. **Fix is two lines on the comparison route, in the pattern the
-      dashboard route already proves; not applied here because it changes a response path with
-      ETag/304 behaviour and 100 passing tests, and that wants its own review.**
+      disagreeing is its own defect. **FIXED 2026-12-12 — re-ticked.** Not by the dashboard
+      route's pattern after all: `response_model=None` would have erased this route's `200` schema
+      from `contracts/openapi.foundation.json` (the dashboard's entry is `{}` for exactly that
+      reason), and `packages/api-client` is generated from that document, so the screens would lose
+      the `ComparisonResponse` type. Fixed instead with a **`model_serializer`** on
+      `MarketShareFigure` — the hook pydantic-core itself invokes, so it applies to the HTTP body
+      and to `model_dump()` alike — plus a `__get_pydantic_json_schema__` that restores the shape
+      the wrap serializer hides from **serialization**-mode schema generation, which is the mode
+      FastAPI uses for responses. Also **not** `response_model_exclude_none`: every other value
+      field here is `| None` precisely so a null can mean "we looked and found nothing", and
+      stripping all of them would destroy that distinction. **The generated OpenAPI document is
+      byte-identical to the frozen contract**, verified, so no regeneration and no client change.
+      `share_pct` was already outside `required`, so omitting it was contract-valid all along.
+      The `xfail` marker is gone because the behaviour is correct, not because the assertion was
+      relaxed — disabling the serializer still fails it with
+      `assert 'share_pct' not in {'approved': False, 'share_pct': None}`.
 - [x] T032 [US9] Implement price conversion inside T030 through `v_prices_base_currency` at each record's own effective date, and the index on a scale where the comparison set's average is 100 (FR-006, FR-007, D5)
       — **phantom dependency discharged 2026-12-12.**
       `test_the_price_index_is_a_scale_whose_set_average_is_100` asserts it twice over: each
