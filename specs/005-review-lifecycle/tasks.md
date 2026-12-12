@@ -298,31 +298,44 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
       untouched, and it passes with or without the migration, so nothing is masked). **This makes
       T035 blocking rather than merely desirable:** until the controlled path exists, an approved
       record cannot be corrected at all.
-- [ ] T038 [US3] **OPEN SECURITY GAP, confirmed empirically 2026-12-12 — the reviewed-row lock
-      does not hold against an `ON DELETE CASCADE`.** PostgreSQL executes a referential action as
-      the **referencing table's owner**, so inside a cascaded delete `current_user` is `postgres`
-      and `app.review_writer_context()` returns **true** — the guard permits it. Measured on PG
-      17.12: an Analyst deleted a **draft** company and the cascade destroyed its **approved**
-      `market_share` child (`approved_child_left = 0`), with no Owner/Admin gate, no reason and no
-      audit entry. **This predates `0045`**: the same probe with a **`submitted`** child, a state
-      `0030` has guarded since spec 005 landed, also returns 0. `0045` inherited a porous guard
-      rather than introducing one, and `480` test 6 could not catch it because its draft row has no
-      children. Reachable FKs: `headcount`, `locations`, `market_share` cascade from `companies`
-      (`products` is RESTRICT); `features`, `prices`, `market_share`, `messaging` cascade from
-      `products`; `locations`, `market_share` cascade from `regions`.
-      **Two candidate fixes, and the choice is a real fork — do not pick one silently:**
-      (a) *Guard the parent.* A `BEFORE DELETE` trigger on `companies` / `products` / `regions`
-      refusing when a reviewed-or-approved child exists and the caller is not a writer. Additive,
-      changes no FK and no existing semantics, and at the parent level `current_user` is still the
-      client so the present discriminator works. Needs the FK graph enumerated.
-      (b) *Strengthen the discriminator.* Require privilege **and** a transaction-local intent
-      marker that only the controlled path sets, so a cascade — which has the privilege but no
-      marker — is refused. More robust and closes the class rather than the instance, but it
-      redefines `app.review_writer_context`, which `tg_review_state_immutable`,
-      `app.transition_record`, `420_transition_matrix.sql`, `300_review_state_draft_only.sql` and
-      `apps/api/tests/integration/test_approved_edit_policies.py` all depend on — that last one
-      asserts the owner IS a writer context with no marker set, and would have to change.
-      (a) is recommended as the containment step; (b) as the follow-up if the class is to be closed.
+- [x] T038 [US3] **FIXED — `0046_cascade_parent_guard.sql` + `490_cascade_parent_guard.sql`.**
+      The reviewed-row lock did not hold against an `ON DELETE CASCADE`:
+      PostgreSQL executes a referential action as the **referencing table's owner**, so inside a
+      cascaded delete `current_user` is the table owner, `app.review_writer_context()` returns
+      **true** and `app.tg_reviewed_row_lock()` waves the row through. Measured on PG 17.12 with a
+      probe trigger: an Analyst deleted a **draft** company and the cascade destroyed its
+      **approved** `market_share` child (`approved_child_left = 0`), with no Owner/Admin gate, no
+      reason and no audit entry. **It predated `0045`** — the same probe with a **`submitted`**
+      child, a state `0030` has guarded since spec 005 landed, was destroyed too; `0045` inherited
+      a porous guard, and `480` test 6 could not catch it because its draft row has no children.
+      **Fix: guard the parent** — option (a) of the two recorded here, chosen for being additive.
+      A `BEFORE DELETE` trigger `app.tg_reviewed_child_lock()` refuses a client-session delete of a
+      parent when any cascade child is `submitted`, `under_review`, `resubmitted` or `approved`.
+      The parent is the only place the bypass can be opened, and at that point the cascade has not
+      begun, so `current_user` is still the client and the existing discriminator works. The
+      privilege is checked against the **child**, both because the child is what would be destroyed
+      and because `regions` carries no `review_state`, so asking about the parent would raise
+      `undefined_column`. The parent/child pairs are **derived from the FK catalog at migration
+      time**, not hand-listed: 12 cascade FKs across `companies`, `products` and `regions`, every
+      one `(tenant_id, X) -> (tenant_id, id)`, and all 12 child columns already indexed so the
+      guard costs an index probe. `490` assertion 10 fails if a later cascade FK arrives unguarded.
+      Verified both directions: **6 of 10 failed** before the migration (1-5 and 10), **10 of 10**
+      after, and the original hand probe now raises `42501` instead of returning `DELETE 1`.
+      Assertions 6-8 are the load-bearing ones — a guard that simply refused every parent delete
+      would satisfy 1-5 and make the product unusable, so a draft-only parent, a childless parent
+      and a **rejected** child must all stay deletable. `010_grants.sql` assertion 6 caught the one
+      defect in the first cut: `create function` grants EXECUTE to PUBLIC, and `0045` had not
+      needed a revoke because `create or replace` preserves grants.
+- [ ] T039 [US3] **Follow-up, not urgent:** option (b), closing the class rather than this
+      instance. Require the privilege **and** a transaction-local intent marker that only the
+      controlled path sets, so any context holding the privilege incidentally — a cascade today,
+      some future definer function tomorrow — is refused for lacking it. `0046` contains the known
+      instance; this would make the discriminator unforgeable. It is deferred because it redefines
+      `app.review_writer_context` and every dependant: `app.tg_review_state_immutable`,
+      `app.transition_record`, `420_transition_matrix.sql`, `300_review_state_draft_only.sql`, and
+      `apps/api/tests/integration/test_approved_edit_policies.py`, which asserts the owner IS a
+      writer context with no marker set and would have to change. Worth doing alongside T035,
+      whose `app.edit_approved_record` is the function that would set the marker.
 - [ ] T036 [P] [US3] [US4] pgTAP for T035: both policies, the Owner/Admin delete gate, the
       mandatory reason, the audit entry per action, and — as the regression that would have caught
       the 2026-12-12 finding — that **no client role can delete or edit an approved row outside
