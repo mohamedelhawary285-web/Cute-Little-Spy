@@ -280,6 +280,7 @@ recomputation produces the new value; assert double delivery changes nothing.
 
 - [x] T063 [US12] Implement `app.invalidate_analysis_snapshots(uuid, app.analysis_dimension, uuid) → integer` (**security definer**) in `supabase/migrations/NNNN_analysis_invalidation.sql` exactly as `contracts/sql-interface.md` §6 specifies: the `for update` CTE that matches **every** consuming snapshot, bumps `stale_gen`, and keeps the earliest `stale_at` via `coalesce` — **not** `and s.stale_at is null`, which loses any approval landing mid-recompute — and `d.company_id is null` for tenant-wide dependencies
 - [x] T064 [US12] Enqueue one `pgmq` message inside T063 for each snapshot whose `newly_stale` flag is true — read from the **pre-update** row in the CTE, never as `stale_at = now()`, which is the transaction timestamp and would fire once per record in a bulk approval — payload `(tenant_id, view_kind, filter_hash, filters)` — `filters` read from the snapshot row being marked, since T067's worker requires the canonical filter set and cannot reverse the digest (shipped this way in migration `0042`) — so duplicate invalidations collapse by payload hash
+- [x] T064b [US12] Widen T064's enqueue test to `newly_stale or failed` in forward-only migration `0044`, and clear `compute_failed_at`/`compute_error` in the marking update so the new condition is self-limiting — a dead-lettered snapshot is stale already, so T064's gate skipped it while FR-029's backstop skips `compute_failed_at is not null` and the read path enqueues only for an absent or computing snapshot, leaving **no** recovery path at all (ADR `docs/decisions/0014-dead-letter-reenqueue.md`, `supabase/tests/320_analysis_dead_letter_reenqueue.sql`). Includes the sibling guard on the worker's dead-letter annotation, which could otherwise stamp an error onto a figure a concurrent message had already published
 - [x] T064a [US12] Add the `AFTER UPDATE OF timezone, base_currency ON public.tenants` trigger in T063's migration, calling the **separate** `app.invalidate_analysis_snapshots_all(uuid)` entry point of `contracts/sql-interface.md` §7 — **not** the per-dimension function with a null `company_id`, whose matcher reads `d.company_id = p_company_id`, never true against null, so only already-tenant-wide dependency rows would match and every comparison of named competitors would stay fresh. Neither column is part of the filter set, so the `filter_hash` does not move and the snapshot would otherwise rest silently on the old timezone or base currency
 - [x] T065 [US12] Add the per-dimension `AFTER INSERT OR UPDATE OR DELETE … FOR EACH ROW` triggers on every table named in `app.analysis_dimension`, firing only on the approved-boundary crossings tabulated in `contracts/sql-interface.md` §7, in `supabase/migrations/NNNN_analysis_invalidation_triggers.sql`
 - [x] T066 [US12] Add the RI-cascade guard to T065's triggers using `pg_catalog.pg_trigger_depth()`, matching the mechanism `0009_foundation_audit.sql` already uses, so a `tenants` deletion does not fire them
@@ -474,6 +475,19 @@ and unimplemented (D15).
   item 8 is a route to spec `005`'s review queue carrying **no count**; new FR-016a bars every
   non-approved count from both screens; no exemption from Principle V is claimed. T052 is now the
   verification step, not the amendment
+- **T064's enqueue test left a dead-lettered snapshot unrecoverable** (2026-12-12, forward-only
+  migration `0044`, task T064b). The `newly_stale` gate enqueues only on a fresh-to-stale
+  transition. A dead-lettered snapshot is stale already, so no approval ever reached it — and
+  `0039`'s backstop excludes `compute_failed_at is not null` on purpose, while the read path
+  enqueues only for an absent or computing snapshot, so **nothing in the system recomputed it
+  again**. Not a missed 60-second target but an unbounded FR-025 breach, the same shape as the
+  T017c correction below: a counter cannot defend a row nothing will act on. `0044` widens the gate
+  to `newly_stale or failed` and clears the error columns when marking, which keeps the new
+  condition self-limiting and re-arms the backstop. **Consequence to reconcile:** the error now
+  leaves the figure on the next approval, before the retry resolves, which departs from FR-028 as
+  worded. **Also found and NOT fixed:** the production backstop is hourly, not five-minutely —
+  `0039` reads `app.cron_backstop_schedule` once at migration time, so `alter database … set`
+  reschedules nothing and `cron.job` still holds `0 * * * *`. See the ADR's handoff note.
 - **The T017c register-before-read order has been corrected** (2026-12-12, forward-only migration
   `0043`, task T017f). T017c moved the snapshot and dependency registration ahead of the aggregate
   read and recorded that this closed the window an approval could slip through. It did not. Both run

@@ -287,7 +287,8 @@ The guard is required **and** the grant is narrowed — neither alone:
 -- inside app.invalidate_analysis_snapshots
 with matched as (
   select s.id, s.view_kind, s.filter_hash,
-         (s.stale_at is null) as newly_stale   -- read BEFORE the update
+         (s.stale_at is null) as newly_stale,  -- read BEFORE the update
+         (s.compute_failed_at is not null) as failed        -- migration 0044
     from public.analysis_snapshots s
    where s.tenant_id = p_tenant_id
      and exists (
@@ -301,19 +302,40 @@ with matched as (
 ), bumped as (
   update public.analysis_snapshots s
      set stale_at  = coalesce(s.stale_at, now()),  -- keep the FIRST staleness time
-         stale_gen = s.stale_gen + 1               -- but count EVERY invalidation
+         stale_gen = s.stale_gen + 1,              -- but count EVERY invalidation
+         compute_failed_at = null,                 -- 0044: makes `failed` self-
+         compute_error     = null                  -- limiting, and re-arms 0039
     from matched m
    where s.tenant_id = p_tenant_id and s.id = m.id
   returning s.id
 )
-select id, view_kind, filter_hash from matched where newly_stale;
--- then one pgmq.send per returned row, payload (tenant_id, view_kind, filter_hash)
+select id, view_kind, filter_hash from matched where newly_stale or failed;
+-- then one pgmq.send per returned row, payload
+-- (tenant_id, view_kind, filter_hash, filters)
 ```
 
 The `newly_stale` flag is read from the pre-update row, inside `for update`, and **not** by
 comparing `stale_at` to `now()`: `now()` is the transaction timestamp, so a second invalidation in
 the *same* transaction would find `stale_at = now()` and look newly stale again, sending one message
 per approved record — exactly the 500-message storm the design is avoiding.
+
+**`or failed`, and why the marking clears it (migration `0044`).** A dead-lettered snapshot is
+stale already, so `newly_stale` is false and the gate skipped it. Nothing else recovered it either:
+FR-029's backstop filters `compute_failed_at is null` deliberately, and the read path enqueues only
+for an absent or computing snapshot, so **no path recomputed a dead-lettered figure at all** — every
+later approval bumped a counter nobody read. The gate now also fires on `failed`, which is read from
+the same pre-update row and so costs no extra query.
+
+The `bumped` update clears `compute_failed_at` and `compute_error` because `failed` would otherwise
+**not** be self-limiting the way `newly_stale` is: the flag persists, so every approval arriving
+while a retrying message is invisible to deduplication (a message in backoff has `read_ct > 0` and
+`vt` in the future, and `0042` dedups against pending work only) would send another, each
+re-stamping the flag. Cleared, a dead-letter episode costs exactly one message. The clear also
+returns the row to the backstop, so a lost message is no longer the difference between recovery and
+never. Both columns, because the API reads `compute_error` and never `compute_failed_at`.
+
+The cost is reader-visible and recorded in ADR `docs/decisions/0014-dead-letter-reenqueue.md`: the
+error disappears from the figure on the next approval, before the retry has succeeded or failed.
 
 **Why the counter, and why the predicate moved.** An earlier draft matched only
 `where stale_at is null`. That lost any approval arriving while a recomputation was in flight:
@@ -530,7 +552,7 @@ with its tenant.
 | FR-023, FR-024 | `analysis_snapshots_identity` unique constraint; `stale_at is null` read path |
 | FR-025 | §8.1 row triggers, in-transaction, matched through `analysis_snapshot_deps`; plus the `tenants.timezone` / `tenants.base_currency` trigger, neither being part of the filter set |
 | FR-026 | `computed_at` + `stale_at` returned with the payload; §10 |
-| FR-027 | `stale_gen` + the `newly_stale` enqueue test (§7) + job idempotence by `(job_type, payload_hash)`, scoped to live work only (`plan.md` §2) |
+| FR-027 | `stale_gen` + the `newly_stale or failed` enqueue test (§7) + job idempotence by `(job_type, payload_hash)`, scoped to live work only (`plan.md` §2) |
 | FR-028 | `compute_failed_at`, `compute_error`, and the job's visible status |
 | FR-029 | The two `pg_cron` jobs (§9) |
 | FR-030 | `set local statement_timeout = '5s'` on the inline path; `app.analysis_compute` |

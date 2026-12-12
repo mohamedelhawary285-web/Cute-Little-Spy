@@ -147,7 +147,8 @@ All `set search_path = ''`, all arguments schema-qualified.
 -- See data-model.md §7 for the full CTE and why `stale_at is null` as an update
 -- predicate loses any approval that lands mid-recompute.
 with matched as (
-  select s.id, s.view_kind, s.filter_hash, (s.stale_at is null) as newly_stale
+  select s.id, s.view_kind, s.filter_hash, (s.stale_at is null) as newly_stale,
+         (s.compute_failed_at is not null) as failed        -- migration 0044
     from public.analysis_snapshots s
    where s.tenant_id = p_tenant_id
      and exists (select 1 from public.analysis_snapshot_deps d
@@ -157,11 +158,12 @@ with matched as (
    for update
 ), bumped as (
   update public.analysis_snapshots s
-     set stale_at = coalesce(s.stale_at, now()), stale_gen = s.stale_gen + 1
+     set stale_at = coalesce(s.stale_at, now()), stale_gen = s.stale_gen + 1,
+         compute_failed_at = null, compute_error = null     -- migration 0044
     from matched m where s.tenant_id = p_tenant_id and s.id = m.id
   returning s.id
 )
-select id, view_kind, filter_hash from matched where newly_stale;
+select id, view_kind, filter_hash from matched where newly_stale or failed;
 ```
 
 **Rule 6.** `app.analysis_compute` captures `stale_gen` before it reads and clears `stale_at` only
@@ -179,6 +181,14 @@ the hash is unusable, so there is nothing to enqueue.
 
 - The `newly_stale` flag is the idempotence (FR-027): a bulk approval of 500 records enqueues each
   affected snapshot once, and the enqueued jobs deduplicate by `(job_type, payload_hash)`.
+- **`or failed` is migration `0044`.** A dead-lettered snapshot is stale already, so `newly_stale`
+  is false and nothing enqueued it — and nothing else would either: FR-029's backstop skips
+  `compute_failed_at is not null` by design, and the read path enqueues only for an absent or
+  computing snapshot. The figure was stranded permanently. The `bumped` update therefore also
+  **clears** `compute_failed_at` and `compute_error`, which is what keeps `failed` self-limiting
+  across the 500 calls of a bulk approval (one message per dead-letter episode, not one per record)
+  and what returns the row to the backstop. Both columns, because the API reads `compute_error` and
+  never `compute_failed_at`. ADR `docs/decisions/0014-dead-letter-reenqueue.md`.
 - `d.company_id is null` matches tenant-wide dependencies, which is how a retroactive `fx_rates`
   change restates every base-currency figure.
 - FR-025's "leave snapshots that did not consume it untouched" is the `exists` clause. A test asserts
@@ -218,15 +228,17 @@ the `exists` clause entirely and sweeps every snapshot of that tenant:
 ```sql
 -- app.invalidate_analysis_snapshots_all: no dimension, no company, no deps join
 with matched as (
-  select s.id, s.view_kind, s.filter_hash, (s.stale_at is null) as newly_stale
+  select s.id, s.view_kind, s.filter_hash, (s.stale_at is null) as newly_stale,
+         (s.compute_failed_at is not null) as failed        -- migration 0044
     from public.analysis_snapshots s where s.tenant_id = p_tenant_id for update
 ), bumped as (
   update public.analysis_snapshots s
-     set stale_at = coalesce(s.stale_at, now()), stale_gen = s.stale_gen + 1
+     set stale_at = coalesce(s.stale_at, now()), stale_gen = s.stale_gen + 1,
+         compute_failed_at = null, compute_error = null     -- migration 0044
     from matched m where s.tenant_id = p_tenant_id and s.id = m.id
   returning s.id
 )
-select id, view_kind, filter_hash from matched where newly_stale;
+select id, view_kind, filter_hash from matched where newly_stale or failed;
 ```
 
 **It cannot reuse the per-dimension function with a null `company_id`.** The matcher in §6 reads

@@ -21,6 +21,16 @@ values (:'acme', 'comparison', repeat('a', 64),
         '{"competitor_ids":[],"granularity":"month","period_start":"2026-01-01"}'::jsonb,
         '{}'::jsonb, '{}'::jsonb, 1);
 
+-- Start from an empty queue. Every count below is absolute, and pgmq.q_analysis
+-- is NOT rolled back by this transaction for rows other sessions committed: the
+-- api and worker integration suites leave real messages behind, so running
+-- `pnpm run db:test` after `uv run pytest` found 9 messages where this file
+-- asserts 1. `db:verify` hid it because `db:reset` empties the queue first.
+-- Test 5 below is the one assertion that pins the running-dedup semantics the
+-- invalidation path depends on, so it failing silently on residue is worse than
+-- it failing loudly.
+select pgmq.purge_queue('analysis');
+
 -- ---------------------------------------------------------------------------
 -- 1-2. the first send lands; an identical one while it is PENDING does not
 -- ---------------------------------------------------------------------------

@@ -193,6 +193,19 @@ async def handle_once(conn: _Conn) -> Result:
                  where tenant_id = $1
                    and view_kind = $2::app.analysis_view_kind
                    and filter_hash = app.analysis_filter_hash($3::jsonb)
+                   -- Only a snapshot that is still STALE may be stamped.
+                   -- Two live messages for one payload is deliberate: an
+                   -- enqueue while another is running sends a second one,
+                   -- which is what lets a compute re-enqueue itself when
+                   -- stale_gen moved under it (205_analysis_queue.sql). So
+                   -- this annotation can arrive AFTER a sibling message
+                   -- already published the figure. A published row has
+                   -- stale_at null, and without this clause the late
+                   -- failure stamped it anyway -- the reader then saw
+                   -- `state: fresh` carrying compute_error, an error
+                   -- reported against a figure that is current. Served by
+                   -- the same unique index, so it costs nothing.
+                   and stale_at is not null
                 """,
                 tenant_id,
                 view_kind,

@@ -326,3 +326,59 @@ async def test_exhausted_attempts_record_the_error_on_an_EXISTING_figure(conn) -
         "stale_at must survive a dead-letter: the figure keeps answering with "
         "its old values and the error beside them, never blanked (FR-028)"
     )
+
+async def test_a_late_dead_letter_does_not_stamp_a_PUBLISHED_figure(conn) -> None:
+    """The annotation must not report an error against a figure that is current.
+
+    Two live messages for one payload is deliberate: `enqueue_analysis_recompute`
+    dedups against PENDING work only, so an enqueue while another message is
+    running sends a second one (supabase/tests/205_analysis_queue.sql), which is
+    what lets a compute re-enqueue itself when stale_gen moved under it. So a
+    message that exhausts its attempts can land AFTER a sibling has already
+    published the snapshot. Keyed on (tenant_id, view_kind, filter_hash) alone,
+    the annotation stamped that published row anyway and the reader was served
+    `state: fresh` carrying compute_error. Migration 0044's sibling change adds
+    `and stale_at is not null`, which is what this asserts.
+    """
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+    tenant_id = await _tenant(conn)
+
+    # A published figure: cold pass registers and stays stale, warm pass clears
+    # stale_at (migration 0043).
+    await _send(conn, tenant_id, GOOD_FILTERS)
+    assert (await handle_once(conn)).outcome is Outcome.COMPUTED
+    assert (await handle_once(conn)).outcome is Outcome.COMPUTED
+    assert await conn.fetchval(
+        "select stale_at is null from public.analysis_snapshots where tenant_id = $1",
+        tenant_id,
+    ), "fixture: the snapshot must be published before the late failure arrives"
+    await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
+
+    # A straggler for the same question, failing and out of attempts.
+    await conn.execute(
+        "update public.tenants set status = 'suspended' where id = $1", tenant_id
+    )
+    await _send(conn, tenant_id, GOOD_FILTERS)
+    await conn.execute(
+        "update pgmq.q_analysis set read_ct = $1, vt = now() - interval '1 second'",
+        MAX_ATTEMPTS,
+    )
+    result = await handle_once(conn)
+    assert result.outcome is Outcome.DEAD_LETTERED, result.detail
+
+    row = await conn.fetchrow(
+        """
+        select compute_failed_at, compute_error, stale_at
+          from public.analysis_snapshots where tenant_id = $1
+        """,
+        tenant_id,
+    )
+    assert row["stale_at"] is None, "fixture: the figure is still published"
+    assert row["compute_failed_at"] is None, (
+        "a late dead-letter must not stamp a published figure -- the reader would "
+        "be told a current figure had failed"
+    )
+    assert row["compute_error"] is None, (
+        "and compute_error is what the API actually serves, so it is the half that "
+        "would have reached the reader"
+    )
