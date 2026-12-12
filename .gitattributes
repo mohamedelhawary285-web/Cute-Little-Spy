@@ -1,0 +1,43 @@
+# Line endings. Added 2026-12-12 after two mixed-ending defects in one session:
+# `>>` in PowerShell wrote UTF-16 into .gitignore (CLAUDE.md records it), and a
+# scripted edit put one bare LF into a pure-CRLF spec file.
+#
+# The repository was never corrupted -- `git ls-files --eol` showed the index
+# uniformly `i/lf`. The inconsistency was WORKING-TREE only, because
+# core.autocrlf converts on checkout while a file written directly by an editor
+# or a script keeps whatever it was written with. This file makes the rule
+# explicit and independent of each machine's core.autocrlf.
+
+# Default: normalise to LF in the repository, check out CRLF in the working tree.
+* text=auto eol=crlf
+
+# ---------------------------------------------------------------------------
+# MUST stay LF. A CRLF shebang makes the kernel look for an interpreter whose
+# name ends in \r -- `#!/usr/bin/env bash^M` fails with "bad interpreter: no
+# such file or directory". There are 28 tracked *.sh helpers, all shebanged,
+# and they are currently LF and working; the blanket rule above would break
+# every one of them on the next checkout.
+*.sh            text eol=lf
+*.bash          text eol=lf
+
+# Lockfiles: the tools that own them write LF and would rewrite a CRLF
+# checkout on every install, producing a whole-file diff nobody asked for.
+pnpm-lock.yaml  text eol=lf
+uv.lock         text eol=lf
+
+# ---------------------------------------------------------------------------
+# Binary: never convert, never diff as text. None are tracked today, but the
+# frontend work (US9/US10 screens, fonts, icons) will add them, and a PNG
+# silently "normalised" is a corrupted PNG.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.otf   binary
