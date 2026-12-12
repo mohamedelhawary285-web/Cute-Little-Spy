@@ -72,8 +72,12 @@ above-average competitor's index exceeds 100; presence equals approved locations
 region **and its descendants**; every figure states its dimension, period, region and record count;
 and selecting no competitor yields the named empty state, not an error.
 
-Then drill through from each figure and confirm the row count equals the figure's `record_counts`
-value exactly (SC-004).
+Then confirm SC-004 at **both** levels (amended under **C16**). **Roll-up:** `record_counts.prices`
+equals the sum of `figures.prices[*].records`, and `record_counts.presence` the sum of
+`figures.presence[*].locations` — checkable from one response, no drill-through needed.
+**Drill-through:** activate a figure for **one** company and confirm the row count equals **that
+company's own** count (`prices[<id>].records`, `presence[<id>].locations`), not the set-wide
+`record_counts` total — comparing against the total will not hold for any multi-company comparison.
 
 ### V5 — The KPI set and its role gating (US10 sc.1–3, FR-014–FR-017, FR-016a, research R14)
 

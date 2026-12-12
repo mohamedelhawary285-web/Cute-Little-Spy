@@ -163,9 +163,14 @@ competitor, `not_known` distinct from `does_not_hold`, base-currency prices conv
 record's own effective date, an index above 100 for an above-average competitor, presence equal to
 approved locations in the region and its descendants, and every figure stating its provenance.
 
-> **Phase 3 status, reconciled 2026-12-12 against the tree, not against the ticks.**
-> 18 tasks: **12 done, 6 open.** The whole server side of US9 is delivered and gated
-> (T030–T037, T036a). The count moved three times: T026 gained a tick it had earned, T031b lost
+> **Phase 3 status, re-reconciled 2026-12-12 (second pass) against the tree, not against the ticks.**
+> 18 tasks: **16 done, 2 open** — T029 and T036a. The earlier line in this header read "12 done, 6
+> open" and named T030–T037 and T036a as "delivered and gated"; both claims are corrected here.
+> T027, T028, T038, T039 and T040 were ticked after it was written, and **T036a is now UNTICKED**:
+> its builder exists at one of the two locations the task names, has zero callers, zero tests and no
+> export, and emits a path that two binding documents disagree about — registered as conflict
+> **C15** in `docs/open-items.md`. So the server side of US9 is delivered and gated **except**
+> FR-011's drill-through, which no gate exercises. The count moved three times: T026 gained a tick it had earned, T031b lost
 > one it had not — and then earned it back once the defect its new assertion exposed was fixed.
 >
 > **The pattern worth remembering: three ticked tasks each said "asserted in T027", and none of
@@ -189,8 +194,16 @@ approved locations in the region and its descendants, and every figure stating i
 >   1–7 are still not walked one by one, which is what the task asks for.
 > - **T028's test now exists** (`test_comparison_limits.py`, both halves, verified to fail under an
 >   injected `>=`). Left unticked pending review.
-> - **T029 is blocked upstream**, not merely unstarted: the frozen envelope names no drill-through
->   field, so SC-004 has nothing response-visible to compare against.
+> - **T029's blocker was MIS-RECORDED; corrected, and three quarters of the task then landed.** The
+>   earlier entry read "the frozen envelope names no drill-through field, so SC-004 has nothing
+>   response-visible to compare against." That is false: the envelope returns `filters` verbatim
+>   precisely so a drill-through can be reconstructed from it
+>   (`apps/api/src/api/schemas/analysis.py:203-205`, `data-model.md:80` and `:543`). The target is
+>   client-derived by design. Correcting the record unblocked three of T029's four items, which are
+>   now written and green (`test_drillthrough_counts.py`: 3 passed, 1 skipped), each verified to fail
+>   under an injected defect. The audit also exposed **C16** - SC-004 compared a per-company row
+>   count against a set-wide total and was unsatisfiable as worded - ruled and closed 12 Dec, and
+>   **C15**, the read-path drift, still open. One item of T029 remains, gated on the endpoint alone.
 > - **T038/T039/T040 are unblocked** — T001a landed 2026-12-11 — and simply not started.
 >
 > No tick was added for anything absent from disk, and no assertion was weakened to make a tick
@@ -238,14 +251,69 @@ approved locations in the region and its descendants, and every figure stating i
       key comes back, so a silent truncation to ten would fail. **Verified to discriminate:**
       injecting `>=` for `>` fails the ten-competitor case with `assert 422 == 200` while the
       refusal case still passes. Ready to tick on review — left open as instructed
-- [ ] T029 [P] [US9] Test the drill-through identity — each figure's `record_counts` value equals the row count the drill-through returns (SC-004) — in `apps/api/tests/integration/test_drillthrough_counts.py` — **blocked, confirmed
-      2026-12-12, and the blocker is upstream of this task.** The file does not exist and cannot be
-      written as specified: SC-004 compares each figure's `record_counts` against the rows its
-      drill-through returns, but T036a records that the target builder
-      (`py_core/domain/analysis.py::drill_through_target`) **is not attached to the response body**,
-      because the frozen envelope of T019 names no drill-through field. There is no response-visible
-      target to follow, so the identity has nothing to assert against. Unblocking it needs the
-      contract amendment T036a already asks for, not work in this task
+- [ ] T029 [P] [US9] Test the drill-through identity per SC-004 **as amended under C16** - in `apps/api/tests/integration/test_drillthrough_counts.py` - **3 of 4 items DELIVERED 2026-12-12 and green; item (4) alone keeps this open.** The file exists: **3 passed, 1 skipped.** The original blocker was mis-recorded and is corrected below.
+      The previous note claimed the file "cannot be written as specified" because "the frozen
+      envelope of T019 names no drill-through field", so "there is no response-visible target to
+      follow", and that unblocking "needs the contract amendment T036a already asks for". **Every
+      part of that is false.** The envelope carries `filters` (`contracts/http-api.md:50`) and
+      `record_counts` (`:52`) in all three states; `data-model.md:80` names `filters` as "FR-011's
+      drill-through input" and `:543` maps FR-011 to the dimension-read path "called as the caller;
+      `filters` makes the query reconstructible"; and the envelope model states the intent in code -
+      `apps/api/src/api/schemas/analysis.py:203-205`: "Returned so a screenshot carries its own
+      provenance and a drill-through can reconstruct the query without reversing a digest."
+      `drill_through_target(company_id, dimension, filters)` consumes only response-visible inputs
+      (company ids are the figure-map keys, `dimension` is the figure name, `filters` is verbatim).
+      The target is **client-derived by design**: no envelope field and no contract amendment were
+      ever required, and the amendment request this note generated against a frozen contract was
+      spurious.
+      **(1) DONE - exhaustiveness.** `test_record_counts_covers_every_figure_the_response_carries`
+      asserts `set(record_counts) == set(ComparisonFigures.model_fields)`,
+      both being `companies, features, prices, market_share, presence`
+      (`apps/api/src/api/schemas/analysis.py:185-190`, `0036_analysis_aggregates.sql:264-269`). It
+      goes red the moment a sixth figure lands without its count, which is FR-010 and SC-004's
+      structural precondition. **Verified to discriminate:** injecting a sixth field into
+      `ComparisonFigures` fails it with `missing a count: {'sixth_figure'}`, where the hard-coded
+      five-key loop passes unchanged. **Credit where it is due, and it was not rewritten:**
+      `test_us9_scenario_6_figures_carry_provenance_and_record_counts` (`:640`) already asserts those
+      five keys exist and are non-negative ints, and at `:664-668` it asserts the response echoes
+      `granularity`, `period_start`, `region_id` and `competitor_ids` - which means **every input
+      `drill_through_target` takes is proven response-visible by a green test on disk**, not merely
+      by inference. What is new here is only the **set equality**: that test iterates a hard-coded
+      `("companies", "features", "prices", "market_share", "presence")`, so a sixth figure added to
+      `ComparisonFigures` without a count would pass it unchanged, as would a stray count with no
+      figure behind it.
+      **(2) DONE - the roll-up identity, SC-004 level 1 under C16.**
+      `test_level_1_record_counts_equals_the_sum_of_its_per_company_parts`.
+      `record_counts[dimension]` must equal the sum of the per-company counts the **same response**
+      reports: `record_counts.prices == sum(figures.prices[*].records)`
+      (`apps/api/src/api/schemas/analysis.py:95`) and
+      `record_counts.presence == sum(figures.presence[*].locations)` (`:179`). **Measured 12 Dec
+      against the committed seed: it HOLDS** - prices 8 == 8, presence 5 == 5 - so this is a green
+      regression guard against a roll-up drifting from its own parts, not a bug report.
+      **Verified to discriminate:** injecting `+ 1` into the route's `record_counts["prices"]` fails
+      it with `= 9 but ... sum to 8`. The test also refuses to pass on a one-company set, where the
+      two levels coincide and would prove nothing. Scoped to `prices` (`records`) and `presence`
+      (`locations`): `features`, `market_share` and `companies` carry no per-company count and are
+      explicitly outside SC-004 under **C16**.
+      **(3) DONE - the filter round-trip.**
+      `test_the_drillthrough_target_round_trips_the_responses_own_filter_set` builds a target from
+      the response's **own** `filters` and asserts all five keys reach `target["params"]` unaltered.
+      **Verified to discriminate:** deleting `region_id` from the builder fails it with `region_id
+      dropped from the drill-through target`. `target["path"]` is deliberately **not** asserted -
+      per T036a that path is in dispute (**C15**), and pinning it would freeze the wrong route into
+      the suite and make the eventual correction a test-breaking change.
+      **(4) STILL BLOCKED, and it is the only reason this task is unticked** - the per-company
+      drill-through identity (SC-004 level 2 under C16): one company's drill-through row count equals
+      **that company's own** count, never the set-wide total. It is present in the suite as
+      `test_level_2_per_company_drillthrough_identity`, **recorded as an explicit skip rather than
+      omitted**, so the missing half of SC-004 is visible in CI instead of living only in this note.
+      **Its one remaining gate is the endpoint**, now that **C16 is closed**: `apps/api/src/api/routers/`
+      holds only `analysis.py`, `health.py` and `tenant.py`, and which path a drill-through resolves
+      to is still disputed by **C15**. The criterion-grain half of the blockage is **gone** - C16 was
+      ruled on 12 Dec and SC-004 now reads as the two-level identity, propagated to six sites. Unskip
+      with the route. **Note what the gate is NOT:** not an envelope gap and not a contract
+      amendment, which is what the original note wrongly claimed and what suppressed items (1)-(3)
+      for a day.
 
 ### Implementation for User Story 9
 
@@ -311,7 +379,55 @@ approved locations in the region and its descendants, and every figure stating i
   > `app.is_trusted_execution()` admits only a role holding `rolbypassrls` or `rolsuper`.
   > **Do not reinstate an identity-presence test here: the absence of an identity is not evidence
   > of service context.**
-- [x] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to spec `004`'s `GET /companies/{id}/{dimension}` read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint — `research.md` R15) — **the target builder landed in `py_core/domain/analysis.py::drill_through_target`; it is not yet attached to the response body because the frozen envelope (T019) names no drill-through field — wiring it into the body needs a contract amendment or an envelope field, tracked for the screen tasks**
+- [ ] T036a [US9] Construct the drill-through target for every comparison figure from that figure's own filter set and dimension, resolving to the market-data dimension read path called **as the caller**, in `apps/api/src/api/routers/analysis.py` and `packages/py-core/src/py_core/domain/analysis.py` (FR-011; no new endpoint - `research.md` R15) - **UNTICKED 2026-12-12 on audit. The old note misdiagnosed its own blocker, and the delivered half is unverified and in contract dispute.**
+      The old note read: the builder "is not yet attached to the response body because the frozen
+      envelope (T019) names no drill-through field - wiring it into the body needs a contract
+      amendment or an envelope field". **No amendment is needed and none ever was** - see T029:
+      `data-model.md:80` names `filters` as FR-011's drill-through input and the envelope returns it
+      verbatim so the client can reconstruct the target. There is nothing to attach; the target is
+      client-derived. That false reason then propagated into T029 and blocked writable work.
+      **The real defect - contract drift between two binding artifacts, now conflict C15 in
+      `docs/open-items.md`.**
+      `drill_through_target` (`packages/py-core/src/py_core/domain/analysis.py:165-190`) emits
+      `"/companies/{company_id}/{dimension}"`. That surface is defined in
+      `docs/architecture/api-contracts.md:47` (and `:48` for `/history`; `docs/traceability.md:23-26`
+      rows 7-10 use it too), marked `S` = frozen. But
+      `specs/004-market-data-model/contracts/http-api.md:19-26` - the spec this task's text cites -
+      defines a **flat** `GET /{dimension}` and `GET /{dimension}/{id}`, with no per-company
+      sub-resource, and a different dimension vocabulary (`features`, `market-share`, `revenue`,
+      `headcount` against the architecture's `product-features`, `market-shares`, `revenues`,
+      `headcounts`). `research.md:384` (R15) cited the architecture surface and attributed it to spec
+      `004`; this task's text inherited the attribution and the code followed the architecture doc.
+      **The registry settles the freeze, not the marker:** `contracts/stable.txt` contains NEITHER
+      shape - no market-data dimension route is in the stable set - and
+      `contracts/openapi.foundation.json` holds 5 paths, none of them companies. So
+      `api-contracts.md:47`'s `S` is an intention the registry does not confirm (the A24 pattern),
+      and correcting the path breaks no freeze. **Which shape is correct is a reconciliation
+      decision between two binding documents and is not this task's to take silently.**
+      **And no gate exercises any of it.** The function has zero callers, zero tests, and is
+      exported from neither `py_core/__init__.py` nor `py_core/domain/__init__.py`. `grep -rn drill
+      apps/api/src/` finds only the comment at `schemas/analysis.py:204`, so
+      `apps/api/src/api/routers/analysis.py` - this task's other named delivery location - holds no
+      drill-through code at all. Both gates (`pnpm run db:verify`, `uv run pytest apps/api`) pass
+      with the defect in place.
+      **Independent of C15 - the dimension vocabulary is wrong under BOTH candidate shapes.** The
+      docstring (`:177-179`) directs callers to pass a figure's dimension, and the figure keys are
+      `ComparisonFigures`' field names (`schemas/analysis.py:185-190`), but mapped against
+      `api-contracts.md:47`: `prices` -> `prices` (ok); `presence` -> `locations` (needs translation,
+      the docstring says so); `features` -> **`product-features`**, because `GET /features`
+      (`api-contracts.md:49`) is the tenant-wide *feature dictionary*, a different resource;
+      `market_share` -> **`market-shares`** (underscore and plurality both wrong); and `companies` is
+      **not a dimension in either list**, so it has no drill-through target at all. Whoever wires
+      this needs an explicit figure-key -> dimension-slug map; passing the figure key through is
+      wrong whichever shape C15 settles on.
+      **To re-tick:** settle **C15** as a recorded decision (amend `api-contracts.md` or spec
+      `004`'s contract, whichever the PO rules canonical, and correct `research.md` R15's
+      attribution); point the builder at the surviving path with slug-correct dimension names; map
+      the 010 filter set onto parameter names the target spec actually defines; and bind the function
+      with a test - noting `packages/py-core` has **no tests directory at all**, so the binding test must
+      go in `apps/api/tests/` or a new `packages/py-core/tests/` - so the path is proven rather than
+      asserted by its own docstring. Add the figure-key -> slug map above, and correct `research.md`
+      R15's attribution.
 - [x] T037 [US9] Implement the problem responses of `contracts/http-api.md` §6 for this route — `comparison_too_many_competitors`, `comparison_no_competitors`, `analysis_granularity_invalid`, `analysis_period_invalid`, `role_not_permitted`, `not_a_member`, `tenant_suspended`, and `not_found` for a cross-tenant id — **all eight slugs asserted by `tests/contract/test_analysis_comparison.py`; `role_not_permitted`/`not_a_member` required translating the shared pipeline slugs at the analysis gate (`resolve_tenant` factored out of `active_tenant` behaviour-preservingly)**
 - [x] T038 [US9] Implement the comparison screen at `apps/web/app/[locale]/app/comparison/page.tsx` per `contracts/ui-contract.md` §2–§4 — filter bar, feature matrix with three visually distinct cell states not relying on colour alone, price and presence figures (**DONE 2026-12-12.** The screen is a Server Component: the filter set lives in the URL, the bar edits it and the page re-renders from it, and the bar states the active set IN WORDS above the figures (FR-002). The three states render as three renderings, never error pages (§3): fresh carries "as of", stale keeps its figures with a recomputing notice (FR-026), computing skeletons the panels with the first-time notice (FR-030), and `compute_error` swaps the notice for the failure text (FR-028). Two seams are explicit rather than papered over: identity comes from `src/lib/auth/server.ts` — `getClaims()`-gated, never `getSession()` for identity — and with no session the screen renders its named signed-out state, because the sign-in flow is the app shell's to bring; the competitor options the bar offers come from the comparison response itself, because the tenant-wide company list is spec 004's read routes to serve and a dead dropdown is worse than an honest one. Recharts ships as the C13 exception with `recharts@3.11.3` + `react-is@19.3.1`; the chart's four series colours are new `chart*` tokens added at the SOURCE (`design/tokens.json`) and regenerated, so the placeholder token set stays single-sourced. The component lives under `src/components/analysis/` — the task's pre-scaffold path named `components/` at the app root, but the scaffold's `@/* → ./src/*` alias maps components under `src/`, which is also where the test runner looks.)
 - [x] T039 [P] [US9] Implement the price-index chart component in `apps/web/components/analysis/price-index-chart.tsx` with Recharts, series colours from CSS custom properties, per `research.md` R11 and the project's `dataviz` conventions (**DONE 2026-12-12, at `src/components/analysis/price-index-chart.tsx` per the T038 note.** One bar per company, ours first and in `--chart-own`, competitors in `--chart-competitor`, grid and axis in `--chart-grid`, ticks in `--chart-label` — one chart definition serves both themes because every colour is a custom property (D47, FR-035). RTL: XAxis `reversed` and the YAxis orientation flip with the active direction, and SVG text inherits `dir` and the font stack, which is R11's whole rationale for Recharts. No physical CSS property anywhere — the margin carries no horizontal value at all rather than a banned `left`/`right` (the ESLint rule is right, and the figure's own padding provides the room). Every label arrives translated as a prop; the chart holds no string of its own. C13 resolved — PO 11 Dec, option (c)**: Recharts is an approved **spec-010-local exception** to the architecture's ECharts default, so this task proceeds as written. Keep the exception local — the RTL and theme wrappers are per library, not shared with ECharts — and note `recharts@3.11.3` also requires `react-is` at the matching major)

@@ -258,9 +258,14 @@ begin
                  'includes_descendants', v_region is not null))
           from companies co left join presence pr on pr.company_id = co.id),
       '{}'::jsonb),
-    -- FR-010: every figure states the approved records behind it, and SC-004
-    -- requires the number to equal what a drill-through returns. Stored with
-    -- the payload by app.analysis_compute so the two can never disagree.
+    -- FR-010: every figure states the approved records behind it. These are
+    -- COMPARISON-SET TOTALS, not per-company counts: `prices` and `presence`
+    -- sum the per-company `records` / `locations` the payload already carries.
+    -- SC-004 (as amended under C16) therefore holds at two levels -- each value
+    -- here equals the sum of its per-company parts, and each per-company count
+    -- equals its own drill-through's row count. Do NOT compare a per-company
+    -- drill-through against these totals. Stored with the payload by
+    -- app.analysis_compute so the figure and its provenance cannot disagree.
     'record_counts', pg_catalog.jsonb_build_object(
         'companies',    (select count(*) from companies),
         'features',     (select count(*) from feature_names),

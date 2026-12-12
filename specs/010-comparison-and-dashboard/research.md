@@ -283,7 +283,9 @@ chart is written, not at review time.
 **Decision**: Store them, in a `record_counts jsonb` column beside the payload.
 
 **Rationale**: FR-010 requires every figure to state the number of approved records behind it, and
-SC-004 requires that number to equal what a drill-through returns. If the count were recomputed at
+SC-004 requires that number to reconcile with what a drill-through returns — at two levels since the
+**C16** amendment: the stored set-wide value equals the sum of the per-company counts, and each
+per-company count equals its own drill-through's row count. If the count were recomputed at
 read time it could disagree with a payload computed earlier — the figure and its provenance would
 drift apart, and the drift would be invisible. Computed together, stored together, they are
 consistent by construction.

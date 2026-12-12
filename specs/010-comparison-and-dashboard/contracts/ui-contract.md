@@ -96,8 +96,16 @@ this period — approve a price list to see your index" (FR-013, SC-010). `0` re
 
 Any figure opens the approved records behind it (FR-011). The list is fetched as the caller, so a
 drill-through can never show a record the user could not open directly. Each figure also displays
-its approved-record count from `record_counts`, and that count **must equal** the number of rows the
-drill-through returns (SC-004) — a mismatch is a defect, not a rounding artefact.
+its approved-record count from `record_counts`.
+
+**The count identity holds at two levels (SC-004, amended under C16).** `record_counts` is a
+**comparison-set total**; a drill-through is **per-company**. So the figure a user activates compares
+against that company's **own** count — `prices[<company_id>].records`,
+`presence[<company_id>].locations` — and **that** is the number the drill-through's row count must
+equal. The set-wide `record_counts` value must in turn equal the **sum** of those per-company counts.
+A mismatch at either level is a defect, not a rounding artefact. Comparing a per-company row count
+against the set-wide total is **not** the criterion and will not hold for any multi-company
+comparison.
 
 Where `unconvertible_prices` is non-zero, the price figures carry a note naming the count, so money
 is never silently dropped (FR-006).

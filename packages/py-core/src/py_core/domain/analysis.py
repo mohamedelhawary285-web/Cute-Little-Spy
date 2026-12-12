@@ -171,8 +171,14 @@ def drill_through_target(
     /companies/{company_id}/{dimension}` read path, called AS THE CALLER — no
     new endpoint, no server-side proxy (research R15). The target is built from
     the figure's own filter set and dimension, so the record list a reviewer
-    opens answers exactly the question the figure answers, and its row count
-    must equal the figure's `record_counts` value (SC-004).
+    opens answers exactly the question the figure answers.
+
+    Its row count must equal **that company's own** count in the figure -
+    `prices[company_id].records`, `presence[company_id].locations` - and NOT the
+    set-wide `record_counts` total, which is the sum across the comparison set.
+    This is SC-004 as amended under C16; the pre-amendment wording compared a
+    per-company row count against a set total and could not hold.
+    
 
     `dimension` is the drill-through's scope for that figure — e.g. a price
     figure drills into `prices`, a feature row into `features`, presence into
