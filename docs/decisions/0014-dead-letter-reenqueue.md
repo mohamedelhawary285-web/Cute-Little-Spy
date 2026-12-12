@@ -213,11 +213,19 @@ only trace is one worker log line. Both are in the handoff note.
 
 ## Handoff note
 
-**P0, and arguably more urgent than the defect this ADR fixes.** Re-register the backstop directly —
+**P0, and arguably more urgent than the defect this ADR fixes — DELIVERED 2026-12-12.**
+`supabase/scripts/tighten_analysis_backstop.sql` is the production call: it re-registers the
+backstop directly —
 `select cron.schedule('analysis_recompute_backstop', '*/5 * * * *', 'select app.analysis_recompute_backstop()');`
-— and add `select jobname, schedule from cron.job where jobname like 'analysis%';` to the post-deploy
-check. A set GUC is not evidence of a scheduled job, and nothing in the runbook currently catches the
-difference.
+— and runs the post-deploy check
+`select jobname, schedule from cron.job where jobname like 'analysis%';` in the same output, so the
+operator sees the evidence with the change. A set GUC is not evidence of a scheduled job, and
+nothing in the runbook currently catches the difference. One more measured fact is recorded in the
+script's comments: `alter database ... set` on a custom parameter requires a parameter privilege
+Supabase's `postgres` does not hold (locally or hosted — it is not a superuser), so the script
+records the GUC best-effort and the registered schedule is authoritative; re-run the script after
+any migration replay that re-reads the GUC's hourly default. When the P3.7 runbook exists, the
+script's tail query is its entry.
 
 **P0.** Decide whether the FR-028 change in *Consequences* needs a registered decision ID, and
 reconcile FR-028's wording in `spec.md` with it. D57 is the next free number and `docs/open-items.md`
