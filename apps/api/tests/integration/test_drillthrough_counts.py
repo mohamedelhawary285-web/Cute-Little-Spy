@@ -19,6 +19,7 @@ Also asserted here: that `record_counts` covers **every** figure the response ca
 `test_comparison_figures.py:640` cannot catch, and that a drill-through target built
 from the response's own `filters` carries that filter set faithfully.
 """
+
 from __future__ import annotations
 
 import os
@@ -43,7 +44,9 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenant = await conn.fetchval("select id from public.tenants where slug = 'acme'")
+        tenant = await conn.fetchval(
+            "select id from public.tenants where slug = 'acme'"
+        )
         user = await conn.fetchval(
             "select id from auth.users where email = 'analyst@acme.example'"
         )
@@ -98,19 +101,26 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
 async def _comparison(api, seeded, token_factory) -> dict[str, Any]:
     """A served comparison, or a skip -- never a figure-less body silently accepted."""
     token = token_factory(user_id=seeded["user"])
-    params: list[tuple[str, str]] = [("competitor_ids", c) for c in seeded["competitors"]]
+    params: list[tuple[str, str]] = [
+        ("competitor_ids", c) for c in seeded["competitors"]
+    ]
     params += [("granularity", "month"), ("period_start", MONTH_START)]
     r = await api.get(
         "/analysis/comparison",
         params=params,
-        headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded["tenant"])},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "X-Tenant-Id": str(seeded["tenant"]),
+        },
     )
     assert r.status_code == 200, r.text
     body = r.json()
@@ -195,7 +205,13 @@ async def test_the_drillthrough_target_round_trips_the_responses_own_filter_set(
         # C15: flat dimension path, company as a filter -- never a sub-resource.
         assert target["path"] == "/prices", target["path"]
         assert params["company_id"] == str(company_id)
-        for key in ("period_start", "granularity", "region_id", "product_category_id", "project_id"):
+        for key in (
+            "period_start",
+            "granularity",
+            "region_id",
+            "product_category_id",
+            "project_id",
+        ):
             assert key in params, f"{key} dropped from the drill-through target"
             assert params[key] == filters.get(key), (
                 f"{key} altered: filter set says {filters.get(key)!r}, "
@@ -214,13 +230,22 @@ def test_figure_keys_map_to_real_spec_004_dimension_slugs():
 
     # Spec 004 contracts/http-api.md SSDimensions, verbatim.
     spec_004_dimensions = {
-        "products", "features", "prices", "market-share", "revenue", "reviews",
-        "messaging", "headcount", "locations", "store-images", "fx-rates",
+        "products",
+        "features",
+        "prices",
+        "market-share",
+        "revenue",
+        "reviews",
+        "messaging",
+        "headcount",
+        "locations",
+        "store-images",
+        "fx-rates",
     }
     for figure, slug in FIGURE_DIMENSIONS.items():
-        assert slug in spec_004_dimensions, (
-            f"figure {figure!r} maps to {slug!r}, which spec 004 does not contract"
-        )
+        assert (
+            slug in spec_004_dimensions
+        ), f"figure {figure!r} maps to {slug!r}, which spec 004 does not contract"
     assert FIGURE_DIMENSIONS["presence"] == "locations"
     assert FIGURE_DIMENSIONS["market_share"] == "market-share"
 
@@ -240,13 +265,18 @@ def test_a_figure_with_no_per_company_count_has_no_drillthrough_target():
             drill_through_target("00000000-0000-0000-0000-000000000001", figure, {})
 
 
-async def _drill(api, seeded, token_factory, path: str, params: list[tuple[str, str]]) -> dict:
+async def _drill(
+    api, seeded, token_factory, path: str, params: list[tuple[str, str]]
+) -> dict:
     """GET a dimension as the seeded analyst."""
     token = token_factory(user_id=seeded["user"])
     r = await api.get(
         path,
         params=params,
-        headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded["tenant"])},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "X-Tenant-Id": str(seeded["tenant"]),
+        },
     )
     assert r.status_code == 200, r.text
     return r.json()
@@ -284,11 +314,13 @@ async def test_level_2_prices_drillthrough_equals_that_companys_own_record_count
             f"but that company's own figure says records={figure['records']}. "
             f"The list and the figure must read the same rows (FR-011)."
         )
-        assert len(drilled["items"]) == drilled["total"], "total must count the items returned"
+        assert (
+            len(drilled["items"]) == drilled["total"]
+        ), "total must count the items returned"
         for item in drilled["items"]:
-            assert str(item["company_id"]) == str(company_id), (
-                f"company_id filter leaked a row belonging to {item['company_id']}"
-            )
+            assert str(item["company_id"]) == str(
+                company_id
+            ), f"company_id filter leaked a row belonging to {item['company_id']}"
 
     # PROOF that the period predicate is load-bearing. Every approved price in
     # the seed falls in 2026-12, so the assertions above pass whether or not the
@@ -296,6 +328,32 @@ async def test_level_2_prices_drillthrough_equals_that_companys_own_record_count
     # which point they still passed. Asking for a month the seed has no prices
     # in is what makes the filter observable: without it this test would be
     # company scoping wearing a period's clothes.
+    # The drill-through builder sends the SAME six parameters to every figure,
+    # so `/prices` really does receive a `region_id` in production. The price
+    # count applies no region predicate, so the route must IGNORE it and return
+    # the figure's own rows -- honouring it would narrow the list below the
+    # figure and break SC-004 silently. Asserted here rather than inferred from
+    # the route not declaring the parameter: "it is not in the signature" is a
+    # claim about the code, and this is a claim about the response.
+    first_company = next(iter(entries))
+    base_params = [
+        ("company_id", str(first_company)),
+        ("granularity", str(filters["granularity"])),
+        ("period_start", str(filters["period_start"])),
+    ]
+    with_region = await _drill(
+        api,
+        seeded,
+        token_factory,
+        "/prices",
+        [*base_params, ("region_id", str(seeded["root_region"]))],
+    )
+    assert with_region["total"] == entries[first_company]["records"], (
+        f"a region_id sent to /prices must not change the row set -- the price "
+        f"figure applies no region predicate. Got {with_region['total']} with a "
+        f"region against a figure of {entries[first_company]['records']}."
+    )
+
     empty = await _drill(
         api,
         seeded,
@@ -348,7 +406,10 @@ async def test_level_2_locations_drillthrough_equals_that_companys_own_count(
     # with plain equality returns 3 here, and one ignoring the region entirely
     # returns 5 for the empty region below. Both are caught.
     rooted = await _drill(
-        api, seeded, token_factory, "/locations",
+        api,
+        seeded,
+        token_factory,
+        "/locations",
         [("region_id", str(seeded["root_region"]))],
     )
     assert rooted["total"] == 5, (
@@ -357,7 +418,10 @@ async def test_level_2_locations_drillthrough_equals_that_companys_own_count(
         f"region filter is plain equality and app.region_descendants is not applied."
     )
     empty = await _drill(
-        api, seeded, token_factory, "/locations",
+        api,
+        seeded,
+        token_factory,
+        "/locations",
         [("region_id", str(seeded["empty_region"]))],
     )
     assert empty["total"] == 0, (
@@ -385,6 +449,7 @@ async def test_a_drillthrough_never_reveals_another_tenants_row(
 
     assert unknown.status_code == 404, unknown.text
     assert foreign.status_code == 404, foreign.text
+
     # `instance` is a per-request correlation id and MUST differ -- it carries
     # no information about the row. Everything that could distinguish "no such
     # row" from "not yours" is compared.

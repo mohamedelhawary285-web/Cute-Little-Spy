@@ -145,7 +145,7 @@ def test_an_unusable_key_is_skipped_and_the_previous_set_survives():
     ), "a refresh yielding nothing usable must leave the working key set in place"
 
 
-async def test_readyz_reports_unavailable_while_the_key_set_is_empty():
+async def test_readyz_reports_unavailable_while_the_key_set_is_empty(monkeypatch):
     """A29's readiness gate: an instance that cannot verify anything is not ready.
 
     `/readyz` already refuses when Postgres is unreachable, for the stated
@@ -157,7 +157,17 @@ async def test_readyz_reports_unavailable_while_the_key_set_is_empty():
     from api.deps.current_user import _jwks_cache
     from api.main import create_app
 
+    # `/readyz` RETRIES the fetch before answering, so with an issuer
+    # configured this case would reach the network and answer 200 -- it would
+    # pass only because the suite happens to run with these unset, and would
+    # break the moment a developer or CI exported the project's own
+    # `SUPABASE_URL`. Unset explicitly: the empty key set is the condition
+    # under test, not an accident of the environment.
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
+    monkeypatch.delenv("API_JWKS_URL", raising=False)
+
     saved = dict(_jwks_cache["keys"])
+    saved_at = _jwks_cache["fetched_at"]
     _jwks_cache["keys"] = {}
     _jwks_cache["fetched_at"] = 0.0
     try:
@@ -172,7 +182,10 @@ async def test_readyz_reports_unavailable_while_the_key_set_is_empty():
             "so it may not name which dependency failed"
         )
     finally:
+        # Both fields restored: leaving `fetched_at` at 0.0 would make the next
+        # test's cache look stale and invite a refresh this one caused.
         _jwks_cache["keys"] = saved
+        _jwks_cache["fetched_at"] = saved_at
 
 
 async def test_ensure_jwks_installs_what_the_issuer_serves(monkeypatch):

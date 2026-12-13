@@ -41,13 +41,26 @@ under C16). **Nothing here is designed**: every rule below is a transcription of
 does not reproduce the figure's own predicate returns a different row set and the SC-004 identity
 fails. The other nine dimensions, and `market_share.period` in particular, stay open under T042.
 
-**The governing rule: a dimension accepts only the predicates its own figure applied.** It is not
-one shared parameter bag. `drill_through_target` currently emits five parameters for every figure,
+**The governing rule: a dimension applies only the predicates its own figure applied.** It is not
+one shared parameter bag. `drill_through_target` emits the same six parameters for every figure,
 sending `region_id` to `prices` and `period_start` to `locations` — neither of which that figure
-filtered by. Honouring the bag as sent would make the list *under*-return; ignoring unknown
-parameters silently (FastAPI's default) would make it *over*-return. Both break the identity, in
-opposite directions, without an error. The builder and its tests are reconciled to this section,
-which is the direction `tasks.md` T042 specifies.
+filtered by. **Ignoring those is what makes the identity hold**, because the figure never applied
+them either: the list is then exactly the row set the figure counted. *Honouring* the bag as sent
+is the error — it would narrow the list below the figure and break SC-004 with no error raised.
+
+**Corrected 13 Dec 2026.** An earlier version of this paragraph claimed that ignoring the extra
+parameters would make the list *over*-return and that honouring and ignoring therefore both broke
+the identity — which would have left the task unsatisfiable. It is wrong: "over-return" measures
+the list against a caller's assumption that the filter was applied, not against the figure, and it
+is the figure the identity is asserted over. The same version said the builder "and its tests are
+reconciled to this section"; **the builder needed no reconciliation at all** and its three tests
+are untouched, exactly as `tasks.md` T042 records. The uniform bag is already correct.
+
+"Does NOT accept" below therefore means **declared nowhere on the route, and so ignored** — not
+rejected. A `region_id` sent to `/prices` yields the same rows as one sent without it, which
+`test_level_2_prices_drillthrough_equals_that_companys_own_record_count` asserts directly rather
+than leaving to inference. Rejecting the parameter instead would make the uniform bag a 422 and
+break every drill-through the builder emits.
 
 | Dimension | Accepts | Resolves to | Does NOT accept |
 |---|---|---|---|
