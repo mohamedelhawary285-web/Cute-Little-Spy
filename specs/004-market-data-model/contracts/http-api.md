@@ -77,10 +77,19 @@ minted: `v_approved_prices` (`0031:69-73`) also joins `products`→`companies` o
 reads reproduces the count.
 
 **`prices` counts through `v_prices_base_currency`**, which drops an approved price having no FX
-rate at its own effective date. The identity is therefore
-`total == records + unconvertible_prices`, not `total == records`. On today's seed
-`unconvertible_prices` is 0, so the naive form passes and would break on the first currency without
-a rate — assert the full form.
+rate at its own effective date — its FX lookup is a `CROSS JOIN LATERAL ... LIMIT 1`, and a
+zero-row subquery there eliminates the outer row rather than yielding a null rate.
+The identity is therefore **`total == records`, exactly**, because the route and the figure read
+that same view: a price the route omits is a price the figure did not count either.
+`unconvertible_prices` counts what the view dropped and is **not** part of `total`.
+
+**Corrected 13 Dec 2026**, and measured rather than reasoned. This paragraph previously concluded
+`total == records + unconvertible_prices`, which contradicted its own first sentence: a row the
+view drops cannot also be in the list the view feeds. Inserting an approved price in a currency
+with no `fx_rates` row moves `v_approved_prices` from 8 to 9 and leaves `v_prices_base_currency`
+at 8 — so the dropped row reaches neither `total` nor `records`. The `+ unconvertible_prices`
+form would hold only for a route reading `v_approved_prices`, which this one deliberately does
+not. A review raised the mismatch against the test; the test was right and this text was wrong.
 
 `product_category_id` and `project_id` appear nowhere in `0036` and are accepted by neither
 dimension here. Pagination parameters remain unnamed and unimplemented (T042).
