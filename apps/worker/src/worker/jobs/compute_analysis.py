@@ -145,9 +145,7 @@ async def handle_once(conn: _Conn) -> Result:
         # No savepoint needed here: the failure is a Python parse error, not a
         # SQL one, so the transaction is still clean and the archive will run.
         await conn.execute("select pgmq.archive($1, $2::bigint)", QUEUE_NAME, msg_id)
-        log.error(
-            "compute_analysis: archived malformed message %s: %s", msg_id, exc
-        )
+        log.error("compute_analysis: archived malformed message %s: %s", msg_id, exc)
         return Result(Outcome.MALFORMED, msg_id, str(exc))
 
     # THE COMPUTE RUNS INSIDE A SAVEPOINT, and that is not a refinement.

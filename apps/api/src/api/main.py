@@ -70,16 +70,12 @@ def _sweep_hits(now: float) -> None:
     if len(_hits) <= RATE_LIMIT_MAX_KEYS:
         return
     stale = [
-        key
-        for key, window in _hits.items()
-        if not window or now - window[-1] > 60.0
+        key for key, window in _hits.items() if not window or now - window[-1] > 60.0
     ]
     for key in stale:
         _hits.pop(key, None)
     if len(_hits) > RATE_LIMIT_MAX_KEYS:
-        oldest = sorted(
-            _hits.items(), key=lambda item: item[1][-1] if item[1] else 0.0
-        )
+        oldest = sorted(_hits.items(), key=lambda item: item[1][-1] if item[1] else 0.0)
         for key, _ in oldest[: len(_hits) - RATE_LIMIT_MAX_KEYS]:
             _hits.pop(key, None)
 
@@ -211,9 +207,7 @@ def create_app() -> FastAPI:
         # trusted as a log key beyond that: it is attacker-controlled, so it is
         # length-capped and a fresh uuid is used when absent or implausible.
         request_id = (
-            incoming
-            if incoming and len(incoming) <= 200
-            else str(uuid.uuid4())
+            incoming if incoming and len(incoming) <= 200 else str(uuid.uuid4())
         )
         request.state.request_id = request_id
         response = await call_next(request)

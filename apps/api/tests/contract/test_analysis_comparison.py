@@ -30,10 +30,12 @@ async def seeded() -> dict[str, Any]:
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
         tenants = {
-            r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
         }
         users = {
-            r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
         }
         return {"tenants": tenants, "users": users}
     finally:
@@ -50,7 +52,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -88,7 +92,9 @@ async def test_the_field_supervisor_is_refused_with_the_route_slug(
     problem_json(r, 403, "role_not_permitted")
 
 
-async def test_a_non_member_gets_not_a_member(api, seeded, token_factory, problem_json) -> None:
+async def test_a_non_member_gets_not_a_member(
+    api, seeded, token_factory, problem_json
+) -> None:
     """A person with no membership in the tenant is `not_a_member` 403.
 
     The analysis contract (§6) names this route's own slug; the shared
@@ -103,7 +109,9 @@ async def test_a_non_member_gets_not_a_member(api, seeded, token_factory, proble
     problem_json(r, 403, "not_a_member")
 
 
-async def test_a_suspended_tenant_is_423(api, seeded, token_factory, problem_json) -> None:
+async def test_a_suspended_tenant_is_423(
+    api, seeded, token_factory, problem_json
+) -> None:
     token = token_factory(user_id=seeded["users"]["owner@dormant.example"])
     r = await api.get(
         "/analysis/comparison",
@@ -113,7 +121,9 @@ async def test_a_suspended_tenant_is_423(api, seeded, token_factory, problem_jso
     problem_json(r, 423, "tenant_suspended")
 
 
-async def test_an_invalid_granularity_is_422(api, seeded, token_factory, problem_json) -> None:
+async def test_an_invalid_granularity_is_422(
+    api, seeded, token_factory, problem_json
+) -> None:
     """No other granularity value is accepted (FR-002a)."""
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
@@ -124,7 +134,9 @@ async def test_an_invalid_granularity_is_422(api, seeded, token_factory, problem
     problem_json(r, 422, "analysis_granularity_invalid")
 
 
-async def test_a_mid_period_start_is_422(api, seeded, token_factory, problem_json) -> None:
+async def test_a_mid_period_start_is_422(
+    api, seeded, token_factory, problem_json
+) -> None:
     """`period_start` must be the first day of the named period (FR-002a)."""
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
@@ -151,7 +163,11 @@ async def test_an_eleventh_competitor_is_422_and_never_truncated(
     eleven = [str(uuid.uuid4()) for _ in range(11)]
     r2 = await api.get(
         "/analysis/comparison",
-        params={"competitor_ids": eleven, "granularity": "month", "period_start": MONTH_START},
+        params={
+            "competitor_ids": eleven,
+            "granularity": "month",
+            "period_start": MONTH_START,
+        },
         headers=_auth(token, seeded["tenants"]["acme"]),
     )
     problem_json(r2, 422, "comparison_too_many_competitors")
@@ -192,13 +208,13 @@ async def test_a_missing_tenant_header_is_400_never_a_default(
     api, seeded, token_factory, problem_json
 ) -> None:
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
-    r = await api.get("/analysis/comparison", params=_query(str(uuid.uuid4())), headers=_auth(token))
+    r = await api.get(
+        "/analysis/comparison", params=_query(str(uuid.uuid4())), headers=_auth(token)
+    )
     problem_json(r, 400, "tenant_header_missing")
 
 
-async def test_a_viewer_may_read_the_comparison(
-    api, seeded, token_factory
-) -> None:
+async def test_a_viewer_may_read_the_comparison(api, seeded, token_factory) -> None:
     """A Viewer passes the gate (min role Viewer) — the state they get is the
     snapshot flow's business, not the gate's (T027 asserts the states)."""
     token = token_factory(user_id=seeded["users"]["viewer@acme.example"])

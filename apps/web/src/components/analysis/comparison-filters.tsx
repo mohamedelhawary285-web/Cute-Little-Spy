@@ -289,7 +289,10 @@ export function ComparisonFilters({
         ) : null}
       </div>
 
-      <button type="submit" className="w-fit rounded-md bg-primary px-md py-xs text-sm text-primary-foreground">
+      <button
+        type="submit"
+        className="w-fit rounded-md bg-primary px-md py-xs text-sm text-primary-foreground"
+      >
         {labels.apply}
       </button>
     </form>

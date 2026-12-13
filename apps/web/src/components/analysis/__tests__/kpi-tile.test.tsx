@@ -13,14 +13,18 @@ vi.mock('@/i18n/navigation', () => ({
 
 describe('KpiTile', () => {
   it('renders null as the named empty state and never as zero', () => {
-    render(<KpiTile label="Our price index" value={null} emptyText="No approved price in this period" />)
+    render(
+      <KpiTile label="Our price index" value={null} emptyText="No approved price in this period" />
+    )
 
     expect(screen.getByText('No approved price in this period')).toBeInTheDocument()
     expect(screen.queryByText('0')).not.toBeInTheDocument()
   })
 
   it('renders zero as zero', () => {
-    render(<KpiTile label="Features where we lead" value="0" emptyText="No approved feature data" />)
+    render(
+      <KpiTile label="Features where we lead" value="0" emptyText="No approved feature data" />
+    )
 
     expect(screen.getByText('0')).toBeInTheDocument()
     expect(screen.queryByText('No approved feature data')).not.toBeInTheDocument()

@@ -99,14 +99,14 @@ async def test_every_response_echoes_a_request_id(api) -> None:
 
 
 async def test_no_token_is_unauthenticated(api, seeded, problem_json) -> None:
-    r = await api.get("/tenant", headers={"X-Tenant-Id": str(seeded["tenants"]["acme"])})
+    r = await api.get(
+        "/tenant", headers={"X-Tenant-Id": str(seeded["tenants"]["acme"])}
+    )
     problem_json(r, 401, "unauthenticated")
 
 
 async def test_a_garbage_token_is_unauthenticated(api, seeded, problem_json) -> None:
-    r = await api.get(
-        "/tenant", headers=_auth("not-a-jwt", seeded["tenants"]["acme"])
-    )
+    r = await api.get("/tenant", headers=_auth("not-a-jwt", seeded["tenants"]["acme"]))
     problem_json(r, 401, "unauthenticated")
 
 
@@ -118,7 +118,9 @@ async def test_an_unknown_kid_is_refused_not_refetched(
     Refetching the JWKS on an unknown `kid` hands an unauthenticated caller a
     denial-of-service primitive against the API's own key endpoint.
     """
-    token = token_factory(user_id=seeded["users"]["owner@acme.example"], kid="who-is-this")
+    token = token_factory(
+        user_id=seeded["users"]["owner@acme.example"], kid="who-is-this"
+    )
     r = await api.get("/tenant", headers=_auth(token, seeded["tenants"]["acme"]))
     problem_json(r, 401, "unauthenticated")
 
@@ -126,9 +128,7 @@ async def test_an_unknown_kid_is_refused_not_refetched(
 async def test_an_expired_token_is_unauthenticated(
     api, seeded, token_factory, problem_json
 ) -> None:
-    token = token_factory(
-        user_id=seeded["users"]["owner@acme.example"], expires_in=-60
-    )
+    token = token_factory(user_id=seeded["users"]["owner@acme.example"], expires_in=-60)
     r = await api.get("/tenant", headers=_auth(token, seeded["tenants"]["acme"]))
     problem_json(r, 401, "unauthenticated")
 

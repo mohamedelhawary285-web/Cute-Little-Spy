@@ -74,7 +74,9 @@ def _uuid_text(value: Any, field: str) -> str:
     if isinstance(value, UUID):
         return str(value)
     if not isinstance(value, str):
-        raise CanonicalFilterSetError(f"{field} must be a uuid, got {type(value).__name__}")
+        raise CanonicalFilterSetError(
+            f"{field} must be a uuid, got {type(value).__name__}"
+        )
     try:
         return str(UUID(value))
     except ValueError as exc:
@@ -146,7 +148,9 @@ def canonical_filter_set(filters: dict[str, Any]) -> str:
     # exactly as SQL's `->>` yields NULL for both.
     for key in _NULLABLE_UUID_KEYS:
         value = filters.get(key)
-        parts.append(f'"{key}":null' if value is None else f'"{key}":"{_uuid_text(value, key)}"')
+        parts.append(
+            f'"{key}":null' if value is None else f'"{key}":"{_uuid_text(value, key)}"'
+        )
 
     return "{" + ",".join(parts) + "}"
 

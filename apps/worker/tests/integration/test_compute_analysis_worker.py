@@ -150,7 +150,6 @@ async def test_a_good_message_computes_and_is_deleted(conn) -> None:
     ), "the warm pass publishes, so the cold rule costs one extra compute and stops"
 
 
-
 async def test_a_malformed_message_is_archived_immediately(conn) -> None:
     """Not retried three times first: the outcome would be identical."""
     await conn.execute("select pgmq.purge_queue($1)", QUEUE_NAME)
@@ -326,6 +325,7 @@ async def test_exhausted_attempts_record_the_error_on_an_EXISTING_figure(conn) -
         "stale_at must survive a dead-letter: the figure keeps answering with "
         "its old values and the error beside them, never blanked (FR-028)"
     )
+
 
 async def test_a_late_dead_letter_does_not_stamp_a_PUBLISHED_figure(conn) -> None:
     """The annotation must not report an error against a figure that is current.

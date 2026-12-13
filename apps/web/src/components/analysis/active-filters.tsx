@@ -3,13 +3,7 @@ type ActiveFilterItem = {
   value: string
 }
 
-export function ActiveFilters({
-  heading,
-  items
-}: {
-  heading: string
-  items: ActiveFilterItem[]
-}) {
+export function ActiveFilters({ heading, items }: { heading: string; items: ActiveFilterItem[] }) {
   return (
     <section aria-label={heading} className="rounded-lg border bg-card/40 px-md py-sm">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{heading}</p>

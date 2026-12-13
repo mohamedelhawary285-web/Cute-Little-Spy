@@ -22,6 +22,20 @@ requires-python = ">=3.14"
 # The root is a container, not an installable package.
 package = false
 
+# Lint and format tooling belongs HERE, declared and pinned, not on whatever
+# happens to be on a developer's PATH. Before this, `uv run ruff` resolved to a
+# global install outside the project entirely (a Python 3.10 Scripts directory),
+# so CI would have failed with command-not-found on a clean runner while passing
+# locally.
+#
+# The version is EXACT and deliberately so: ruff's formatter is versioned, and a
+# newer release reformats code the pinned one considers already formatted. With
+# a floating pin, `ruff format --check` in CI would fail against a tree a
+# developer had just formatted -- a gate that fails for a reason nobody changed.
+# Moving it is a deliberate commit that reformats the tree in the same change.
+[dependency-groups]
+dev = ["ruff==0.5.6"]
+
 [tool.uv.workspace]
 members = [
   "apps/api",

@@ -75,8 +75,11 @@ def working_files(mig_dir: str) -> dict[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--base", default="origin/main",
-                    help="branch the migrations must stay forward of (default origin/main)")
+    ap.add_argument(
+        "--base",
+        default="origin/main",
+        help="branch the migrations must stay forward of (default origin/main)",
+    )
     ap.add_argument("--dir", default="supabase/migrations")
     args = ap.parse_args()
 
@@ -94,12 +97,15 @@ def main() -> int:
         m = NAME_RE.match(name)
         if not m:
             problems.append(
-                f"{name}: name must be <sequence>_<lower_snake_case>.sql, e.g. 0007_foundation_memberships.sql")
+                f"{name}: name must be <sequence>_<lower_snake_case>.sql, e.g. 0007_foundation_memberships.sql"
+            )
             continue
         seqs.setdefault(m.group(1), []).append(name)
     for seq, names in sorted(seqs.items()):
         if len(names) > 1:
-            problems.append(f"sequence {seq} is used by {len(names)} files: {', '.join(sorted(names))}")
+            problems.append(
+                f"sequence {seq} is used by {len(names)} files: {', '.join(sorted(names))}"
+            )
 
     # --- 1 and 2. the forward-only rules, which need the base branch ---------
     # An unverifiable base ref (not fetched, misspelled) is NOT the same as a
@@ -107,28 +113,36 @@ def main() -> int:
     # the check could not be performed and must fail loudly (exit 2) -- otherwise
     # a real forward-only violation would sail through as "every migration is new".
     if not ref_exists(args.base):
-        print(f"error: base ref {args.base!r} cannot be verified (not fetched, or no "
-              f"such ref). Refusing to pass by treating every migration as new.",
-              file=sys.stderr)
+        print(
+            f"error: base ref {args.base!r} cannot be verified (not fetched, or no "
+            f"such ref). Refusing to pass by treating every migration as new.",
+            file=sys.stderr,
+        )
         return 2
     base = base_files(args.base, args.dir)
     if base is None:
         # The base ref exists but has no migrations directory yet -- the normal
         # state for the very first migration commit, so it is reported, not failed.
-        print(f"note: {args.base}:{args.dir} not found on a verified base -- "
-              f"treating every migration as new (first migration commit)")
+        print(
+            f"note: {args.base}:{args.dir} not found on a verified base -- "
+            f"treating every migration as new (first migration commit)"
+        )
     else:
         highest_on_base = max(base, default="")
 
         for name in sorted(set(base) - set(current)):
-            problems.append(f"{name}: deleted, but it is already on {args.base}. "
-                            f"An applied migration is immutable; correct it with a NEW file.")
+            problems.append(
+                f"{name}: deleted, but it is already on {args.base}. "
+                f"An applied migration is immutable; correct it with a NEW file."
+            )
 
         for name in sorted(set(base) & set(current)):
             if current[name] != base[name]:
-                problems.append(f"{name}: modified, but it is already on {args.base}. "
-                                f"Databases that ran the old contents will never run the new. "
-                                f"Correct it with a NEW file.")
+                problems.append(
+                    f"{name}: modified, but it is already on {args.base}. "
+                    f"Databases that ran the old contents will never run the new. "
+                    f"Correct it with a NEW file."
+                )
 
         for name in sorted(set(current) - set(base)):
             if highest_on_base and name < highest_on_base:
@@ -136,16 +150,21 @@ def main() -> int:
                     f"{name}: new, but it sorts before {highest_on_base}, which is already on "
                     f"{args.base}. Supabase records what it applied by filename, so a database "
                     f"that is up to date would skip this file forever. Renumber it after "
-                    f"{highest_on_base}.")
+                    f"{highest_on_base}."
+                )
 
     if problems:
-        print(f"Migration guard FAILED -- {len(problems)} problem(s):\n", file=sys.stderr)
+        print(
+            f"Migration guard FAILED -- {len(problems)} problem(s):\n", file=sys.stderr
+        )
         for p in problems:
             print(f"  * {p}", file=sys.stderr)
         print(file=sys.stderr)
         return 1
 
-    print(f"Migration guard OK -- {len(current)} migration(s) in {args.dir}, forward-only against {args.base}")
+    print(
+        f"Migration guard OK -- {len(current)} migration(s) in {args.dir}, forward-only against {args.base}"
+    )
     return 0
 
 

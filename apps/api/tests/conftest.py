@@ -99,9 +99,7 @@ def jwks(signing_key) -> dict[str, Any]:
     """The public half of `signing_key`, shaped like a project JWKS document."""
     import jwt
 
-    jwk = json.loads(
-        jwt.algorithms.RSAAlgorithm.to_jwk(signing_key.public_key())
-    )
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(signing_key.public_key()))
     jwk.update({"kid": TEST_KID, "use": "sig", "alg": "RS256"})
     return {"keys": [jwk]}
 
@@ -256,9 +254,7 @@ def token_factory(signing_key) -> Callable[..., str]:
         }
         if email:
             payload["email"] = email
-        return jwt.encode(
-            payload, signing_key, algorithm="RS256", headers={"kid": kid}
-        )
+        return jwt.encode(payload, signing_key, algorithm="RS256", headers={"kid": kid})
 
     return _make
 
@@ -315,9 +311,9 @@ def problem_json() -> Callable[..., dict[str, Any]]:
         )
 
         content_type = response.headers.get("content-type", "")
-        assert "application/problem+json" in content_type, (
-            f"expected application/problem+json, got {content_type!r}"
-        )
+        assert (
+            "application/problem+json" in content_type
+        ), f"expected application/problem+json, got {content_type!r}"
 
         body = response.json()
         for field in ("type", "title", "status", "instance"):
@@ -327,9 +323,9 @@ def problem_json() -> Callable[..., dict[str, Any]]:
             f"{response.status_code}"
         )
         if expected_slug is not None:
-            assert body["type"] == f"/problems/{expected_slug}", (
-                f"expected /problems/{expected_slug}, got {body['type']!r}"
-            )
+            assert (
+                body["type"] == f"/problems/{expected_slug}"
+            ), f"expected /problems/{expected_slug}, got {body['type']!r}"
 
         if must_not_contain:
             # Search the decoded strings — every key and every string value,
@@ -351,9 +347,9 @@ def problem_json() -> Callable[..., dict[str, Any]]:
             haystack = list(_strings(body))
             for secret in must_not_contain:
                 leaked = next((s for s in haystack if secret in s), None)
-                assert leaked is None, (
-                    f"problem document leaks {secret!r} in field value {leaked!r}"
-                )
+                assert (
+                    leaked is None
+                ), f"problem document leaks {secret!r} in field value {leaked!r}"
 
         return body
 

@@ -15,7 +15,7 @@ adds tomorrow without the dependency.
 
 from __future__ import annotations
 
-from typing import Annotated, Callable, Sequence
+from typing import Annotated, Callable
 
 from fastapi import Depends, Request
 
@@ -32,10 +32,14 @@ ROLES = ("owner", "admin", "analyst", "field_supervisor", "viewer")
 def require_role(*roles: str) -> Callable:
     """Build a dependency admitting exactly `roles` and nothing else."""
     if not roles:
-        raise ValueError("require_role needs at least one role: an empty gate admits nobody")
+        raise ValueError(
+            "require_role needs at least one role: an empty gate admits nobody"
+        )
     unknown = set(roles) - set(ROLES)
     if unknown:
-        raise ValueError(f"unknown role(s) {sorted(unknown)}; expected a subset of {ROLES}")
+        raise ValueError(
+            f"unknown role(s) {sorted(unknown)}; expected a subset of {ROLES}"
+        )
 
     async def _gate(
         request: Request,

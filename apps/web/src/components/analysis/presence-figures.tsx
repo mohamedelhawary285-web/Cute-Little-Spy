@@ -38,15 +38,10 @@ export function PresenceFigures({
       ) : (
         <ul className="flex flex-wrap gap-md">
           {ordered.map((row) => (
-            <li
-              key={row.id}
-              className="rounded-lg border bg-card px-md py-sm text-sm"
-            >
+            <li key={row.id} className="rounded-lg border bg-card px-md py-sm text-sm">
               <span className="font-medium">{row.name}</span>
               <span className="ms-sm tabular-nums text-muted-foreground">
-                {row.locations === null
-                  ? '—'
-                  : new Intl.NumberFormat(locale).format(row.locations)}
+                {row.locations === null ? '—' : new Intl.NumberFormat(locale).format(row.locations)}
               </span>
             </li>
           ))}

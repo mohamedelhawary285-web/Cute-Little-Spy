@@ -1,4 +1,5 @@
 """Role gating for executive KPI review_queue (spec 010 T044, FR-016a)."""
+
 from __future__ import annotations
 
 import os
@@ -6,7 +7,9 @@ from typing import Any
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 MONTH_START = "2026-12-01"
 
 
@@ -16,8 +19,14 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenants = {r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")}
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        tenants = {
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
+        }
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         return {"tenants": tenants, "users": users}
     finally:
         await conn.close()
@@ -32,7 +41,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 

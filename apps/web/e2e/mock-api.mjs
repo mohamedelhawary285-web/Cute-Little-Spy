@@ -30,15 +30,44 @@ const comparison = {
   filters: {},
   figures: {
     companies: [
-      { company_id: '11111111-1111-1111-1111-111111111111', name: 'Acme', is_own: true, archived: false },
-      { company_id: '22222222-2222-2222-2222-222222222222', name: 'Beta', is_own: false, archived: false }
+      {
+        company_id: '11111111-1111-1111-1111-111111111111',
+        name: 'Acme',
+        is_own: true,
+        archived: false
+      },
+      {
+        company_id: '22222222-2222-2222-2222-222222222222',
+        name: 'Beta',
+        is_own: false,
+        archived: false
+      }
     ],
     features: [
-      { feature_id: 'f1', cells: { '11111111-1111-1111-1111-111111111111': true, '22222222-2222-2222-2222-222222222222': false }, own_position: 'leads' }
+      {
+        feature_id: 'f1',
+        cells: {
+          '11111111-1111-1111-1111-111111111111': true,
+          '22222222-2222-2222-2222-222222222222': false
+        },
+        own_position: 'leads'
+      }
     ],
     prices: {
-      '11111111-1111-1111-1111-111111111111': { min: 10, avg: 12, max: 14, index: 98, currency: 'USD' },
-      '22222222-2222-2222-2222-222222222222': { min: 11, avg: 13, max: 15, index: 102, currency: 'USD' }
+      '11111111-1111-1111-1111-111111111111': {
+        min: 10,
+        avg: 12,
+        max: 14,
+        index: 98,
+        currency: 'USD'
+      },
+      '22222222-2222-2222-2222-222222222222': {
+        min: 11,
+        avg: 13,
+        max: 15,
+        index: 102,
+        currency: 'USD'
+      }
     },
     presence: {
       '11111111-1111-1111-1111-111111111111': { locations: 8 },
@@ -77,7 +106,12 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/analysis/dashboard/executive') return send(res, 200, dashboard)
   if (url.pathname === '/analysis/comparison') return send(res, 200, comparison)
 
-  return send(res, 404, { type: 'about:blank', title: 'Not Found', status: 404, detail: url.pathname })
+  return send(res, 404, {
+    type: 'about:blank',
+    title: 'Not Found',
+    status: 404,
+    detail: url.pathname
+  })
 })
 
 server.listen(PORT, '127.0.0.1', () => {

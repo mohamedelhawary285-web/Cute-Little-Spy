@@ -10,6 +10,7 @@ an off-by-one -- `>=` where the code has `>` at
 `apps/api/src/api/routers/analysis.py:121` -- would have refused a legal tenth
 competitor and passed the whole suite. The boundary needs both sides.
 """
+
 from __future__ import annotations
 
 import os
@@ -33,9 +34,13 @@ async def seeded() -> dict[str, Any]:
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
         tenants = {
-            r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
         }
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         # Real in-tenant ids: the ceiling is checked before the ids are resolved,
         # so a success case cannot use random uuids -- those would 404.
         comps = await conn.fetch(
@@ -64,7 +69,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -85,7 +92,9 @@ async def test_exactly_ten_competitors_succeed(api, seeded, token_factory):
     Ten is legal: `len(ids) > MAX_COMPETITORS` refuses eleven and above. This
     fails if the comparison is ever reduced to `>=`.
     """
-    assert MAX_COMPETITORS == 10, "this test encodes the FR-012 figure; update both together"
+    assert (
+        MAX_COMPETITORS == 10
+    ), "this test encodes the FR-012 figure; update both together"
     available = seeded["competitors"]
     assert len(available) >= MAX_COMPETITORS, (
         f"the seed must carry at least {MAX_COMPETITORS} in-tenant competitors to test the "
@@ -99,14 +108,14 @@ async def test_exactly_ten_competitors_succeed(api, seeded, token_factory):
         params=_params(ten),
         headers=_auth(token, seeded["tenants"]["acme"]),
     )
-    assert r.status_code == 200, (
-        f"exactly {MAX_COMPETITORS} competitors must be accepted, got {r.status_code}: {r.text}"
-    )
+    assert (
+        r.status_code == 200
+    ), f"exactly {MAX_COMPETITORS} competitors must be accepted, got {r.status_code}: {r.text}"
     body = r.json()
     # Not truncated on the way in: every id asked for is echoed back.
-    assert set(body["filters"]["competitor_ids"]) == set(ten), (
-        "the canonical filter set dropped or added a competitor at the boundary"
-    )
+    assert set(body["filters"]["competitor_ids"]) == set(
+        ten
+    ), "the canonical filter set dropped or added a competitor at the boundary"
     assert len(body["filters"]["competitor_ids"]) == MAX_COMPETITORS
 
 
@@ -129,4 +138,6 @@ async def test_an_eleventh_competitor_is_refused_and_never_truncated(
     )
     problem_json(r, 422, "comparison_too_many_competitors")
     # Refused, not answered: no figures came back for a trimmed set.
-    assert "figures" not in r.json(), "an over-ceiling request must not return a truncated answer"
+    assert (
+        "figures" not in r.json()
+    ), "an over-ceiling request must not return a truncated answer"

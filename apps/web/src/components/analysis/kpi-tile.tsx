@@ -21,12 +21,21 @@ export type KpiTileProps = {
  * component as a navigation affordance with no count (`value` stays null but
  * `href`/`openLabel`/`note` explain the action).
  */
-export function KpiTile({ label, value, emptyText, href, openLabel, note, tone = 'default' }: KpiTileProps) {
+export function KpiTile({
+  label,
+  value,
+  emptyText,
+  href,
+  openLabel,
+  note,
+  tone = 'default'
+}: KpiTileProps) {
   const body = (
     <div
       className={cn(
         'flex h-full min-h-32 flex-col justify-between gap-sm rounded-lg border bg-card p-md',
-        href && 'transition-colors hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
+        href &&
+          'transition-colors hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary',
         tone === 'muted' && 'bg-muted/40'
       )}
     >

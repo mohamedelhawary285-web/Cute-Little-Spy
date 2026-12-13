@@ -57,7 +57,7 @@ from typing import Any
 from uuid import UUID
 
 import jwt
-from fastapi import Depends, Request
+from fastapi import Request
 
 from api.problems import problem
 
@@ -249,16 +249,12 @@ def set_jwks(document: dict[str, Any]) -> int:
             skipped += 1
             continue
     if not keys:
-        log.warning(
-            json.dumps({"event": "jwks_install_empty", "skipped": skipped})
-        )
+        log.warning(json.dumps({"event": "jwks_install_empty", "skipped": skipped}))
         return 0
     _jwks_cache["keys"] = keys
     _jwks_cache["fetched_at"] = time.monotonic()
     log.info(
-        json.dumps(
-            {"event": "jwks_installed", "keys": len(keys), "skipped": skipped}
-        )
+        json.dumps({"event": "jwks_installed", "keys": len(keys), "skipped": skipped})
     )
     return len(keys)
 

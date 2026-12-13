@@ -197,7 +197,9 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     // Own company is not selectable as a competitor.
     await expect(page.getByRole('checkbox', { name: 'Acme Retail Co' })).toHaveCount(0)
 
-    const competitorsTile = page.getByRole('link', { name: new RegExp(`^${tileLabels[locale][0]}`) })
+    const competitorsTile = page.getByRole('link', {
+      name: new RegExp(`^${tileLabels[locale][0]}`)
+    })
     await expect(competitorsTile).toHaveCount(1)
     const before = (await competitorsTile.innerText()).trim()
 
@@ -206,8 +208,7 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     await page.getByRole('checkbox', { name: 'Competitor B' }).uncheck()
     const rerender = page.waitForResponse(
       (response) =>
-        response.url().includes(`/${locale}/app`) &&
-        response.request().resourceType() === 'fetch'
+        response.url().includes(`/${locale}/app`) && response.request().resourceType() === 'fetch'
     )
     await page.getByRole('button', { name: /Apply|تطبيق/i }).click()
     await rerender
@@ -226,7 +227,9 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     await expect(competitorsTile).not.toHaveText(before)
   })
 
-  test('comparison route renders live figures for the same filter set', async ({ page }, testInfo) => {
+  test('comparison route renders live figures for the same filter set', async ({
+    page
+  }, testInfo) => {
     const locale = testInfo.project.name as 'en' | 'ar'
     const query = dashboardQuery([competitorA, competitorB])
     // The comparison route skeletons its panels while computing, so gate on the
@@ -237,7 +240,9 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
       await expect(page.getByText('Competitor B').first()).toBeVisible()
     }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
 
-    await expect(page.getByRole('heading', { name: /Feature matrix|مصفوفة الميزات/i })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: /Feature matrix|مصفوفة الميزات/i })
+    ).toBeVisible()
     await expect(page.getByRole('heading', { name: /Prices|الأسعار/i })).toBeVisible()
 
     // Both selected competitors and our own company appear in the figures.

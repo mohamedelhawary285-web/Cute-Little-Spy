@@ -66,7 +66,9 @@ test.describe('spec 010 analysis screens (signed-in)', () => {
     await expect(page.getByText(/sign in|سجّل الدخول/i)).toHaveCount(0)
 
     await expect(page.getByRole('button', { name: /Apply|تطبيق/i })).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Feature matrix|مصفوفة الميزات/i })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: /Feature matrix|مصفوفة الميزات/i })
+    ).toBeVisible()
     await expect(page.getByRole('heading', { name: /Prices|الأسعار/i })).toBeVisible()
   })
 

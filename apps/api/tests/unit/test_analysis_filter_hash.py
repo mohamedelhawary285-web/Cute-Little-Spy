@@ -126,20 +126,45 @@ def test_distinct_questions_do_not_collide() -> None:
 @pytest.mark.parametrize(
     ("filters", "because"),
     [
-        ({"competitor_ids": ["not-a-uuid"], "granularity": "month", "period_start": "2026-01-01"},
-         "a non-uuid competitor id"),
-        ({"competitor_ids": [], "granularity": "fortnight", "period_start": "2026-01-01"},
-         "a granularity outside FR-002a's three"),
-        ({"competitor_ids": [], "granularity": "month", "period_start": "not-a-date"},
-         "a period_start that is not an ISO date"),
-        ({"competitor_ids": [], "granularity": "month"},
-         "a missing period_start"),
-        ({"competitor_ids": [], "granularity": "month", "period_start": "2026-01-01",
-          "competitor_id": "11111111-1111-4111-8111-111111111111"},
-         "an unknown key, which is either a typo for a real filter or an unimplemented one"),
+        (
+            {
+                "competitor_ids": ["not-a-uuid"],
+                "granularity": "month",
+                "period_start": "2026-01-01",
+            },
+            "a non-uuid competitor id",
+        ),
+        (
+            {
+                "competitor_ids": [],
+                "granularity": "fortnight",
+                "period_start": "2026-01-01",
+            },
+            "a granularity outside FR-002a's three",
+        ),
+        (
+            {
+                "competitor_ids": [],
+                "granularity": "month",
+                "period_start": "not-a-date",
+            },
+            "a period_start that is not an ISO date",
+        ),
+        ({"competitor_ids": [], "granularity": "month"}, "a missing period_start"),
+        (
+            {
+                "competitor_ids": [],
+                "granularity": "month",
+                "period_start": "2026-01-01",
+                "competitor_id": "11111111-1111-4111-8111-111111111111",
+            },
+            "an unknown key, which is either a typo for a real filter or an unimplemented one",
+        ),
     ],
 )
-def test_malformed_filter_sets_are_refused(filters: dict[str, Any], because: str) -> None:
+def test_malformed_filter_sets_are_refused(
+    filters: dict[str, Any], because: str
+) -> None:
     """Refused, never coerced: the digest is an identity, so a silently repaired
     filter set would occupy a row of its own and answer a question nobody asked."""
     with pytest.raises(CanonicalFilterSetError):
@@ -155,7 +180,9 @@ def test_competitor_ceiling_is_enforced_here() -> None:
     database-side refusal no slug, so it would surface as an unmapped 500.
     """
     too_many = {
-        "competitor_ids": [f"00000000-0000-4000-8000-{i:012d}" for i in range(MAX_COMPETITORS + 1)],
+        "competitor_ids": [
+            f"00000000-0000-4000-8000-{i:012d}" for i in range(MAX_COMPETITORS + 1)
+        ],
         "granularity": "month",
         "period_start": "2026-01-01",
     }

@@ -9,6 +9,7 @@ locked the divergence in rather than detecting it (**C17**).
 FR-016 fixes the nine for R1 and is product-owner confirmed, so the names here
 are copied from the contract by hand and MUST NOT be re-derived from the code.
 """
+
 from __future__ import annotations
 
 import json
@@ -17,7 +18,9 @@ from typing import Any
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 MONTH_START = "2026-12-01"
 
 #: The nine of `contracts/http-api.md` §5 / spec.md FR-016, verbatim.
@@ -44,8 +47,14 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenants = {r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")}
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        tenants = {
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
+        }
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         return {"tenants": tenants, "users": users}
     finally:
         await conn.close()
@@ -60,7 +69,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -86,12 +97,14 @@ async def test_the_kpi_set_is_nested_under_figures(api, seeded, token_factory):
         "contract §5 nests the KPI set under `figures`; the response carries "
         f"only {sorted(body)}"
     )
-    assert body["figures"] is not None, (
-        f"state={body.get('state')!r} carries no figures; §3 allows that only for `computing`"
-    )
+    assert (
+        body["figures"] is not None
+    ), f"state={body.get('state')!r} carries no figures; §3 allows that only for `computing`"
 
 
-async def test_an_analyst_receives_exactly_the_nine_contract_kpis(api, seeded, token_factory):
+async def test_an_analyst_receives_exactly_the_nine_contract_kpis(
+    api, seeded, token_factory
+):
     """FR-016: the nine are fixed for R1 — no eighth name, no tenth key."""
     body = await _dashboard(api, seeded, token_factory, "analyst@acme.example")
     figures = body.get("figures") or {}
@@ -102,7 +115,9 @@ async def test_an_analyst_receives_exactly_the_nine_contract_kpis(api, seeded, t
     )
 
 
-async def test_every_value_kpi_carries_its_period_and_a_link(api, seeded, token_factory):
+async def test_every_value_kpi_carries_its_period_and_a_link(
+    api, seeded, token_factory
+):
     """§5 rule 1 / FR-015: each KPI states its period and opens its source."""
     body = await _dashboard(api, seeded, token_factory, "analyst@acme.example")
     figures = body.get("figures") or {}
@@ -110,15 +125,19 @@ async def test_every_value_kpi_carries_its_period_and_a_link(api, seeded, token_
         item = figures.get(key)
         assert isinstance(item, dict), f"{key} is not an object: {item!r}"
         assert item.get("period") is not None, f"{key} carries no period (§5 rule 1)"
-        assert isinstance(item["period"], dict), (
-            f'{key}.period must be an object per §5 \'"period": {{...}}\', got {item["period"]!r}'
-        )
+        assert isinstance(
+            item["period"], dict
+        ), f'{key}.period must be an object per §5 \'"period": {{...}}\', got {item["period"]!r}'
         assert "link" in item, f"{key} carries no `link` (§5 rule 1, FR-015)"
 
 
-async def test_the_share_and_locations_kpis_carry_their_contract_fields(api, seeded, token_factory):
+async def test_the_share_and_locations_kpis_carry_their_contract_fields(
+    api, seeded, token_factory
+):
     """§5: item 6 names its segment; item 7 is a pair, not a single number."""
-    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))["figures"]
+    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))[
+        "figures"
+    ]
     assert "segment" in figures["own_share_largest_segment"], (
         "item 6 is `our market share in the largest segment for which a share is "
         "approved` (FR-016), so the KEY must be present. Its value may be null: "
@@ -132,27 +151,39 @@ async def test_the_share_and_locations_kpis_carry_their_contract_fields(api, see
     )
 
 
-async def test_the_review_queue_is_a_route_and_never_a_count(api, seeded, token_factory):
+async def test_the_review_queue_is_a_route_and_never_a_count(
+    api, seeded, token_factory
+):
     """FR-016a / §5 rule 4: item 8 carries no figure. Populating it is a
     constitution violation, not a feature."""
-    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))["figures"]
+    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))[
+        "figures"
+    ]
     review = figures["review_queue"]
-    assert review["count"] is None, f"count MUST be null (FR-016a), got {review['count']!r}"
+    assert (
+        review["count"] is None
+    ), f"count MUST be null (FR-016a), got {review['count']!r}"
     assert review.get("href"), "item 8 is a way through to the queue; it needs its href"
     assert "value" not in review, "item 8 is an affordance, not a KPI value (FR-016a)"
 
 
-async def test_data_freshness_reports_the_oldest_figure_on_the_screen(api, seeded, token_factory):
+async def test_data_freshness_reports_the_oldest_figure_on_the_screen(
+    api, seeded, token_factory
+):
     """FR-016 item 9: the AGE of the oldest figure, under the contract's name."""
-    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))["figures"]
+    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))[
+        "figures"
+    ]
     freshness = figures["data_freshness"]
-    assert "oldest_computed_at" in freshness, (
-        f"§5 names this field `oldest_computed_at`; got {sorted(freshness)}"
-    )
+    assert (
+        "oldest_computed_at" in freshness
+    ), f"§5 names this field `oldest_computed_at`; got {sorted(freshness)}"
     assert "recomputing" in freshness
 
 
-async def test_a_viewers_dashboard_is_complete_at_eight_with_the_key_absent(api, seeded, token_factory):
+async def test_a_viewers_dashboard_is_complete_at_eight_with_the_key_absent(
+    api, seeded, token_factory
+):
     """FR-016a: omitted, NOT nulled — no gap, no placeholder, no disabled tile."""
     body = await _dashboard(api, seeded, token_factory, "viewer@acme.example")
     figures = body.get("figures") or {}
@@ -160,20 +191,22 @@ async def test_a_viewers_dashboard_is_complete_at_eight_with_the_key_absent(api,
         "a Viewer's body must OMIT review_queue entirely, not null it "
         "(FR-016a, §5 rule 5)"
     )
-    assert set(figures) == CONTRACT_KPIS - {"review_queue"}, (
-        f"a Viewer's dashboard is complete at eight; got {sorted(figures)}"
-    )
+    assert set(figures) == CONTRACT_KPIS - {
+        "review_queue"
+    }, f"a Viewer's dashboard is complete at eight; got {sorted(figures)}"
 
 
 async def test_a_null_value_survives_serialization_as_null(api, seeded, token_factory):
     """FR-013: `null` means NO APPROVED DATA and is distinct from both zero and
     absent. A response_model that drops nulls would destroy the distinction, so
     every value tile must still carry its `value` key."""
-    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))["figures"]
+    figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))[
+        "figures"
+    ]
     for key in sorted(VALUE_KPIS - {"own_vs_competitor_locations"}):
-        assert "value" in figures[key], (
-            f"{key} lost its `value` key; FR-013 needs null present, not absent"
-        )
+        assert (
+            "value" in figures[key]
+        ), f"{key} lost its `value` key; FR-013 needs null present, not absent"
 
 
 async def test_the_aggregate_and_the_schema_agree_on_the_key_set(seeded):

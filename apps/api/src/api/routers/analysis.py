@@ -19,7 +19,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from api.contract import contract
-from api.deps.active_tenant import TenantContext, active_tenant, resolve_tenant
+from api.deps.active_tenant import TenantContext, resolve_tenant
 from api.deps.current_user import CurrentUser, current_user
 from api.problems import ProblemException, problem
 from api.schemas.analysis import (
@@ -27,14 +27,22 @@ from api.schemas.analysis import (
     ExecutiveFigures,
     ExecutiveResponse,
     ReviewQueueItem,
-    SnapshotState,
 )
 from py_core.domain.analysis import (
     GRANULARITIES,
     MAX_COMPETITORS,
-    CanonicalFilterSetError,
     filter_hash,
 )
+
+# `SnapshotState` MUST come from the repositories module, not from
+# `api.schemas.analysis`, which defines a same-named StrEnum that is a
+# DIFFERENT object. Both were imported here and the schemas one was silently
+# shadowed. The `snap.state is SnapshotState.COMPUTING` comparisons below are
+# identity checks against a value that comes from the repository, so swapping
+# the import would make every one of them permanently False -- no error, just a
+# `computing` snapshot that stops being recognised. The constructions below
+# pass it into a schema-typed field, which is fine: both are StrEnum and
+# pydantic coerces by value.
 from py_core.repositories.analysis import AnalysisRepository, SnapshotState, ViewKind
 
 __all__ = ["router"]
@@ -282,7 +290,9 @@ async def _assert_period_valid(
         raise
 
 
-async def _enqueue_recompute(request: Request, tenant: TenantContext, view_kind: ViewKind, digest: str) -> None:
+async def _enqueue_recompute(
+    request: Request, tenant: TenantContext, view_kind: ViewKind, digest: str
+) -> None:
     await request.state.db.execute(
         "select app.enqueue_analysis_recompute($1, $2::app.analysis_view_kind, $3)",
         tenant.tenant_id,
@@ -464,7 +474,9 @@ async def executive_dashboard(
     # own company alone, and the echoed filters say so.
     filters = await _narrow_competitors_for_project(request, tenant, filters)
 
-    served = await _serve(request, response, tenant, ViewKind.EXECUTIVE_DASHBOARD, filters)
+    served = await _serve(
+        request, response, tenant, ViewKind.EXECUTIVE_DASHBOARD, filters
+    )
     if served.get("not_modified"):
         return Response(status_code=304, headers=dict(response.headers))  # type: ignore[return-value]
 

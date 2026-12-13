@@ -60,9 +60,7 @@ describe('the feature matrix', () => {
     // And distinct GLYPHS, which is what makes the distinction survive the
     // absence of colour entirely.
     const glyphsFor = (word: string) =>
-      screen
-        .getAllByText(word)
-        .map((node) => node.closest('td')?.textContent ?? '')
+      screen.getAllByText(word).map((node) => node.closest('td')?.textContent ?? '')
 
     expect(glyphsFor('Holds').some((text) => text.includes('✓'))).toBe(true)
     expect(glyphsFor('Does not hold').some((text) => text.includes('✕'))).toBe(true)

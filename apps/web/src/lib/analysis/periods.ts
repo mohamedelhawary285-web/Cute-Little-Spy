@@ -27,11 +27,7 @@ export type Granularity = 'month' | 'quarter' | 'year'
 export const MAX_COMPETITORS = 10
 
 /** Whole-period starts, most recent first, for a granularity. */
-export function periodStarts(
-  granularity: Granularity,
-  today: Date,
-  count = 12
-): string[] {
+export function periodStarts(granularity: Granularity, today: Date, count = 12): string[] {
   const starts: string[] = []
   const cursor = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
 

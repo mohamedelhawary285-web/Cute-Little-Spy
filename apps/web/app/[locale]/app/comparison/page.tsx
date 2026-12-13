@@ -16,10 +16,7 @@ import {
 import { PresenceFigures, type PresenceRow } from '@/components/analysis/presence-figures'
 import { PriceFigures, type PriceRow } from '@/components/analysis/price-figures'
 import { PriceIndexChart, type IndexDatum } from '@/components/analysis/price-index-chart'
-import {
-  SnapshotStateBanner,
-  type SnapshotBannerState
-} from '@/components/analysis/snapshot-state'
+import { SnapshotStateBanner, type SnapshotBannerState } from '@/components/analysis/snapshot-state'
 import { directionFor } from '@/i18n/direction'
 import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
 import { createApiClient } from '@/lib/api/client'
@@ -49,7 +46,9 @@ function normalizeOptionalId(value: string | string[] | undefined): string | nul
 }
 
 function formatDateTime(locale: string, iso: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(iso)
+  )
 }
 
 export default async function ComparisonPage({
@@ -62,7 +61,9 @@ export default async function ComparisonPage({
 
   const t = await getTranslations({ locale, namespace: 'Comparison' })
 
-  const granularity = normalizeGranularity(typeof search.granularity === 'string' ? search.granularity : undefined)
+  const granularity = normalizeGranularity(
+    typeof search.granularity === 'string' ? search.granularity : undefined
+  )
   const periodStart =
     typeof search.period_start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.period_start)
       ? search.period_start
@@ -180,13 +181,29 @@ export default async function ComparisonPage({
             : 'stale'
           : 'fresh'
 
-  const computedAtText = response?.computed_at != null ? t('asOf', { time: formatDateTime(locale, response.computed_at) }) : null
-  const granularityLabels: Record<Granularity, string> = { month: t('filters.month'), quarter: t('filters.quarter'), year: t('filters.year') }
+  const computedAtText =
+    response?.computed_at != null
+      ? t('asOf', { time: formatDateTime(locale, response.computed_at) })
+      : null
+  const granularityLabels: Record<Granularity, string> = {
+    month: t('filters.month'),
+    quarter: t('filters.quarter'),
+    year: t('filters.year')
+  }
   const activeFilters = [
-    { label: t('filters.competitors'), value: t('statement.competitors', { count: filters.competitorIds.length }) },
-    { label: t('filters.periodStart'), value: `${granularityLabels[filters.granularity]} / ${filters.periodStart}` },
+    {
+      label: t('filters.competitors'),
+      value: t('statement.competitors', { count: filters.competitorIds.length })
+    },
+    {
+      label: t('filters.periodStart'),
+      value: `${granularityLabels[filters.granularity]} / ${filters.periodStart}`
+    },
     { label: t('filters.region'), value: filters.regionId ?? t('filters.allRegions') },
-    { label: t('filters.category'), value: filters.productCategoryId ?? t('filters.allCategories') },
+    {
+      label: t('filters.category'),
+      value: filters.productCategoryId ?? t('filters.allCategories')
+    },
     { label: t('filters.project'), value: filters.projectId ?? t('filters.noProject') }
   ]
 
@@ -284,7 +301,8 @@ export default async function ComparisonPage({
               avg: t('prices.avg'),
               max: t('prices.max'),
               index: t('prices.index'),
-              unconvertible: unconvertible > 0 ? t('prices.unconvertible', { count: unconvertible }) : null
+              unconvertible:
+                unconvertible > 0 ? t('prices.unconvertible', { count: unconvertible }) : null
             }}
           />
 

@@ -111,8 +111,7 @@ export function FeatureMatrix({
                 scope="col"
                 className={cn(
                   'px-md py-sm text-start font-medium',
-                  company.isOwn &&
-                    'sticky start-40 z-10 bg-card border-s border-primary/40'
+                  company.isOwn && 'sticky start-40 z-10 bg-card border-s border-primary/40'
                 )}
               >
                 <span className="flex items-baseline gap-xs">
@@ -154,12 +153,7 @@ export function FeatureMatrix({
                         'sticky start-40 z-10 bg-background border-s border-primary/40'
                     )}
                   >
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-xs',
-                        CELL_TEXT_CLASS[value]
-                      )}
-                    >
+                    <span className={cn('inline-flex items-center gap-xs', CELL_TEXT_CLASS[value])}>
                       <span aria-hidden="true">{CELL_GLYPH[value]}</span>
                       <span>{cellLabel[value]}</span>
                     </span>

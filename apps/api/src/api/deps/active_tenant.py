@@ -105,9 +105,7 @@ async def resolve_tenant(request: Request, user: CurrentUser) -> TenantContext:
             if r["region_id"] is not None
         )
 
-    return TenantContext(
-        tenant_id=tenant_id, role=row["role"], assignments=assignments
-    )
+    return TenantContext(tenant_id=tenant_id, role=row["role"], assignments=assignments)
 
 
 async def active_tenant(

@@ -5,6 +5,7 @@ stale_gen bumps on every invalidation. There is NO `status` column.
 
 Runs inside a rolled-back transaction so it cannot delete or clobber shared state.
 """
+
 from __future__ import annotations
 
 import os
@@ -12,7 +13,9 @@ import uuid
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 
 
 @pytest.mark.asyncio
@@ -68,7 +71,9 @@ async def test_invalidate_marks_pending_and_enqueue_is_idempotent():
 
         # invalidate by dimension (matches the dep; bumps stale_gen, sets stale_at)
         n = await conn.fetchval(
-            "select app.invalidate_analysis_snapshots($1,'company',$2)", acme, company_id
+            "select app.invalidate_analysis_snapshots($1,'company',$2)",
+            acme,
+            company_id,
         )
         assert isinstance(n, int)
         assert n >= 1

@@ -5,6 +5,7 @@ servable (last-good). There is NO `status` column.
 
 Runs inside a rolled-back transaction so it cannot delete or clobber shared state.
 """
+
 from __future__ import annotations
 
 import json
@@ -12,7 +13,9 @@ import os
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 
 
 @pytest.mark.asyncio
@@ -56,7 +59,11 @@ async def test_pending_recompute_row_keeps_payload():
         # registered, so the payload is decoded before it is indexed (a str would
         # index by character and TypeError, not KeyError). The isinstance guard
         # keeps the assertion honest if a jsonb codec is ever registered here.
-        payload = json.loads(row["payload"]) if isinstance(row["payload"], str) else row["payload"]
+        payload = (
+            json.loads(row["payload"])
+            if isinstance(row["payload"], str)
+            else row["payload"]
+        )
         assert payload["kpis"]["sentinel"] is True
     finally:
         # Roll back the whole transaction: preserves any pre-existing snapshot this

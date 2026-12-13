@@ -66,9 +66,7 @@ beforeEach(() => {
 
 describe('the competitor ceiling', () => {
   it('refuses the eleventh selection and names the maximum', () => {
-    renderFilters(
-      Array.from({ length: MAX_COMPETITORS }, (_, index) => `company-${index + 1}`)
-    )
+    renderFilters(Array.from({ length: MAX_COMPETITORS }, (_, index) => `company-${index + 1}`))
 
     // Ten are already selected; the eleventh box is refused, not checked.
     const eleventh = screen.getByRole('checkbox', { name: 'Company 11' }) as HTMLInputElement
@@ -91,9 +89,7 @@ describe('the competitor ceiling', () => {
   })
 
   it('still allows removing a selection when the ceiling is reached', () => {
-    renderFilters(
-      Array.from({ length: MAX_COMPETITORS }, (_, index) => `company-${index + 1}`)
-    )
+    renderFilters(Array.from({ length: MAX_COMPETITORS }, (_, index) => `company-${index + 1}`))
 
     const first = screen.getByRole('checkbox', { name: 'Company 1' }) as HTMLInputElement
     fireEvent.click(first)

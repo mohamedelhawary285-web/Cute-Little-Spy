@@ -52,6 +52,7 @@ So this test verifies each layer for what it IS:
 Everything runs inside one rolled-back transaction: the notes probe, the
 claims, the role switch — nothing outlives the test.
 """
+
 from __future__ import annotations
 
 import json
@@ -175,7 +176,9 @@ async def test_review_state_cannot_be_flipped_by_client_role():
                 "select app.review_writer_context('public.companies'::regclass)"
             )
             await conn.execute("reset role")  # same SET LOCAL leak — reset in-block
-        assert client_ctx is False, "authenticated must never be a review writer context"
+        assert (
+            client_ctx is False
+        ), "authenticated must never be a review writer context"
         # ...and YES for the migration role's own session. Since 0047 that is
         # the deliberate exemption, not the whole gate: this session is
         # current_user = session_user = the role that owns the tables, the

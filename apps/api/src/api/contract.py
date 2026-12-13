@@ -80,7 +80,9 @@ def iter_api_routes(app: Any):
         if obj_id in seen:
             continue
         seen.add(obj_id)
-        nested = getattr(route, "original_router", None) or getattr(route, "router", None)
+        nested = getattr(route, "original_router", None) or getattr(
+            route, "router", None
+        )
         if nested is not None and hasattr(nested, "routes"):
             stack.extend(nested.routes)
 

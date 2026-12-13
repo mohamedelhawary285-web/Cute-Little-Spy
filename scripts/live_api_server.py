@@ -60,7 +60,9 @@ def handoff_path() -> Path:
     return Path(tempfile.gettempdir()) / "cute-little-spy-live" / "handoff.json"
 
 
-async def resolve_fixtures(db_url: str, slug: str, email: str, competitors: list[str]) -> dict:
+async def resolve_fixtures(
+    db_url: str, slug: str, email: str, competitors: list[str]
+) -> dict:
     """Read the ids a live run needs. Fails loudly: a silent fallback would
     point the suite at another tenant and the assertions would still pass."""
     import asyncpg
@@ -71,7 +73,9 @@ async def resolve_fixtures(db_url: str, slug: str, email: str, competitors: list
             "select id from public.tenants where slug = $1", slug
         )
         if tenant_id is None:
-            raise SystemExit(f"live api: no tenant with slug {slug!r} (has `db reset` run?)")
+            raise SystemExit(
+                f"live api: no tenant with slug {slug!r} (has `db reset` run?)"
+            )
 
         user_id = await conn.fetchval(
             "select id from auth.users where email = $1", email

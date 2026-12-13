@@ -1,4 +1,5 @@
 """Cross-tenant isolation for analysis routes (spec 010 T056)."""
+
 from __future__ import annotations
 
 import os
@@ -7,7 +8,9 @@ from typing import Any
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 MONTH_START = "2026-12-01"
 
 
@@ -17,13 +20,21 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenants = {r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")}
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        tenants = {
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
+        }
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         acme_comp = await conn.fetchval(
-            "select id from public.companies where tenant_id=$1 and name='Competitor A'", tenants["acme"]
+            "select id from public.companies where tenant_id=$1 and name='Competitor A'",
+            tenants["acme"],
         )
         globex_own = await conn.fetchval(
-            "select id from public.companies where tenant_id=$1 and kind='own'", tenants["globex"]
+            "select id from public.companies where tenant_id=$1 and kind='own'",
+            tenants["globex"],
         )
         acme_region = await conn.fetchval(
             "select id from public.regions where tenant_id=$1 limit 1", tenants["acme"]
@@ -48,7 +59,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -64,21 +77,36 @@ async def _project_membership_table_exists() -> bool:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        reg = await conn.fetchval("select to_regclass('public.research_project_companies')")
+        reg = await conn.fetchval(
+            "select to_regclass('public.research_project_companies')"
+        )
         return reg is not None
     finally:
         await conn.close()
 
 
-ACME_NAMES = ("Acme Retail Co", "Competitor A", "Competitor B", "Competitor C", "Competitor D", "Acme Archived Co")
+ACME_NAMES = (
+    "Acme Retail Co",
+    "Competitor A",
+    "Competitor B",
+    "Competitor C",
+    "Competitor D",
+    "Acme Archived Co",
+)
 
 
-async def test_acme_competitor_id_rejected_for_globex_actor(api, seeded, token_factory, problem_json):
+async def test_acme_competitor_id_rejected_for_globex_actor(
+    api, seeded, token_factory, problem_json
+):
     """A Globex analyst presenting an Acme competitor id gets 404 (no existence leak)."""
     token = token_factory(user_id=seeded["users"]["analyst@globex.example"])
     r = await api.get(
         "/analysis/comparison",
-        params={"competitor_ids": [seeded["acme_comp"]], "granularity": "month", "period_start": MONTH_START},
+        params={
+            "competitor_ids": [seeded["acme_comp"]],
+            "granularity": "month",
+            "period_start": MONTH_START,
+        },
         headers=_auth(token, seeded["tenants"]["globex"]),
     )
     body = problem_json(r, 404, "not_found")
@@ -91,7 +119,11 @@ async def test_globex_comparison_contains_no_acme_data(api, seeded, token_factor
     # Use Globex's own in-tenant company as the comparison target (tenant-membership passes).
     r = await api.get(
         "/analysis/comparison",
-        params={"competitor_ids": [seeded["globex_own"]], "granularity": "month", "period_start": MONTH_START},
+        params={
+            "competitor_ids": [seeded["globex_own"]],
+            "granularity": "month",
+            "period_start": MONTH_START,
+        },
         headers=_auth(token, seeded["tenants"]["globex"]),
     )
     assert r.status_code == 200, r.text
@@ -113,7 +145,9 @@ async def test_globex_comparison_contains_no_acme_data(api, seeded, token_factor
         assert forbidden not in text
 
 
-async def test_foreign_region_id_returns_not_found(api, seeded, token_factory, problem_json):
+async def test_foreign_region_id_returns_not_found(
+    api, seeded, token_factory, problem_json
+):
     """A region_id belonging to another tenant is 404 not_found (no existence leak)."""
     if not seeded["acme_region"]:
         pytest.skip("no Acme region in seed")

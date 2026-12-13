@@ -74,13 +74,20 @@ export function normalizeDashboardResponse(value: unknown): ExecutiveDashboardRe
     state,
     computed_at: typeof record.computed_at === 'string' ? record.computed_at : null,
     stale_since: typeof record.stale_since === 'string' ? record.stale_since : null,
-    filters: typeof record.filters === 'object' && record.filters !== null ? (record.filters as Record<string, unknown>) : {},
-    figures: typeof record.figures === 'object' && record.figures !== null ? (record.figures as DashboardFigures) : null,
+    filters:
+      typeof record.filters === 'object' && record.filters !== null
+        ? (record.filters as Record<string, unknown>)
+        : {},
+    figures:
+      typeof record.figures === 'object' && record.figures !== null
+        ? (record.figures as DashboardFigures)
+        : null,
     record_counts:
       typeof record.record_counts === 'object' && record.record_counts !== null
         ? (record.record_counts as Record<string, unknown>)
         : {},
-    unconvertible_prices: typeof record.unconvertible_prices === 'number' ? record.unconvertible_prices : 0,
+    unconvertible_prices:
+      typeof record.unconvertible_prices === 'number' ? record.unconvertible_prices : 0,
     compute_error: typeof record.compute_error === 'string' ? record.compute_error : null
   }
 }

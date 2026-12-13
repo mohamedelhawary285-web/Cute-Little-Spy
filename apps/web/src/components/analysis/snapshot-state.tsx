@@ -47,9 +47,13 @@ export function SnapshotStateBanner({
         // 15% light-theme tint composites to #dae8f9 and measures 4.17:1, below
         // the 4.5:1 WCAG AA floor (axe flags it serious). The tint still carries
         // the accent; the text stays readable in both themes.
-        <span className="ms-sm rounded-sm bg-primary/15 px-xs text-foreground">{recomputingText}</span>
+        <span className="ms-sm rounded-sm bg-primary/15 px-xs text-foreground">
+          {recomputingText}
+        </span>
       ) : null}
-      {state === 'stale_error' && errorText ? <span className="ms-sm text-destructive">{errorText}</span> : null}
+      {state === 'stale_error' && errorText ? (
+        <span className="ms-sm text-destructive">{errorText}</span>
+      ) : null}
       {state === 'stale_error' && retryText && retryHref ? (
         <a className="ms-sm underline underline-offset-2" href={retryHref}>
           {retryText}

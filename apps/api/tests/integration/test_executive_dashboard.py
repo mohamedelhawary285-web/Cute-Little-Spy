@@ -1,4 +1,5 @@
 """Integration test for GET /analysis/dashboard/executive (spec 010 T042)."""
+
 from __future__ import annotations
 
 import os
@@ -7,7 +8,9 @@ from typing import Any
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 MONTH_START = "2026-12-01"
 
 
@@ -17,8 +20,14 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenants = {r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")}
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        tenants = {
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
+        }
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         comps = await conn.fetch(
             """
             select id, name from public.companies
@@ -46,7 +55,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -71,7 +82,9 @@ async def _project_membership_table_exists() -> bool:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        reg = await conn.fetchval("select to_regclass('public.research_project_companies')")
+        reg = await conn.fetchval(
+            "select to_regclass('public.research_project_companies')"
+        )
         return reg is not None
     finally:
         await conn.close()
@@ -87,7 +100,14 @@ async def test_executive_returns_nine_kpis(api, seeded, token_factory):
     assert r.status_code == 200, r.text
     body = r.json()
     # envelope
-    for key in ("state", "computed_at", "stale_since", "filters", "record_counts", "unconvertible_prices"):
+    for key in (
+        "state",
+        "computed_at",
+        "stale_since",
+        "filters",
+        "record_counts",
+        "unconvertible_prices",
+    ):
         assert key in body
     assert body["filters"]["granularity"] == "month"
 
@@ -148,7 +168,9 @@ async def test_dashboard_project_filter_absent_membership_table_is_noop(
     a project_id narrows nothing (no-op), never errors, and the filter is still
     echoed. The dashboard must behave exactly like the comparison here."""
     if await _project_membership_table_exists():
-        pytest.skip("research_project_companies exists (spec 009 landed) — absent-table no-op not applicable")
+        pytest.skip(
+            "research_project_companies exists (spec 009 landed) — absent-table no-op not applicable"
+        )
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     project_id = "00000000-0000-0000-0000-000000000099"
     r = await api.get(
@@ -197,24 +219,32 @@ async def test_dashboard_project_filter_narrows_to_project_members(
             if "project_id" in colnames
             else ("research_project_id" if "research_project_id" in colnames else None)
         )
-        if proj_col is None or "company_id" not in colnames or "tenant_id" not in colnames:
+        if (
+            proj_col is None
+            or "company_id" not in colnames
+            or "tenant_id" not in colnames
+        ):
             pytest.skip("research_project_companies shape not recognized for seeding")
 
         try:
             await conn.execute(
-                f'insert into public.research_project_companies (tenant_id, {proj_col}, company_id) values ($1,$2,$3)',
+                f"insert into public.research_project_companies (tenant_id, {proj_col}, company_id) values ($1,$2,$3)",
                 acme,
                 member_project,
                 member_company,
             )
             inserted = True
         except Exception:
-            pytest.skip("could not seed a project membership row (project FK/shape) — narrowing case not exercisable")
+            pytest.skip(
+                "could not seed a project membership row (project FK/shape) — narrowing case not exercisable"
+            )
 
         token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
         r = await api.get(
             "/analysis/dashboard/executive",
-            params=_dashboard_params(seeded["competitors"], project_id=str(member_project)),
+            params=_dashboard_params(
+                seeded["competitors"], project_id=str(member_project)
+            ),
             headers=_auth(token, seeded["tenants"]["acme"]),
         )
         assert r.status_code == 200, r.text

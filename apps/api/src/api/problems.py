@@ -127,7 +127,9 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
     if slug:
         return slug
     if sqlstate == "23514":
-        if constraint.startswith("market_share_") and constraint.endswith("_subject_chk"):
+        if constraint.startswith("market_share_") and constraint.endswith(
+            "_subject_chk"
+        ):
             return "market_share_subject_invalid"
         # Unrelated CHECK rejections (e.g. reviews.rating outside 1–5) keep
         # their existing outcome.

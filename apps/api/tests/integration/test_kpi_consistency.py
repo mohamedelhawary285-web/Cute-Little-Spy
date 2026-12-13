@@ -1,4 +1,5 @@
 """KPI consistency (spec 010 T043): executive KPIs derive from the same comparison."""
+
 from __future__ import annotations
 
 import os
@@ -6,7 +7,9 @@ from typing import Any
 
 import pytest
 
-ADMIN_DSN = os.environ.get("SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres")
+ADMIN_DSN = os.environ.get(
+    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
+)
 MONTH_START = "2026-12-01"
 
 
@@ -16,13 +19,23 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenants = {r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")}
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        tenants = {
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
+        }
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         comps = await conn.fetch(
             "select id from public.companies where tenant_id=$1 and kind='competitor' and name in ('Competitor A','Competitor B','Competitor C','Competitor D') order by name",
             tenants["acme"],
         )
-        return {"tenants": tenants, "users": users, "competitors": [str(r["id"]) for r in comps]}
+        return {
+            "tenants": tenants,
+            "users": users,
+            "competitors": [str(r["id"]) for r in comps],
+        }
     finally:
         await conn.close()
 
@@ -36,7 +49,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -52,7 +67,8 @@ async def test_executive_matches_comparison_period(api, seeded, token_factory):
     hdr = _auth(token, seeded["tenants"]["acme"])
     comp = await api.get(
         "/analysis/comparison",
-        params=[("competitor_ids", c) for c in seeded["competitors"]] + [("granularity", "month"), ("period_start", MONTH_START)],
+        params=[("competitor_ids", c) for c in seeded["competitors"]]
+        + [("granularity", "month"), ("period_start", MONTH_START)],
         headers=hdr,
     )
     dash = await api.get(

@@ -1,13 +1,21 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { ActiveFilters } from '@/components/analysis/active-filters'
-import { ComparisonFilters, type FilterCompanyOption, type FilterValues, type Granularity } from '@/components/analysis/comparison-filters'
+import {
+  ComparisonFilters,
+  type FilterCompanyOption,
+  type FilterValues,
+  type Granularity
+} from '@/components/analysis/comparison-filters'
 import { KpiTile } from '@/components/analysis/kpi-tile'
 import { SnapshotStateBanner, type SnapshotBannerState } from '@/components/analysis/snapshot-state'
 import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
-import { normalizeDashboardResponse, type ExecutiveDashboardResponse } from '@/lib/analysis/dashboard'
+import {
+  normalizeDashboardResponse,
+  type ExecutiveDashboardResponse
+} from '@/lib/analysis/dashboard'
 import { getServerApiContext } from '@/lib/auth/server'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
@@ -33,7 +41,9 @@ function normalizeOptionalId(value: string | string[] | undefined): string | nul
 }
 
 function formatDateTime(locale: string, iso: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso))
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(iso)
+  )
 }
 
 function formatNumber(locale: string, value: number): string {
@@ -58,10 +68,7 @@ function formatAge(locale: string, iso: string): string {
   return rtf.format(-days, 'day')
 }
 
-export default async function DashboardPage({
-  params,
-  searchParams
-}: PageProps<'/[locale]/app'>) {
+export default async function DashboardPage({ params, searchParams }: PageProps<'/[locale]/app'>) {
   const { locale } = await params
   const search: SearchInput = await searchParams
   setRequestLocale(locale)
@@ -69,7 +76,9 @@ export default async function DashboardPage({
   const t = await getTranslations({ locale, namespace: 'Dashboard' })
   const tc = await getTranslations({ locale, namespace: 'Comparison' })
 
-  const granularity = normalizeGranularity(typeof search.granularity === 'string' ? search.granularity : undefined)
+  const granularity = normalizeGranularity(
+    typeof search.granularity === 'string' ? search.granularity : undefined
+  )
   const periodStart =
     typeof search.period_start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.period_start)
       ? search.period_start
@@ -116,16 +125,18 @@ export default async function DashboardPage({
           project_id: filters.projectId
         }
       }),
-      client.call('comparison_analysis_comparison_get', {
-        query: {
-          competitor_ids: filters.competitorIds,
-          granularity: filters.granularity,
-          period_start: filters.periodStart,
-          region_id: filters.regionId,
-          product_category_id: filters.productCategoryId,
-          project_id: filters.projectId
-        }
-      }).catch(() => null)
+      client
+        .call('comparison_analysis_comparison_get', {
+          query: {
+            competitor_ids: filters.competitorIds,
+            granularity: filters.granularity,
+            period_start: filters.periodStart,
+            region_id: filters.regionId,
+            product_category_id: filters.productCategoryId,
+            project_id: filters.projectId
+          }
+        })
+        .catch(() => null)
     ])
     response = normalizeDashboardResponse(rawDashboard)
     const companiesRaw = (rawComparison?.figures?.companies ?? []) as Array<{
@@ -159,13 +170,29 @@ export default async function DashboardPage({
             : 'stale'
           : 'fresh'
 
-  const computedAtText = response?.computed_at != null ? t('asOf', { time: formatDateTime(locale, response.computed_at) }) : null
-  const granularityLabels: Record<Granularity, string> = { month: tc('filters.month'), quarter: tc('filters.quarter'), year: tc('filters.year') }
+  const computedAtText =
+    response?.computed_at != null
+      ? t('asOf', { time: formatDateTime(locale, response.computed_at) })
+      : null
+  const granularityLabels: Record<Granularity, string> = {
+    month: tc('filters.month'),
+    quarter: tc('filters.quarter'),
+    year: tc('filters.year')
+  }
   const activeFilters = [
-    { label: tc('filters.competitors'), value: tc('statement.competitors', { count: filters.competitorIds.length }) },
-    { label: tc('filters.periodStart'), value: `${granularityLabels[filters.granularity]} / ${filters.periodStart}` },
+    {
+      label: tc('filters.competitors'),
+      value: tc('statement.competitors', { count: filters.competitorIds.length })
+    },
+    {
+      label: tc('filters.periodStart'),
+      value: `${granularityLabels[filters.granularity]} / ${filters.periodStart}`
+    },
     { label: tc('filters.region'), value: filters.regionId ?? tc('filters.allRegions') },
-    { label: tc('filters.category'), value: filters.productCategoryId ?? tc('filters.allCategories') },
+    {
+      label: tc('filters.category'),
+      value: filters.productCategoryId ?? tc('filters.allCategories')
+    },
     { label: tc('filters.project'), value: filters.projectId ?? tc('filters.noProject') }
   ]
 
@@ -183,7 +210,11 @@ export default async function DashboardPage({
   const freshnessValue = freshness?.oldest_computed_at
     ? t('freshnessAge', { age: formatAge(locale, freshness.oldest_computed_at) })
     : null
-  const freshnessNote = freshness?.recomputing ? t('freshnessRecomputing') : freshness?.oldest_computed_at ? t('freshnessCurrent') : null
+  const freshnessNote = freshness?.recomputing
+    ? t('freshnessRecomputing')
+    : freshness?.oldest_computed_at
+      ? t('freshnessCurrent')
+      : null
 
   function withFilterSet(href: string | undefined, fallback: string): string {
     const base = href ?? fallback
@@ -219,7 +250,11 @@ export default async function DashboardPage({
           asOfText={computedAtText}
           recomputingText={bannerState === 'stale' ? t('staleNotice') : null}
           computingText={bannerState === 'computing' ? t('computingTitle') : null}
-          errorText={bannerState === 'stale_error' && response?.compute_error ? t('computeError', { error: response.compute_error }) : null}
+          errorText={
+            bannerState === 'stale_error' && response?.compute_error
+              ? t('computeError', { error: response.compute_error })
+              : null
+          }
           retryText={bannerState === 'stale_error' ? t('retry') : null}
           retryHref={bannerState === 'stale_error' ? `/${locale}/app` : null}
         />
@@ -259,12 +294,73 @@ export default async function DashboardPage({
         </div>
       ) : hasFigures ? (
         <section aria-label={t('title')} className="grid gap-md md:grid-cols-2 xl:grid-cols-4">
-          <KpiTile label={t('tiles.competitorsTracked')} value={figures?.competitors_tracked?.value == null ? null : formatNumber(locale, figures.competitors_tracked.value)} emptyText={t('empty.competitorsTracked')} href={withFilterSet(figures?.competitors_tracked?.link, comparisonHref)} openLabel={t('openTile')} />
-          <KpiTile label={t('tiles.approvedRecordsAdded')} value={figures?.approved_records_added?.value == null ? null : formatNumber(locale, figures.approved_records_added.value)} emptyText={t('empty.approvedRecordsAdded')} href={withFilterSet(figures?.approved_records_added?.link, comparisonHref)} openLabel={t('openTile')} />
-          <KpiTile label={t('tiles.ownPriceIndex')} value={figures?.own_price_index?.value == null ? null : formatNumber(locale, figures.own_price_index.value)} emptyText={t('empty.ownPriceIndex')} href={withFilterSet(figures?.own_price_index?.link, comparisonHref)} openLabel={t('openTile')} />
-          <KpiTile label={t('tiles.featuresLeading')} value={figures?.features_leading?.value == null ? null : formatNumber(locale, figures.features_leading.value)} emptyText={t('empty.featuresLeading')} href={withFilterSet(figures?.features_leading?.link, comparisonHref)} openLabel={t('openTile')} />
-          <KpiTile label={t('tiles.featuresLagging')} value={figures?.features_lagging?.value == null ? null : formatNumber(locale, figures.features_lagging.value)} emptyText={t('empty.featuresLagging')} href={withFilterSet(figures?.features_lagging?.link, comparisonHref)} openLabel={t('openTile')} />
-          <KpiTile label={t('tiles.ownShareLargestSegment')} value={figures?.own_share_largest_segment?.value == null ? null : formatPercent(locale, figures.own_share_largest_segment.value)} emptyText={t('empty.ownShareLargestSegment')} href={withFilterSet(figures?.own_share_largest_segment?.link, comparisonHref)} openLabel={t('openTile')} note={figures?.own_share_largest_segment?.segment ?? null} />
+          <KpiTile
+            label={t('tiles.competitorsTracked')}
+            value={
+              figures?.competitors_tracked?.value == null
+                ? null
+                : formatNumber(locale, figures.competitors_tracked.value)
+            }
+            emptyText={t('empty.competitorsTracked')}
+            href={withFilterSet(figures?.competitors_tracked?.link, comparisonHref)}
+            openLabel={t('openTile')}
+          />
+          <KpiTile
+            label={t('tiles.approvedRecordsAdded')}
+            value={
+              figures?.approved_records_added?.value == null
+                ? null
+                : formatNumber(locale, figures.approved_records_added.value)
+            }
+            emptyText={t('empty.approvedRecordsAdded')}
+            href={withFilterSet(figures?.approved_records_added?.link, comparisonHref)}
+            openLabel={t('openTile')}
+          />
+          <KpiTile
+            label={t('tiles.ownPriceIndex')}
+            value={
+              figures?.own_price_index?.value == null
+                ? null
+                : formatNumber(locale, figures.own_price_index.value)
+            }
+            emptyText={t('empty.ownPriceIndex')}
+            href={withFilterSet(figures?.own_price_index?.link, comparisonHref)}
+            openLabel={t('openTile')}
+          />
+          <KpiTile
+            label={t('tiles.featuresLeading')}
+            value={
+              figures?.features_leading?.value == null
+                ? null
+                : formatNumber(locale, figures.features_leading.value)
+            }
+            emptyText={t('empty.featuresLeading')}
+            href={withFilterSet(figures?.features_leading?.link, comparisonHref)}
+            openLabel={t('openTile')}
+          />
+          <KpiTile
+            label={t('tiles.featuresLagging')}
+            value={
+              figures?.features_lagging?.value == null
+                ? null
+                : formatNumber(locale, figures.features_lagging.value)
+            }
+            emptyText={t('empty.featuresLagging')}
+            href={withFilterSet(figures?.features_lagging?.link, comparisonHref)}
+            openLabel={t('openTile')}
+          />
+          <KpiTile
+            label={t('tiles.ownShareLargestSegment')}
+            value={
+              figures?.own_share_largest_segment?.value == null
+                ? null
+                : formatPercent(locale, figures.own_share_largest_segment.value)
+            }
+            emptyText={t('empty.ownShareLargestSegment')}
+            href={withFilterSet(figures?.own_share_largest_segment?.link, comparisonHref)}
+            openLabel={t('openTile')}
+            note={figures?.own_share_largest_segment?.segment ?? null}
+          />
           <KpiTile
             label={t('tiles.ownVsCompetitorLocations')}
             value={(() => {
@@ -291,7 +387,12 @@ export default async function DashboardPage({
               tone="muted"
             />
           ) : null}
-          <KpiTile label={t('tiles.dataFreshness')} value={freshnessValue} emptyText={t('empty.dataFreshness')} note={freshnessNote} />
+          <KpiTile
+            label={t('tiles.dataFreshness')}
+            value={freshnessValue}
+            emptyText={t('empty.dataFreshness')}
+            note={freshnessNote}
+          />
         </section>
       ) : (
         <p className="text-sm text-muted-foreground">{t('noPriorFigure')}</p>

@@ -7,6 +7,7 @@ to the approved-only aggregate / v_approved_* reads).
 
 Response shape follows contracts/http-api.md §3-§4 and api.schemas.analysis.ComparisonResponse.
 """
+
 from __future__ import annotations
 
 import os
@@ -27,8 +28,14 @@ async def seeded() -> dict[str, Any]:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        tenants = {r["slug"]: r["id"] for r in await conn.fetch("select id, slug from public.tenants")}
-        users = {r["email"]: r["id"] for r in await conn.fetch("select id, email from auth.users")}
+        tenants = {
+            r["slug"]: r["id"]
+            for r in await conn.fetch("select id, slug from public.tenants")
+        }
+        users = {
+            r["email"]: r["id"]
+            for r in await conn.fetch("select id, email from auth.users")
+        }
         comps = await conn.fetch(
             """
             select id, name from public.companies
@@ -64,7 +71,9 @@ async def api(jwks):
 
     set_jwks(jwks)
     app = create_app()
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as ac:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://testserver"
+    ) as ac:
         yield ac
 
 
@@ -89,13 +98,17 @@ async def _project_membership_table_exists() -> bool:
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
     try:
-        reg = await conn.fetchval("select to_regclass('public.research_project_companies')")
+        reg = await conn.fetchval(
+            "select to_regclass('public.research_project_companies')"
+        )
         return reg is not None
     finally:
         await conn.close()
 
 
-async def test_comparison_returns_figure_with_competitor_rows(api, seeded, token_factory):
+async def test_comparison_returns_figure_with_competitor_rows(
+    api, seeded, token_factory
+):
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
         "/analysis/comparison",
@@ -106,7 +119,16 @@ async def test_comparison_returns_figure_with_competitor_rows(api, seeded, token
     body = r.json()
 
     # envelope (ComparisonResponse / contract §3)
-    for key in ("state", "computed_at", "stale_since", "filters", "figures", "record_counts", "unconvertible_prices", "compute_error"):
+    for key in (
+        "state",
+        "computed_at",
+        "stale_since",
+        "filters",
+        "figures",
+        "record_counts",
+        "unconvertible_prices",
+        "compute_error",
+    ):
         assert key in body
     assert body["state"] in ("fresh", "stale", "computing")
     assert body["filters"]["granularity"] == "month"
@@ -134,7 +156,9 @@ async def test_comparison_returns_figure_with_competitor_rows(api, seeded, token
     assert company_ids.issubset(set(figures["presence"].keys()))
 
 
-async def test_pending_and_archived_records_do_not_contribute(api, seeded, token_factory):
+async def test_pending_and_archived_records_do_not_contribute(
+    api, seeded, token_factory
+):
     """Pending-state rows and the approved row on an archived company must not move figures."""
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
@@ -151,21 +175,34 @@ async def test_pending_and_archived_records_do_not_contribute(api, seeded, token
 
     # feature matrix must not include pending feature names
     feature_names = {f["feature_id"] for f in figures["features"]}
-    for forbidden in ("DraftFeat", "SubmittedFeat", "ReviewFeat", "CorrectionFeat", "ResubFeat", "RejectedFeat"):
+    for forbidden in (
+        "DraftFeat",
+        "SubmittedFeat",
+        "ReviewFeat",
+        "CorrectionFeat",
+        "ResubFeat",
+        "RejectedFeat",
+    ):
         assert forbidden not in feature_names
 
     # prices are per-company keyed by company_id; no archived-company id present
-    archived_ids = {c["company_id"] for c in figures["companies"] if c["archived"] is True}
+    archived_ids = {
+        c["company_id"] for c in figures["companies"] if c["archived"] is True
+    }
     assert not archived_ids  # archived co not in set at all
     # unconvertible count is explicit (FR-006) — never silently dropped
     assert isinstance(r.json()["unconvertible_prices"], int)
 
 
-async def test_project_filter_absent_membership_table_is_noop(api, seeded, token_factory):
+async def test_project_filter_absent_membership_table_is_noop(
+    api, seeded, token_factory
+):
     """T074/D25: when the spec-009 membership table is absent, a project_id narrows nothing
     (no-op), never errors, and the filter is still echoed (identity preserved)."""
     if await _project_membership_table_exists():
-        pytest.skip("research_project_companies exists (spec 009 landed) — absent-table no-op not applicable")
+        pytest.skip(
+            "research_project_companies exists (spec 009 landed) — absent-table no-op not applicable"
+        )
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     project_id = "00000000-0000-0000-0000-000000000099"
     r = await api.get(
@@ -226,7 +263,11 @@ async def test_project_filter_empty_project_returns_no_competitors(
             if "project_id" in colnames
             else ("research_project_id" if "research_project_id" in colnames else None)
         )
-        if proj_col is None or "company_id" not in colnames or "tenant_id" not in colnames:
+        if (
+            proj_col is None
+            or "company_id" not in colnames
+            or "tenant_id" not in colnames
+        ):
             pytest.skip("research_project_companies shape not recognized for seeding")
 
         member_project = uuid.uuid4()
@@ -241,12 +282,16 @@ async def test_project_filter_empty_project_returns_no_competitors(
             inserted = True
         except Exception:
             member_project = None
-            pytest.skip("could not seed a project membership row (project FK/shape) — exclusion case not exercisable")
+            pytest.skip(
+                "could not seed a project membership row (project FK/shape) — exclusion case not exercisable"
+            )
 
         r = await api.get(
             "/analysis/comparison",
             # every requested competitor is outside the project's members
-            params=_comparison_params(seeded["competitors"][1:], project_id=str(member_project)),
+            params=_comparison_params(
+                seeded["competitors"][1:], project_id=str(member_project)
+            ),
             headers=_auth(token, acme),
         )
         problem_json(r, 422, "comparison_no_competitors")
@@ -293,27 +338,39 @@ async def test_project_filter_partial_intersection_retains_only_members(
             """
         )
         colnames = {r["column_name"] for r in cols}
-        proj_col = "project_id" if "project_id" in colnames else ("research_project_id" if "research_project_id" in colnames else None)
-        if proj_col is None or "company_id" not in colnames or "tenant_id" not in colnames:
+        proj_col = (
+            "project_id"
+            if "project_id" in colnames
+            else ("research_project_id" if "research_project_id" in colnames else None)
+        )
+        if (
+            proj_col is None
+            or "company_id" not in colnames
+            or "tenant_id" not in colnames
+        ):
             pytest.skip("research_project_companies shape not recognized for seeding")
 
         # Insert a membership row (project row itself may be required by FK depending on spec 009;
         # if FK blocks us, skip rather than guess the project table shape).
         try:
             await conn.execute(
-                f'insert into public.research_project_companies (tenant_id, {proj_col}, company_id) values ($1,$2,$3)',
+                f"insert into public.research_project_companies (tenant_id, {proj_col}, company_id) values ($1,$2,$3)",
                 acme,
                 member_project,
                 member_company,
             )
             inserted = True
         except Exception:
-            pytest.skip("could not seed a project membership row (project FK/shape) — partial-intersection case not exercisable")
+            pytest.skip(
+                "could not seed a project membership row (project FK/shape) — partial-intersection case not exercisable"
+            )
 
         token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
         r = await api.get(
             "/analysis/comparison",
-            params=_comparison_params(seeded["competitors"], project_id=str(member_project)),
+            params=_comparison_params(
+                seeded["competitors"], project_id=str(member_project)
+            ),
             headers=_auth(token, seeded["tenants"]["acme"]),
         )
         assert r.status_code == 200, r.text
@@ -339,7 +396,11 @@ async def test_project_filter_partial_intersection_retains_only_members(
             except Exception:
                 pass
         await conn.close()
-async def test_own_position_is_derived_from_the_cells_it_reports(api, seeded, token_factory):
+
+
+async def test_own_position_is_derived_from_the_cells_it_reports(
+    api, seeded, token_factory
+):
     """T031a / FR-004: `own_position` is leads / lags / level, our company against
     the rest of the comparison set.
 
@@ -362,14 +423,16 @@ async def test_own_position_is_derived_from_the_cells_it_reports(api, seeded, to
     assert own_ids, "the comparison set must identify our own company"
 
     features = figures["features"]
-    assert features, "the seed carries approved features; an empty list would hide this figure"
+    assert (
+        features
+    ), "the seed carries approved features; an empty list would hide this figure"
 
     for feat in features:
         cells = feat["cells"]
         # FR-003: no company absent from any feature's cells.
-        assert set(cells) == {c["company_id"] for c in figures["companies"] if not c["archived"]}, (
-            f"feature {feat['feature_id']} omits a company from its cells"
-        )
+        assert set(cells) == {
+            c["company_id"] for c in figures["companies"] if not c["archived"]
+        }, f"feature {feat['feature_id']} omits a company from its cells"
         own_holds = any(v == "holds" for k, v in cells.items() if k in own_ids)
         other_holds = any(v == "holds" for k, v in cells.items() if k not in own_ids)
         if own_holds and not other_holds:
@@ -384,7 +447,9 @@ async def test_own_position_is_derived_from_the_cells_it_reports(api, seeded, to
         )
 
 
-async def test_a_company_with_no_approved_share_has_no_share_pct_key(api, seeded, token_factory):
+async def test_a_company_with_no_approved_share_has_no_share_pct_key(
+    api, seeded, token_factory
+):
     """T031b / FR-008: the market-share figure's negative half.
 
     A company with no approved share for the period answers `approved: false`
@@ -403,7 +468,9 @@ async def test_a_company_with_no_approved_share_has_no_share_pct_key(api, seeded
     because the behaviour is correct, not because the assertion was relaxed.
     """
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
-    params: list[tuple[str, str]] = [("competitor_ids", c) for c in seeded["competitors"]]
+    params: list[tuple[str, str]] = [
+        ("competitor_ids", c) for c in seeded["competitors"]
+    ]
     params += [("granularity", "month"), ("period_start", "2026-11-01")]
     r = await api.get(
         "/analysis/comparison",
@@ -417,16 +484,18 @@ async def test_a_company_with_no_approved_share_has_no_share_pct_key(api, seeded
     share = figures["market_share"]
     assert share, "every company in the set must appear, present or not"
     for company_id, entry in share.items():
-        assert entry["approved"] is False, (
-            f"{company_id} reports approved={entry['approved']!r} for a period with no approved share"
-        )
+        assert (
+            entry["approved"] is False
+        ), f"{company_id} reports approved={entry['approved']!r} for a period with no approved share"
         assert "share_pct" not in entry, (
             f"{company_id} carries share_pct={entry.get('share_pct')!r} with approved=false -- FR-008 "
             "forbids a zero or an inferred value here"
         )
 
 
-async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, token_factory):
+async def test_the_price_index_is_a_scale_whose_set_average_is_100(
+    api, seeded, token_factory
+):
     """T032 / FR-006, FR-007, D5: the index puts the comparison set's average at 100.
 
     Asserted two ways: each company's index against the formula recomputed from
@@ -450,7 +519,9 @@ async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, 
 
     prices = figures["prices"]
     priced = {cid: e for cid, e in prices.items() if e.get("avg") is not None}
-    assert len(priced) >= 2, "the index is only meaningful across a set; the seed must price at least two"
+    assert (
+        len(priced) >= 2
+    ), "the index is only meaningful across a set; the seed must price at least two"
 
     avgs = [float(e["avg"]) for e in priced.values()]
     set_avg = sum(avgs) / len(avgs)
@@ -459,9 +530,9 @@ async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, 
     for cid, entry in priced.items():
         assert entry["index"] is not None, f"{cid} has an average but no index"
         expected = round(100 * float(entry["avg"]) / set_avg, 1)
-        assert abs(float(entry["index"]) - expected) <= 0.05, (
-            f"{cid}: index {entry['index']} != {expected} recomputed from the response's own averages"
-        )
+        assert (
+            abs(float(entry["index"]) - expected) <= 0.05
+        ), f"{cid}: index {entry['index']} != {expected} recomputed from the response's own averages"
         assert entry["currency"] == seeded["base_currency"], (
             f"{cid} reports {entry['currency']!r}; the index and the min/avg/max are only "
             f"comparable in the tenant's base currency {seeded['base_currency']!r} (FR-006)"
@@ -473,10 +544,13 @@ async def test_the_price_index_is_a_scale_whose_set_average_is_100(api, seeded, 
         "FR-007 defines"
     )
 
-async def test_us9_scenario_1_only_selected_competitors_appear(api, seeded, token_factory):
+
+async def test_us9_scenario_1_only_selected_competitors_appear(
+    api, seeded, token_factory
+):
     """US9 scenario 1: our company + exactly the 3 chosen competitors; 4th never appears."""
     chosen = seeded["competitors"][:3]  # A,B,C
-    omitted = seeded["competitors"][3]   # D
+    omitted = seeded["competitors"][3]  # D
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
         "/analysis/comparison",
@@ -497,7 +571,9 @@ async def test_us9_scenario_1_only_selected_competitors_appear(api, seeded, toke
     assert len([c for c in companies if not c["archived"]]) == 4
 
 
-async def test_us9_scenario_2_not_known_is_distinct_from_does_not_hold(api, seeded, token_factory):
+async def test_us9_scenario_2_not_known_is_distinct_from_does_not_hold(
+    api, seeded, token_factory
+):
     """US9 scenario 2: no record at all => not_known, distinct from explicit does_not_hold."""
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
@@ -554,12 +630,14 @@ async def test_us9_scenario_3_prices_are_base_currency_converted_at_record_effec
     # Every priced company reports the tenant base currency.
     for cid, entry in prices.items():
         if entry.get("avg") is not None:
-            assert entry["currency"] == seeded["base_currency"], (
-                f"{cid} is not in base currency {seeded['base_currency']!r}"
-            )
+            assert (
+                entry["currency"] == seeded["base_currency"]
+            ), f"{cid} is not in base currency {seeded['base_currency']!r}"
 
 
-async def test_us9_scenario_4_price_index_above_average_is_over_100(api, seeded, token_factory):
+async def test_us9_scenario_4_price_index_above_average_is_over_100(
+    api, seeded, token_factory
+):
     """US9 scenario 4: competitor above set average has index > 100; own on same scale."""
     token = token_factory(user_id=seeded["users"]["analyst@acme.example"])
     r = await api.get(
@@ -636,13 +714,17 @@ async def test_us9_scenario_5_presence_counts_filtered_region_and_descendants(
     )
     presence2 = figures2["presence"]
     assert presence2[companies["Acme Retail Co"]]["locations"] == 1  # Dammam only
-    assert presence2[companies["Competitor C"]]["locations"] == 1     # Dammam
-    assert presence2[companies["Competitor A"]]["locations"] == 0     # Riyadh is outside child
+    assert presence2[companies["Competitor C"]]["locations"] == 1  # Dammam
+    assert (
+        presence2[companies["Competitor A"]]["locations"] == 0
+    )  # Riyadh is outside child
     assert presence2[companies["Competitor B"]]["locations"] == 0
     assert presence2[companies["Competitor D"]]["locations"] == 0
 
 
-async def test_us9_scenario_6_figures_carry_provenance_and_record_counts(api, seeded, token_factory):
+async def test_us9_scenario_6_figures_carry_provenance_and_record_counts(
+    api, seeded, token_factory
+):
     """US9 scenario 6: figure states dimension/period/region used and approved-record counts behind it."""
     import asyncpg
 

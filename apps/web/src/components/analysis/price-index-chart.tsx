@@ -64,15 +64,15 @@ export function PriceIndexChart({
       {rows.length === 0 ? null : (
         <div style={{ width: '100%', height: 280 }} dir={dir}>
           <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={rows}
-            // No horizontal margin: Recharts' margin API is physical
-            // (left/right), which this project's ESLint rule rightly bans —
-            // the figure's own padding provides the breathing room instead,
-            // so the chart definition carries no direction-ful property at
-            // all. Direction is handled by the axis props.
-            margin={{ top: 8, bottom: 8 }}
-          >
+            <BarChart
+              data={rows}
+              // No horizontal margin: Recharts' margin API is physical
+              // (left/right), which this project's ESLint rule rightly bans —
+              // the figure's own padding provides the breathing room instead,
+              // so the chart definition carries no direction-ful property at
+              // all. Direction is handled by the axis props.
+              margin={{ top: 8, bottom: 8 }}
+            >
               <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
               <XAxis
                 dataKey="name"
