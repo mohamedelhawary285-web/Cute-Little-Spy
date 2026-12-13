@@ -23,6 +23,9 @@ import type { FullConfig } from '@playwright/test'
  * attempt would warm the route and the retry would pass, turning a real
  * 6-second cold path into a green run with a retry nobody reads.
  */
+/** Per-route ceiling. Generous against a 6.45s cold compile, but finite. */
+const WARMUP_TIMEOUT_MS = 60_000
+
 async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]?.use?.baseURL ?? 'http://localhost:3100'
   const locales = config.projects.map((p) => p.name).filter(Boolean)
@@ -35,14 +38,36 @@ async function globalSetup(config: FullConfig) {
   // and were part of why the budget was blown in the first place.
   for (const url of targets) {
     const t0 = Date.now()
-    const res = await fetch(url, { headers: { 'cache-control': 'no-cache' } })
-    const ms = Date.now() - t0
+    // A deadline covering BOTH the headers and the body. Playwright's
+    // `globalTimeout` is 0 (disabled) by default and is not set here, and the
+    // `webServer.timeout` values bound server STARTUP, not this function -- so
+    // nothing above would stop a stalled warm-up. Without the signal a route
+    // that returned headers and then stalled its stream would hang
+    // `res.text()` forever, and because every test waits on global setup the
+    // whole suite would hang with no failing test to point at. The signal
+    // aborts the response itself, so it covers the body, not just the
+    // handshake.
+    const res = await fetch(url, {
+      headers: { 'cache-control': 'no-cache' },
+      signal: AbortSignal.timeout(WARMUP_TIMEOUT_MS)
+    }).catch((cause: unknown) => {
+      throw new Error(
+        `warm-up timed out or failed for ${url} after ${Date.now() - t0}ms ` +
+          `(limit ${WARMUP_TIMEOUT_MS}ms). A route that never finishes compiling would ` +
+          `otherwise hang the whole suite with no failing test to point at.`,
+        { cause }
+      )
+    })
     if (!res.ok) {
-      throw new Error(`warm-up failed: ${url} answered ${res.status}. Tests would fail later and ` +
-        `for a reason that looks nothing like a cold route, so this stops here instead.`)
+      throw new Error(
+        `warm-up failed: ${url} answered ${res.status}. Tests would fail later and ` +
+          `for a reason that looks nothing like a cold route, so this stops here instead.`
+      )
     }
     // Drain the body: a route is not fully compiled until its payload streams.
+    // Same deadline applies -- the signal above aborts this read too.
     await res.text()
+    const ms = Date.now() - t0
     if (ms > 1_000) console.log(`  warmed ${url} in ${ms}ms`)
   }
   console.log(`warm-up: ${targets.length} routes in ${Date.now() - started}ms`)
