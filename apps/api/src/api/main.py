@@ -26,7 +26,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from api.db import close_pool, request_connection
-from api.deps.current_user import optional_current_user
+from api.deps.current_user import ensure_jwks, optional_current_user
 from api.problems import ProblemException, problem
 
 __all__ = ["create_app"]
@@ -103,6 +103,16 @@ def create_app() -> FastAPI:
     from api.contract import openapi_document
 
     app.openapi = lambda: openapi_document(app)  # type: ignore[method-assign]
+
+    @app.on_event("startup")
+    async def _startup() -> None:
+        # A29: the API had no startup JWKS source, so a deployed instance held
+        # an empty key set and refused every caller. Failure here is logged,
+        # not fatal -- `/readyz` reports the empty key set as unavailable and
+        # the fetch is retried from there, so a transient fault at boot does
+        # not become a crash-loop. With no `SUPABASE_URL` configured this is a
+        # no-op, which is what keeps the test suite offline.
+        await ensure_jwks()
 
     @app.on_event("shutdown")
     async def _shutdown() -> None:

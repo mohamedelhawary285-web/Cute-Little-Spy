@@ -32,6 +32,46 @@ Dimension-specific rules surfaced as problems:
 - `locations`: optional `{lat, long}` maps to `geom` as a WGS84 point built **longitude-first** — `ST_SetSRID(ST_MakePoint(long, lat), 4326)::geography` (PostGIS point order is `(x = longitude, y = latitude)`, the reverse of the JSON field order); omitted ⇒ null geom.
 - any composite-FK violation (e.g. product in another tenant) → `cross_tenant_reference` 422.
 
+### Filter parameters — PARTIAL discharge of T042 (`prices` and `locations` only)
+
+T042 asks what `GET /{dimension}` accepts beyond `company_id`. This section discharges it for the
+**two dimensions spec 010's drill-through actually reconciles against** (FR-011, SC-004 as amended
+under C16). **Nothing here is designed**: every rule below is a transcription of the predicate
+`supabase/migrations/0036_analysis_aggregates.sql` already applies, because a drill-through that
+does not reproduce the figure's own predicate returns a different row set and the SC-004 identity
+fails. The other nine dimensions, and `market_share.period` in particular, stay open under T042.
+
+**The governing rule: a dimension accepts only the predicates its own figure applied.** It is not
+one shared parameter bag. `drill_through_target` currently emits five parameters for every figure,
+sending `region_id` to `prices` and `period_start` to `locations` — neither of which that figure
+filtered by. Honouring the bag as sent would make the list *under*-return; ignoring unknown
+parameters silently (FastAPI's default) would make it *over*-return. Both break the identity, in
+opposite directions, without an error. The builder and its tests are reconciled to this section,
+which is the direction `tasks.md` T042 specifies.
+
+| Dimension | Accepts | Resolves to | Does NOT accept |
+|---|---|---|---|
+| `prices` | `company_id`, `period_start`, `granularity` | `effective_from` containment in `app.analysis_period_range(granularity, period_start)` (`0036:165-172`) | `region_id` — the price count applies no region predicate |
+| `locations` | `company_id`, `region_id` | `region_id` **plus its descendants** via `app.region_descendants` (`0036:195-204`); null region means tenant-wide | `period_start` / `granularity` — the presence count applies no period predicate |
+
+**Read source: the `v_approved_*` views, never the base table.** FR-011 requires "the list of
+**approved** records that produced it ... read with the caller's own permissions, never widened".
+The views are `security_invoker = true` (`0031_review_views.sql`), so RLS stays in the path. A
+`review_state=approved` parameter over a base table would **not** be equivalent and must not be
+minted: `v_approved_prices` (`0031:69-73`) also joins `products`→`companies` on
+`c.archived_at is null`, so an archived competitor's approved prices sit outside the figure, while
+`v_approved_locations` (`0035:104-106`) has no archive join. Only the view the aggregate itself
+reads reproduces the count.
+
+**`prices` counts through `v_prices_base_currency`**, which drops an approved price having no FX
+rate at its own effective date. The identity is therefore
+`total == records + unconvertible_prices`, not `total == records`. On today's seed
+`unconvertible_prices` is 0, so the naive form passes and would break on the first currency without
+a rate — assert the full form.
+
+`product_category_id` and `project_id` appear nowhere in `0036` and are accepted by neither
+dimension here. Pagination parameters remain unnamed and unimplemented (T042).
+
 ## Companies
 
 | Method & path | Purpose | Min role | Notes |

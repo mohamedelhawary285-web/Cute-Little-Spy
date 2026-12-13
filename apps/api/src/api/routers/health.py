@@ -1,9 +1,16 @@
-"""Health and readiness (spec 001 T032).
+"""Health and readiness (spec 001 T032; the JWKS readiness gate, A29).
 
 No authentication and no `X-Tenant-Id` (contract §2.1). `/readyz` touches the
 database because that is the whole question it answers -- a process that is up
 but cannot reach Postgres is not ready, and reporting otherwise makes a
 rolling deploy route traffic into a broken replica.
+
+A29 adds the second dependency that answers the same question. An instance
+holding an empty JWKS cannot verify any token, so it 401s every authenticated
+caller while looking perfectly healthy; by this module's own rule that is not
+ready either. The shape of the route is unchanged -- `{"status": ...}`, no
+detail -- so the frozen contract still holds; only the circumstances that
+produce 503 are wider.
 """
 
 from __future__ import annotations
@@ -12,6 +19,7 @@ from fastapi import APIRouter, Response, status
 
 from api.contract import contract
 from api.db import get_pool
+from api.deps.current_user import ensure_jwks, jwks_ready
 
 router = APIRouter(tags=["health"])
 
@@ -40,4 +48,15 @@ async def readyz(response: Response) -> dict[str, str]:
         # string or a Postgres message here would be published to anyone.
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return {"status": "unavailable"}
+    if not jwks_ready():
+        # Heal without a restart: the startup fetch is allowed to fail (a
+        # transient fault at boot must not become a crash-loop), so the
+        # readiness probe is what retries. `ensure_jwks` has its own retry
+        # floor, so a probe every second does not become a fetch every second.
+        await ensure_jwks()
+        if not jwks_ready():
+            # Same bare body as the database branch, for the same reason: a
+            # readiness body is unauthenticated, so it names no dependency.
+            response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+            return {"status": "unavailable"}
     return {"status": "ready"}
