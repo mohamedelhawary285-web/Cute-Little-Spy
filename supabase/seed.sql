@@ -55,8 +55,15 @@ begin
                           raw_app_meta_data, raw_user_meta_data)
   select gen_random_uuid(), '00000000-0000-0000-0000-000000000000',
          'authenticated', 'authenticated', e.email,
-         -- Not a usable credential; seeded sessions set claims directly.
-         '$2a$10$0000000000000000000000000000000000000000000000000000',
+         -- Local-only credential: this hash is bcrypt('local-dev-password').
+         -- The previous value was a 59-character placeholder -- one short of
+         -- the 60 bcrypt expects -- so no implementation could parse it and
+         -- every seeded account was unusable to anything that actually signs
+         -- in, including a GoTrue password login. The live E2E harness mints
+         -- its own RS256 token and does not need this, which is exactly why
+         -- the breakage stayed invisible. NEVER run this seed against a
+         -- hosted project.
+         '$2a$10$7NqElsWiBpSDtZlpMiTLku7GwIoV4RPLF3J/HvrTjLdWX5UlI3SXy',
          now(), now(), now(),
          '{"provider":"email","providers":["email"]}'::jsonb,
          jsonb_build_object('full_name', e.full_name)

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 /**
  * LIVE dashboard coverage (spec 010 US9/US10/US14).
@@ -8,12 +8,18 @@ import { expect, test } from '@playwright/test'
  * against the local Supabase database with RLS and a real RS256-verified
  * caller. The fixtures are the ones `supabase/seed.sql` creates in `acme`.
  *
+ * Run it with `pnpm e2e:live` from the repository root, never by setting the
+ * variables by hand: `scripts/live_e2e.mjs` starts the API, mints the token,
+ * resolves the ids below (a `db reset` regenerates them) and warms the snapshot
+ * cache before Playwright starts.
+ *
  * Required environment (all supplied by the live harness):
  *   E2E_LIVE_API=1
  *   E2E_ACCESS_TOKEN      short-lived RS256 token for a seeded analyst
  *   E2E_TENANT_ID         the acme tenant id
  *   E2E_COMPETITOR_A_ID   'Competitor A' company id
  *   E2E_COMPETITOR_B_ID   'Competitor B' company id
+ *   E2E_PERIOD_START      optional; defaults to the seed's period below
  */
 
 const live = process.env.E2E_LIVE_API === '1'
@@ -21,8 +27,13 @@ const tenantId = process.env.E2E_TENANT_ID ?? ''
 const competitorA = process.env.E2E_COMPETITOR_A_ID ?? ''
 const competitorB = process.env.E2E_COMPETITOR_B_ID ?? ''
 
-// The period the seed's approved rows land in (2026-12).
-const PERIOD = '2026-12-01'
+// The period the seed's approved rows land in (2026-12). EVERY navigation pins
+// it, because both screens default to the CURRENT month: a bare `/app` asserts
+// against next January's empty period the moment the calendar turns, so the
+// suite would start failing with no code change at all. The API accepts any
+// period start (`_assert_period_valid` checks the shape, not the age), and the
+// seed's rows are fixed, so this value is stable.
+const PERIOD = process.env.E2E_PERIOD_START ?? '2026-12-01'
 
 const tileLabels = {
   en: [
@@ -70,8 +81,56 @@ function dashboardQuery(competitorIds: string[], granularity = 'month', periodSt
   return params.toString()
 }
 
+const tilesOf = (page: Page) =>
+  page.locator('main section[aria-label] a, main section[aria-label] article')
+
+/**
+ * Assert the figures are on screen, or fail with the reason.
+ *
+ * A cold snapshot cache is the NORMAL state right after `db verify`: the first
+ * request for a filter set computes inline, and when that overruns the API's
+ * bound the dashboard answers `computing` -- eight `aria-hidden` skeletons and
+ * no tiles (contract §3, FR-030) -- while the comparison route skeletons its
+ * panels. Asserting straight against that renders the least useful message
+ * possible ("expected 9 tiles, got 0") for a screen that is working correctly.
+ * The harness warms the cache before Playwright starts; the retries below are
+ * the belt to its braces and cover the concurrent case, where both locale
+ * projects request the same digest at the same moment.
+ */
+async function expectFigures(page: Page) {
+  const alert = page.getByRole('main').getByRole('alert')
+  if (await alert.count()) {
+    // An API refusal does not fix itself on a reload: surface what it said.
+    throw new Error(`the live API answered with an error: ${(await alert.innerText()).trim()}`)
+  }
+  await expect(tilesOf(page)).toHaveCount(9)
+}
+
+/** Navigate, re-navigating while the screen is still computing. */
+async function openFigures(page: Page, url: string) {
+  await expect(async () => {
+    await page.goto(url)
+    await expectFigures(page)
+  }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
+}
+
+/**
+ * Re-settle the CURRENT url after a client-side re-render. Without this, a
+ * re-render that lands on `computing` removes the tile, and `not.toHaveText`
+ * passes vacuously against a tile that is not there at all.
+ */
+async function settleFigures(page: Page) {
+  await expect(async () => {
+    if ((await tilesOf(page).count()) !== 9) await page.reload()
+    await expectFigures(page)
+  }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
+}
+
 test.describe('spec 010 live dashboard (real API, real database)', () => {
-  test.skip(!live, 'live suite: set E2E_LIVE_API=1 and run with the live harness')
+  test.skip(
+    !live,
+    'live suite: run `pnpm e2e:live` -- it starts the API, mints the token and warms the cache'
+  )
 
   test.beforeAll(() => {
     // Fail loudly rather than skip silently: a live run without these is a
@@ -88,7 +147,9 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
 
   test('renders all 9 KPI tiles with live values', async ({ page }, testInfo) => {
     const locale = testInfo.project.name as 'en' | 'ar'
-    await page.goto(`/${locale}/app`)
+    // Pinned filter set, not a bare `/app`: the default period is the current
+    // month, and the seed's approved rows are not in it.
+    await openFigures(page, `/${locale}/app?${dashboardQuery([competitorA, competitorB])}`)
 
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
     // Scoped to `main`: the Next dev-tools badge is itself role="alert", and a
@@ -100,8 +161,7 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
       await expect(page.getByText(label, { exact: true })).toBeVisible()
     }
 
-    const tiles = page.locator('main section[aria-label] a, main section[aria-label] article')
-    await expect(tiles).toHaveCount(9)
+    await expect(tilesOf(page)).toHaveCount(9)
 
     // Every tile carries a real figure, not an empty state. The numeric tiles
     // must show a numeral; `\p{Nd}` is used because ar-SA renders Arabic-Indic
@@ -127,7 +187,7 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
   }, testInfo) => {
     const locale = testInfo.project.name as 'en' | 'ar'
     const query = dashboardQuery([competitorA, competitorB])
-    await page.goto(`/${locale}/app?${query}`)
+    await openFigures(page, `/${locale}/app?${query}`)
 
     // The control's options are the companies the live API returned, by name.
     const options = page.locator('form fieldset').first().getByRole('checkbox')
@@ -151,6 +211,10 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     )
     await page.getByRole('button', { name: /Apply|تطبيق/i }).click()
     await rerender
+    // The new filter set is a new digest, so the re-render can land on
+    // `computing` before the comparison below: settle it, or the assertion
+    // would pass against a tile that is absent rather than changed.
+    await settleFigures(page)
 
     await expect(page).toHaveURL(new RegExp(`competitor_ids=${competitorA}`))
     await expect(page).not.toHaveURL(new RegExp(`competitor_ids=${competitorB}`))
@@ -165,9 +229,14 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
   test('comparison route renders live figures for the same filter set', async ({ page }, testInfo) => {
     const locale = testInfo.project.name as 'en' | 'ar'
     const query = dashboardQuery([competitorA, competitorB])
-    await page.goto(`/${locale}/app/comparison?${query}`)
+    // The comparison route skeletons its panels while computing, so gate on the
+    // live company names rather than on the headings, which render regardless.
+    await expect(async () => {
+      await page.goto(`/${locale}/app/comparison?${query}`)
+      await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
+      await expect(page.getByText('Competitor B').first()).toBeVisible()
+    }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
 
-    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
     await expect(page.getByRole('heading', { name: /Feature matrix|مصفوفة الميزات/i })).toBeVisible()
     await expect(page.getByRole('heading', { name: /Prices|الأسعار/i })).toBeVisible()
 
@@ -183,8 +252,10 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     const locale = testInfo.project.name as 'en' | 'ar'
     // No competitor_ids: `/analysis/comparison` refuses with
     // `comparison_no_competitors` (contract §6). The screen must say so rather
-    // than render an empty matrix as if the tenant had no data.
-    await page.goto(`/${locale}/app/comparison`)
+    // than render an empty matrix as if the tenant had no data. The period is
+    // pinned even here: an unpinned URL defaults to the current month, so the
+    // request this test makes would silently change with the calendar.
+    await page.goto(`/${locale}/app/comparison?${dashboardQuery([])}`)
 
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
     await expect(page.getByText(/could not be loaded|تحميل المقارنة/i)).toBeVisible()
