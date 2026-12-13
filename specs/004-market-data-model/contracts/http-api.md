@@ -83,6 +83,13 @@ The identity is therefore **`total == records`, exactly**, because the route and
 that same view: a price the route omits is a price the figure did not count either.
 `unconvertible_prices` counts what the view dropped and is **not** part of `total`.
 
+That is the function's definition, not an inference: `app.analysis_unconvertible_prices`
+(`0036:32-56`) is `select id from approved except select id from converted` — the set difference
+between `v_approved_prices` and `v_prices_base_currency` over the same period. It counts exactly
+the rows this route cannot return, so it is **disjoint** from `total` by construction. It is also
+**tenant-wide for the period and carries no company filter**, which is a second reason it cannot
+enter a per-company identity: it is an envelope field (contract §3), not a figure.
+
 **Corrected 13 Dec 2026**, and measured rather than reasoned. This paragraph previously concluded
 `total == records + unconvertible_prices`, which contradicted its own first sentence: a row the
 view drops cannot also be in the list the view feeds. Inserting an approved price in a currency
