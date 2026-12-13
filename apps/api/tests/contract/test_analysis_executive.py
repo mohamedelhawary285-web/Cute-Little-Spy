@@ -121,7 +121,9 @@ async def test_the_share_and_locations_kpis_carry_their_contract_fields(api, see
     figures = (await _dashboard(api, seeded, token_factory, "analyst@acme.example"))["figures"]
     assert "segment" in figures["own_share_largest_segment"], (
         "item 6 is `our market share in the largest segment for which a share is "
-        "approved` (FR-016) — the segment must be named, or the number is unreadable"
+        "approved` (FR-016), so the KEY must be present. Its value may be null: "
+        "http-api.md:110 shows `segment: null`, and no segment dimension exists yet "
+        "(A28). Presence is the contract; naming one is A28’s job"
     )
     locations = figures["own_vs_competitor_locations"]
     assert "own" in locations and "competitors" in locations, (
