@@ -16,7 +16,7 @@ const dashboardTileLabels = {
     'Our price index vs market',
     'Features where we lead',
     'Features where we lag',
-    'Our approved market share',
+    'Largest share',
     'Our locations vs competitors',
     'Review queue',
     'Data freshness'
@@ -27,7 +27,7 @@ const dashboardTileLabels = {
     'مؤشر أسعارنا مقابل السوق',
     'الميزات التي نتقدم فيها',
     'الميزات التي نتأخر فيها',
-    'حصتنا السوقية المعتمدة',
+    'أكبر حصة',
     'مواقعنا مقابل المنافسين',
     'قائمة المراجعة',
     'حداثة البيانات'
