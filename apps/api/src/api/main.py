@@ -92,11 +92,15 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json",
     )
 
-    from api.routers import analysis, health, tenant
+    from api.routers import analysis, health, market_data, tenant
 
     app.include_router(health.router)
     app.include_router(tenant.router)
     app.include_router(analysis.router)
+    # Last of the four: its paths are concrete (/prices, /locations), so it
+    # shadows nothing above it -- but order is the reason a literal
+    # /{dimension} route was rejected, so the ordering stays deliberate.
+    app.include_router(market_data.router)
 
     # The served document carries each operation's contract status, so it is
     # byte-for-byte what the snapshot test asserts on (spec 001 http-api §5).

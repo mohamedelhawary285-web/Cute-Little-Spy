@@ -56,10 +56,34 @@ async def seeded() -> dict[str, Any]:
             """,
             tenant,
         )
+        # A price belonging to ANOTHER tenant, for the cross-tenant 404 case.
+        # Read with the admin DSN precisely because the API must never be able
+        # to see it: the test proves the API answers about it identically to a
+        # row that does not exist.
+        foreign_price = await conn.fetchval(
+            """
+            select p.id from public.prices p
+              join public.tenants t on t.id = p.tenant_id
+             where t.slug <> 'acme'
+             limit 1
+            """
+        )
         return {
             "tenant": tenant,
             "user": user,
             "competitors": [str(r["id"]) for r in comps],
+            "foreign_price": foreign_price,
+            # 'Kingdom' is the root: 3 locations sit on it DIRECTLY and 5 within
+            # it once descendants are counted, so it is the one region that can
+            # tell descendant expansion apart from plain equality.
+            "root_region": await conn.fetchval(
+                "select id from public.regions where tenant_id = $1 and name_en = 'Kingdom'",
+                tenant,
+            ),
+            "empty_region": await conn.fetchval(
+                "select id from public.regions where tenant_id = $1 and name_en = 'Level 3'",
+                tenant,
+            ),
         }
     finally:
         await conn.close()
@@ -216,16 +240,162 @@ def test_a_figure_with_no_per_company_count_has_no_drillthrough_target():
             drill_through_target("00000000-0000-0000-0000-000000000001", figure, {})
 
 
-@pytest.mark.skip(
-    reason="SC-004 level 2 (per-company drill-through row count) is gated on the route "
-    "being implemented: C15 settled the shape (flat GET /{dimension}?company_id=) but no "
-    "market-data router exists in apps/api. Unskip with the route, asserting rows against "
-    "that company's own prices[id].records / presence[id].locations -- never the total."
-)
-async def test_level_2_per_company_drillthrough_identity(api, seeded, token_factory):
-    """SC-004 level 2 (C16): one company's drill-through row count equals ITS own count.
+async def _drill(api, seeded, token_factory, path: str, params: list[tuple[str, str]]) -> dict:
+    """GET a dimension as the seeded analyst."""
+    token = token_factory(user_id=seeded["user"])
+    r = await api.get(
+        path,
+        params=params,
+        headers={"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded["tenant"])},
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
 
-    Intentionally recorded as a skip rather than omitted, so the remaining half of
-    SC-004 is visible in the suite instead of living only in a task note.
+
+async def test_level_2_prices_drillthrough_equals_that_companys_own_record_count(
+    api, seeded, token_factory
+):
+    """SC-004 level 2 (C16) for `prices`: one company's rows equal ITS own count.
+
+    Asserted per company against `figures.prices[id].records`, never against the
+    set-wide `record_counts` total -- comparing a per-company list to a set total
+    is exactly the unsatisfiable wording C16 amended.
+
+    `prices` is asserted SEPARATELY from `locations` on purpose. The two
+    dimensions scope differently -- prices by period with no region predicate,
+    locations by region with no period predicate -- and a single parameterised
+    loop over both would hide that asymmetry behind a passing test, which is the
+    defect that blocked this task.
     """
-    raise AssertionError("unreachable while skipped")
+    body = await _comparison(api, seeded, token_factory)
+    figures, filters = body["figures"], body["filters"]
+    entries: dict[str, Any] = figures["prices"] or {}
+    assert len(entries) > 1, "need a multi-company set for this to discriminate"
+
+    for company_id, figure in entries.items():
+        params = [
+            ("company_id", str(company_id)),
+            ("granularity", str(filters["granularity"])),
+            ("period_start", str(filters["period_start"])),
+        ]
+        drilled = await _drill(api, seeded, token_factory, "/prices", params)
+        assert drilled["total"] == figure["records"], (
+            f"prices drill-through for {company_id} returned {drilled['total']} rows "
+            f"but that company's own figure says records={figure['records']}. "
+            f"The list and the figure must read the same rows (FR-011)."
+        )
+        assert len(drilled["items"]) == drilled["total"], "total must count the items returned"
+        for item in drilled["items"]:
+            assert str(item["company_id"]) == str(company_id), (
+                f"company_id filter leaked a row belonging to {item['company_id']}"
+            )
+
+    # PROOF that the period predicate is load-bearing. Every approved price in
+    # the seed falls in 2026-12, so the assertions above pass whether or not the
+    # route filters by period at all -- verified by deleting the predicate, at
+    # which point they still passed. Asking for a month the seed has no prices
+    # in is what makes the filter observable: without it this test would be
+    # company scoping wearing a period's clothes.
+    empty = await _drill(
+        api,
+        seeded,
+        token_factory,
+        "/prices",
+        [("granularity", "month"), ("period_start", "2026-01-01")],
+    )
+    assert empty["total"] == 0, (
+        f"the seed has no approved prices in 2026-01, so a period-filtered read "
+        f"must return none; got {empty['total']} -- the period predicate is not applied"
+    )
+
+
+async def test_level_2_locations_drillthrough_equals_that_companys_own_count(
+    api, seeded, token_factory
+):
+    """SC-004 level 2 (C16) for `locations`, including the zero case.
+
+    The region filter expands to descendants, matching the aggregate. A company
+    with `locations == 0` is asserted too: an empty drill-through must agree with
+    a zero figure, which a test that skipped empties would never check.
+    """
+    body = await _comparison(api, seeded, token_factory)
+    figures, filters = body["figures"], body["filters"]
+    entries: dict[str, Any] = figures["presence"] or {}
+    assert len(entries) > 1, "need a multi-company set for this to discriminate"
+
+    zero_seen = False
+    for company_id, figure in entries.items():
+        params = [("company_id", str(company_id))]
+        if filters.get("region_id"):
+            params.append(("region_id", str(filters["region_id"])))
+        drilled = await _drill(api, seeded, token_factory, "/locations", params)
+        assert drilled["total"] == figure["locations"], (
+            f"locations drill-through for {company_id} returned {drilled['total']} rows "
+            f"but that company's own figure says locations={figure['locations']}."
+        )
+        if figure["locations"] == 0:
+            zero_seen = True
+            assert drilled["items"] == [], "a zero figure must drill through to no rows"
+    assert zero_seen, (
+        "the seed is expected to carry a competitor with no approved locations; "
+        "without one this test never exercises the zero identity"
+    )
+
+    # PROOF that the region predicate is load-bearing, and specifically that it
+    # EXPANDS to descendants. The comparison above carries no `region_id`, so
+    # none of it would notice a route that ignored the parameter. 'Kingdom'
+    # holds 3 locations directly and 5 across its subtree: a route filtering
+    # with plain equality returns 3 here, and one ignoring the region entirely
+    # returns 5 for the empty region below. Both are caught.
+    rooted = await _drill(
+        api, seeded, token_factory, "/locations",
+        [("region_id", str(seeded["root_region"]))],
+    )
+    assert rooted["total"] == 5, (
+        f"'Kingdom' contains 5 approved locations once descendants are counted "
+        f"(3 sit on it directly); got {rooted['total']}. A count of 3 means the "
+        f"region filter is plain equality and app.region_descendants is not applied."
+    )
+    empty = await _drill(
+        api, seeded, token_factory, "/locations",
+        [("region_id", str(seeded["empty_region"]))],
+    )
+    assert empty["total"] == 0, (
+        f"'Level 3' has no approved locations in it or beneath it, so a "
+        f"region-filtered read must return none; got {empty['total']} -- the "
+        f"region predicate is not applied at all"
+    )
+
+
+async def test_a_drillthrough_never_reveals_another_tenants_row(
+    api, seeded, token_factory
+):
+    """FR-002/003: an unknown id and another tenant's id answer identically.
+
+    Any difference between the two confirms the other id exists, which is the
+    leak the byte-identical rule in spec 004 exists to close.
+    """
+    import uuid as _uuid
+
+    token = token_factory(user_id=seeded["user"])
+    headers = {"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded["tenant"])}
+
+    unknown = await api.get(f"/prices/{_uuid.uuid4()}", headers=headers)
+    foreign = await api.get(f"/prices/{seeded['foreign_price']}", headers=headers)
+
+    assert unknown.status_code == 404, unknown.text
+    assert foreign.status_code == 404, foreign.text
+    # `instance` is a per-request correlation id and MUST differ -- it carries
+    # no information about the row. Everything that could distinguish "no such
+    # row" from "not yours" is compared.
+    def _discriminating(body: dict) -> dict:
+        return {k: v for k, v in body.items() if k != "instance"}
+
+    assert _discriminating(unknown.json()) == _discriminating(foreign.json()), (
+        "an unknown id and another tenant's id must be indistinguishable; "
+        f"unknown={unknown.json()} foreign={foreign.json()}"
+    )
+    assert unknown.json()["instance"] != foreign.json()["instance"], (
+        "two requests must not share a correlation id -- if they do, "
+        "`instance` is not per-request and the comparison above proves less"
+    )

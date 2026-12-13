@@ -310,6 +310,49 @@ export interface Operations {
     response: Record<string, string>
     responseStatus: 200
   }
+  list_locations_locations_get: {
+    method: 'GET'
+    path: '/locations'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "region_id"?: string | null
+    }
+    response: Record<string, unknown>
+    responseStatus: 200
+  }
+  list_prices_prices_get: {
+    method: 'GET'
+    path: '/prices'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "granularity"?: string
+    "period_start"?: string | null
+    }
+    response: Record<string, unknown>
+    responseStatus: 200
+  }
+  read_location_locations__location_id__get: {
+    method: 'GET'
+    path: '/locations/{location_id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "location_id": string
+    }
+    response: Record<string, unknown>
+    responseStatus: 200
+  }
+  read_price_prices__price_id__get: {
+    method: 'GET'
+    path: '/prices/{price_id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "price_id": string
+    }
+    response: Record<string, unknown>
+    responseStatus: 200
+  }
   read_tenant_tenant_get: {
     method: 'GET'
     path: '/tenant'
@@ -347,6 +390,10 @@ export const operationPaths = {
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
   healthz_healthz_get: {method: 'GET', path: '/healthz'},
+  list_locations_locations_get: {method: 'GET', path: '/locations'},
+  list_prices_prices_get: {method: 'GET', path: '/prices'},
+  read_location_locations__location_id__get: {method: 'GET', path: '/locations/{location_id}'},
+  read_price_prices__price_id__get: {method: 'GET', path: '/prices/{price_id}'},
   read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
   readyz_readyz_get: {method: 'GET', path: '/readyz'},
 } as const satisfies Record<OperationId, {method: string; path: string}>

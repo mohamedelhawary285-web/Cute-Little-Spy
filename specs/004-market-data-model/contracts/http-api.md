@@ -51,7 +51,7 @@ which is the direction `tasks.md` T042 specifies.
 
 | Dimension | Accepts | Resolves to | Does NOT accept |
 |---|---|---|---|
-| `prices` | `company_id`, `period_start`, `granularity` | `effective_from` containment in `app.analysis_period_range(granularity, period_start)` (`0036:165-172`) | `region_id` — the price count applies no region predicate |
+| `prices` | `company_id`, `period_start`, `granularity` | `effective_from` containment in `app.analysis_period_bounds(tenant_id, granularity, period_start)` (`0036:165-172`) | `region_id` — the price count applies no region predicate |
 | `locations` | `company_id`, `region_id` | `region_id` **plus its descendants** via `app.region_descendants` (`0036:195-204`); null region means tenant-wide | `period_start` / `granularity` — the presence count applies no period predicate |
 
 **Read source: the `v_approved_*` views, never the base table.** FR-011 requires "the list of

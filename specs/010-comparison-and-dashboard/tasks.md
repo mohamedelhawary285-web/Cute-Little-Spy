@@ -164,15 +164,17 @@ record's own effective date, an index above 100 for an above-average competitor,
 approved locations in the region and its descendants, and every figure stating its provenance.
 
 > **Phase 3 status, re-reconciled 2026-12-12 (second pass) against the tree, not against the ticks.**
-> 18 tasks: **17 done, 1 open** — only T029. The earlier line read "12 done, 6 open" and named
+> 18 tasks: **18 done, 0 open — Phase 3 complete 2026-12-13.** The earlier line read "12 done, 6 open" and named
 > T030–T037 and T036a as "delivered and gated"; both claims were wrong and are corrected here.
 > T027, T028, T038, T039 and T040 were ticked after it was written. **T036a was unticked on audit and
 > re-ticked the same day:** its builder had zero callers, zero tests and no export, and emitted a
 > path two binding documents disagreed about — raised as **C15**, ruled in favour of spec 004's flat
 > shape, and the builder is now corrected and bound by three tests. FR-011's drill-through target is
-> delivered and gated for the first time. **T029 alone remains**, and only its fourth item: the
-> per-company row-count identity, which needs a market-data read route that `apps/api` does not have
-> yet. The count moved three times: T026 gained a tick it had earned, T031b lost
+> delivered and gated for the first time. **T029 closed 13 Dec**: its fourth item, the per-company
+> row-count identity, needed a market-data read route `apps/api` did not have — that route now exists
+> (`routers/market_data.py`, serving `prices` and `locations` as spec 004 T042's partial discharge) and
+> the skip is gone. **A29 was resolved in the same pass**, so the suite no longer owes its green to a
+> fixture: the API fetches its own JWKS at startup and accepts ES256 beside RS256. The count moved three times: T026 gained a tick it had earned, T031b lost
 > one it had not — and then earned it back once the defect its new assertion exposed was fixed.
 >
 > **The pattern worth remembering: three ticked tasks each said "asserted in T027", and none of
@@ -253,7 +255,7 @@ approved locations in the region and its descendants, and every figure stating i
       key comes back, so a silent truncation to ten would fail. **Verified to discriminate:**
       injecting `>=` for `>` fails the ten-competitor case with `assert 422 == 200` while the
       refusal case still passes. Ready to tick on review — left open as instructed
-- [ ] T029 [P] [US9] Test the drill-through identity per SC-004 **as amended under C16** - in `apps/api/tests/integration/test_drillthrough_counts.py` - **3 of 4 items DELIVERED 2026-12-12 and green; item (4) alone keeps this open.** The file exists: **3 passed, 1 skipped.** The original blocker was mis-recorded and is corrected below.
+- [x] T029 [P] [US9] Test the drill-through identity per SC-004 **as amended under C16** - in `apps/api/tests/integration/test_drillthrough_counts.py` - **COMPLETE 2026-12-13: all 4 items delivered, 8 passed, 0 skipped.** Item (4), the per-company row-count half, landed with the flat market-data router (`apps/api/src/api/routers/market_data.py`, spec 004 T042 partial discharge) and is asserted per company against that company's OWN `prices[id].records` / `presence[id].locations`, never the set-wide total. **The two dimensions are asserted in SEPARATE tests on purpose** — prices scopes by period with no region predicate, locations by region (descendants included) with no period predicate, and one parameterised loop over both would hide that asymmetry behind a green run. **Discrimination was measured, not assumed:** deleting the period predicate from the router left the first version of the prices test still passing, because every approved price in the seed falls in 2026-12 — the test was company scoping wearing a period's clothes. It now also reads a month the seed has no prices in, and the locations test reads a region whose subtree holds 5 locations where only 3 sit on it directly, so plain equality and an ignored parameter both fail. Re-injecting each defect turns the respective test red.
       The previous note claimed the file "cannot be written as specified" because "the frozen
       envelope of T019 names no drill-through field", so "there is no response-visible target to
       follow", and that unblocking "needs the contract amendment T036a already asks for". **Every

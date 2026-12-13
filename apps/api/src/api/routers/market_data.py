@@ -1,0 +1,206 @@
+"""Market-data dimension reads (spec 004 contract SSDimensions; spec 010 T029).
+
+The flat shape C15 ruled on 2026-12-12: `GET /{dimension}` narrowed by
+`?company_id=`, never a `/companies/{id}/{dimension}` sub-resource.
+
+**Only `prices` and `locations` are served here**, because only those two
+dimensions carry a per-company record count for SC-004's identity to reach
+(C16); `market-share` is a `FIGURE_DIMENSIONS` target but has no such count,
+and the remaining eight stay unopened under spec 004 T042.
+
+Each dimension is registered as its own concrete path rather than a literal
+`@router.get("/{dimension}")`. A path parameter at the API root would shadow
+`/tenant`, `/healthz` and `/readyz` by router order, and would publish one
+useless `/{dimension}` operation to the generated client. It also settles the
+unknown-dimension answer without a judgement call: an unknown slug matches no
+route and 404s, where a 422 would have confirmed the vocabulary is a closed set
+worth probing.
+
+**A dimension accepts ONLY the predicates its own figure applied**, which is
+spec 004 T042's partial discharge and the whole reason this file exists:
+
+- `prices` is counted over `v_prices_base_currency` joined to
+  `v_approved_products`, scoped by company and by `effective_from` containment
+  in `app.analysis_period_bounds(...)`. It applies **no region predicate**.
+- `locations` is counted over `v_approved_locations`, scoped by company and by
+  `region_id` **plus its descendants**. It applies **no period predicate**.
+
+`drill_through_target` emits a uniform five-parameter bag for every figure, so
+it sends `region_id` to prices and `period_start` to locations. Those are
+deliberately NOT declared here: the figure never filtered by them, so ignoring
+them is what reproduces the count. Declaring them would make the list
+under-return and break the identity in the opposite direction.
+
+Reads go through the `v_approved_*` views, never the base tables. FR-011 wants
+"the list of approved records ... read with the caller's own permissions, never
+widened", and the views are `security_invoker = true`, so RLS stays in the
+path. A `review_state=approved` parameter over a base table would NOT be
+equivalent: `v_approved_prices` also excludes archived companies, while
+`v_approved_locations` has no archive join.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+
+from api.contract import contract
+from api.deps.active_tenant import TenantContext
+from api.deps.require_role import require_role
+from api.problems import problem
+
+router = APIRouter(tags=["market-data"])
+
+#: Read is any member. Spec 004's role matrix gives dimension reads to every
+#: role including Viewer and Field Supervisor, so `require_scope` is
+#: deliberately NOT used -- it refuses a scope-limited caller on any route that
+#: names no `region_id`, which would 403 every Field Supervisor on `prices`.
+_READ_ROLES = ("owner", "admin", "analyst", "viewer", "field_supervisor")
+
+_GRANULARITIES = frozenset({"month", "quarter", "year"})
+
+
+def _member() -> Any:
+    return Depends(require_role(*_READ_ROLES))
+
+
+@router.get("/prices", summary="List approved prices")
+@contract("draft")
+async def list_prices(
+    request: Request,
+    tenant: Annotated[TenantContext, _member()],
+    company_id: Annotated[UUID | None, Query()] = None,
+    period_start: Annotated[str | None, Query()] = None,
+    granularity: Annotated[str, Query()] = "month",
+) -> dict[str, Any]:
+    """Approved, convertible prices -- the rows behind `figures.prices[id].records`.
+
+    The source is `v_prices_base_currency`, which is built FROM
+    `v_approved_prices` and drops an approved price having no FX rate at its own
+    effective date. That is deliberate and is what makes the identity exact: the
+    figure counts the same view, so a price this route omits is a price the
+    figure did not count either (it is reported separately as
+    `unconvertible_prices`).
+    """
+    if granularity not in _GRANULARITIES:
+        raise problem(request, "validation_failed")
+
+    bounds = None
+    if period_start is not None:
+        try:
+            # Parsed HERE rather than handed to Postgres as a string: asyncpg
+            # binds a `::date` parameter from a `date` object and refuses a
+            # str outright, and validating at the boundary turns a malformed
+            # date into the caller's 422 instead of a server-side DataError.
+            start = date.fromisoformat(period_start)
+        except ValueError as exc:
+            raise problem(request, "validation_failed") from exc
+        bounds = await request.state.db.fetchval(
+            "select app.analysis_period_bounds($1, $2::app.analysis_period_granularity, $3::date)",
+            tenant.tenant_id,
+            granularity,
+            start,
+        )
+
+    rows = await request.state.db.fetch(
+        """
+        select bc.id, bc.product_id, p.company_id, bc.amount, bc.currency,
+               bc.base_amount, bc.effective_from
+          from public.v_prices_base_currency bc
+          join public.v_approved_products p
+            on p.tenant_id = bc.tenant_id and p.id = bc.product_id
+         where bc.tenant_id = $1
+           and ($2::uuid is null or p.company_id = $2)
+           and ($3::tstzrange is null
+                or (bc.effective_from::timestamp at time zone 'UTC') <@ $3)
+         order by bc.effective_from desc, bc.id
+        """,
+        tenant.tenant_id,
+        company_id,
+        bounds,
+    )
+    items = [dict(r) for r in rows]
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/prices/{price_id}", summary="Read one approved price")
+@contract("draft")
+async def read_price(
+    request: Request,
+    price_id: UUID,
+    tenant: Annotated[TenantContext, _member()],
+) -> dict[str, Any]:
+    row = await request.state.db.fetchrow(
+        """
+        select bc.id, bc.product_id, p.company_id, bc.amount, bc.currency,
+               bc.base_amount, bc.effective_from
+          from public.v_prices_base_currency bc
+          join public.v_approved_products p
+            on p.tenant_id = bc.tenant_id and p.id = bc.product_id
+         where bc.tenant_id = $1 and bc.id = $2
+        """,
+        tenant.tenant_id,
+        price_id,
+    )
+    if row is None:
+        # Byte-identical to another tenant's id (spec 004): any difference
+        # between "no such row" and "not yours" confirms the row exists.
+        raise problem(request, "not_found")
+    return dict(row)
+
+
+@router.get("/locations", summary="List approved locations")
+@contract("draft")
+async def list_locations(
+    request: Request,
+    tenant: Annotated[TenantContext, _member()],
+    company_id: Annotated[UUID | None, Query()] = None,
+    region_id: Annotated[UUID | None, Query()] = None,
+) -> dict[str, Any]:
+    """Approved locations -- the rows behind `figures.presence[id].locations`.
+
+    `region_id` expands to the region AND its descendants, matching the
+    aggregate term for term. No period predicate: the presence count applies
+    none, so accepting one here would return fewer rows than the figure counted.
+    """
+    rows = await request.state.db.fetch(
+        """
+        select l.id, l.company_id, l.region_id, l.name, l.address, l.country
+          from public.v_approved_locations l
+         where l.tenant_id = $1
+           and ($2::uuid is null or l.company_id = $2)
+           and ($3::uuid is null
+                or l.region_id = $3
+                or l.region_id in (select app.region_descendants($1, $3)))
+         order by l.name, l.id
+        """,
+        tenant.tenant_id,
+        company_id,
+        region_id,
+    )
+    items = [dict(r) for r in rows]
+    return {"items": items, "total": len(items)}
+
+
+@router.get("/locations/{location_id}", summary="Read one approved location")
+@contract("draft")
+async def read_location(
+    request: Request,
+    location_id: UUID,
+    tenant: Annotated[TenantContext, _member()],
+) -> dict[str, Any]:
+    row = await request.state.db.fetchrow(
+        """
+        select l.id, l.company_id, l.region_id, l.name, l.address, l.country
+          from public.v_approved_locations l
+         where l.tenant_id = $1 and l.id = $2
+        """,
+        tenant.tenant_id,
+        location_id,
+    )
+    if row is None:
+        raise problem(request, "not_found")
+    return dict(row)
