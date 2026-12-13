@@ -30,7 +30,17 @@ for (const route of routes) {
       await expect(page).toHaveScreenshot(`${route.name}-${locale}-${theme}.png`, {
         fullPage: true,
         animations: 'disabled',
-        maxDiffPixelRatio: 0.02
+        maxDiffPixelRatio: 0.02,
+        // Headroom, not a retry in disguise. e2e/global-setup.ts removes the
+        // cold compile that caused this to flake, but these are FULL-PAGE
+        // shots of data-dense pages taken by six workers at once, and this
+        // assertion retries against the baseline only until its budget runs
+        // out. At the 5s default the worst `en` case measured 6.2s cold and
+        // 4.3s warm -- succeeding on nearly its last retry, which is why it
+        // failed intermittently rather than consistently. A genuinely wrong
+        // screenshot still fails on every retry and reports in the same run,
+        // so this buys stability without buying silence.
+        timeout: 15_000
       })
     })
   }

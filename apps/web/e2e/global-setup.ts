@@ -1,0 +1,51 @@
+import type { FullConfig } from '@playwright/test'
+
+/**
+ * Compile every route the suite screenshots, BEFORE any test runs.
+ *
+ * `next dev` compiles a route on its first request, and the `webServer`
+ * readiness probe only waits for `/en` -- the cheapest route in the app.
+ * Measured on this machine, cold versus warm:
+ *
+ *   /en                   0.20s -> 0.20s   (what the probe waits for)
+ *   /en/app               6.45s -> 0.31s
+ *   /en/app/comparison    5.27s -> 0.25s
+ *
+ * Playwright's default `expect` timeout is 5s, and `toHaveScreenshot` retries
+ * against the baseline only until that budget runs out. So a worker landing on
+ * a cold `/app` spent its whole budget waiting for a compile and failed on a
+ * partially-painted frame -- intermittently, since only the FIRST worker to
+ * reach each route pays the cost. That is exactly the shape of the flake:
+ * `dark` one run, `light` another, never `ar` (the `/en` hit already compiled
+ * the shared route tree), and always green when run in isolation.
+ *
+ * Warming here fixes the cause. Retries would have hidden it: the first
+ * attempt would warm the route and the retry would pass, turning a real
+ * 6-second cold path into a green run with a retry nobody reads.
+ */
+async function globalSetup(config: FullConfig) {
+  const baseURL = config.projects[0]?.use?.baseURL ?? 'http://localhost:3100'
+  const locales = config.projects.map((p) => p.name).filter(Boolean)
+  const paths = ['', '/app', '/app/comparison']
+
+  const targets = locales.flatMap((locale) => paths.map((p) => `${baseURL}/${locale}${p}`))
+
+  const started = Date.now()
+  // Sequential on purpose: concurrent cold compiles contend for the same CPU
+  // and were part of why the budget was blown in the first place.
+  for (const url of targets) {
+    const t0 = Date.now()
+    const res = await fetch(url, { headers: { 'cache-control': 'no-cache' } })
+    const ms = Date.now() - t0
+    if (!res.ok) {
+      throw new Error(`warm-up failed: ${url} answered ${res.status}. Tests would fail later and ` +
+        `for a reason that looks nothing like a cold route, so this stops here instead.`)
+    }
+    // Drain the body: a route is not fully compiled until its payload streams.
+    await res.text()
+    if (ms > 1_000) console.log(`  warmed ${url} in ${ms}ms`)
+  }
+  console.log(`warm-up: ${targets.length} routes in ${Date.now() - started}ms`)
+}
+
+export default globalSetup

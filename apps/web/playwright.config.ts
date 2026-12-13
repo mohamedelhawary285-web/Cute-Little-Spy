@@ -22,6 +22,12 @@ const apiBaseUrl = live ? (process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:800
 
 export default defineConfig({
   testDir: './e2e',
+  // Compiles /app and /app/comparison before any test runs. Without it a
+  // worker landing on a cold route spends the whole 5s expect budget waiting
+  // for `next dev` to compile (measured: 6.45s cold, 0.31s warm) and the
+  // screenshot assertion fails on a partly-painted frame. See
+  // e2e/global-setup.ts for the measurements and why a retry was wrong here.
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
