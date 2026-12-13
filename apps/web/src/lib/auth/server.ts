@@ -46,11 +46,13 @@ export async function getServerApiContext(): Promise<ServerApiContext | null> {
   // whatever the environment says, so the blast radius of that mistake is a
   // failed test run rather than a tenant-isolation breach.
   //
-  // `next build` sets NODE_ENV=production, and Playwright's webServer runs
-  // `pnpm start` against that build -- so the E2E suite needs
-  // `NODE_ENV=test` (or development) passed explicitly in
-  // `playwright.config.ts`, beside E2E_AUTH_BYPASS. If the bypass stops
-  // working, that is the reason, and it is the guard doing its job.
+  // This is why the E2E suite runs the DEVELOPMENT server. `next start`
+  // forces NODE_ENV=production and ignores an override -- measured, not
+  // assumed: under `pnpm start` with `NODE_ENV=test` the dashboard still
+  // rendered its signed-out state and no mock figure. So passing `NODE_ENV`
+  // beside `E2E_AUTH_BYPASS` does NOT work, and `playwright.config.ts` starts
+  // `next dev` instead. If the bypass stops working, check that first: it is
+  // the guard doing its job, not a broken test.
   if (process.env.E2E_AUTH_BYPASS === '1' && process.env.NODE_ENV !== 'production') {
     return {
       // The token is OVERRIDABLE, because the literal below only satisfies

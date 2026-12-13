@@ -6,6 +6,11 @@ import { defineConfig, devices } from '@playwright/test'
 // signed-in assertions would fail for a reason that looks nothing like the
 // cause. A separate port means that server is never reached by accident.
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3100'
+// Derived, never hard-coded a second time: the readiness probe below uses
+// `baseURL`, so a `PLAYWRIGHT_BASE_URL` on another port would have started Next
+// on 3100 and then waited for a server that was never going to appear there --
+// the suite would time out before running a single test.
+const basePort = new URL(baseURL).port || '3100'
 
 // Live mode points the app at a REAL API instead of the deterministic mock:
 // `E2E_LIVE_API=1` plus `E2E_ACCESS_TOKEN`/`E2E_TENANT_ID` from a live harness.
@@ -57,7 +62,7 @@ export default defineConfig({
           }
         ]),
     {
-      command: 'pnpm exec next dev -p 3100',
+      command: `pnpm exec next dev -p ${basePort}`,
       url: `${baseURL}/en`,
       reuseExistingServer: false,
       timeout: 180_000,
