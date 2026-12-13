@@ -59,6 +59,30 @@ class SnapshotState(StrEnum):
     COMPUTING = "computing"
 
 
+def _components_refs(node: Any) -> Any:
+    """Rewrite a standalone schema's `#/$defs/X` references to `#/components/schemas/X`.
+
+    `BaseModel.model_json_schema()` emits a self-contained document whose nested
+    models live in a local `$defs`. The OpenAPI document this project publishes
+    keeps every model at `#/components/schemas/<ClassName>` instead, so a
+    standalone schema spliced into it carries references that resolve against
+    the document root and find nothing. Only the reference *location* changes;
+    the names are identical, because both forms key on the class name.
+    """
+    if isinstance(node, dict):
+        return {
+            k: (
+                v.replace("#/$defs/", "#/components/schemas/")
+                if k == "$ref" and isinstance(v, str)
+                else _components_refs(v)
+            )
+            for k, v in node.items()
+        }
+    if isinstance(node, list):
+        return [_components_refs(item) for item in node]
+    return node
+
+
 class _Base(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -383,17 +407,36 @@ class ExecutiveFigures(_Base):
         `review_queue` stays OUT of `required` and keeps its nullable entry,
         which is what makes the omission contract-valid: the schema permits the
         key to be absent and FR-016a is the rule that it MUST be for a Viewer.
+
+        **Unlike `MarketShareFigure`, this model has nested models**, and that
+        is the one place the borrowed pattern does not transfer unchanged.
+        `model_json_schema()` builds a STANDALONE document: it collects the
+        nested models into a local `$defs` and points each property at
+        `#/$defs/KpiItem`. Spliced into the OpenAPI document that reference
+        resolves against the document ROOT, which has no `$defs` -- the
+        definitions are at `#/components/schemas/...` -- so every reference in
+        this model was unresolvable, and the six definitions were duplicated
+        into the bargain. `MarketShareFigure` never showed this because its
+        fields are all scalars, so its standalone schema has no `$defs` at all.
+
+        So the local `$defs` is dropped and its references are rewritten to the
+        document's own `#/components/schemas/` form, which is where FastAPI puts
+        every model in this document under its class name. A stale generated
+        client hid the fault -- the generator resolves definitions by name, so
+        it produced correct TypeScript from references no standards-compliant
+        reader could follow.
         """
         schema = handler(core_schema)
         if "properties" in schema:
             return schema
         restored = dict(cls.model_json_schema(mode="validation"))
         restored.pop("default", None)
+        restored.pop("$defs", None)
         restored["properties"] = {
             name: {k: v for k, v in prop.items() if k != "default"}
             for name, prop in restored.get("properties", {}).items()
         }
-        return restored
+        return _components_refs(restored)
 
 
 class ExecutiveResponse(_Envelope):

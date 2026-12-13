@@ -11,6 +11,7 @@ are copied from the contract by hand and MUST NOT be re-derived from the code.
 """
 from __future__ import annotations
 
+import json
 import os
 from typing import Any
 
@@ -171,3 +172,54 @@ async def test_a_null_value_survives_serialization_as_null(api, seeded, token_fa
         assert "value" in figures[key], (
             f"{key} lost its `value` key; FR-013 needs null present, not absent"
         )
+
+
+async def test_the_aggregate_and_the_schema_agree_on_the_key_set(seeded):
+    """The SQL payload and the response model must not drift apart (C17).
+
+    C17 was exactly this drift: `app.analysis_executive` emitted one KPI set and
+    the response model declared another, and nothing compared them -- the route
+    read the aggregate's keys by name, the tests read the model's, and both were
+    internally consistent while disagreeing with each other and with FR-016.
+
+    This asserts the join directly, against the live function, so a future edit
+    to either side that forgets the other fails here rather than at a 500 or a
+    blank screen. Envelope siblings (contract §3) travel in the same payload and
+    are listed explicitly rather than ignored, so adding one is also a decision
+    somebody has to make here.
+    """
+    import asyncpg
+
+    from api.schemas.analysis import ExecutiveFigures
+
+    envelope_siblings = {"record_counts", "unconvertible_prices"}
+
+    conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+    try:
+        payload = await conn.fetchval(
+            "select app.analysis_executive($1, $2::jsonb)",
+            seeded["tenants"]["acme"],
+            json.dumps(
+                {
+                    "granularity": "month",
+                    "period_start": MONTH_START,
+                    "competitor_ids": [],
+                    "region_id": None,
+                    "product_category_id": None,
+                    "project_id": None,
+                }
+            ),
+        )
+    finally:
+        await conn.close()
+
+    emitted = set(json.loads(payload))
+    declared = set(ExecutiveFigures.model_fields) | envelope_siblings
+    assert emitted == declared, (
+        f"the aggregate emits {sorted(emitted - declared)} that the schema does not "
+        f"declare, and the schema declares {sorted(declared - emitted)} that the "
+        "aggregate does not emit"
+    )
+    # And the KPI half of that set is FR-016's nine, not whatever both happen to
+    # agree on -- two sides can drift together, which is how C17 survived.
+    assert emitted - envelope_siblings == CONTRACT_KPIS

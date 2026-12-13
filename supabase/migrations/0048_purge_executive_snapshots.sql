@@ -1,0 +1,36 @@
+-- ---------------------------------------------------------------------------
+-- 0048 — purge the executive-dashboard snapshot cache (C17)
+-- ---------------------------------------------------------------------------
+-- 0036's `app.analysis_executive` changed the SHAPE of the payload it stores,
+-- not just its values: the KPI set is now FR-016's nine under the contract's
+-- own names (C17). `create or replace function` rewrites the function and
+-- leaves every row already in `public.analysis_snapshots` exactly as it was, so
+-- a snapshot computed by the previous definition survives holding the previous
+-- keys -- `features_tracked`, `our_price_avg`, `our_market_share`,
+-- `our_presence`.
+--
+-- The API serves a fresh or stale snapshot WITHOUT recomputing it, by design
+-- (FR-026: a stale figure keeps its last values rather than blanking), and the
+-- executive route reads its KPIs by name. Against a surviving old row that read
+-- raises `KeyError: 'approved_records_added'` and the dashboard returns 500 --
+-- on every request, for every tenant that had ever opened it.
+--
+-- Marking the rows stale would NOT fix it. `stale` means *serve the last
+-- computed figures beside a recomputing notice*, so a stale row is still read
+-- and still read by name. The rows have to go, and a snapshot is a CACHE: the
+-- next request recomputes it from approved data inside the inline bound, and
+-- until it does the route answers in its `computing` state, which is a defined
+-- response (contract §3, FR-030) rather than an error.
+--
+-- `analysis_snapshot_deps` is `on delete cascade` against (tenant_id, id)
+-- (0026), so each row's dependency set goes with it and the recomputation
+-- rebuilds it. Comparison snapshots are deliberately NOT touched:
+-- `app.analysis_comparison` is unchanged by C17, so its stored payloads remain
+-- valid and discarding them would throw away correct, expensive work.
+--
+-- Idempotent and safe to re-run: deleting from an empty set is a no-op. This is
+-- a one-time cache purge for a shape change, NOT a general mechanism -- a
+-- payload version on the snapshot row would be, and that is a design decision
+-- rather than a migration.
+delete from public.analysis_snapshots
+ where view_kind = 'executive_dashboard';
