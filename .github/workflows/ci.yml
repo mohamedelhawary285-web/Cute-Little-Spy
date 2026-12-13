@@ -244,11 +244,25 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Regenerate the API client
         run: pnpm gen:client
+      # `--ignore-cr-at-eol`, for the third time in this file and the same
+      # cause: `* text=auto eol=crlf` means this runner checked the committed
+      # client out with CRLF, while the generator writes LF. A plain
+      # `git status --porcelain` then reports all three files as modified when
+      # their content is identical -- the "LF will be replaced by CRLF"
+      # warnings in the first run's log were exactly that.
+      #
+      # `git diff` only sees tracked files, so a NEW generated file would slip
+      # past it; the untracked check below covers that.
       - name: Fail on drift
         run: |
-          if [ -n "$(git status --porcelain packages/api-client)" ]; then
+          if ! git diff --exit-code --ignore-cr-at-eol -- packages/api-client; then
             echo "::error::packages/api-client is stale. Run 'pnpm gen:client' and commit the result."
-            git --no-pager diff -- packages/api-client
+            exit 1
+          fi
+          untracked="$(git ls-files --others --exclude-standard -- packages/api-client)"
+          if [ -n "$untracked" ]; then
+            echo "::error::pnpm gen:client produced files that are not committed:"
+            echo "$untracked"
             exit 1
           fi
 
