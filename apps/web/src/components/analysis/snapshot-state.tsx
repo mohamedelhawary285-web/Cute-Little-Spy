@@ -1,5 +1,3 @@
-import { cn } from '@/lib/utils'
-
 /**
  * The snapshot state banner (ui-contract §3). The three states are three
  * RENDERINGS, never three error pages:
@@ -45,7 +43,11 @@ export function SnapshotStateBanner({
     <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
       {asOfText}
       {state === 'stale' && recomputingText ? (
-        <span className={cn('ms-sm rounded-sm bg-primary/15 px-xs text-primary')}>{recomputingText}</span>
+        // Foreground on a primary tint, not primary on primary: #0969da on the
+        // 15% light-theme tint composites to #dae8f9 and measures 4.17:1, below
+        // the 4.5:1 WCAG AA floor (axe flags it serious). The tint still carries
+        // the accent; the text stays readable in both themes.
+        <span className="ms-sm rounded-sm bg-primary/15 px-xs text-foreground">{recomputingText}</span>
       ) : null}
       {state === 'stale_error' && errorText ? <span className="ms-sm text-destructive">{errorText}</span> : null}
       {state === 'stale_error' && retryText && retryHref ? (
