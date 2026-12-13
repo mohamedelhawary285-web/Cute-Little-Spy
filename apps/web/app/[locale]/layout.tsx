@@ -1,0 +1,46 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { hasLocale, NextIntlClientProvider } from 'next-intl'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+
+import { directionFor } from '@/i18n/direction'
+import { routing } from '@/i18n/routing'
+
+import '@/styles/globals.css'
+
+// The prop types come from `next typegen`, not from a hand-written shape:
+// Next.js 16 REMOVED synchronous access to `params`, and the generated types
+// are what keep the awaited shape honest.
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }))
+}
+
+export async function generateMetadata({ params }: LayoutProps<'/[locale]'>): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'Metadata' })
+
+  return {
+    title: { default: t('title'), template: `%s | ${t('title')}` },
+    description: t('description')
+  }
+}
+
+export default async function LocaleLayout({ children, params }: LayoutProps<'/[locale]'>) {
+  const { locale } = await params
+
+  if (!hasLocale(routing.locales, locale)) {
+    notFound()
+  }
+
+  setRequestLocale(locale)
+
+  return (
+    // Dark is the default theme (D47). The stored per-user preference replaces
+    // this attribute server-side on first render, in the app shell.
+    <html lang={locale} dir={directionFor(locale)} data-theme="dark">
+      <body className="min-h-dvh bg-background text-foreground antialiased">
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+      </body>
+    </html>
+  )
+}

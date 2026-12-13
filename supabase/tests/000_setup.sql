@@ -203,6 +203,42 @@ end
 $fn$;
 
 -- ---------------------------------------------------------------------------
+-- tests.assume_authenticated_without_identity() -> void
+-- ---------------------------------------------------------------------------
+-- The client role with NO identity: the role switch that engages RLS, and no
+-- claims at all, so auth.uid() is null.
+--
+-- This is the state apps/api opens for every request without a verifiable
+-- token (main.py: `request_connection(user_id=user.user_id if user else
+-- None)`), and the state the caller guards of 0037, 0027 and 0009 used to
+-- read as "the trusted worker". Migration 40 keys those guards on the ROLE, so
+-- this session is a client with no membership and is refused.
+--
+-- `reset role` first, so a test can hand over from a person to this state.
+--
+-- `security invoker`, deliberately: a `security definer` function restores the
+-- role it was entered with when it returns, which would silently undo the one
+-- thing this function exists to do.
+create or replace function tests.assume_authenticated_without_identity() returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $fn$
+begin
+  execute 'reset role';
+
+  -- The claims are CLEARED, not replaced: an empty `request.jwt.claims` has no
+  -- `sub` for auth.uid() to read, and the same for the legacy
+  -- `request.jwt.claim.sub`.
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+
+  -- The role switch that engages RLS, with no identity behind it.
+  perform set_config('role', 'authenticated', true);
+end
+$fn$;
+
+-- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 -- `authenticated` needs `authenticate_as` to hand over to the next person

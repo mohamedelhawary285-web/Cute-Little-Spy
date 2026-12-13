@@ -1,5 +1,67 @@
 <!--
-Sync Impact Report
+Sync Impact Report — 1.5.0 (2026-12-11)
+- Version change: 1.4.0 → 1.5.0 (MINOR: the "Next.js upgrade trigger" subsection is replaced by
+  "Next.js upgrade cadence", a standing rule where there was a one-shot condition, and the
+  Technology Constraints frontend row is restated; no principle is removed or redefined, so not
+  MAJOR; more than wording, so not PATCH)
+- Modified: Technology Constraints frontend row (Next.js 16.5.x, React 19.3, Tailwind v4,
+  next-intl v4.17.x, with cacheComponents / React Compiler / experimental.* explicitly off);
+  Principle VI's authorization clause now names `proxy.ts` as the governed file and carries the
+  prohibition over unchanged; the repository-layout line for `apps/web`
+- Corrected in VI, found by the 11 Dec review: the three-layer clause read "**Authentication** is
+  enforced at three layers" while every document citing it said *authorization*, and the three
+  layers listed were always authorization layers. The noun is corrected and Server Actions are
+  named alongside server components and route handlers, since both surfaces exist in Next.js 16 and
+  both need the check. No layer is added, removed or weakened by either edit
+- Replaced: "Next.js upgrade trigger" → "Next.js upgrade cadence" (support-line rule, exact pins
+  plus automated patch uptake, no dependence on experimental flags, next-major planning)
+- Added: no new principle
+- Removed: D2's compensating-control regime as a *regime*. The individual controls it named —
+  authorization never via proxy/middleware, RLS on every query — are retained explicitly, because
+  they are Principle I and VI requirements independent of which Next.js major is in use
+- Decisions: **D54** (Next.js 16 Active LTS, scaffolded directly; supersedes **D2**), **D55**
+  (exact pins + automated patch-only uptake, replacing the weekly advisory review). Risk **R1**
+  closes; risk **R20** opens; action **A24** opens. ADR **0012**
+- Rationale of record: the product owner's instruction of 2026-12-11 — *"my decision is, changes
+  to Next.js 16"* — taken on a written research brief. `apps/web` did not exist at that date
+  (spec 010 T001a unchecked), so the change cost nothing and avoided writing spec 010's two
+  screens twice
+- Prior report for 1.4.0 retained below.
+- **Validated by `/speckit-constitution`, 2026-12-11.** Structure checked against the resolved
+  `constitution-template`: heading hierarchy conforms (`# title`, `## Core Principles`, ten
+  `###` principles, `## Technology Constraints` as section 2, `## Development Workflow and Quality
+  Gates` as section 3, `## Governance`, version footer). Ten principles are intentional and exceed
+  the scaffold's five. No unresolved placeholder remains: the single `[CONSTITUTION_VERSION]`
+  string in this report is **prose about** the unfilled template once staged in git's index (the C7
+  record), not a live token — do not "resolve" it.
+- Added in the same amendment, from conflict **C14** (resolved 2026-12-11, option (a)): the Node
+  row becomes **Node and package manager** and states pnpm pinned via `packageManager`
+  (**pnpm@12.29.0**), `pnpm-lock.yaml` as the only JS lockfile, and that `package-lock.json` MUST
+  NOT exist. The repository was found running npm with no pnpm lockfile and no `packageManager`
+  field, which meant D55's anti-drift mechanism could not run at all.
+- Corrected from verification, not memory: **D55's mechanism is the `overrides` setting in
+  `pnpm-workspace.yaml`**, because pnpm 12 no longer reads the `pnpm` field in `package.json`. The
+  earlier text said `pnpm.overrides`. Nine documents carried the wrong mechanism.
+- Also corrected from verification: **next-intl is 4.17.x, not 4.14.x** (action **A24**, which read
+  each package's own registry metadata). The 4.14 figure came from a secondary source and had
+  reached thirteen documents.
+- Footer now carries the canonical `**Ratified**:` token the Spec Kit scaffold expects, alongside
+  the fuller ratification history this project keeps.
+- **Not added, deliberately:** conflict **C13** (charting — Recharts as a spec-010-local exception
+  to the architecture's ECharts default, resolved option (c) on 2026-12-11) gets **no
+  constitutional clause.** The constitution names no charting library and should not: Principle IV
+  already binds charts to the RTL and theme rules, which is the governance-level requirement. C13
+  lives in `architecture/frontend.md` §1 and `specs/010/plan.md`.
+- **Version decision: 1.4.0 → 1.5.0 (MINOR) is correct and unchanged by this pass.** No principle
+  is removed or redefined, so not MAJOR — Principle VI's clause has its noun corrected
+  (Authentication → Authorization, matching every document that cites it) and names `proxy.ts` and
+  Server Actions, but the three layers and the prohibition are identical. It is more than wording,
+  so not PATCH: a standing "upgrade cadence" subsection replaced a one-shot "upgrade trigger", and
+  two Technology Constraints rows were restated. The C14 and mechanism corrections fold into this
+  same amendment rather than minting 1.5.1, because 1.5.0 has not yet been committed — minting a
+  patch to supersede an unpublished version is the phantom-version problem C7 exists to clean up.
+
+Sync Impact Report — 1.4.0
 - Version change: 1.3.0 → 1.4.0 (MINOR: Principles I, VI and IX materially expanded; no
   principle removed or redefined, so not MAJOR; more than wording, so not PATCH)
 - Modified: Principle I gains the `anon`-has-no-privileges and Data-API-disabled baseline, the
@@ -152,10 +214,17 @@ company to define its market position.
 
 - Secrets live in environment variables, GitHub environment secrets or Supabase Vault, never in
   the repository, a log line, an error message or an API response. Claude never handles key values.
-- Authentication is enforced at three layers: Next.js server components and route handlers,
-  FastAPI dependencies, and Postgres RLS. No layer may assume another has already checked.
-  Next.js `middleware.ts` MUST NOT be trusted for authorization; it may only refresh sessions and
-  route locales (the same applies to `proxy.ts` after the Next.js 16 upgrade).
+- **Authorization** is enforced at three layers: Next.js server components, route handlers and
+  Server Actions; FastAPI dependencies; and Postgres RLS. No layer may assume another has already
+  checked. (This clause read "Authentication" until 1.5.0, while every document citing it —
+  `README.md`, `architecture/multi-tenancy.md` §4, `architecture/security.md`, spec plans — said
+  *authorization*. The layers listed were always authorization layers; the noun is corrected to
+  match what the clause does and what everything else calls it. Authentication itself is Supabase
+  Auth, upstream of all three.)
+  Next.js `proxy.ts` MUST NOT be trusted for authorization; it may only refresh the session and
+  route locales. The same prohibition applied to `middleware.ts`, which Next.js 16 renames to
+  `proxy.ts` (**D54**); the rule is carried over unchanged, and it binds whichever of the two files
+  exists. `proxy` running on the Node.js runtime does not make it an authorization boundary.
 - Uploads MUST be validated by magic bytes and size (≤ 50 MB). Originals are reached only through
   short-lived signed URLs and are never executed or served from the application origin.
 - Invitation tokens MUST be stored hashed, expire within 7 days, and appear in no log, audit row
@@ -246,29 +315,41 @@ company to define its market position.
 
 | Area | Constraint |
 |---|---|
-| Frontend | Next.js **14.2.x** (pin `14.2.35` exactly in the lockfile), App Router, React 18, TypeScript `strict`, Tailwind CSS, shadcn/ui, next-intl v3 |
+| Frontend | Next.js **16.5.x** (pin exactly in the lockfile, re-asserted through the `overrides` setting in `pnpm-workspace.yaml`), App Router, React **19.3**, TypeScript `strict` (≥ 5.1), Tailwind CSS **v4**, shadcn/ui, next-intl **v4.17.x** — **D54**, ADR 0012. `cacheComponents` / `"use cache"`, the React Compiler and every `experimental.*` flag are **off**; each needs its own decision |
 | Backend | Python 3.15 (fall back to 3.14 if a required dependency lacks 3.15 wheels), FastAPI, Pydantic v2, uv, Ruff, mypy `--strict` |
 | Data | Supabase Postgres 17 with PostGIS, pgmq, pg_cron and pg_trgm; Supabase Auth, Storage and Vault |
 | AI | Provider-independent adapter in `packages/py-core/llm/`. The selected providers are **Anthropic, OpenAI and Google Gemini** (D26), all implemented behind the one interface, with **Anthropic Claude as the default** for every purpose; AWS Bedrock (Frankfurt) by configuration for the EU-residency option. No provider SDK is imported outside that package. "Default" names the first provider in a purpose's routing chain and MUST NOT be read as the only provider implemented |
 | Deploy | Docker images per deployable on Bunny Magic Containers; Bunny CDN in front of `web` |
 | Environments | **development, staging, production**, all `eu-central-1`; promotion dev → staging → prod; production data is never used for unfinished development testing |
-| Node | Node.js 22 LTS, pnpm workspaces |
+| Node and package manager | Node.js **22 LTS** (Next.js 16's floor is 20.9; 22 satisfies it). **pnpm workspaces**, with pnpm pinned exactly via the `packageManager` field — **pnpm@12.29.0** — and **`pnpm-lock.yaml`** as the only JavaScript lockfile. `package-lock.json` MUST NOT exist: conflict **C14** resolved 2026-12-11 by adopting pnpm as this table already required, after the repository was found running npm with no pnpm lockfile and no `packageManager` field. Note for **D55**: pnpm 12 no longer reads the `pnpm` field in `package.json`, so dependency `overrides` live in `pnpm-workspace.yaml` |
 | Domain | `littlecutespy.app` — production on the apex, `dev.` and `staging.` subdomains; HTTPS only (the `.app` TLD is HSTS-preloaded) |
 | Email | Supabase Auth through Resend SMTP plus the Resend API from the backend, sender `no-reply@littlecutespy.app`. A free-webmail sender (gmail.com) MUST NOT be used; Gmail is only for account ownership and test inboxes |
 | Coding assistants | Claude Code as project manager, engineer and reviewer. Three **local** implementers, one per stack layer: **Qwen Code** (Python and the API), **GLM-5.3** (Next.js frontend), **Nemotron 3.5 Super VL** (tests, fixtures, documentation, and RTL screenshot checks). `/sparc:reviewer` is the first review pass on every delegated diff. All within the limits of Principle IX |
 
-**Next.js upgrade trigger.** Next.js 14 is outside Vercel's support policy and receives no
-security patches. The project starts on 14.2.35 by decision D2 and MUST be upgraded to the
-current supported major when any of these occurs: (a) a CVE affecting 14.x with no backport is
-published, (b) a required dependency drops 14.x support, or (c) the first phase after launch
-begins. Until then, compensating controls are mandatory: authorization never relies on
-`middleware.ts`, RLS is enforced for every query, and dependency advisories are reviewed weekly.
-The upgrade is planned as its own spec, not as incidental work.
+**Next.js upgrade cadence.** The project MUST build on a Next.js line that Vercel supports —
+**Active LTS** by default, **Maintenance LTS** only while an upgrade is in flight. An unsupported
+line MUST NOT be used. The project builds on **16.5.x** by decision **D54** (ADR 0012), which
+supersedes D2's 14.2.35 pin and discharges the upgrade trigger D2 carried: condition (a) of that
+trigger was met by the unpatched 2026 advisories against 14.x, and the move was taken before
+`apps/web` existed, so no migration was required.
+
+From here the standing rules are:
+
+- Pins stay **exact**, and are paired with an **automated patch-only** dependency bump that
+  auto-merges on a green gate (**D55**). This replaces the weekly advisory review, which was a
+  workaround for being unpatchable. Minor and major bumps stay manual and reviewed.
+- No `experimental.*` flag may be depended on: Active LTS minors remove them (**R20**).
+- When the next major ships, the current line enters Maintenance LTS two years from its own initial
+  release. The upgrade to that major is planned as its own spec and MUST begin no later than the
+  first phase after launch.
+- Authorization never relies on `proxy.ts` (or `middleware.ts`), and RLS is enforced for every
+  query. These are Principle I and Principle VI requirements in their own right and do **not**
+  lapse with the compensating-control regime D2 attached them to.
 
 Repository layout:
 
 ```
-apps/web        Next.js 14 frontend
+apps/web        Next.js 16 frontend (not yet scaffolded — spec 010 T001a)
 apps/api        FastAPI service (HTTP)
 apps/worker     Python job runner (parsing, AI, analysis, exports)
 packages/py-core     shared Python domain models and services, incl. llm/
@@ -309,6 +390,8 @@ docs/           plan, architecture, roadmap, traceability, decision records
   PATCH for wording) and records a decision in `docs/decisions/`.
 - Every `/speckit-analyze` run checks plans and tasks against these principles.
 
-**Version**: 1.4.0 | **Constitution first ratified**: 2026-11-30 |
+**Version**: 1.5.0 | **Ratified**: 2026-11-30 | **Constitution first ratified**: 2026-11-30 |
 **1.4.0 ratified**: 2026-12-02 by the product owner (conflict C7; 1.3.0 skipped, never published) |
-**Last Amended**: 2026-12-02
+**1.5.0 in force from**: 2026-12-11 — the product owner's Next.js 16 instruction of that date
+(**D54**, **D55**, ADR 0012, superseding D2) |
+**Last Amended**: 2026-12-11

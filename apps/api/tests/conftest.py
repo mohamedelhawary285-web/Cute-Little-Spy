@@ -40,11 +40,43 @@ import pytest
 # The api_user credentials are runtime-supplied: `create_api_user.sql` (P0.9)
 # takes the password as a parameter so it never enters the change history.
 # The fallback is the local stack's conventional port with a local-only
-# password; the assertions in `db_session` are what actually keep the suite
-# honest, whatever DSN is used.
-DEFAULT_DSN = "postgresql://api_user:api_user@localhost:54322/postgres"
+# password - the one `create_api_user.sql` was run with on this machine - and
+# the assertions in `db_session` are what actually keep the suite honest,
+# whatever DSN is used.
+DEFAULT_DSN = "postgresql://api_user:local_dev_password@localhost:54322/postgres"
 
 TEST_KID = "spec-001-test-key"
+
+
+@pytest.fixture(autouse=True)
+async def isolated_pool():
+    """Close and reset ``api.db._pool`` around every test.
+
+    ``api/db.py`` holds the pool in a module-level ``_pool``, and
+    pytest-asyncio creates a fresh event loop per test. An asyncpg pool is
+    bound to the loop that created it, so a pool left over from the previous
+    test belongs to a loop that no longer exists: every test after the first
+    inherits dead shared state and fails with ``Event loop is closed`` or
+    ``another operation is in progress`` — each test passing in isolation and
+    failing in the suite, which is exactly the symptom this suite showed
+    before this fixture existed.
+
+    The close runs AFTER the test, inside the same loop that created the pool —
+    the only place an ``await`` on the pool's transport is legal. The
+    before-test close is defensive (a test that dies mid-request could leave a
+    pool behind from a loop already gone, where awaiting its close would be
+    meaningless), so it tolerates any failure and resets the module state
+    instead. The app's own shutdown path (``api.main``) closes the same pool;
+    this fixture exists for the test loop lifecycle, not to replace it.
+    """
+    from api import db
+
+    try:
+        await db.close_pool()
+    except Exception:
+        db._pool = None
+    yield
+    await db.close_pool()
 
 
 @pytest.fixture(scope="session")
@@ -67,9 +99,7 @@ def jwks(signing_key) -> dict[str, Any]:
     """The public half of `signing_key`, shaped like a project JWKS document."""
     import jwt
 
-    jwk = json.loads(
-        jwt.algorithms.RSAAlgorithm.to_jwk(signing_key.public_key())
-    )
+    jwk = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(signing_key.public_key()))
     jwk.update({"kid": TEST_KID, "use": "sig", "alg": "RS256"})
     return {"keys": [jwk]}
 
@@ -213,15 +243,18 @@ def token_factory(signing_key) -> Callable[..., str]:
         payload: dict[str, Any] = {
             "sub": str(user_id),
             "role": "authenticated",
+            # The issuer's access tokens carry `aud: "authenticated"`, and
+            # the API verifies it. A test token without the claim is not the
+            # token a deployment sends, and it is what let a decode that
+            # refused every `aud`-bearing token pass the whole suite.
+            "aud": "authenticated",
             "aal": aal,
             "iat": now,
             "exp": now + expires_in,
         }
         if email:
             payload["email"] = email
-        return jwt.encode(
-            payload, signing_key, algorithm="RS256", headers={"kid": kid}
-        )
+        return jwt.encode(payload, signing_key, algorithm="RS256", headers={"kid": kid})
 
     return _make
 
@@ -278,9 +311,9 @@ def problem_json() -> Callable[..., dict[str, Any]]:
         )
 
         content_type = response.headers.get("content-type", "")
-        assert "application/problem+json" in content_type, (
-            f"expected application/problem+json, got {content_type!r}"
-        )
+        assert (
+            "application/problem+json" in content_type
+        ), f"expected application/problem+json, got {content_type!r}"
 
         body = response.json()
         for field in ("type", "title", "status", "instance"):
@@ -290,9 +323,9 @@ def problem_json() -> Callable[..., dict[str, Any]]:
             f"{response.status_code}"
         )
         if expected_slug is not None:
-            assert body["type"] == f"/problems/{expected_slug}", (
-                f"expected /problems/{expected_slug}, got {body['type']!r}"
-            )
+            assert (
+                body["type"] == f"/problems/{expected_slug}"
+            ), f"expected /problems/{expected_slug}, got {body['type']!r}"
 
         if must_not_contain:
             # Search the decoded strings — every key and every string value,
@@ -314,9 +347,9 @@ def problem_json() -> Callable[..., dict[str, Any]]:
             haystack = list(_strings(body))
             for secret in must_not_contain:
                 leaked = next((s for s in haystack if secret in s), None)
-                assert leaked is None, (
-                    f"problem document leaks {secret!r} in field value {leaked!r}"
-                )
+                assert (
+                    leaked is None
+                ), f"problem document leaks {secret!r} in field value {leaked!r}"
 
         return body
 

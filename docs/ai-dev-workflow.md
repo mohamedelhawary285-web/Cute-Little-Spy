@@ -57,7 +57,10 @@ Unchanged from constitution Principle IX, and binding on all three implementers:
 - Supabase migrations and any schema change
 - RLS policies, security-definer functions, and the helpers in `app.*`
 - Authentication, authorization and scope: `current_user`, `active_tenant`, `require_role`,
-  `require_scope`, session handling, `middleware.ts`
+  `require_scope`, session handling, **`proxy.ts`** (and `middleware.ts`, should one ever exist —
+  Next.js 16 renames the file, and **D54** carries the prohibition over unchanged). The file is
+  never an authorization boundary and is never delegated, whichever name it has: the rename must
+  not turn a never-delegate item into a delegable one by omission
 - `app.transition_record` and the review-state machine
 - The LLM adapter, prompts and extraction schemas
 - Secret handling, storage policies, audit logging
@@ -120,6 +123,7 @@ weaker model through a third attempt costs more than doing it directly.
 | Explicit file ownership | The task file lists the files; anything outside the layer's paths in §2 is a review failure, not a merge conflict to resolve |
 | Read-only research may run concurrently | Any implementer may read the whole repository; only its own layer is writable |
 | Only the integration owner edits shared manifests | `pnpm-lock.yaml`, `uv.lock`, `pyproject.toml`, `package.json`, `supabase/**`, `.github/**` — Claude Code only |
+| …and the framework configuration | **`next.config.*`**, `eslint.config.*`, `tailwind.config.*` / the `@theme` token build, `tsconfig.json`, `Dockerfile` — Claude Code only, even though they sit inside the frontend layer. **`next.config.*` is the reason this row exists**: it is where `cacheComponents` / `"use cache"`, the React Compiler and every `experimental.*` flag are switched on, and **D54** reserves all three for their own decision. A frontend implementer that may edit it can adopt a tenant-isolation-relevant caching mode, or an Active-LTS flag that a minor will remove (**R20**), without any decision record. Owning the layer does not include owning the layer's configuration |
 | A lease coordinates ownership, it does not authorise a side effect | Holding a layer does not permit a migration, a secret read, or a deploy |
 
 ## 6. Capacity reality: three local models, one GPU

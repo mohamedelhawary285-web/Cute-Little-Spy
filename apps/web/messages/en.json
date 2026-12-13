@@ -1,0 +1,131 @@
+{
+  "Metadata": {
+    "title": "Cute Little Co Spy",
+    "description": "Competitor and market research for multi-tenant teams."
+  },
+  "Home": {
+    "heading": "Cute Little Co Spy",
+    "body": "Competitor and market research for multi-tenant teams, in English and Arabic.",
+    "scaffoldNotice": "This is the Phase 0 application scaffold. Screens arrive with the app-shell specification."
+  },
+  "States": {
+    "loading": "Loading…",
+    "empty": "Nothing here yet.",
+    "error": "Something went wrong.",
+    "retry": "Try again",
+    "partial": "{count, plural, one {# record awaits review} other {# records await review}}"
+  },
+  "Comparison": {
+    "title": "Market comparison",
+    "signedOut": "Sign in to see your comparison.",
+    "signedOutHint": "The sign-in flow arrives with the app shell.",
+    "loadFailed": "The comparison could not be loaded.",
+    "asOf": "As of {time}",
+    "staleNotice": "Recomputing — the figures are the last computed values.",
+    "computingTitle": "Working this out for the first time…",
+    "computeError": "Recomputation failed: {error}. The last computed values are shown.",
+    "noPriorFigure": "No figure for this question yet.",
+    "filters": {
+      "heading": "Filters",
+      "competitors": "Competitors",
+      "competitorsMax": "At most {max} competitors — remove one first",
+      "granularity": "Granularity",
+      "month": "Month",
+      "quarter": "Quarter",
+      "year": "Year",
+      "periodStart": "Period",
+      "apply": "Apply",
+      "directoryPending": "The full list arrives with the directory routes",
+      "activeSummary": "Showing: {competitors} · {period} · {region} · {category}{project}",
+      "project": "Project",
+      "allRegions": "All regions",
+      "allCategories": "All categories",
+      "noProject": "No project filter",
+      "region": "Region",
+      "category": "Category",
+      "projectNarrows": "Selecting a project narrows the comparison to that project."
+    },
+    "statement": {
+      "competitors": "{count, plural, one {# competitor} other {# competitors}}",
+      "allCompanies": "every company",
+      "period": "{granularity} starting {period}",
+      "region": "region {name}",
+      "category": "category {name}",
+      "project": "project {name}"
+    },
+    "matrix": {
+      "heading": "Feature matrix",
+      "feature": "Feature",
+      "ownCompany": "Us",
+      "holds": "Holds",
+      "doesNotHold": "Does not hold",
+      "notKnown": "Not known",
+      "leads": "We lead",
+      "lags": "We lag",
+      "level": "Level",
+      "empty": "No approved features in this period yet."
+    },
+    "prices": {
+      "heading": "Prices",
+      "company": "Company",
+      "min": "Min",
+      "avg": "Average",
+      "max": "Max",
+      "index": "Index",
+      "unconvertible": "{count, plural, one {# price could not be converted and is excluded from every amount.} other {# prices could not be converted and are excluded from every amount.}}",
+      "empty": "No approved prices in this period yet."
+    },
+    "indexChart": {
+      "heading": "Price index",
+      "axisLabel": "Index, market average = 100"
+    },
+    "presence": {
+      "heading": "Presence",
+      "locations": "{count, plural, one {# location} other {# locations}}",
+      "empty": "No approved locations in this period yet."
+    },
+    "retry": "Try again"
+  },
+  "Dashboard": {
+    "title": "Executive dashboard",
+    "signedOut": "Sign in to see your dashboard.",
+    "signedOutHint": "The sign-in flow arrives with the app shell.",
+    "loadFailed": "The dashboard could not be loaded.",
+    "asOf": "As of {time}",
+    "staleNotice": "Recomputing - the figures are the last computed values.",
+    "computingTitle": "Working this out for the first time.",
+    "computeError": "Recomputation failed: {error}. The last computed values are shown.",
+    "noPriorFigure": "No figure for this question yet.",
+    "openTile": "Open details",
+    "tiles": {
+      "competitorsTracked": "Competitors tracked",
+      "approvedRecordsAdded": "Approved records added in the period",
+      "ownPriceIndex": "Our price index vs market",
+      "featuresLeading": "Features where we lead",
+      "featuresLagging": "Features where we lag",
+      "ownShareLargestSegment": "Largest share",
+      "ownVsCompetitorLocations": "Our locations vs competitors",
+      "reviewQueue": "Review queue",
+      "dataFreshness": "Data freshness"
+    },
+    "empty": {
+      "competitorsTracked": "No competitors tracked yet - add a competitor to begin.",
+      "approvedRecordsAdded": "No approved records in this period - approve records to see this figure.",
+      "ownPriceIndex": "No approved price in this period - approve a price list to see your index.",
+      "featuresLeading": "No approved feature data in this period - approve feature records to compare.",
+      "featuresLagging": "No approved feature data in this period - approve feature records to compare.",
+      "ownShareLargestSegment": "No approved market share in this period - approve a share record to see it.",
+      "ownVsCompetitorLocations": "No approved locations in this region - approve location records to see presence.",
+      "dataFreshness": "No computed figures yet."
+    },
+    "reviewQueueCta": "Open review queue",
+    "reviewQueueHint": "Review pending records in the review queue.",
+    "locationsOwn": "Ours",
+    "locationsCompetitors": "Competitors",
+    "freshnessAge": "Oldest figure computed {age}",
+    "freshnessRecomputing": "Recomputing now",
+    "freshnessCurrent": "Up to date",
+    "retry": "Try again",
+    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
+  }
+}

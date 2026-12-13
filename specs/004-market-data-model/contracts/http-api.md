@@ -32,6 +32,75 @@ Dimension-specific rules surfaced as problems:
 - `locations`: optional `{lat, long}` maps to `geom` as a WGS84 point built **longitude-first** — `ST_SetSRID(ST_MakePoint(long, lat), 4326)::geography` (PostGIS point order is `(x = longitude, y = latitude)`, the reverse of the JSON field order); omitted ⇒ null geom.
 - any composite-FK violation (e.g. product in another tenant) → `cross_tenant_reference` 422.
 
+### Filter parameters — PARTIAL discharge of T042 (`prices` and `locations` only)
+
+T042 asks what `GET /{dimension}` accepts beyond `company_id`. This section discharges it for the
+**two dimensions spec 010's drill-through actually reconciles against** (FR-011, SC-004 as amended
+under C16). **Nothing here is designed**: every rule below is a transcription of the predicate
+`supabase/migrations/0036_analysis_aggregates.sql` already applies, because a drill-through that
+does not reproduce the figure's own predicate returns a different row set and the SC-004 identity
+fails. The other nine dimensions, and `market_share.period` in particular, stay open under T042.
+
+**The governing rule: a dimension applies only the predicates its own figure applied.** It is not
+one shared parameter bag. `drill_through_target` emits the same six parameters for every figure,
+sending `region_id` to `prices` and `period_start` to `locations` — neither of which that figure
+filtered by. **Ignoring those is what makes the identity hold**, because the figure never applied
+them either: the list is then exactly the row set the figure counted. *Honouring* the bag as sent
+is the error — it would narrow the list below the figure and break SC-004 with no error raised.
+
+**Corrected 13 Dec 2026.** An earlier version of this paragraph claimed that ignoring the extra
+parameters would make the list *over*-return and that honouring and ignoring therefore both broke
+the identity — which would have left the task unsatisfiable. It is wrong: "over-return" measures
+the list against a caller's assumption that the filter was applied, not against the figure, and it
+is the figure the identity is asserted over. The same version said the builder "and its tests are
+reconciled to this section"; **the builder needed no reconciliation at all** and its three tests
+are untouched, exactly as `tasks.md` T042 records. The uniform bag is already correct.
+
+"Does NOT accept" below therefore means **declared nowhere on the route, and so ignored** — not
+rejected. A `region_id` sent to `/prices` yields the same rows as one sent without it, which
+`test_level_2_prices_drillthrough_equals_that_companys_own_record_count` asserts directly rather
+than leaving to inference. Rejecting the parameter instead would make the uniform bag a 422 and
+break every drill-through the builder emits.
+
+| Dimension | Accepts | Resolves to | Does NOT accept |
+|---|---|---|---|
+| `prices` | `company_id`, `period_start`, `granularity` | `effective_from` containment in `app.analysis_period_bounds(tenant_id, granularity, period_start)` (`0036:165-172`) | `region_id` — the price count applies no region predicate |
+| `locations` | `company_id`, `region_id` | `region_id` **plus its descendants** via `app.region_descendants` (`0036:195-204`); null region means tenant-wide | `period_start` / `granularity` — the presence count applies no period predicate |
+
+**Read source: the `v_approved_*` views, never the base table.** FR-011 requires "the list of
+**approved** records that produced it ... read with the caller's own permissions, never widened".
+The views are `security_invoker = true` (`0031_review_views.sql`), so RLS stays in the path. A
+`review_state=approved` parameter over a base table would **not** be equivalent and must not be
+minted: `v_approved_prices` (`0031:69-73`) also joins `products`→`companies` on
+`c.archived_at is null`, so an archived competitor's approved prices sit outside the figure, while
+`v_approved_locations` (`0035:104-106`) has no archive join. Only the view the aggregate itself
+reads reproduces the count.
+
+**`prices` counts through `v_prices_base_currency`**, which drops an approved price having no FX
+rate at its own effective date — its FX lookup is a `CROSS JOIN LATERAL ... LIMIT 1`, and a
+zero-row subquery there eliminates the outer row rather than yielding a null rate.
+The identity is therefore **`total == records`, exactly**, because the route and the figure read
+that same view: a price the route omits is a price the figure did not count either.
+`unconvertible_prices` counts what the view dropped and is **not** part of `total`.
+
+That is the function's definition, not an inference: `app.analysis_unconvertible_prices`
+(`0036:32-56`) is `select id from approved except select id from converted` — the set difference
+between `v_approved_prices` and `v_prices_base_currency` over the same period. It counts exactly
+the rows this route cannot return, so it is **disjoint** from `total` by construction. It is also
+**tenant-wide for the period and carries no company filter**, which is a second reason it cannot
+enter a per-company identity: it is an envelope field (contract §3), not a figure.
+
+**Corrected 13 Dec 2026**, and measured rather than reasoned. This paragraph previously concluded
+`total == records + unconvertible_prices`, which contradicted its own first sentence: a row the
+view drops cannot also be in the list the view feeds. Inserting an approved price in a currency
+with no `fx_rates` row moves `v_approved_prices` from 8 to 9 and leaves `v_prices_base_currency`
+at 8 — so the dropped row reaches neither `total` nor `records`. The `+ unconvertible_prices`
+form would hold only for a route reading `v_approved_prices`, which this one deliberately does
+not. A review raised the mismatch against the test; the test was right and this text was wrong.
+
+`product_category_id` and `project_id` appear nowhere in `0036` and are accepted by neither
+dimension here. Pagination parameters remain unnamed and unimplemented (T042).
+
 ## Companies
 
 | Method & path | Purpose | Min role | Notes |

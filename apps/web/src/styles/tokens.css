@@ -1,0 +1,68 @@
+/*
+ * GENERATED FILE — do not edit by hand.
+ * Source: design/tokens.json
+ * Regenerate with: pnpm gen:tokens
+ */
+
+:root {
+  --token-font-arabic: "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  --token-font-latin: Inter, system-ui, sans-serif;
+  --token-font-size-lg: 1.25rem;
+  --token-font-size-md: 1rem;
+  --token-font-size-sm: 0.875rem;
+  --token-letter-spacing-arabic: 0em;
+  --token-letter-spacing-latin: 0em;
+  --token-line-height-arabic: 1.8;
+  --token-line-height-latin: 1.5;
+  --token-radius-lg: 0.75rem;
+  --token-radius-md: 0.5rem;
+  --token-radius-sm: 0.25rem;
+  --token-shadow-md: 0px 4px 8px 0px rgb(0 0 0 / 0.32);
+  --token-shadow-sm: 0px 1px 2px 0px rgb(0 0 0 / 0.24);
+  --token-spacing-lg: 1.5rem;
+  --token-spacing-md: 1rem;
+  --token-spacing-sm: 0.5rem;
+  --token-spacing-xl: 2rem;
+  --token-spacing-xs: 0.25rem;
+  --background: #0b0f14;
+  --border: #21262d;
+  --card: #111820;
+  --chart-competitor: #8b949e;
+  --chart-grid: #21262d;
+  --chart-label: #8b949e;
+  --chart-own: #58a6ff;
+  --destructive: #f85149;
+  --foreground: #e6edf3;
+  --muted: #1c2430;
+  --muted-foreground: #8b949e;
+  --primary: #58a6ff;
+  --primary-foreground: #0b0f14;
+  --token-font-default: var(--token-font-latin);
+  --token-line-height-default: var(--token-line-height-latin);
+  --token-letter-spacing-default: var(--token-letter-spacing-latin);
+}
+
+[data-theme='light'] {
+  --background: #ffffff;
+  --border: #d0d7de;
+  --card: #f6f8fa;
+  --chart-competitor: #57606a;
+  --chart-grid: #d0d7de;
+  --chart-label: #57606a;
+  --chart-own: #0969da;
+  --destructive: #cf222e;
+  --foreground: #0b0f14;
+  --muted: #eef1f4;
+  --muted-foreground: #57606a;
+  --primary: #0969da;
+  --primary-foreground: #ffffff;
+}
+
+[dir='rtl'] {
+  --token-font-default: var(--token-font-arabic);
+}
+
+[lang='ar'] {
+  --token-line-height-default: var(--token-line-height-arabic);
+  --token-letter-spacing-default: var(--token-letter-spacing-arabic);
+}

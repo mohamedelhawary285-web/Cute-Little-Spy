@@ -1,7 +1,14 @@
 # Multi-Tenancy Architecture
 
-**Version:** 1.1 · **Date:** 2026-12-02 · Authoritative for tenancy and authorization.
-Decisions: D6, D10, D12, D18, D19, D24, **D36, D38, D41**. Constitution Principles I and VI.
+**Version:** 1.2 · **Date:** 2026-12-11 · Authoritative for tenancy and authorization.
+Decisions: D6, D10, D12, D18, D19, D24, **D36, D38, D41, D54**. Constitution Principles I and VI.
+
+**v1.2 (11 Dec)** changes one thing: §4 layer 1 names **`proxy.ts`** instead of `middleware.ts`
+(**D54**, ADR 0012, constitution 1.5.0), and states that the prohibition binds whichever filename
+exists. The authorization substance is unchanged — three independent layers, none assuming another
+has checked. This file was missed by ADR 0012's first propagation pass and caught by the review;
+the omission mattered because this is the authoritative document for authorization and it named a
+file that does not exist under Next.js 16.
 
 **v1.1 (2 Dec)** adds the `app.has_membership` helper the P0 design found missing (**D38**), the
 full helper list, and three test rows that were specified in `design/p0-foundation-tables.md` §8
@@ -60,9 +67,11 @@ which always read the database.
 Authorization is enforced three times, independently. No layer may be skipped because another
 one "already checked".
 
-1. **Next.js** — server components and route handlers verify the session and the role before
-   rendering. `middleware.ts` only refreshes the session and routes locales; it is never an
-   authorization boundary.
+1. **Next.js** — server components, route handlers and Server Actions verify the session and the
+   role before rendering or acting. **`proxy.ts`** (Next.js 16's rename of `middleware.ts` —
+   **D54**) only refreshes the session and routes locales; it is **never** an authorization
+   boundary, and running on the Node.js runtime does not make it one. The prohibition binds
+   whichever of the two filenames exists.
 2. **FastAPI** — dependencies `current_user()`, `active_tenant()`, `require_role(...)` and
    `require_scope(...)` run before the handler. Assignment scope is enforced here, not only in the
    UI.
@@ -115,8 +124,8 @@ ALTER TABLE products
   FOREIGN KEY (tenant_id, company_id) REFERENCES companies (tenant_id, id) ON DELETE CASCADE;
 ```
 
-This pattern is mandatory for: `products`, `product_features`, `prices`, `market_shares`,
-`revenues`, `reviews`, `messaging`, `headcounts`, `locations`, `store_images`, `campaigns`,
+This pattern is mandatory for: `products`, `features`, `prices`, `market_share`,
+`revenue`, `reviews`, `messaging`, `headcount`, `locations`, `store_images`, `campaigns`,
 `sales_estimates`, `field_visits`, `observations`, `uploads`, `project_companies`,
 `project_members`, `user_assignments`, `ai_conversations`, `reports`. A migration that adds a
 tenant-owned table without it fails review.

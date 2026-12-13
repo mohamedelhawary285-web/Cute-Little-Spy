@@ -1,11 +1,25 @@
 # Project Document Register
 
-**Version:** 1.2 · **Date:** 2026-12-02 · **Purpose:** the authoritative list of project documents,
+**Version:** 1.3 · **Date:** 2026-12-11 · **Purpose:** the authoritative list of project documents,
 their versions, status and dependencies — so that "which document wins" is never a judgement call.
 
 **v1.2 records the product owner's approvals of 2026-12-02.** Every *Proposed* status below that
 those approvals closed now reads **Accepted** or **Approved**, each citing the action that closed
 it. Evidence of record: `open-items.md` §7.1.
+
+**v1.3 records the Next.js 16 decision of 2026-12-11** — **D54**, **D55**, ADR **0012**,
+**D2 superseded**. **Nine** version rows move with it: constitution **1.4.0 → 1.5.0**,
+`open-items.md` **1.4 → 1.6**, `architecture/frontend.md` **1.1 → 1.2**,
+**`architecture/multi-tenancy.md` 1.1 → 1.2**, `implementation-plan.md` **2.3.2 → 2.3.3**,
+`project-plan.md` **2.3.2 → 2.3.3**, `phase-0-readiness-report.md` **→ 1.3**,
+**`design/p0-monorepo-and-ci.md` 1.0.1 → 1.0.2** and
+**`phase-0-execution-checklist.md` 1.2 → 1.3**; ADR 0012 takes its row in §6. The count read "six"
+until the 11 Dec review: `p0-monorepo-and-ci.md` and `phase-0-execution-checklist.md` were bumped
+after this line was written, and `multi-tenancy.md` was missed by ADR 0012's first propagation pass
+altogether. A register that undercounts its own moved rows is the failure **C7** exists to prevent,
+so the number is stated rather than left to be recounted. **Risk IDs:** the Next.js Active-LTS risk opened on 11 Dec
+is **R20**. **R16 is not available for it** — that ID belongs to the design-token-deliverable risk
+raised by the 2 Dec readiness audit and cited from `implementation-plan.md` §10.3.
 
 **Verified repository baseline (2026-12-02).** Commit `08bb76c` is contained in `origin/main`;
 **338 files tracked**; working tree clean. **`open-items.md` §6.2 is the single source of truth for
@@ -46,15 +60,15 @@ resolved (D12 = hybrid delivery, because an accepted ADR outranks a plan table).
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `.specify/memory/constitution.md` | **1.4.0** | Ten non-negotiable principles, technology constraints, workflow and governance | **RATIFIED and in force — 2026-12-02** (conflict **C7**, closed). The only constitution content that exists; 1.3.0 recorded as skipped, never published | — |
-| `docs/open-items.md` | **1.4** | **Authoritative** registry: **D1–D47, C1–C11, A1–A22**, the Phase-0 blocking classification (§6), the **approval tiers (§6.1)**, the **verified Git baseline (§6.2)** and the **approvals of record (§7.1, §7.2)** | **Current** | Nothing — it is the root of the decision tree |
+| `.specify/memory/constitution.md` | **1.5.0** | Ten non-negotiable principles, technology constraints, workflow and governance | **In force — 2026-12-11.** Ratified at **1.4.0** on 2026-12-02 (conflict **C7**, closed), then amended to 1.5.0 on the product owner's Next.js instruction: the Technology Constraints frontend row restated, Principle VI's authorization clause now naming `proxy.ts`, and the one-shot "Next.js upgrade trigger" replaced by the standing "Next.js upgrade cadence" (**D54**, **D55**). 1.3.0 recorded as skipped, never published | — |
+| `docs/open-items.md` | **1.6** | **Authoritative** registry: **D1–D55, C1–C14, A1–A25**, the Phase-0 blocking classification (§6), the **approval tiers (§6.1)**, the **verified Git baseline (§6.2)** and the **approvals of record (§7.1, §7.2)** | **Current** | Nothing — it is the root of the decision tree |
 
 ## 2. Planning
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/implementation-plan.md` | **2.3.2** | The spine: scope, delivery method, phases P0–P4, work packages, test strategy, specs to write, operational checklists, risks, **Phase 0 entry (§10.1) and the four approval tiers (§10.1.1)**, **Gate 0 exit (§10.2)** and the **schedule rebaseline (§10.3)** | **APPROVED PLANNING BASELINE — 2026-12-02 (A6)**, naming v2.3. The version stays 2.3.2: the approval names this content | Constitution 1.4.0; `open-items.md` |
-| `docs/project-plan.md` | **2.3.2** | One-screen summary of the plan for stakeholders | **Approved** — mirrors the plan | `implementation-plan.md` |
+| `docs/implementation-plan.md` | **2.3.3** | The spine: scope, delivery method, phases P0–P4, work packages, test strategy, specs to write, operational checklists, risks, **Phase 0 entry (§10.1) and the four approval tiers (§10.1.1)**, **Gate 0 exit (§10.2)** and the **schedule rebaseline (§10.3)** | **APPROVED PLANNING BASELINE — 2026-12-02 (A6)**, naming v2.3; the approved content was v2.3.2. **v2.3.3 (11 Dec)** propagates D54/D55 and changes no scope, duration, work package or date, so the approval is not reopened | Constitution **1.5.0**; `open-items.md` |
+| `docs/project-plan.md` | **2.3.3** | One-screen summary of the plan for stakeholders | **Approved** — mirrors the plan; **2.3.3 (11 Dec)** carries the Next.js 16 stack line | `implementation-plan.md` |
 | `docs/roadmap.md` | **1.4** | Calendar, capacity, releases R1/R2/R3, phase entry and exit criteria, the five parallel tracks, milestones, realism — **all dates rebaselined by C11** | **Approved — 2026-12-02.** Tier assignment approved (**C6**) and dates approved (**C11**) | `implementation-plan.md` §10.3; D31, D32 |
 | `docs/traceability.md` | **1.4** | Requirement → database → API → frontend → tests → acceptance → release tier, for 30 requirements | **Approved — 2026-12-02.** Tiers approved (**C6**) and tier dates approved (**C11**) | feature briefs; architecture set |
 
@@ -62,16 +76,16 @@ resolved (D12 = hybrid delivery, because an accepted ADR outranks a plan table).
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/phase-0-readiness-report.md` | **1.1** | The audit: findings, corrections, the **verified repository state (§5.1)** against its **pre-commit history (§5.2)**, the **A6 scope resolution (§3.8)**, P0 design verification, blockers, risks, and the **schedule rebaseline (§9.1)** | **Current** | the whole set |
-| `docs/phase-0-execution-checklist.md` | **1.2** | Every P0 task in execution order with owner, dependencies, deliverable, acceptance criteria, verification method and whether it needs approval; **§1 records all five entry criteria PASS** and **§6 the fixed P0 window** | **Current** | the P0 design set; `implementation-plan.md` §10.3 |
+| `docs/phase-0-readiness-report.md` | **1.3** | The audit: findings, corrections, the **verified repository state (§5.1)** against its **pre-commit history (§5.2)**, the **A6 scope resolution (§3.8)**, P0 design verification, blockers, risks, and the **schedule rebaseline (§9.1)** | **Current.** An audit as at 2026-12-02, kept as written; **v1.3 (11 Dec)** marks its **R1** finding superseded by D54/D55 and nothing else | the whole set |
+| `docs/phase-0-execution-checklist.md` | **1.3** | Every P0 task in execution order with owner, dependencies, deliverable, acceptance criteria, verification method and whether it needs approval; **§1 records all five entry criteria PASS** and **§6 the fixed P0 window**. **1.3 (11 Dec)** rewrites **P0.1c** for the Next.js 16 pins, React Compiler off by decision, A24 as a dependency, the D55 patch-only bump, and the explicit ESLint-step acceptance criterion | **Current** | the P0 design set; `implementation-plan.md` §10.3; **D54, D55** |
 | `docs/phase-0-product-owner-approvals.md` | **1.2** | The approval register: every decision with its position, recommendation, alternatives, consequences, the exact approval needed and **the decision the product owner gave on 2026-12-02**; **§0 is the summary, §1.0 the four tiers** | **Current** | `open-items.md` §6.1, §7.1 |
-| `docs/phase-0-document-register.md` | **1.1** | This file | **Current** | — |
+| `docs/phase-0-document-register.md` | **1.3** | This file | **Current** | — |
 
 ## 4. P0 design of record (D35)
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `docs/design/p0-monorepo-and-ci.md` | **1.0.1** | Repository layout, toolchain pinning, workspaces, the Python 3.15 wheel check, containers, the 13-job CI pipeline, the three guards, the design-token handoff (**two themes**, D47), generated schema docs, the Gate 0 evidence map, schedule reality | **Verified; design only until A6.** Its Gate 0 date is **Thu 17 Dec** per C11 | constitution §Tech Constraints, §VII–§IX |
+| `docs/design/p0-monorepo-and-ci.md` | **1.0.2** | Repository layout, toolchain pinning, workspaces, the Python 3.15 wheel check, containers, the 13-job CI pipeline, the three guards, the design-token handoff (**two themes**, D47), generated schema docs, the Gate 0 evidence map, schedule reality. **1.0.2 (11 Dec)**: Next.js 16.5.x pins, `proxy.ts`, Tailwind v4 `@theme` in place of `tailwind.config.ts`, Turbopack as the default bundler, the standalone trace excluding `public/` and `.next/static` with **no deployment adapter**, and `web-lint` invoking the **ESLint CLI as its own step** — the job count stays **13**, deliberately, because the job names are A17's required status checks | **Verified; design only until A6.** Its Gate 0 date is **Thu 17 Dec** per C11 | constitution §Tech Constraints, §VII–§IX; **D54, D55** |
 | `docs/design/p0-core-schema.md` | **1.0** | Migration order (12), house rules, schemas and the privilege baseline, enums, generic triggers, the nine authorization helpers, the audit tables, `api_user` | **Verified; design only until A6** | constitution §I, §VI, §VIII, §X |
 | `docs/design/p0-foundation-tables.md` | **1.0** | The eight foundation tables with full DDL and policies, `app.accept_invitation`, the 13-file pgTAP suite, 8 findings + their disposition | **Verified; design only until A6** | `p0-core-schema.md` |
 | `docs/design/p0-auth-and-contract.md` | **1.0** | Supabase auth configuration, per-message email localisation, the request pipeline, the 15-slug problem catalogue, OpenAPI structure and the freeze, the generated client, 5 findings + their disposition | **Verified; design only until A6** | constitution §VI |
@@ -83,12 +97,12 @@ disposition tables are §10 of the latter two documents.
 
 | Document | Version | Purpose | Status | Depends on |
 |---|---|---|---|---|
-| `architecture/multi-tenancy.md` | **1.1** | **Authoritative for tenancy and authorization**: the model, active-tenant validation, why membership is not in the JWT, the three enforcement layers, the nine helpers, composite FKs, the platform-admin exception, 14 required tests | Current | constitution §I, §VI |
+| `architecture/multi-tenancy.md` | **1.2** | **Authoritative for tenancy and authorization**: the model, active-tenant validation, why membership is not in the JWT, the three enforcement layers (**§4 layer 1 names `proxy.ts` as of 1.2, D54**), the nine helpers, composite FKs, the platform-admin exception, 14 required tests | Current | constitution §I, §VI |
 | `architecture/roles-and-permissions.md` | **1.1** | **Normative permission matrix**: six roles = five enum values + the platform-admin row, 6 × 11 matrix, six override rules, the assignment model incl. the D40 P1/P2 split, where each rule is enforced | Current | ADR 0002; D24, D25, D36, D40 |
 | `architecture/database.md` | **1.1** | Every entity across 10 sections, review-state columns, views, indexing, migration discipline and the privilege baseline | Current | constitution §I, §VIII |
 | `architecture/backend.md` | **1.1** | FastAPI layout, `api_user` and RLS sessions, the request pipeline, conventions, the ten worker jobs, the test matrix | Current | D10, D18, D19 |
 | `architecture/api-contracts.md` | **1.1** | Endpoint inventory with minimum role and contract-stability marker; the platform-versus-tenant AI control split | Current | `backend.md`; the P0 freeze |
-| `architecture/frontend.md` | **1.1** | Next.js 14 structure, data access, i18n and RTL, **theme (§3a)**, **responsive scope (§3b)**, the route map, role-driven navigation, the four shared states, the test matrix | Current | D2, D10, D47 |
+| `architecture/frontend.md` | **1.2** | **Next.js 16.5.x** structure (§1 stack, §2 `proxy.ts` and async request APIs, the new **§2a** framework rules, the new **§7a** performance budget), data access, i18n and RTL, **theme (§3a)**, **responsive scope (§3b)**, the route map, role-driven navigation, the four shared states, the test matrix | **Current — v1.2, 2026-12-11** (D54; was 1.1 on Next.js 14) | **D54**, D10, D47 — **D2 superseded** |
 | `architecture/ai.md` | **1.1** | Provider interface, the six senses of provider support, purposes and routing, credentials and who controls them, usage and cost, AI chat with retrieval as the security boundary, extraction and insights, privacy, platform configuration, 11 required tests | Current | ADR 0004; D3, D26, D46 |
 | `architecture/data-lifecycle.md` | **1.0** | The review state machine, who may do what, database-enforced rules, approved-record edits, optional auto-approval, what reaches dashboards and AI | Current — **no correction needed** | ADR 0005; D14, D27 |
 | `architecture/invitations.md` | **1.1** | The one authoritative invitation workflow, the two-call acceptance split, the service-role boundary, the three Resend locations and per-message localisation | Current | ADR 0006; D20, D21, D28, D39, D42 |
@@ -97,7 +111,7 @@ disposition tables are §10 of the latter two documents.
 
 ## 6. Decision records
 
-**All eleven ADRs are now Accepted.** The one thing inside an ADR that is still open is the
+**All twelve ADRs are now Accepted.** The one thing inside an ADR that is still open is the
 **residency / legal basis** in ADR 0007, which is conflict **C9** and action **A4**, and it gates
 customer data rather than any phase.
 
@@ -114,6 +128,7 @@ customer data rather than any phase.
 | `0009-decision-registry-and-lost-plan-v3.md` | D34 | **Accepted** — PO 2 Dec (**C1, C2**); D13 and D16 Reserved permanently. Carries the confirmed recovery limitation | — |
 | `0010-p0-foundation-design.md` | D35–D39, D41–D43 | **Accepted** — D36–D39 accepted (forced); **D35** PO 2 Dec (A6); **D41, D42, D43** PO 2 Dec (A18) | — |
 | `0011-three-local-implementers.md` | D44, D45 | **Accepted** — PO 2 Dec (A6 **and** C7). Delegation still starts in P1, after A15 | — |
+| `0012-nextjs-16-active-lts.md` | **D54, D55** — **supersedes D2** | **Accepted** (11 Dec) — on the product owner's instruction of 2026-12-11, after a written research brief on the Next.js support policy, the unpatched 14.x advisories and the 16.x breaking-change surface. Constitution **1.5.0** states the constraint; this ADR is the record Governance requires. D2's ID stays reserved and is never reassigned | — |
 
 ## 7. Feature briefs — functional requirements
 

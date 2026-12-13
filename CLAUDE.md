@@ -118,38 +118,21 @@ SendMessage({ to: "researcher", summary: "Start", message: "[task context]" })
 
 ## Swarm & Routing
 
-### Config
-- **Topology**: hierarchical-mesh (anti-drift)
-- **Max Agents**: 15
-- **Memory**: hybrid
-- **HNSW**: Enabled
-- **Neural**: Enabled
+**When to use a team:** 3+ files, a new feature, cross-module refactoring, an API change,
+security or performance work. **When not to:** single-file edits, 1-2 line fixes, docs, config,
+questions.
 
-```bash
-npx @claude-flow/cli@3.81.0 swarm init --topology hierarchical --max-agents 8 --strategy specialized
-```
+| Task | Agents |
+|------|--------|
+| Bug fix | researcher, coder, tester |
+| Feature | architect, coder, tester, reviewer |
+| Refactor | architect, coder, reviewer |
+| Performance | perf-engineer, coder |
+| Security | security-architect, auditor |
 
-### Agent Routing
-
-| Task | Agents | Topology |
-|------|--------|----------|
-| Bug Fix | researcher, coder, tester | hierarchical |
-| Feature | architect, coder, tester, reviewer | hierarchical |
-| Refactor | architect, coder, reviewer | hierarchical |
-| Performance | perf-engineer, coder | hierarchical |
-| Security | security-architect, auditor | hierarchical |
-
-### When to Swarm
-- **YES**: 3+ files, new features, cross-module refactoring, API changes, security, performance
-- **NO**: single file edits, 1-2 line fixes, docs updates, config changes, questions
-
-### 3-Tier Model Routing
-
-| Tier | Handler | Use Cases |
-|------|---------|-----------|
-| 1 | Agent Booster (WASM) | Simple transforms — skip LLM, use Edit directly |
-| 2 | Haiku | Simple tasks, low complexity |
-| 3 | Sonnet/Opus | Architecture, security, complex reasoning |
+Topology is hierarchical; see **Agent Comms** above for the patterns and the one-writer rule,
+which is the part that actually matters here. A documentation-consistency pass is a **pipeline**,
+not a fan-out: the artifact that fixes the version numbers must land before anything cites them.
 
 ## Memory & Learning
 
@@ -207,55 +190,53 @@ Any string works as a custom agent type.
 - ALWAYS run tests after code changes; verify before committing
 
 ```bash
-npm run db:verify   # database gate: check_migrations + db reset + pgTAP
-uv run pytest       # API gate: apps/api + packages/py-core
-npm run db:test     # pgTAP only (supabase/tests/NNN_*.sql)
-npm run db:check    # forward-only migration guard, no DB needed
-npm run db:start    # local Supabase stack (required for reset/test)
+pnpm run db:verify      # database gate: check_migrations + db reset + provision api_user + pgTAP (needs Docker)
+uv run pytest apps/api  # API gate — MUST be scoped. Bare `uv run pytest` gives 71 collection
+                        # errors: the root pyproject has no [tool.pytest], and
+                        # asyncio_mode="auto" lives in apps/api/pyproject.toml
+pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 37 files, 579 tests
+pnpm run db:check       # forward-only migration guard, no DB needed (exit 2 = could not check)
+pnpm run db:start       # local Supabase stack (required for reset/test)
+pnpm run db:provision   # re-create the api_user connection role (db reset drops it)
 ```
 
-The full gate is both: `npm run db:verify` **and** `uv run pytest` after any API change.
-There is no `npm run build` or `npm test` — this repo is database-first.
+The full gate is both: `pnpm run db:verify` **and** `uv run pytest apps/api` after any API change.
+There is no `pnpm build` or `pnpm test` — this repo is database-first.
 
-## CLI Quick Reference
+`db:reset` recreates the cluster's roles, so it **drops `api_user`** — the role the API
+connects as. `db:verify` therefore re-provisions it (`db:provision`) after the reset; if you
+run `pnpm run db:reset` on its own, run `pnpm run db:provision` before the pytest gate or
+every test fails with `password authentication failed for user "api_user"`.
 
-```bash
-npx @claude-flow/cli@3.81.0 init --wizard           # Setup
-npx @claude-flow/cli@3.81.0 swarm init --v3-mode     # Start swarm
-npx @claude-flow/cli@3.81.0 memory search --query "" # Vector search
-npx @claude-flow/cli@3.81.0 hooks route --task ""    # Route to agent
-npx @claude-flow/cli@3.81.0 doctor --fix             # Diagnostics
-npx @claude-flow/cli@3.81.0 security scan            # Security scan
-npx @claude-flow/cli@3.81.0 performance benchmark    # Benchmarks
-```
+As of 2026-12-11 the DB gate is **green** (579 pgTAP tests). `apps/api` is **88P/4S/0F** and
+`apps/worker` is **7P/0F** — the 4 skips are the spec-009 `research_project_companies` cases,
+which skip until that table lands.
 
-26 commands, 140+ subcommands. Use `--help` on any command for details.
+## Gotchas
 
-## Phone (RuFlo / Orca app)
-
-The RuFlo phone app and the Orca phone app can pair with this computer over LAN or Tailscale, end-to-end encrypted. It is opt-in: nothing is installed until you run setup.
-
-```bash
-npx @claude-flow/cli@3.81.0 phone setup                  # install the phone host (opt-in)
-npx @claude-flow/cli@3.81.0 phone daemon start [--full]  # run the host in the background
-npx @claude-flow/cli@3.81.0 phone pair [--full]          # pair a phone
-npx @claude-flow/cli@3.81.0 phone devices                # list phones; phone revoke <deviceId> removes one
-```
-
-- The MCP tools `phone_status`, `phone_setup`, `phone_daemon`, `phone_pair`, `phone_devices` and `phone_revoke` do the same and can pair phones, including with full access when the daemon runs with `--full`.
-- Pairing codes, QR codes and pairing links are credentials: never echo, log or paste them. `phone_pair` shows the QR in a window or a file, never in its output.
-- Full access means the phone can run any command on this computer as you. Revoke phones you no longer use.
-
-## Setup
-
-```bash
-claude mcp add claude-flow -- npx -y ruflo@3.81.0 mcp start
-npx ruflo@3.81.0 doctor --fix
-```
-
-> The background `daemon` is optional. It runs interval workers that each spawn
-> a headless `claude` session, so it consumes tokens continuously. Start it only
-> if you want those sweeps: `npx ruflo@3.81.0 daemon start` (self-stops after 12h
-> by default; `--ttl 0` to disable, `daemon status --all` to audit running daemons).
-
-**Agent tool** handles execution (agents, files, code, git). **MCP tools** handle coordination (swarm, memory, hooks). **CLI** is the same via Bash.
+- **pnpm only** (C14; `pnpm@12.29.0` via `packageManager`). The constitution says
+  `package-lock.json` MUST NOT exist — but it is **not** gitignored, so a stray `npm install`
+  recreates it. `npm run` still works, which makes the mistake silent.
+- **pnpm 12 ignores the `pnpm` field in `package.json`.** Dependency `overrides` belong in
+  `pnpm-workspace.yaml`.
+- **Never append to a text file with PowerShell `>>`** — it writes UTF-16. This corrupted
+  `.gitignore`: git could not parse the lines, and the NUL bytes made git treat the file as
+  binary, so it skipped CRLF normalisation and would not diff. Use a heredoc, `python`, or
+  `Out-File -Encoding utf8`.
+- **`PYTHONIOENCODING=utf-8`** is required for any Python that prints non-ASCII; this console is
+  cp1252 and will raise `UnicodeEncodeError` on the docs' em-dashes and box characters.
+- **Risk IDs: `implementation-plan.md` §9 is NOT the full register.** It runs R1–R15 then jumps to
+  R19, because R16–R18 were minted in `phase-0-readiness-report.md` §8 and never back-ported.
+  Grep both before minting an ID. Risk IDs are never reassigned, exactly like decision IDs — an ID
+  cited in a signed approval record must not change meaning.
+- **`docs/open-items.md` records a conflict as *raised*, not as unfixed.** Read the target file's
+  current text before reporting a contradiction; the registry preserves the original complaint by
+  design.
+- **Renaming a file across docs? Build the propagation list from a `grep` of the OLD name.**
+  `architecture/multi-tenancy.md` was missed that way — it holds the authoritative Next.js
+  authorization rule but reads as a tenancy document.
+- **A version in a decision record is an intention until a registry confirms it.** Action A24
+  exists for this: a `next-intl` figure taken from a secondary source reached thirteen documents
+  before `npm view` showed the line was wrong.
+- Environment here: Node **v26.13.1** (the plan pins 22 LTS; no `.nvmrc` or `engines` yet — both
+  are P0.1c deliverables), Python **3.14.9**.

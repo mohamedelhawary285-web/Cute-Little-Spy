@@ -1,0 +1,1299 @@
+{
+  "components": {
+    "schemas": {
+      "CompanyRef": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "default": false,
+            "title": "Archived",
+            "type": "boolean"
+          },
+          "company_id": {
+            "format": "uuid",
+            "title": "Company Id",
+            "type": "string"
+          },
+          "is_own": {
+            "title": "Is Own",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "company_id",
+          "is_own",
+          "name"
+        ],
+        "title": "CompanyRef",
+        "type": "object"
+      },
+      "ComparisonFigures": {
+        "additionalProperties": false,
+        "properties": {
+          "companies": {
+            "items": {
+              "$ref": "#/components/schemas/CompanyRef"
+            },
+            "title": "Companies",
+            "type": "array"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureRow"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "market_share": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/MarketShareFigure"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Market Share",
+            "type": "object"
+          },
+          "presence": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PresenceFigure"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Presence",
+            "type": "object"
+          },
+          "prices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PriceFigure"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Prices",
+            "type": "object"
+          }
+        },
+        "title": "ComparisonFigures",
+        "type": "object"
+      },
+      "ComparisonResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "compute_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Error"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ComparisonFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "additionalProperties": true,
+            "title": "Filters",
+            "type": "object"
+          },
+          "record_counts": {
+            "additionalProperties": true,
+            "title": "Record Counts",
+            "type": "object"
+          },
+          "stale_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Since"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SnapshotState"
+          },
+          "unconvertible_prices": {
+            "default": 0,
+            "title": "Unconvertible Prices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ComparisonResponse",
+        "type": "object"
+      },
+      "DataFreshnessItem": {
+        "additionalProperties": false,
+        "description": "The freshness KPI (contract \u00a75): the oldest `as of` on the screen, and\nwhether any contributing figure is currently recomputing.",
+        "properties": {
+          "oldest_computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Computed At"
+          },
+          "recomputing": {
+            "default": false,
+            "title": "Recomputing",
+            "type": "boolean"
+          }
+        },
+        "title": "DataFreshnessItem",
+        "type": "object"
+      },
+      "ExecutiveFigures": {
+        "additionalProperties": false,
+        "description": "The nine KPIs of FR-016, under the names `contracts/http-api.md` \u00a75 gives\nthem (**C17**).\n\nThe set is a product-owner-confirmed **MUST**, *fixed for R1*: every one of\nthe nine renders, and no tenth is added without a contract change. Until\n2026-12-13 this model declared a different seven -- `features_tracked`,\n`our_price_avg`, `our_market_share`, `our_presence` and an\n`unconvertible_prices` *tile* -- which appear in no contract and no\nrequirement, flat on the envelope with no `figures` wrapper. The dashboard\nUI was built against the contract and so matched nothing: `figures` was\nalways absent and the screen rendered zero tiles. The contract was not the\nside that was wrong.\n\n`unconvertible_prices` is an **envelope** field (\u00a73) and deliberately not a\nKPI: it qualifies every price figure on the screen rather than being one.",
+        "properties": {
+          "approved_records_added": {
+            "$ref": "#/components/schemas/KpiItem"
+          },
+          "competitors_tracked": {
+            "$ref": "#/components/schemas/KpiItem"
+          },
+          "data_freshness": {
+            "$ref": "#/components/schemas/DataFreshnessItem"
+          },
+          "features_lagging": {
+            "$ref": "#/components/schemas/KpiItem"
+          },
+          "features_leading": {
+            "$ref": "#/components/schemas/KpiItem"
+          },
+          "own_price_index": {
+            "$ref": "#/components/schemas/KpiItem"
+          },
+          "own_share_largest_segment": {
+            "$ref": "#/components/schemas/ShareKpiItem"
+          },
+          "own_vs_competitor_locations": {
+            "$ref": "#/components/schemas/LocationsKpiItem"
+          },
+          "review_queue": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewQueueItem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "competitors_tracked",
+          "approved_records_added",
+          "own_price_index",
+          "features_leading",
+          "features_lagging",
+          "own_share_largest_segment",
+          "own_vs_competitor_locations",
+          "data_freshness"
+        ],
+        "title": "ExecutiveFigures",
+        "type": "object"
+      },
+      "ExecutiveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "compute_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Compute Error"
+          },
+          "computed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed At"
+          },
+          "figures": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutiveFigures"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "filters": {
+            "additionalProperties": true,
+            "title": "Filters",
+            "type": "object"
+          },
+          "record_counts": {
+            "additionalProperties": true,
+            "title": "Record Counts",
+            "type": "object"
+          },
+          "stale_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Since"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SnapshotState"
+          },
+          "unconvertible_prices": {
+            "default": 0,
+            "title": "Unconvertible Prices",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state"
+        ],
+        "title": "ExecutiveResponse",
+        "type": "object"
+      },
+      "FeatureRow": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "additionalProperties": {
+              "enum": [
+                "holds",
+                "does_not_hold",
+                "not_known"
+              ],
+              "type": "string"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Cells",
+            "type": "object"
+          },
+          "feature_id": {
+            "title": "Feature Id",
+            "type": "string"
+          },
+          "own_position": {
+            "enum": [
+              "leads",
+              "lags",
+              "level"
+            ],
+            "title": "Own Position",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature_id",
+          "cells",
+          "own_position"
+        ],
+        "title": "FeatureRow",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "KpiItem": {
+        "additionalProperties": false,
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "KpiItem",
+        "type": "object"
+      },
+      "KpiPeriod": {
+        "additionalProperties": false,
+        "description": "The period a KPI covers (contract \u00a75 rule 1, FR-015).\n\nAn object, as \u00a75 writes it (`\"period\": {...}`), not a bare label: the\nscreen needs the machine-readable pair to re-apply the filter set on a\ndrill-through, and `label` is what it prints. All three come from the\nfilter set the figures were computed for, so a tile can never claim a\nperiod its numbers do not belong to.",
+        "properties": {
+          "granularity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Granularity"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          }
+        },
+        "title": "KpiPeriod",
+        "type": "object"
+      },
+      "LocationsKpiItem": {
+        "additionalProperties": false,
+        "description": "KPI item 7 \u2014 our approved locations against the competitors' total.\n\nA pair, not one number, and neither half is inferred from the other: a\n`None` competitor total means *no approved competitor locations*, which is\nnot zero (FR-013). Collapsing it to 0 would state a fact nobody approved.",
+        "properties": {
+          "competitors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Competitors"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "own": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Own"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "LocationsKpiItem",
+        "type": "object"
+      },
+      "MarketShareFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "share_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Pct"
+          }
+        },
+        "required": [
+          "approved"
+        ],
+        "title": "MarketShareFigure",
+        "type": "object"
+      },
+      "PresenceFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "includes_descendants": {
+            "default": false,
+            "title": "Includes Descendants",
+            "type": "boolean"
+          },
+          "locations": {
+            "default": 0,
+            "title": "Locations",
+            "type": "integer"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          }
+        },
+        "title": "PresenceFigure",
+        "type": "object"
+      },
+      "PriceFigure": {
+        "additionalProperties": false,
+        "properties": {
+          "avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "index": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Index"
+          },
+          "max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max"
+          },
+          "min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min"
+          },
+          "records": {
+            "default": 0,
+            "title": "Records",
+            "type": "integer"
+          },
+          "unconvertible": {
+            "default": 0,
+            "title": "Unconvertible",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "title": "PriceFigure",
+        "type": "object"
+      },
+      "ReviewQueueItem": {
+        "additionalProperties": false,
+        "description": "KPI item 8 \u2014 a route, not a count (FR-016a, research R14).\n\n`count` is `null` BY CONTRACT and populating it is a constitution\nviolation rather than a feature: a review-queue size is information about\nnon-approved records, and Principle V admits no figure derived from them.\nThe type is `None` rather than `int | None` so a future edit that tries to\nput a number here fails at the model instead of shipping.\n\nOmitted entirely from a Viewer's body, because\n`roles-and-permissions.md` \u00a72 rule 3 makes non-approved work invisible to\nthem \u2014 a Viewer's dashboard is complete at eight items, with no gap and no\ndisabled tile.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "null"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          }
+        },
+        "required": [
+          "href"
+        ],
+        "title": "ReviewQueueItem",
+        "type": "object"
+      },
+      "ShareKpiItem": {
+        "additionalProperties": false,
+        "description": "KPI item 6 \u2014 our share in the largest segment with an approved share.\n\nThe segment is named beside the number because a share percentage without\nits segment is unreadable: 30% of *what* is the figure (FR-016 item 6).\n`None` means no segment had an approved share, which is the same *no\napproved data* case `value: None` reports.",
+        "properties": {
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KpiPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "segment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Segment"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "title": "ShareKpiItem",
+        "type": "object"
+      },
+      "SnapshotState": {
+        "description": "The three states of `data-model.md` \u00a710 and FR-026.\n\n`stale` is served WITH its figures and its original `as of` time while a\nrecomputation proceeds \u2014 never a skeleton, never blanked. `computing` is the\nonly state with no figures, and is reached on a first-ever request past the\n5-second bound.",
+        "enum": [
+          "fresh",
+          "stale",
+          "computing"
+        ],
+        "title": "SnapshotState",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Cute Little Spy API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/analysis/comparison": {
+      "get": {
+        "operationId": "comparison_analysis_comparison_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": true,
+            "schema": {
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Up to 10; our company is implicit (FR-012)",
+            "in": "query",
+            "name": "competitor_ids",
+            "required": false,
+            "schema": {
+              "default": [],
+              "description": "Up to 10; our company is implicit (FR-012)",
+              "items": {
+                "type": "string"
+              },
+              "title": "Competitor Ids",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Unified market comparison",
+        "tags": [
+          "analysis"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/analysis/dashboard/executive": {
+      "get": {
+        "operationId": "executive_dashboard_analysis_dashboard_executive_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": true,
+            "schema": {
+              "title": "Granularity",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_start",
+            "required": true,
+            "schema": {
+              "title": "Period Start",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Optional on the dashboard (FR-012)",
+            "in": "query",
+            "name": "competitor_ids",
+            "required": false,
+            "schema": {
+              "default": [],
+              "description": "Optional on the dashboard (FR-012)",
+              "items": {
+                "type": "string"
+              },
+              "title": "Competitor Ids",
+              "type": "array"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "project_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutiveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "The executive KPI set",
+        "tags": [
+          "analysis"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/healthz": {
+      "get": {
+        "description": "Liveness only: the process is running. It must not touch the database.\n\nA liveness probe that depended on Postgres would have the orchestrator\nrestart every API pod during a database blip -- turning a brief dependency\nfailure into a full outage.",
+        "operationId": "healthz_healthz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Healthz Healthz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness",
+        "tags": [
+          "health"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/locations": {
+      "get": {
+        "description": "Approved locations -- the rows behind `figures.presence[id].locations`.\n\n`region_id` expands to the region AND its descendants, matching the\naggregate term for term. No period predicate: the presence count applies\nnone, so accepting one here would return fewer rows than the figure counted.",
+        "operationId": "list_locations_locations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "company_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "region_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Region Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Locations Locations Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List approved locations",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/locations/{location_id}": {
+      "get": {
+        "operationId": "read_location_locations__location_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "location_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Location Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Location Locations  Location Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read one approved location",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/prices": {
+      "get": {
+        "description": "Approved, convertible prices -- the rows behind `figures.prices[id].records`.\n\nThe source is `v_prices_base_currency`, which is built FROM\n`v_approved_prices` and drops an approved price having no FX rate at its own\neffective date. That is deliberate and is what makes the identity exact: the\nfigure counts the same view, so a price this route omits is a price the\nfigure did not count either (it is reported separately as\n`unconvertible_prices`).",
+        "operationId": "list_prices_prices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "company_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "granularity",
+            "required": false,
+            "schema": {
+              "default": "month",
+              "title": "Granularity",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response List Prices Prices Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List approved prices",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/prices/{price_id}": {
+      "get": {
+        "operationId": "read_price_prices__price_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "price_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Price Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Price Prices  Price Id  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read one approved price",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "draft"
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz_readyz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Readyz Readyz Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Readiness",
+        "tags": [
+          "health"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/tenant": {
+      "get": {
+        "operationId": "read_tenant_tenant_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Tenant Tenant Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read tenant settings",
+        "tags": [
+          "tenant"
+        ],
+        "x-contract-status": "stable"
+      }
+    }
+  }
+}

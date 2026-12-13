@@ -33,8 +33,8 @@ User stories:
 
 ## Plan notes
 
-- Tables: `companies` (kind own|competitor), `products`, `product_features`, `prices`,
-  `market_shares`, `revenues`, `reviews`, `messaging`, `headcounts`, `locations`
+- Tables: `companies` (kind own|competitor), `products`, `features`, `prices`,
+  `market_share`, `revenue`, `reviews`, `messaging`, `headcount`, `locations`
   (`geography(Point,4326)` via PostGIS), `store_images`, `fx_rates`, `record_history`.
 - Shared provenance columns: `source_upload_id`, `source_locator` (page/row/cell),
   `method`, `confidence`, `status` (pending_review|approved|rejected), `approved_by`, `approved_at`.

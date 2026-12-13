@@ -24,6 +24,15 @@ the provenance/history requirement without a separate history table.
 
 ## Technical Context
 
+**Migration slots (T001, recorded 2026-12-09)**: `npm run db:check` verified OK — the foundation set
+ends at `0014_foundation_auth_throttle.sql`, so this spec's forward-only set is **`0015`–`0022`**:
+`0015_market_data_enums` (T004), `0016_market_data_companies` (T006), `0017_market_data_products`
+(T008), `0018_market_data_pricing` (T010), `0019_market_data_signals` (T012), `0020_market_data_fx_rates`
+(T014), `0021_market_data_locations` (T016), `0022_market_data_store_images` (T018). Prerequisite
+verification also passed: the foundation migrations apply clean from empty (`supabase db reset`),
+the pgTAP harness loads and the whole foundation suite is green (12 files, 132 tests), and PostGIS
+3.3.7 is available in the local/dev stack for `locations.geom` (M7 enables it in-migration).
+
 **Language/Version**: SQL / PL/pgSQL on Postgres 17; Python 3.15 (fall back to 3.14 if a dependency
 lacks 3.15 wheels) for the API surface.
 
@@ -126,3 +135,5 @@ in `apps/api` and `packages/py-core` behind the contract in `contracts/`. No new
 |---|---|---|
 | `app.review_state` enum **type** created in spec `004`, its state machine in spec `005` | A column cannot reference a type that does not exist, and `004` (fourth) runs before `005` (fifth) | `004` creates only the type and the `review_state … default 'draft'` columns; `005` owns transitions, `app.transition_record()`, and `v_approved_*` |
 | `source_upload_id` FK to `uploads`, and the drop of `user_assignments` location CHECK, deferred to spec `006` | `uploads` does not exist until spec `006` (P2.4) | `004` creates `source_upload_id` nullable with no FK; `006` adds the tenant-matched FK forward-only (same pattern as D40's `locations` FK) |
+| **`review_state` read visibility deferred to spec `005`** | `roles-and-permissions.md` §2 rule 3 binds Viewers to approved data only, but `004` has no state machine and no `v_approved_*` views to narrow against; `005` owns both | `004`'s `select` policies stay `app.is_member(tenant_id)` — tenant isolation, not state filtering. `005` layers the approved-only read on top and updates `280_market_data_isolation`'s Viewer assertion in the same change. Recorded in `contracts/sql-interface.md` §4 and §7 |
+| **Field Supervisor region/store scope deferred to spec `008`** | It needs the `app.in_assigned_scope` body `008` replaces, the locations model `008` introduces, and a decision on a Field Supervisor seeing their own submissions — none of which exist here | `004` does not narrow scope and does **not** modify `app.in_assigned_scope`, whose P0 body is frozen by design. `008` owns the body and the scoped read. Recorded in `contracts/sql-interface.md` §4 and §7 |

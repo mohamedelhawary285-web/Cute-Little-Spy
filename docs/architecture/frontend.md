@@ -1,8 +1,15 @@
 # Frontend Architecture
 
-**Version:** 1.1 · **Date:** 2026-12-02 · Next.js 14.2.35 (pinned), React 18, TypeScript strict.
-Decisions: D2, D10, **D47**. Designs come from Claude Design; no coding assistant invents visual
-design.
+**Version:** 1.2 · **Date:** 2026-12-11 · Next.js **16.5.x** (pinned exactly), React **19.3**,
+TypeScript strict (≥ 5.1). Decisions: **D54**, **D55**, D10, **D47** — D2 superseded.
+Designs come from Claude Design; no coding assistant invents visual design.
+
+**v1.2 (11 Dec)** moves the baseline from Next.js 14.2.35 to **16.5.x** (**D54**, ADR 0012,
+constitution 1.5.0). The rewritten parts are §1 (stack), §2 (`proxy.ts`, async request APIs),
+the new §2a (framework rules that are not optional), and §7 (an explicit performance budget and
+WCAG 2.2). Nothing about data flow, authorization layering, i18n, RTL, theming or the route map
+changes: this is a framework baseline change, not an architecture change. `apps/web` was still
+unscaffolded on that date, so none of it describes a migration.
 
 **v1.1 (2 Dec)** adds §3a (theme: dark default, light supported — **D47**, a requirement that no
 earlier revision of any document recorded) and §3b (responsive scope, which makes the Field
@@ -10,21 +17,95 @@ Supervisor surface explicitly phone-first). Both extend the test matrix in §7.
 
 ## 1. Stack
 
-Tailwind CSS · shadcn/ui (Radix) · next-intl v3 · TanStack Query and Table · react-hook-form + zod
-(schemas generated from OpenAPI) · Apache ECharts · MapLibre GL · `@supabase/ssr` for the cookie
-session. No React Compiler (a Next.js 16 feature); memoize by hand where profiling shows a need.
+Tailwind CSS **v4** · shadcn/ui (Radix) · next-intl **v4.17.x** · TanStack Query and Table ·
+react-hook-form + zod (schemas generated from OpenAPI) · Apache ECharts · MapLibre GL ·
+`@supabase/ssr` for the cookie session.
+
+**Charting: ECharts is the default; spec 010 is a recorded exception (C13, resolved 11 Dec).**
+Apache ECharts remains this document's default, and §3 and §3a build on it — RTL axis inversion in
+shared wrappers, theme-aware palettes from the token build. **`specs/010-comparison-and-dashboard`
+ships Recharts under its own R11**, an explicit, spec-local exception approved by the product owner
+as option (c) of **C13**: Recharts was chosen there partly because SVG text inherits `dir`, which
+matters for Arabic. The heavier decision — whether ECharts becomes the single library — is deferred
+to the first spec that needs what ECharts offers and Recharts does not.
+
+Two consequences, so the exception stays an exception: a **second** spec wanting Recharts reopens
+C13 rather than quietly widening it, and the RTL and theme wrappers in §3/§3a are written **per
+library**, not once and shared. Do not build an abstraction over both.
+
+Versions are pinned **exactly** and re-asserted through the `overrides` setting in `pnpm-workspace.yaml`, with automated patch-only
+bumps (**D55**). The exact peer ranges of next-intl, `@supabase/ssr` and the two TanStack packages
+are confirmed against `next@16.5` / `react@19.3` before the lockfile is written (**A24**).
+
+Three things Next.js 16 offers are **off**, each reversible on its own evidence and none of them to
+be switched on as incidental work (**D54**):
+
+- **`cacheComponents` / `"use cache"`** — off. Every surface here is tenant-scoped and
+  RLS-governed, so caching a server render is a tenant-isolation question before it is a
+  performance one. Turning it on requires a decision and isolation tests first, and its
+  interaction with next-intl is not yet clean.
+- **React Compiler** — off, although support is stable in 16. v1.1 recorded "no React Compiler" as
+  a *constraint of Next.js 14*; that constraint is gone, and this is now a choice. Memoize by hand
+  until the INP budget in §7 says otherwise.
+- **Every `experimental.*` flag** — not used. Active LTS minors remove them
+  (`experimental.viewTransition` in 16.3.0, `appNewScrollHandler` in 16.4.0, `lockDistDir` in
+  16.5.0), and depending on one imports that churn (**R20**).
+
+Build and deploy: Turbopack is the default bundler for `dev` and `build`. `output: 'standalone'`
+in Docker supports every feature we use with **no deployment adapter**; the Build Adapters API
+(16.2+) targets serverless platforms and is not used. The standalone trace does **not** include
+`public/` or `.next/static` — both are copied in at image build and served from Bunny CDN.
 
 ## 2. Data access and authorization
 
 - Server components call the API through `packages/api-client` with the user's access token and
   the active `X-Tenant-Id`. The browser **never** queries Postgres directly (D10); Supabase JS in
   the browser is used only for the auth session.
-- `middleware.ts` refreshes the session and routes locales. It is **not** an authorization
-  boundary. Every protected page re-checks role and scope server-side before rendering.
+- **`proxy.ts`** (Next.js 16's rename of `middleware.ts`) refreshes the session and routes locales.
+  It is **not** an authorization boundary. Every protected page re-checks role and scope
+  server-side before rendering. `proxy` always runs on the **Node.js** runtime and cannot be put on
+  Edge — which suits `@supabase/ssr`'s need for Node APIs, and changes nothing about its standing:
+  running on Node does not make it trusted.
+- The session refresh must write the refreshed cookies onto the **returned** response. A proxy that
+  constructs a fresh `NextResponse` without carrying them over silently signs users out; this is
+  the single most common way to get this file wrong.
+- Identity is verified with `getClaims()` or `getUser()`. **Never `getSession()`** — it does not
+  verify, and this is an authorization path.
 - Role and scope come from `GET /me` plus the active tenant's membership, fetched server-side per
   request. Nothing is read from the JWT payload in the client.
 - Hiding a control is presentation only. Every hidden action is also refused by the API, and the
   tests assert the API refusal rather than the absence of a button.
+
+## 2a. Framework rules that are not optional
+
+These are Next.js 16 removals and failure modes, not style preferences. A diff that breaks one of
+them does not build, or builds and misbehaves — so they are review items on every frontend change
+(**D54**).
+
+- **Request APIs are async, and only async.** `cookies()`, `headers()`, `draftMode()`, `params` and
+  `searchParams` must be awaited; synchronous access was *removed* in 16. The same applies to
+  `params` and `id` in `opengraph-image`, `twitter-image`, `icon`, `apple-icon` and `sitemap`. Run
+  `next typegen` and use the generated `PageProps`, `LayoutProps` and `RouteContext` rather than
+  hand-written prop types.
+- **Every parallel route slot needs an explicit `default.js`.** Builds fail without it.
+- **`revalidateTag(tag, 'max')`** — the single-argument form is deprecated and raises a TypeScript
+  error. `cacheLife` and `cacheTag` are stable and carry no `unstable_` prefix. `updateTag()` and
+  `refresh()` are available in Server Actions.
+- **No runtime config.** `serverRuntimeConfig` and `publicRuntimeConfig` are removed. Server values
+  come from environment variables, client values must carry `NEXT_PUBLIC_`, and a value that must
+  be read per request uses `connection()`. This matches the secrets rule in the constitution
+  anyway: nothing secret reaches the client bundle.
+- **`next/image` defaults are tighter, and we sit behind a CDN.** `qualities` now permits `[75]`
+  only and an unsupported `q` returns **400**; `minimumCacheTTL` is 4 hours rather than 60 seconds;
+  `maximumRedirects` is 3; local-IP optimization is blocked; a local `src` carrying a query string
+  needs `images.localPatterns`. Use `images.remotePatterns` — `images.domains` is deprecated — and
+  keep Bunny CDN's cache behaviour consistent with `minimumCacheTTL` rather than fighting it.
+- **Linting is ours now.** `next lint` is removed and `next build` no longer lints, so CI runs
+  ESLint explicitly (`design/p0-monorepo-and-ci.md` §7). `eslint-config-next@16` needs ESLint 9+.
+- **Smooth scrolling is opt-in.** Next.js no longer overrides `scroll-behavior`; add
+  `data-scroll-behavior="smooth"` on `<html>` if it is wanted.
+- Unchanged by any of this: **logical CSS properties only** (§3), tokens only (§3a), and the
+  browser never queries Postgres (§2, D10).
 
 ## 3. Internationalisation and RTL
 
@@ -127,5 +208,25 @@ what keeps the review lifecycle visible rather than confusing.
 | Visual regression | key screens across the full matrix: **dark and light** × **LTR and RTL** × phone, tablet and desktop. Field Supervisor screens are covered at phone width |
 | Theme | both themes render from tokens with no hard-coded colour; the server-rendered theme matches the stored preference with no flash; the print route and emails stay light |
 | Role-based E2E | one journey per role, asserting that forbidden routes redirect and the API refuses |
-| axe-core | WCAG 2.1 AA, zero serious violations, **run against both themes** — contrast that passes on dark can fail on light |
-| Lighthouse CI | dashboard LCP < 2.5 s; sign-in to dashboard < 3 s |
+| axe-core | **WCAG 2.2 AA**, zero serious violations, **run against both themes** — contrast that passes on dark can fail on light |
+| Lighthouse CI | the §7a budget below, as hard thresholds; sign-in to dashboard < 3 s |
+
+## 7a. Performance and accessibility budget
+
+No revision before v1.2 recorded a budget, which left "fast" unfalsifiable. These are the
+thresholds CI asserts:
+
+| Metric | Threshold | Why it is the one that matters here |
+|---|---|---|
+| **LCP** | ≤ **2.5 s** | Was already the dashboard target; now applies to every key screen |
+| **INP** | ≤ **200 ms** | The metric that penalises over-hydration, and the one a server-first App Router design should win. It replaced FID and is measured across the whole session, so a heavy table or chart cannot hide behind a fast first interaction |
+| **CLS** | < **0.1** | Skeleton states (§6) must reserve the space the loaded content takes |
+
+**WCAG 2.2 AA** is the accessibility baseline, up from 2.1 AA. The addition that bites hardest is
+the **24 × 24 CSS pixel minimum target size**, which lands directly on the phone-first Field
+Supervisor surface in §3b — it is a design-token and spacing question, so it belongs in the
+Claude Design review, not only in the axe run.
+
+Still open, deliberately: **Content Security Policy.** No reliable current guidance on nonce-based
+CSP under Turbopack was found when this version was written, and none is invented here. It needs
+its own investigation before P0 ships, and must not be recorded as settled until then.

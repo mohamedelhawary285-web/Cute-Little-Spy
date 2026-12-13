@@ -1,0 +1,131 @@
+{
+  "Metadata": {
+    "title": "كوت ليتل كو سبياي",
+    "description": "بحث المنافسين والسوق للفرق متعددة المستأجرين."
+  },
+  "Home": {
+    "heading": "كوت ليتل كو سبياي",
+    "body": "بحث المنافسين والسوق للفرق متعددة المستأجرين، بالعربية والإنجليزية.",
+    "scaffoldNotice": "هذه هي بنية التطبيق الأساسية للمرحلة صفر. ستصل الشاشات مع مواصفة هيكل التطبيق."
+  },
+  "States": {
+    "loading": "جارٍ التحميل…",
+    "empty": "لا يوجد شيء هنا بعد.",
+    "error": "حدث خطأ ما.",
+    "retry": "أعد المحاولة",
+    "partial": "{count, plural, one {سجل واحد بانتظار المراجعة} other {# سجلات بانتظار المراجعة}}"
+  },
+  "Comparison": {
+    "title": "مقارنة السوق",
+    "signedOut": "سجّل الدخول لعرض المقارنة.",
+    "signedOutHint": "تدفق تسجيل الدخول يصل مع هيكل التطبيق.",
+    "loadFailed": "تعذّر تحميل المقارنة.",
+    "asOf": "بيانات حتى {time}",
+    "staleNotice": "جارٍ إعادة الحساب — الأرقام المعروضة هي آخر القيم المحسوبة.",
+    "computingTitle": "نحسب هذه النتيجة للمرة الأولى…",
+    "computeError": "فشلت إعادة الحساب: {error}. تُعرض آخر القيم المحسوبة.",
+    "noPriorFigure": "لا توجد نتيجة لهذا السؤال بعد.",
+    "filters": {
+      "heading": "عوامل التصفية",
+      "competitors": "المنافسون",
+      "competitorsMax": "الحد الأقصى {max} منافسين — أزل اختيارًا واحدًا أولًا",
+      "granularity": "المدى",
+      "month": "شهر",
+      "quarter": "ربع سنة",
+      "year": "سنة",
+      "periodStart": "الفترة",
+      "apply": "تطبيق",
+      "directoryPending": "تصل القائمة الكاملة مع مسارات الدليل",
+      "activeSummary": "العرض: {competitors} · {period} · {region} · {category}{project}",
+      "project": "المشروع",
+      "allRegions": "كل المناطق",
+      "allCategories": "كل الفئات",
+      "noProject": "بدون مرشح مشروع",
+      "region": "المنطقة",
+      "category": "الفئة",
+      "projectNarrows": "اختيار مشروع يضيّق المقارنة على هذا المشروع."
+    },
+    "statement": {
+      "competitors": "{count, plural, one {منافس واحد} two {منافسان} few {# منافسين} many {# منافسًا} other {# منافس}}",
+      "allCompanies": "كل الشركات",
+      "period": "{granularity} بدءًا من {period}",
+      "region": "منطقة {name}",
+      "category": "فئة {name}",
+      "project": "مشروع {name}"
+    },
+    "matrix": {
+      "heading": "مصفوفة الميزات",
+      "feature": "الميزة",
+      "ownCompany": "شركتنا",
+      "holds": "متوفرة",
+      "doesNotHold": "غير متوفرة",
+      "notKnown": "غير معروفة",
+      "leads": "نحن متقدمون",
+      "lags": "نحن متأخرون",
+      "level": "على المستوى نفسه",
+      "empty": "لا ميزات معتمدة في هذه الفترة بعد."
+    },
+    "prices": {
+      "heading": "الأسعار",
+      "company": "الشركة",
+      "min": "الأدنى",
+      "avg": "المتوسط",
+      "max": "الأعلى",
+      "index": "المؤشر",
+      "unconvertible": "{count, plural, one {تعذّر تحويل سعر واحد وهو مستثنى من كل المبالغ.} two {تعذّر تحويل سعرين وهما مستثنيان من كل المبالغ.} few {تعذّر تحويل # أسعار وهي مستثناة من كل المبالغ.} many {تعذّر تحويل # سعرًا وهي مستثناة من كل المبالغ.} other {تعذّر تحويل # سعر وهي مستثناة من كل المبالغ.}}",
+      "empty": "لا أسعار معتمدة في هذه الفترة بعد."
+    },
+    "indexChart": {
+      "heading": "مؤشر السعر",
+      "axisLabel": "المؤشر، متوسط السوق = 100"
+    },
+    "presence": {
+      "heading": "الانتشار",
+      "locations": "{count, plural, one {موقع واحد} two {موقعان} few {# مواقع} many {# موقعًا} other {# موقع}}",
+      "empty": "لا مواقع معتمدة في هذه الفترة بعد."
+    },
+    "retry": "أعد المحاولة"
+  },
+  "Dashboard": {
+    "title": "لوحة المؤشرات التنفيذية",
+    "signedOut": "سجّل الدخول للاطلاع على اللوحة.",
+    "signedOutHint": "ستصل عملية تسجيل الدخول مع غلاف التطبيق.",
+    "loadFailed": "تعذّر تحميل اللوحة.",
+    "asOf": "حتى {time}",
+    "staleNotice": "جارٍ إعادة الحساب - الأرقام المعروضة هي آخر القيم المحسوبة.",
+    "computingTitle": "نجري هذا الحساب للمرة الأولى.",
+    "computeError": "فشلت إعادة الحساب: {error}. تُعرض آخر القيم المحسوبة.",
+    "noPriorFigure": "لا توجد قيمة محسوبة لهذا السؤال بعد.",
+    "openTile": "فتح التفاصيل",
+    "tiles": {
+      "competitorsTracked": "المنافسون المتابعون",
+      "approvedRecordsAdded": "السجلات المعتمدة المضافة في الفترة",
+      "ownPriceIndex": "مؤشر أسعارنا مقابل السوق",
+      "featuresLeading": "الميزات التي نتقدم فيها",
+      "featuresLagging": "الميزات التي نتأخر فيها",
+      "ownShareLargestSegment": "أكبر حصة",
+      "ownVsCompetitorLocations": "مواقعنا مقابل المنافسين",
+      "reviewQueue": "قائمة المراجعة",
+      "dataFreshness": "حداثة البيانات"
+    },
+    "empty": {
+      "competitorsTracked": "لا يوجد منافسون متابعون بعد - أضف منافسًا للبدء.",
+      "approvedRecordsAdded": "لا توجد سجلات معتمدة في هذه الفترة - اعتمد سجلات لعرض هذا الرقم.",
+      "ownPriceIndex": "لا يوجد سعر معتمد في هذه الفترة - اعتمد قائمة أسعار لعرض المؤشر.",
+      "featuresLeading": "لا توجد بيانات ميزات معتمدة في هذه الفترة - اعتمد سجلات الميزات للمقارنة.",
+      "featuresLagging": "لا توجد بيانات ميزات معتمدة في هذه الفترة - اعتمد سجلات الميزات للمقارنة.",
+      "ownShareLargestSegment": "لا توجد حصة سوقية معتمدة في هذه الفترة - اعتمد سجل حصة لعرضها.",
+      "ownVsCompetitorLocations": "لا توجد مواقع معتمدة في هذه المنطقة - اعتمد سجلات المواقع لعرض التواجد.",
+      "dataFreshness": "لا توجد أرقام محسوبة بعد."
+    },
+    "reviewQueueCta": "فتح قائمة المراجعة",
+    "reviewQueueHint": "راجع السجلات المعلّقة في قائمة المراجعة.",
+    "locationsOwn": "مواقعنا",
+    "locationsCompetitors": "المنافسون",
+    "freshnessAge": "أقدم رقم محسوب {age}",
+    "freshnessRecomputing": "جارٍ إعادة الحساب الآن",
+    "freshnessCurrent": "محدّث",
+    "retry": "أعد المحاولة",
+    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
+  }
+}

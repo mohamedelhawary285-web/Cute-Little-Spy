@@ -1,6 +1,6 @@
 # Cute Little Co Spy AI — Project Plan (MVP)
 
-**Owner:** Project manager (Claude Code) · **Version:** 2.3.2 · **Date:** 2026-12-02
+**Owner:** Project manager (Claude Code) · **Version:** 2.3.3 · **Date:** 2026-12-11
 **Status:** **APPROVED BASELINE — plan v2.3 approved by the product owner on 2026-12-02 (action
 A6)**, naming v2.3 explicitly. The four Gate 0 decisions **A18, A19, A20 and A21 were given the
 same day**. **Phase 0 is authorised; P0 Day 1 is Thu 3 Dec 2026.** · **Calendar:** Saudi Sun–Thu
@@ -23,7 +23,8 @@ including field staff, tenant and platform administration, PDF, CSV and XLSX out
 
 ## Stack
 
-Next.js 14.2.35 (pinned; upgrade on the constitution's trigger) · FastAPI (Python 3.15) ·
+Next.js **16.5.x** — the Active LTS line, pinned exactly, with React 19.3 and Tailwind v4
+(**D54**, ADR 0012; supersedes D2's 14.2.35 pin) · FastAPI (Python 3.15) ·
 Supabase (Auth, Postgres 17 with RLS/PostGIS/pgmq, Storage, Vault) in `eu-central-1` (**EU /
 Frankfurt, the selected hosting region — D30**) · one provider-independent AI adapter carrying
 **Anthropic (default), OpenAI and Gemini**, with Bedrock as a configuration switch (D26, D46) ·
@@ -77,7 +78,7 @@ transition, prompts, secrets, CI/CD or pgTAP. One writer per layer, each in its 
 
 | File | Purpose |
 |---|---|
-| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.4.0** — the only version that exists; publication pending C7) |
+| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec — ratified at 1.4.0 on 2 Dec under C7, then amended for the Next.js upgrade cadence) |
 | `docs/phase-0-readiness-report.md` | **Start here.** The readiness audit and the Go/No-Go position |
 | `docs/phase-0-product-owner-approvals.md` | **Your decisions**, with recommendations and consequences |
 | `docs/phase-0-execution-checklist.md` | Every P0 task in order, with acceptance criteria |

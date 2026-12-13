@@ -1,0 +1,328 @@
+# CI for the Cute Little Spy monorepo -- P0.2a, satisfying action A17.
+#
+# Built from `docs/design/p0-monorepo-and-ci.md` §7, which specifies thirteen
+# jobs. ELEVEN are here. The two that are absent are absent because they cannot
+# pass against the repository as it stands today, and a required check that
+# cannot go green is worse than a missing one -- it blocks every merge and
+# teaches the team to bypass the gate:
+#
+#   py-types           §7 wants `mypy --strict` over py-core, api and worker.
+#                      There is no `[tool.mypy]` section anywhere in the
+#                      workspace and the code has never been type-checked that
+#                      way, so this needs its own pass to adopt, not a CI line.
+#
+#   schema-docs-drift  §7 runs `scripts/gen_schema_docs.py` against the local
+#                      stack. That script does not exist.
+#
+# One further deviation, deliberate and narrower than it looks. §7 specifies
+# `py-test` as `pytest --cov` on `py-core/{domain,services}` failing under 80%.
+# As written that gate fails on contact: `packages/py-core` contains ZERO test
+# files and has no `services/` directory at all (it has `domain/` and
+# `repositories/`). The real Python suite lives in `apps/api` (26 files) and
+# `apps/worker` (1), so `py-test` here runs those and keeps the name the design
+# gives it, so branch protection and A17 need no renaming later. Restoring the
+# coverage gate means first writing py-core's tests.
+#
+# These three gaps are tracked -- do not read their absence as them being done.
+#
+# SECURITY: no job below declares an `environment:`, so a pull request cannot
+# read a deployment secret (§7, `infrastructure.md` §4). Keep it that way; any
+# job that needs an environment belongs in a deploy workflow, not this one.
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Least privilege: nothing here writes to the repository.
+permissions:
+  contents: read
+
+# Cancels superseded runs on the same ref (§7).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22'
+  PYTHON_VERSION: '3.14'
+  # Pinned to the version this repository is developed against. `latest` would
+  # let a CLI release change the database gate without a commit.
+  SUPABASE_CLI_VERSION: '3.6.0'
+
+jobs:
+  # --------------------------------------------------------------- Python ---
+  py-lint:
+    name: py-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --all-packages
+      - name: ruff check
+        run: uv run ruff check .
+      - name: ruff format --check
+        run: uv run ruff format --check .
+
+  py-test:
+    name: py-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - run: uv sync --all-packages
+
+      # The API suite is an INTEGRATION suite: it connects as `api_user` to a
+      # seeded database and asserts RLS behaviour, so it needs the real stack.
+      - name: Start Supabase
+        run: supabase start
+      - name: Reset the database
+        run: supabase db reset
+      # `db reset` recreates the cluster's roles and therefore DROPS the role
+      # the API connects as. Without this every test fails with
+      # `password authentication failed for user "api_user"`.
+      - name: Re-provision api_user
+        run: node scripts/provision_api_user.mjs
+
+      # Scoped on purpose. A bare `uv run pytest` collects from the repository
+      # root, where no `[tool.pytest]` exists and `asyncio_mode = "auto"` is not
+      # in effect -- it fails at collection, not at assertion.
+      - name: pytest apps/api
+        run: uv run pytest apps/api -q
+      - name: pytest apps/worker
+        run: uv run pytest apps/worker -q
+
+  # ------------------------------------------------------------------ Web ---
+  web-lint:
+    name: web-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # ESLint is invoked DIRECTLY, not through `next build` (§7). Next.js 16
+      # removed `next lint` and `next build` no longer lints, so relying on the
+      # build to catch a lint failure catches nothing.
+      - name: eslint
+        run: pnpm lint
+      - name: prettier --check
+        run: pnpm --filter @cute-little-spy/web format:check
+
+  web-types:
+    name: web-types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+
+  web-test:
+    name: web-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  # ------------------------------------------------------------- Database ---
+  db:
+    name: db
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Start Supabase
+        run: supabase start
+      - name: Reset from scratch
+        run: supabase db reset
+      # `supabase db lint` EXITS 0 even when it reports error-level issues, so on
+      # its own it reports rather than gates -- verified locally: exit 0 with
+      # errors present. Scoped to our OWN schemas, because the PostGIS
+      # `extensions` schema reports errors inside library code we neither wrote
+      # nor can fix, and turned into a real gate by failing on any error-level
+      # finding. Our schemas currently report none.
+      - name: supabase db lint
+        run: |
+          supabase db lint --schema app,public,audit --level error \
+            | tee db-lint.json
+          if grep -q '"level":"error"' db-lint.json; then
+            echo "::error::supabase db lint reported an error-level issue in app/public/audit."
+            exit 1
+          fi
+      - name: pgTAP
+        run: supabase test db
+
+  db-forward-only:
+    name: db-forward-only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The guard diffs against origin/main, so it needs real history.
+          # At depth 1 it cannot see main and exits 2 -- which means
+          # "could not check", NOT "passed".
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Fetch main
+        run: git fetch origin main:refs/remotes/origin/main || true
+      # `uv run`, not bare `python`: setup-uv provides a managed interpreter that
+      # is not necessarily what `python` resolves to on the runner.
+      - name: Forward-only migration guard
+        run: uv run python scripts/check_migrations.py
+
+  # ------------------------------------------------------------ Contracts ---
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - run: uv sync --all-packages
+      - name: Regenerate the OpenAPI document and diff it
+        working-directory: apps/api
+        run: |
+          uv run python -c "import json; from api.contract import openapi_document; from api.main import create_app; print(json.dumps(openapi_document(create_app()), indent=2, sort_keys=True))" > /tmp/openapi.generated.json
+      # `--strip-trailing-cr` because `.gitattributes` sets `* text=auto
+      # eol=crlf`, which applies on EVERY platform -- so this Linux runner
+      # checks the committed file out with CRLF while Python writes the
+      # regenerated one with LF. Without it every line differs and the job
+      # reports drift on a document that is byte-identical in content.
+      - name: Fail on drift
+        run: |
+          if ! diff -u --strip-trailing-cr \
+               contracts/openapi.foundation.json /tmp/openapi.generated.json; then
+            echo "::error::contracts/openapi.foundation.json is stale. Regenerate it from the app and commit the result."
+            exit 1
+          fi
+
+  client-drift:
+    name: client-drift
+    runs-on: ubuntu-latest
+    needs: [contract]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate the API client
+        run: pnpm gen:client
+      # `--ignore-cr-at-eol`, for the third time in this file and the same
+      # cause: `* text=auto eol=crlf` means this runner checked the committed
+      # client out with CRLF, while the generator writes LF. A plain
+      # `git status --porcelain` then reports all three files as modified when
+      # their content is identical -- the "LF will be replaced by CRLF"
+      # warnings in the first run's log were exactly that.
+      #
+      # `git diff` only sees tracked files, so a NEW generated file would slip
+      # past it; the untracked check below covers that.
+      - name: Fail on drift
+        run: |
+          if ! git diff --exit-code --ignore-cr-at-eol -- packages/api-client; then
+            echo "::error::packages/api-client is stale. Run 'pnpm gen:client' and commit the result."
+            exit 1
+          fi
+          untracked="$(git ls-files --others --exclude-standard -- packages/api-client)"
+          if [ -n "$untracked" ]; then
+            echo "::error::pnpm gen:client produced files that are not committed:"
+            echo "$untracked"
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------- Audit ---
+  secrets:
+    name: secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history on main (§7); a pull request scans its own commits too,
+          # since a secret committed and later deleted is still pushed.
+          fetch-depth: 0
+      # Run the scanner's own image rather than the marketplace action, which
+      # gates organisation use behind a licence key. This needs no secret, so
+      # the job keeps working on a fork.
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source=/repo --no-banner --redact --exit-code 1
+
+  # ------------------------------------------------------------------ E2E ---
+  # Not a required check until Gate 1 (§7). It runs the DETERMINISTIC mock API
+  # on 4010, not the real one, so it needs no database and does not depend on
+  # `db`.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm --filter @cute-little-spy/web exec playwright install --with-deps chromium
+      # The VISUAL comparison specs are excluded here, and this is a real
+      # limitation rather than a tidy-up. Playwright names a screenshot
+      # baseline per platform, and the eight committed baselines are
+      # `-win32.png` -- generated on the machine this was developed on. A Linux
+      # runner looks for `-linux.png`, finds nothing, and fails with "a
+      # snapshot doesn't exist ... writing actual".
+      #
+      # Committing Linux baselines is NOT enough on its own: font rasterisation
+      # differs between a container and a bare runner, so baselines must be
+      # generated in the SAME image the job runs in. Doing that properly means
+      # pinning this job to `mcr.microsoft.com/playwright:v1.66.0-noble` and
+      # regenerating all eight there -- tracked as A32, not done here.
+      #
+      # What still runs is the functional and accessibility coverage, which is
+      # platform-independent. The visual suite remains a local gate. §7 does not
+      # make `e2e` a required check until Gate 1, so this job gates nothing yet
+      # either way.
+      - name: Playwright, EN and AR (visual specs excluded -- see A32)
+        run: pnpm --filter @cute-little-spy/web exec playwright test --grep-invert "visual"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 7

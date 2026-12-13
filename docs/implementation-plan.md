@@ -1,9 +1,15 @@
 # Cute Little Co Spy AI — Implementation Plan
 
-**Version:** 2.3.2 · **Date:** 2026-12-02 · **Owner:** Project manager (Claude Code)
+**Version:** 2.3.3 · **Date:** 2026-12-11 · **Owner:** Project manager (Claude Code)
 **Status:** **APPROVED PLANNING BASELINE — approved by the product owner on 2026-12-02**, naming
-**v2.3** (this file, v2.3.2), under action **A6**, now closed. Evidence of record:
-`open-items.md` §7.1. **Phase 0 is authorised and P0 Day 1 is Thu 3 Dec 2026** — the first Saudi
+**v2.3** (then v2.3.2 of this file), under action **A6**, now closed. Evidence of record:
+`open-items.md` §7.1.
+
+**v2.3.3 (11 Dec)** propagates the Next.js 16 decision — **D54** and **D55**, ADR **0012**,
+constitution **1.5.0** — on the product owner's instruction of 2026-12-11. **D2 is superseded.**
+No scope, phase duration, work package or date changed: the decision was taken while `apps/web`
+was still unscaffolded, so it carried no migration. Risks **R1** and **R8** close; **R20** opens;
+action **A24** opens. **Phase 0 is authorised and P0 Day 1 is Thu 3 Dec 2026** — the first Saudi
 working day after the approvals were recorded.
 The approval adopted the recorded resolutions of **C1–C8 and C11** and no more. The product owner
 explicitly confirmed that **C9** (residency, **A4**) and **C10 / D40**, **D41–D43**, **D46** and
@@ -24,8 +30,11 @@ criteria were not met. P0 keeps its seven working days and is rebaselined in §1
 **C11**): **Gate 0 Thu 17 Dec 2026**, **R1 Thu 4 Feb 2027**, **R2 Thu 18 Mar 2027** — a one-week
 shift that preserves the 42 working days to R1.
 **Supersedes:** plan v2.2, plan v2.1, and the plan v3 that was lost on 30 November (ADR 0009).
-**Constitution:** this plan depends on constitution **1.4.0**, **ratified by the product owner on
-2026-12-02** (conflict **C7**, closed; 1.3.0 recorded as skipped).
+**Constitution:** this plan depends on constitution **1.5.0**, **in force from 2026-12-11** — the
+amendment that replaced D2's one-shot "Next.js upgrade trigger" with the standing "Next.js upgrade
+cadence" (**D54**, **D55**). Its predecessor **1.4.0** was **ratified by the product owner on
+2026-12-02** (conflict **C7**, closed; 1.3.0 recorded as skipped), and **Phase 0's entry gate was
+genuinely cleared against 1.4.0** — that record does not change.
 
 **v2.3.1** was a consistency pass only — no scope, phase, date or work package changed. It restated
 every approval reference against v2.3, aligned the AI-provider scope with the product owner's
@@ -56,7 +65,7 @@ focused documents so that each can be reviewed and changed on its own.
 | `architecture/database.md` | Every entity, review-state columns, views, indexes, migration discipline |
 | `architecture/backend.md` | FastAPI layout, `api_user` and RLS sessions, request pipeline, worker jobs |
 | `architecture/api-contracts.md` | Endpoint inventory with minimum role and contract-stability marker |
-| `architecture/frontend.md` | Next.js 14 structure, route map, role-driven navigation, RTL rules |
+| `architecture/frontend.md` | Next.js 16 structure, `proxy.ts`, route map, role-driven navigation, RTL rules |
 | `architecture/ai.md` | Provider interface, routing, fallback, cost, AI chat, retrieval as the security boundary |
 | `architecture/data-lifecycle.md` | The review state machine, self-approval ban, approved-record edits |
 | `architecture/invitations.md` | The one authoritative invitation workflow; Resend in three places |
@@ -86,8 +95,10 @@ focused documents so that each can be reviewed and changed on its own.
 | Calendar | mixed, several weekend dates | **Saudi Sun–Thu**; all milestones on Thursdays (D31) |
 | Releases | one date | **two tiers, R1 then R2** (D32). The dates are rebaselined to **Thu 4 Feb** and **Thu 18 Mar 2027** by C11 — see §10.3 |
 
-Decisions retained unchanged: D2 (Next.js 14.2.35 pinned), D5–D11, D22, and the stack as a whole —
-Next.js, FastAPI, Supabase, Bunny Magic Containers, `eu-central-1`.
+Decisions retained unchanged: D5–D11, D22, and the stack as a whole — Next.js, FastAPI, Supabase,
+Bunny Magic Containers, `eu-central-1`. **D2** (Next.js 14.2.35 pinned) was retained unchanged
+through v2.3.2 and is **superseded by D54** on 11 Dec (Next.js **16.5.x**, ADR 0012); its ID stays
+reserved and is never reassigned.
 
 ## 1.1 What changed in v2.3
 
@@ -124,7 +135,7 @@ as deferred with a decision due at Gate 2 (action A11).
             Bunny CDN (Dubai PoP serves static assets)
                           │
    ┌──── Bunny Magic Containers · Frankfurt · per environment ────┐
-   │   web (Next.js 14.2.35)  ──►  api (FastAPI, api_user)        │
+   │   web (Next.js 16.5.x)   ──►  api (FastAPI, api_user)        │
    │                               worker (pgmq consumers)        │
    └───────────────────────────┬──────────────────────────────────┘
                                │
@@ -234,7 +245,7 @@ phase, because it is the proof of tenant isolation rather than an ordinary test 
 |---|---|---|
 | P2.1 | Market-data schema: companies, products, features, prices, promotions, campaigns, market shares, revenues, sales estimates, messaging, reviews, headcounts, locations (PostGIS), store images, fx rates — with the review-state block, provenance, composite FKs, history trigger | A |
 | P2.2 | Review lifecycle in the database: `review_state` enum, `app.transition_record`, direct-update rejection trigger, `record_reviews`, self-approval trigger, `v_approved_*` views | A |
-| P2.3 | Companies and records APIs (all dimensions), feature dictionary, FX rates | B |
+| P2.3 | Companies and records APIs (all dimensions), feature dictionary (**a new tenant-wide table — it does not exist; `public.features` is per-product**, see `A26`), FX rates | B |
 | P2.4 | Uploads: signed URLs, magic-byte validation, dedupe, `jobs`, spreadsheet preview and column mapping, mapping templates — imports write `submitted` | B |
 | P2.5 | Worker parsers: CSV/XLSX (encoding detection incl. Windows-1256), PDF via PyMuPDF, images via Pillow with EXIF GPS and nearest-store match | B |
 | P2.6 | AI extraction and bilingual summaries through the provider adapter; **all three provider adapters implemented and registered — Anthropic (default), OpenAI, Gemini — with routing and fallback across them (D26, D46)**; `ai_usage`; eval harness with the product owner's samples (A1), run against each provider | B |
@@ -349,16 +360,29 @@ brief and its technical shape from the architecture documents.
 
 ## 9. Risks
 
+**A note on the numbering, because this table has a real gap.** It runs **R1–R15, then jumps to
+R19**, and now **R20**. **R16, R17 and R18 are not missing IDs — they exist**, minted by the
+Phase-0 readiness audit of 2 Dec in `phase-0-readiness-report.md` §8, and never back-ported here:
+**R16** is the design-token deliverable being wider than its deadline (cited from §10.3 below and
+from the product owner's approval record of 2 Dec), **R17** is three AI providers widening P2.6 and
+A10, **R18** is the seven decisions whose ADRs contradicted their status. They are live risks held
+in another document, which is a registry defect worth naming: this plan is not the single register
+of risks it reads as. **R20 and R21 are added here** rather than in the audit report because each is a
+standing risk of the current baseline, not an audit finding. **R21 (13 Dec 2026)** is the unbounded market-data list,
+opened by the route that discharged spec 010 T029. Risk IDs follow the same rule as
+decision IDs — **never reused, never reassigned, a closed ID stays reserved** — which is why the
+Next.js Active-LTS risk below is R20 and not R16.
+
 | # | Risk | Impact | Mitigation |
 |---|---|---|---|
-| R1 | **Next.js 14 receives no security patches**; a new CVE in 14.x will have no official fix | High | Accepted by D2 with compensating controls: authorization never relies on middleware, RLS on every query, weekly advisory review, upgrade trigger in the constitution, upgrade as its own spec |
+| R1 | ~~**Next.js 14 receives no security patches**; a new CVE in 14.x will have no official fix.~~ **CLOSED 11 Dec.** D2's own upgrade trigger fired on condition (a) — 14.x is unsupported and the 2026 advisories (an RSC denial of service, a Server Function CPU-exhaustion denial of service, and an SSRF reported against self-hosted `next start`, which **is** this project's production path) have no planned patch. **D54** moves the project to **16.5.x**, the Active LTS line, and it was taken while `apps/web` was still unscaffolded, so the exposure is **resolved rather than mitigated** | ~~High~~ → **closed** | Closed by **D54 / D55** (ADR 0012, constitution 1.5.0). The High rating and D2's compensating-control regime **retire with it**; the weekly advisory review is replaced by automated patch-only bumps (**D55**), reviewing advisories you cannot act on never having been a control. **RLS on every query and the non-authoritative proxy survive this closure on their own merits**, as Principle I and Principle VI requirements. The residual risk is **R20** |
 | R2 | **Scope versus 42 working days** to R1 (now Thu 4 Feb 2027 under C11; the 42 working days are unchanged) | High | The R1/R2 split (D32). If it is rejected, the date moves rather than the test coverage. The C11 rebaseline moved the date **without** changing capacity, so it gives no scope relief |
 | R3 | Review load from mapped imports makes the queue unusable | Medium | Bulk approval per upload after spot-checking the mapping; never for field submissions |
 | R4 | AI extraction quality on Arabic and scanned PDFs | Medium | Samples by Thu 3 Dec (A1), eval harness, human review, prompt iteration |
 | R5 | Staging blocked on the Pro upgrade | High for Gate 1 | Action A3 due Thu 17 Dec; until then verification stays on dev and Gate 1 exit is partial |
 | R6 | PDPL residency forces a hosting change | High if it lands late | Action A4 before customer data; Bedrock Frankfurt switch already in the adapter |
 | R7 | Field photos contain people and GPS (privacy) | Medium | Dedicated bucket with scope policies, retention rules, residency decision |
-| R8 | Frontend ecosystem moving past 14.x | Medium | Pin every frontend dependency to a 14-compatible version; check before adding any library |
+| R8 | ~~Frontend ecosystem moving past 14.x.~~ **CLOSED 11 Dec** — its premise was being stranded *behind* the ecosystem on an abandoned major, and **D54** puts the project on the current Active LTS line instead. "Pin every frontend dependency to a 14-compatible version" is no longer the rule | ~~Medium~~ → **closed** | Closed by **D54**. Its forward-looking residue is **A24** — confirm the real peer-dependency ranges of `next-intl`, `@supabase/ssr`, TanStack Query and TanStack Table against `next@16.5` and `react@19.3`, from each package's own metadata, before the lockfile is written — and the churn now sits in **R20** |
 | R9 | A delegated AI-written change introduces an isolation flaw | High | Principle IX: security code never delegated; review by Claude Code; cross-tenant suite in CI |
 | R10 | Local model unusable on the available hardware | Low | Action A7; fall back to boilerplate-only or to Claude Code writing everything |
 | R11 | Two sessions editing shared documents again | Medium | ADR 0009: writes to shared docs use the modification-time guard, never forced |
@@ -367,6 +391,8 @@ brief and its technical shape from the architecture documents.
 | R14 | **Three implementers multiply review load** on the one accountable reviewer | Medium | Stack-layer ownership keeps diffs separable and single-concern; `/sparc:reviewer` absorbs the mechanical pass (D45); the two-strike rule stops a weak task consuming three review cycles |
 | R15 | ~~Nothing is in version control.~~ **RETIRED 2 Dec.** A13 executed: commit `08bb76c`, 338 files, pushed to `origin/main`. History, remote backup and a basis for CI now exist | ~~High, live~~ → **closed** | Closed by A13. The residual item is **A17** (branch protection), which needs the P0.2 CI workflow to exist before its required checks can be named |
 | **R19** | **The planning calendar asserted no Saudi public holidays, and that was wrong.** Founding Day is 22 February and **Mon 22 Feb 2027 is a working day** in the Sun–Thu week; **Ramadan 1448 is expected to begin in Feb 2027** with statutory reduced hours, and **Eid al-Fitr is expected around mid-March 2027** — possibly on or beside the rebaselined R2 date | **Medium, and confined.** All three fall **after R1 (Thu 4 Feb 2027)**, so P0–P3, Gates 0–3 and the 42-working-day capacity are **unaffected**. Only **P4 and R2** are exposed | **A22** — confirm the official holiday calendar and the Ramadan working-hours policy by Thu 14 Jan 2027, then recount P4's 30 working days before Gate 3. Exact Eid dates come from official announcement and are not assertable in advance |
+| **R20** | **The Active LTS line keeps moving** — the standing cost of R1's closure. Minors remove what an earlier release offered: `experimental.viewTransition` went in **16.3.0**, `experimental.appNewScrollHandler` in **16.4.0**, `experimental.lockDistDir` in **16.5.0**. And when Next.js 17 ships, 16 enters **Maintenance LTS** two years from its own initial release of 21 Oct 2025 — approximately **Oct 2027**, subject to the kind of extension 15.x received | **Low–Medium, and bounded.** 17 has not shipped and 16.5 (2 Dec 2026) is current, so nothing is due now. It is the price of being on a supported line, which is the position the constitution requires | No `experimental.*` flag may be depended on, and none is used (constitution, *Next.js upgrade cadence*); pins stay **exact** and are paired with an **automated patch-only** bump that auto-merges on a green gate (**D55**), minors and majors staying manual and reviewed; **one further major upgrade is budgeted inside the first phase after launch**, as its own spec — condition (c) of the trigger D2 wrote, now serving its intended purpose. **A24** confirms the ecosystem's real peer ranges before the lockfile is written |
+| **R21** | **The market-data dimension reads return an UNBOUNDED list.** `apps/api/src/api/routers/market_data.py` serves `GET /prices` and `GET /locations` with filters but **no `limit`/`offset`**, while spec 004 `contracts/http-api.md` describes dimensions as *"filterable & paginated"* — so the contract promises pagination the implementation does not provide. **Deliberate for now, and narrow:** the route exists to discharge SC-004's per-company row-count identity (spec 010 **T029**), which compares a full count against a figure and would be *defeated* by a page boundary — a paginated first page would make the identity assert the page size. **Opened 13 Dec 2026** with the route itself, not discovered later. | **Low today, Medium at pilot scale.** The seed holds 8 prices and 5 locations per tenant, so nothing is slow now; the exposure is a real tenant with a large approved history, where one request materialises every row into memory and onto the wire. It is a resource-exhaustion risk, **not** a disclosure one: RLS and the `v_approved_*` views still bound every row to the caller's tenant and to approved records | Add keyset pagination as part of the **remaining T042 work** (the nine dimensions still unspecified), and keep the identity assertable by having the drill-through response carry the full `total` alongside the page — the shape the route already returns. **Until then these routes stay `@contract("draft")` and out of `contracts/stable.txt`**, so no client may depend on the unbounded shape. Tracked to closure as **A30** (`docs/open-items.md`). Must close **before any production deploy**, alongside **A29**'s deployment gate |
 
 ## 10. Phase 0 entry criteria and Gate 0 exit criteria
 
@@ -527,3 +553,4 @@ and explicitly: the two-tier structure under C6 and the rebaselined dates under 
 | 2.3.1 | 2 Dec | Consistency pass, no scope change. All approval references restated against **v2.3**; constitution pinned to **1.4.0** throughout; §10 split into Phase 0 **entry** criteria and Gate 0 **exit** criteria; AI-provider scope aligned with the product owner's selection of all three providers (**D26**, **D46**) and the R2 deferral removed from P4; dark-mode default recorded (**D47**) in P0.7; P2.6 widened to all three adapters |
 | **2.3.2** | **2 Dec** | Final consistency correction. No scope, phase duration or work package changed. **§10.1.1** added, resolving the contradiction between A6 "including C1–C10" and C3/C4/C5/C8/C9 being non-blocking, as four explicit tiers — C9 and C10 are now stated to be outside A6's scope. **§10.3** added: the verified Git baseline replaces every zero-commit statement, and the calendar is **rebaselined one working week** as conflict **C11** because the Wed 2 Dec → Thu 10 Dec P0 window lapsed un-started. Gate 0 **Thu 17 Dec 2026**, Gate 1 **Thu 31 Dec**, Gate 2 **Thu 21 Jan 2027**, R1 **Thu 4 Feb**, R2 **Thu 18 Mar**. All phase durations and the 42 working days to R1 are unchanged; risk R15 retired |
 | **2.3.2** — **APPROVED** | **2 Dec** | **Approval record, not a revision.** The product owner approved **v2.3 (this file, v2.3.2)** on 2026-12-02 under action **A6**, together with **C7**, **C1**, **C2**, **C6** and **C11**, and gave the four Gate 0 decisions **A18**, **A19**, **A20** and **A21** the same day. **No scope, date, phase duration or work package changed with this record** — only status lines, the §10.1/§10.2 criterion tables and §10.3's recorded start date. The version stays **2.3.2** deliberately: the approval names this content, and minting a 2.3.3 would mean the approved artefact no longer exists on disk. Phase 0 authorised; **P0 Day 1 Thu 3 Dec 2026**; Gate 0 unchanged at **Thu 17 Dec 2026** with 4 working days of float. **C9 / A4 remains open** and still gates customer data |
+| **2.3.3** | **11 Dec** | **Next.js 16 adopted; D2 superseded.** On the product owner's instruction of 11 Dec, recorded as ADR **0012** with constitution **1.5.0**. **D54**: the project builds on **16.5.x** — the Active LTS line — scaffolded directly, with React **19.3** exact, next-intl **4.17.x**, Tailwind **v4**, TypeScript ≥ **5.1** `strict` and Node **22 LTS** unchanged from D2; `cacheComponents` / `"use cache"`, the React Compiler and every `experimental.*` flag are **off**, each needing its own decision; `middleware.ts` becomes **`proxy.ts`**, which runs on the Node runtime only and is still **not** an authorization boundary. **D55**: exact pins are retained and paired with automated patch-only dependency bumps, replacing D2's weekly advisory review. There is **no interim 14 scaffold and no separate upgrade spec** — the upgrade spec D2 contemplated is discharged, because there was nothing to upgrade. Risk **R1 closes** (resolved, not mitigated) and **R8** closes with it; risk **R20 opens** at Low–Medium (**R16 was not available** — it belongs to the design-token risk of the 2 Dec readiness audit, and risk IDs are never reassigned); action **A24 opens**. §9 gains a note recording that its table runs R1–R15 then R19 because **R16–R18 were minted in `phase-0-readiness-report.md` §8 and never back-ported** — a registry defect named here, not fixed here. Constitution dependency moves **1.4.0 → 1.5.0**; the 1.4.0 ratification and the Phase 0 entry gate cleared against it stand as recorded. **No scope, phase duration, work package or date changed** — `apps/web` did not yet exist (spec 010 **T001a** unchecked), so the change was free and avoided writing spec 010's two screens twice |

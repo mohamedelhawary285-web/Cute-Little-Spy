@@ -1,0 +1,159 @@
+{
+  "_comment": [
+    "Spec 010 T004. The canonical filter-set cases shared by two implementations:",
+    "pytest apps/api/tests/unit/test_analysis_filter_hash.py drives the Python half",
+    "(py_core.domain.analysis) and pgTAP supabase/tests/204_analysis_filter_hash.sql",
+    "drives the SQL half (app.analysis_filter_hash). Both must produce the digest",
+    "recorded here. One file, so neither side can drift onto its own cases.",
+    "",
+    "The digests are not hand-written: they are the sha256 of each case's",
+    "'canonical' string, which is itself the normative rendering of",
+    "data-model.md section 6. A reviewer can check any row with:",
+    "  printf '%s' '<canonical>' | sha256sum"
+  ],
+  "cases": [
+    {
+      "name": "two_competitors_month",
+      "why": "The ordinary case, and the baseline the reordering cases must match.",
+      "filters": {
+        "competitor_ids": [
+          "11111111-1111-4111-8111-111111111111",
+          "22222222-2222-4222-8222-222222222222"
+        ],
+        "granularity": "month",
+        "period_start": "2026-01-01",
+        "region_id": null,
+        "product_category_id": null,
+        "project_id": null
+      },
+      "canonical": "{\"competitor_ids\":[\"11111111-1111-4111-8111-111111111111\",\"22222222-2222-4222-8222-222222222222\"],\"granularity\":\"month\",\"period_start\":\"2026-01-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "16233e7398dbd67f21c47dfc12c0e0d2f7bf628d7fc9b4ef539dc79a300d99ba"
+    },
+    {
+      "name": "same_two_reordered",
+      "why": "Rule 1. {B,A} is the same question as {A,B} and must hash identically.",
+      "same_digest_as": "two_competitors_month",
+      "filters": {
+        "competitor_ids": [
+          "22222222-2222-4222-8222-222222222222",
+          "11111111-1111-4111-8111-111111111111"
+        ],
+        "granularity": "month",
+        "period_start": "2026-01-01",
+        "region_id": null,
+        "product_category_id": null,
+        "project_id": null
+      },
+      "canonical": "{\"competitor_ids\":[\"11111111-1111-4111-8111-111111111111\",\"22222222-2222-4222-8222-222222222222\"],\"granularity\":\"month\",\"period_start\":\"2026-01-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "16233e7398dbd67f21c47dfc12c0e0d2f7bf628d7fc9b4ef539dc79a300d99ba"
+    },
+    {
+      "name": "same_two_duplicated",
+      "why": "Rule 1. Duplicates are removed, so asking about A twice is still one A.",
+      "same_digest_as": "two_competitors_month",
+      "filters": {
+        "competitor_ids": [
+          "11111111-1111-4111-8111-111111111111",
+          "22222222-2222-4222-8222-222222222222",
+          "11111111-1111-4111-8111-111111111111"
+        ],
+        "granularity": "month",
+        "period_start": "2026-01-01",
+        "region_id": null,
+        "product_category_id": null,
+        "project_id": null
+      },
+      "canonical": "{\"competitor_ids\":[\"11111111-1111-4111-8111-111111111111\",\"22222222-2222-4222-8222-222222222222\"],\"granularity\":\"month\",\"period_start\":\"2026-01-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "16233e7398dbd67f21c47dfc12c0e0d2f7bf628d7fc9b4ef539dc79a300d99ba"
+    },
+    {
+      "name": "same_two_upper_case",
+      "why": "Uppercase is the same uuid; both sides normalize through uuid text form.",
+      "same_digest_as": "two_competitors_month",
+      "filters": {
+        "competitor_ids": [
+          "11111111-1111-4111-8111-111111111111",
+          "22222222-2222-4222-8222-222222222222"
+        ],
+        "granularity": "month",
+        "period_start": "2026-01-01",
+        "region_id": null,
+        "product_category_id": null,
+        "project_id": null
+      },
+      "uppercase_competitor_ids": true,
+      "canonical": "{\"competitor_ids\":[\"11111111-1111-4111-8111-111111111111\",\"22222222-2222-4222-8222-222222222222\"],\"granularity\":\"month\",\"period_start\":\"2026-01-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "16233e7398dbd67f21c47dfc12c0e0d2f7bf628d7fc9b4ef539dc79a300d99ba"
+    },
+    {
+      "name": "nulls_omitted_entirely",
+      "why": "Rule 3. An absent key and an explicit null must not hash differently.",
+      "same_digest_as": "two_competitors_month",
+      "filters": {
+        "competitor_ids": [
+          "11111111-1111-4111-8111-111111111111",
+          "22222222-2222-4222-8222-222222222222"
+        ],
+        "granularity": "month",
+        "period_start": "2026-01-01"
+      },
+      "canonical": "{\"competitor_ids\":[\"11111111-1111-4111-8111-111111111111\",\"22222222-2222-4222-8222-222222222222\"],\"granularity\":\"month\",\"period_start\":\"2026-01-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "16233e7398dbd67f21c47dfc12c0e0d2f7bf628d7fc9b4ef539dc79a300d99ba"
+    },
+    {
+      "name": "empty_competitor_set",
+      "why": "Our own company is implicit (FR-001), so a comparison of nobody else is a legal question.",
+      "filters": {
+        "competitor_ids": [],
+        "granularity": "year",
+        "period_start": "2026-01-01",
+        "region_id": null,
+        "product_category_id": null,
+        "project_id": null
+      },
+      "canonical": "{\"competitor_ids\":[],\"granularity\":\"year\",\"period_start\":\"2026-01-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "1b3e15b98fb96dbc6756b757f1d4a1409fee593c57b8f6e3db28ec9ffd7857ac"
+    },
+    {
+      "name": "all_filters_populated",
+      "why": "Every nullable slot filled, so a dropped key would change the digest and be caught.",
+      "filters": {
+        "competitor_ids": [
+          "33333333-3333-4333-8333-333333333333"
+        ],
+        "granularity": "quarter",
+        "period_start": "2026-04-01",
+        "region_id": "44444444-4444-4444-8444-444444444444",
+        "product_category_id": "55555555-5555-4555-8555-555555555555",
+        "project_id": "66666666-6666-4666-8666-666666666666"
+      },
+      "canonical": "{\"competitor_ids\":[\"33333333-3333-4333-8333-333333333333\"],\"granularity\":\"quarter\",\"period_start\":\"2026-04-01\",\"region_id\":\"44444444-4444-4444-8444-444444444444\",\"product_category_id\":\"55555555-5555-4555-8555-555555555555\",\"project_id\":\"66666666-6666-4666-8666-666666666666\"}",
+      "digest": "343ed4326e8b3827320a4e90916d16f3aa198f8489b677c1814422366518499c"
+    },
+    {
+      "name": "ten_competitors",
+      "why": "FR-012's ceiling exactly at the limit; an eleventh is the API's 422, never truncation.",
+      "filters": {
+        "competitor_ids": [
+          "00000000-0000-4000-8000-000000000001",
+          "00000000-0000-4000-8000-000000000002",
+          "00000000-0000-4000-8000-000000000003",
+          "00000000-0000-4000-8000-000000000004",
+          "00000000-0000-4000-8000-000000000005",
+          "00000000-0000-4000-8000-000000000006",
+          "00000000-0000-4000-8000-000000000007",
+          "00000000-0000-4000-8000-000000000008",
+          "00000000-0000-4000-8000-000000000009",
+          "00000000-0000-4000-8000-000000000010"
+        ],
+        "granularity": "month",
+        "period_start": "2026-12-01",
+        "region_id": null,
+        "product_category_id": null,
+        "project_id": null
+      },
+      "canonical": "{\"competitor_ids\":[\"00000000-0000-4000-8000-000000000001\",\"00000000-0000-4000-8000-000000000002\",\"00000000-0000-4000-8000-000000000003\",\"00000000-0000-4000-8000-000000000004\",\"00000000-0000-4000-8000-000000000005\",\"00000000-0000-4000-8000-000000000006\",\"00000000-0000-4000-8000-000000000007\",\"00000000-0000-4000-8000-000000000008\",\"00000000-0000-4000-8000-000000000009\",\"00000000-0000-4000-8000-000000000010\"],\"granularity\":\"month\",\"period_start\":\"2026-12-01\",\"region_id\":null,\"product_category_id\":null,\"project_id\":null}",
+      "digest": "687c1c30e0e6b0f1b59a2b4485e61a7d170e623346feda3f935f1ee66f09a1e9"
+    }
+  ]
+}

@@ -21,6 +21,11 @@ dev = [
   "pytest-asyncio",
   "httpx",
   "schemathesis",
+  # Not used by the pytest suite: `scripts/live_api_server.py` needs an ASGI
+  # server to put the app in front of the Playwright live suite, and the API's
+  # runtime dependency set does not name one yet (the container design in
+  # docs/design/p0-monorepo-and-ci.md does).
+  "uvicorn",
 ]
 
 [build-system]
