@@ -7,6 +7,14 @@ import { defineConfig, devices } from '@playwright/test'
 // cause. A separate port means that server is never reached by accident.
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3100'
 
+// Live mode points the app at a REAL API instead of the deterministic mock:
+// `E2E_LIVE_API=1` plus `E2E_ACCESS_TOKEN`/`E2E_TENANT_ID` from a live harness.
+// The mock is skipped there, because the whole point is that no fake answers.
+// Default stays mock-only so the committed suite is self-contained in CI.
+const live = process.env.E2E_LIVE_API === '1'
+const mockUrl = 'http://127.0.0.1:4010'
+const apiBaseUrl = live ? (process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:8000') : mockUrl
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -38,12 +46,16 @@ export default defineConfig({
   // reused server was started by somebody else and never received the `env`
   // below, so it would answer signed-out and fail the suite misleadingly.
   webServer: [
-    {
-      command: 'node ./e2e/mock-api.mjs',
-      url: 'http://127.0.0.1:4010/healthz',
-      reuseExistingServer: !process.env.CI,
-      timeout: 30_000
-    },
+    ...(live
+      ? []
+      : [
+          {
+            command: 'node ./e2e/mock-api.mjs',
+            url: `${mockUrl}/healthz`,
+            reuseExistingServer: !process.env.CI,
+            timeout: 30_000
+          }
+        ]),
     {
       command: 'pnpm exec next dev -p 3100',
       url: `${baseURL}/en`,
@@ -51,9 +63,9 @@ export default defineConfig({
       timeout: 180_000,
       env: {
         ...process.env,
-        API_BASE_URL: process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:4010',
+        API_BASE_URL: apiBaseUrl,
         E2E_AUTH_BYPASS: '1',
-        E2E_TENANT_ID: '00000000-0000-0000-0000-000000000001'
+        E2E_TENANT_ID: process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'
       }
     }
   ],

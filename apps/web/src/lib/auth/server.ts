@@ -53,7 +53,13 @@ export async function getServerApiContext(): Promise<ServerApiContext | null> {
   // working, that is the reason, and it is the guard doing its job.
   if (process.env.E2E_AUTH_BYPASS === '1' && process.env.NODE_ENV !== 'production') {
     return {
-      getAccessToken: async () => 'e2e-test-token',
+      // The token is OVERRIDABLE, because the literal below only satisfies
+      // the mock API. The real API verifies RS256 against the project JWKS
+      // (`current_user._verify`), so a hard-coded string can never
+      // authenticate against it; the live harness sets `E2E_ACCESS_TOKEN` to
+      // a short-lived token it minted for a seeded user. It is read behind
+      // the same bypass guard, so this adds no path a deployment can reach.
+      getAccessToken: async () => process.env.E2E_ACCESS_TOKEN ?? 'e2e-test-token',
       getTenantId: () => process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'
     }
   }
