@@ -246,7 +246,8 @@ export default async function DashboardPage({
           allCategories: tc('filters.allCategories'),
           project: tc('filters.project'),
           noProject: tc('filters.noProject'),
-          projectNarrows: tc('filters.projectNarrows')
+          projectNarrows: tc('filters.projectNarrows'),
+          directoryPending: tc('filters.directoryPending')
         }}
       />
 

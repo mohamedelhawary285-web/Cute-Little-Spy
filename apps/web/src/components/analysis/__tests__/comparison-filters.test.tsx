@@ -132,3 +132,40 @@ describe('the period picker', () => {
     expect(target).toContain('period_start=2026-12-01')
   })
 })
+
+describe('the competitor control with no options', () => {
+  it('says why it is empty instead of rendering a bare legend', () => {
+    // CodeRabbit, 13 Dec: the dashboard passes an empty company list, because
+    // no endpoint serves a tenant company directory yet -- the API exposes
+    // five operations and none of them lists companies. The control rendered
+    // `null` for that case, so the reader got a legend with nothing under it
+    // and could not tell "no competitors tracked" from "this failed to load".
+    render(
+      <ComparisonFilters
+        companies={[]}
+        values={{
+          competitorIds: [],
+          granularity: 'month',
+          periodStart: '2026-12-01',
+          regionId: null,
+          productCategoryId: null,
+          projectId: null
+        }}
+        labels={{ ...labels, directoryPending: 'The full list arrives with the directory routes' }}
+      />
+    )
+
+    expect(screen.getByText('The full list arrives with the directory routes')).toBeInTheDocument()
+    // And no phantom options: the legend must not sit above an empty list.
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+  })
+
+  it('still lists options when the directory does supply them', () => {
+    // The control: the empty state must not swallow a populated list.
+    renderFilters()
+    expect(
+      screen.queryByText('The full list arrives with the directory routes')
+    ).not.toBeInTheDocument()
+    expect(screen.queryAllByRole('checkbox').length).toBeGreaterThan(0)
+  })
+})

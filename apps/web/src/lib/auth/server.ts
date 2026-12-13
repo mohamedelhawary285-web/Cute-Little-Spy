@@ -32,9 +32,26 @@ export type ServerApiContext = {
 }
 
 export async function getServerApiContext(): Promise<ServerApiContext | null> {
-  // E2E-only deterministic bypass for Playwright server-component rendering.
-  // Enabled explicitly by test runner env; never a production auth path.
-  if (process.env.E2E_AUTH_BYPASS === '1') {
+  // E2E-only deterministic bypass, so Playwright can render the signed-in
+  // server components without a live Supabase session.
+  //
+  // Guarded by NODE_ENV as well as the env var, and that second guard is the
+  // one that matters. This function is the verified-identity source for every
+  // server component, and `multi-tenancy.md` SS4 makes those components the
+  // authorization boundary -- `proxy.ts` is never one. An env-var-only guard
+  // means a single stray `E2E_AUTH_BYPASS=1` in a deployed environment hands
+  // every server component an authenticated context with a hard-coded tenant
+  // id and no credentials: full cross-tenant read access, through the boundary,
+  // with no sign-in. A production build now cannot take this path at all,
+  // whatever the environment says, so the blast radius of that mistake is a
+  // failed test run rather than a tenant-isolation breach.
+  //
+  // `next build` sets NODE_ENV=production, and Playwright's webServer runs
+  // `pnpm start` against that build -- so the E2E suite needs
+  // `NODE_ENV=test` (or development) passed explicitly in
+  // `playwright.config.ts`, beside E2E_AUTH_BYPASS. If the bypass stops
+  // working, that is the reason, and it is the guard doing its job.
+  if (process.env.E2E_AUTH_BYPASS === '1' && process.env.NODE_ENV !== 'production') {
     return {
       getAccessToken: async () => 'e2e-test-token',
       getTenantId: () => process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'

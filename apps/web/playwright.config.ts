@@ -1,6 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000'
+// A DEDICATED port, not 3000. The suite signs itself in with
+// `E2E_AUTH_BYPASS`, which only the server Playwright starts receives, so a
+// developer's own server on 3000 would answer every request signed OUT and the
+// signed-in assertions would fail for a reason that looks nothing like the
+// cause. A separate port means that server is never reached by accident.
+const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:3100'
 
 export default defineConfig({
   testDir: './e2e',
@@ -12,8 +17,26 @@ export default defineConfig({
     baseURL,
     trace: 'on-first-retry'
   },
-  // `pnpm build` must have run before this: the tests run against the
-  // production server, not the development one.
+  // The suite runs against the DEVELOPMENT server, and that is forced by the
+  // security guard on the bypass rather than chosen for convenience.
+  //
+  // `getServerApiContext` honours `E2E_AUTH_BYPASS` only when NODE_ENV is not
+  // `production`, because that function is the verified-identity source for
+  // every server component and an env-var-only guard would mean one stray
+  // variable in a deployed environment granted full cross-tenant access with
+  // no sign-in. `next start` forces NODE_ENV=production and ignores an
+  // override -- measured, not assumed: under `pnpm start` with NODE_ENV=test
+  // the dashboard still rendered its signed-out state and no mock figure. So a
+  // production server cannot sign these tests in, by design.
+  //
+  // The trade: these runs no longer exercise the production build, so a defect
+  // that appears only under production bundling or minification would be
+  // missed here. That is a smaller risk than a bypass a deployment could
+  // enable, and `pnpm build` still runs as its own gate.
+  //
+  // `reuseExistingServer` is FALSE for the app server even outside CI: a
+  // reused server was started by somebody else and never received the `env`
+  // below, so it would answer signed-out and fail the suite misleadingly.
   webServer: [
     {
       command: 'node ./e2e/mock-api.mjs',
@@ -22,10 +45,10 @@ export default defineConfig({
       timeout: 30_000
     },
     {
-      command: 'pnpm start',
+      command: 'pnpm exec next dev -p 3100',
       url: `${baseURL}/en`,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      reuseExistingServer: false,
+      timeout: 180_000,
       env: {
         ...process.env,
         API_BASE_URL: process.env.E2E_API_BASE_URL ?? 'http://127.0.0.1:4010',

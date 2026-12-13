@@ -73,6 +73,9 @@ export type FilterLabels = {
   project?: string
   noProject?: string
   projectNarrows?: string
+  // Shown INSTEAD of the checkbox list when no competitor option exists, so
+  // the control says why it is empty rather than rendering a bare legend.
+  directoryPending?: string
 }
 
 export function ComparisonFilters({
@@ -155,7 +158,16 @@ export function ComparisonFilters({
 
       <fieldset className="flex flex-col gap-xs">
         <legend className="mb-xs text-xs text-muted-foreground">{labels.competitors}</legend>
-        {selectable.length === 0 ? null : (
+        {selectable.length === 0 ? (
+          // An empty option list is a STATE, not an absence. Rendering `null`
+          // here left a legend with nothing under it: the reader cannot tell a
+          // tenant with no tracked competitors from a screen that failed to
+          // load them, and on the dashboard -- which has no company list to
+          // pass, because no endpoint serves one yet -- that silent gap was
+          // every visit. T038's note settled the principle for this control
+          // already: a dead dropdown is worse than an honest one.
+          <p className="text-sm text-muted-foreground">{labels.directoryPending}</p>
+        ) : (
           <ul className="flex flex-wrap gap-sm">
             {selectable.map((company) => (
               <li key={company.id}>

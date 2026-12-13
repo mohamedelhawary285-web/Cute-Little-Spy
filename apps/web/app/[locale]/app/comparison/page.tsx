@@ -237,7 +237,8 @@ export default async function ComparisonPage({
           allCategories: t('filters.allCategories'),
           project: t('filters.project'),
           noProject: t('filters.noProject'),
-          projectNarrows: t('filters.projectNarrows')
+          projectNarrows: t('filters.projectNarrows'),
+          directoryPending: t('filters.directoryPending')
         }}
       />
 
