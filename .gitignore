@@ -288,3 +288,8 @@ logs/
 # shared agent briefs in .opencode/agents/ ARE committed, so ignore by exact
 # path rather than by a glob over that directory.
 .opencode/agents/code-clean.md
+
+# Same exception on the Claude side: .claude/agents/ is tracked (see above),
+# so this one local file is ignored by exact path. It is a scratch role note
+# written on one machine, not a shared agent brief.
+.claude/agents/project-manager.txt
