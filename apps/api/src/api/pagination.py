@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Generic, TypeVar
 from uuid import UUID
 
@@ -24,7 +24,19 @@ from pydantic import BaseModel
 
 from api.problems import problem
 
-__all__ = ["Cursor", "Limit", "Page", "decode_cursor", "encode_cursor", "page_of"]
+__all__ = [
+    "DEFAULT_LIMIT",
+    "MAX_LIMIT",
+    "Cursor",
+    "Limit",
+    "Page",
+    "decode_cursor",
+    "encode_cursor",
+    "iso_z",
+    "page",
+    "page_of",
+    "parse_cursor",
+]
 
 T = TypeVar("T")
 
@@ -83,3 +95,37 @@ def page_of(
         return rows, None
     last = rows[limit - 1]
     return rows[:limit], encode_cursor(key(last), row_id(last))
+
+
+def parse_cursor(cursor: str) -> tuple[str, UUID] | None:
+    """The raw (sort key, id) pair, or None when the cursor is not one of ours.
+
+    For routes that compare the key in SQL as text-cast values; `decode_cursor`
+    is the variant that parses the key and raises the problem itself.
+    """
+    try:
+        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
+        key, row_id = json.loads(raw.decode("utf-8"))
+        if not isinstance(key, str):
+            return None
+        return key, UUID(row_id)
+    except (ValueError, TypeError, UnicodeError):
+        return None
+
+
+def iso_z(value: datetime | None) -> str | None:
+    """ISO-8601 with an explicit `Z` (contract §1 "Time")."""
+    if value is None:
+        return None
+    return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def page(items: list[dict[str, Any]], limit: int, key: str) -> dict[str, Any]:
+    """Trim a `limit + 1` fetch to `limit` and derive the next cursor from it."""
+    more = len(items) > limit
+    items = items[:limit]
+    next_cursor = None
+    if more and items:
+        last = items[-1]
+        next_cursor = encode_cursor(str(last[key]), last["id"])
+    return {"items": items, "next_cursor": next_cursor}
