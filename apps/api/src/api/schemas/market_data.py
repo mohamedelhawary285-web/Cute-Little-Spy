@@ -1,0 +1,334 @@
+"""Request and response models for companies and the market-data dimensions
+(spec 004 `contracts/http-api.md`, `data-model.md` §2 and §4).
+
+The models are built from one table of field types per dimension, so a
+dimension's create, update and response shapes cannot drift apart. Three rules
+shape them:
+
+* **Decimals travel as strings.** `amount`, `rate_to_base`, `value` and
+  `confidence` are accepted as a JSON string or number and parsed as `Decimal`
+  -- the body is decoded with `parse_float=Decimal`, so a number never passes
+  through a binary float -- and returned as fixed-point strings. `amount` is
+  refused (`validation_failed`) when it has more than four decimal places or
+  eighteen digits, never rounded (data-model §4.4).
+* **`review_state` is never a field.** A body naming it is refused as
+  `review_state_not_writable` by `read_body`, before any validation or SQL.
+* **An update is partial.** A NOT NULL column given as `null` is invalid; a
+  nullable column given as `null` is cleared. A parent id the UPDATE grant
+  omits (e.g. a price's `product_id`) is refused with code `read_only`.
+"""
+
+from __future__ import annotations
+
+import json
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Annotated, Any, Literal, TypeVar
+from uuid import UUID
+
+from fastapi import Request
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StringConstraints,
+    ValidationError,
+    create_model,
+    model_validator,
+)
+from py_core.domain.market_data import (
+    COMPANIES,
+    DIMENSIONS,
+    PROVENANCE_READ,
+    Dimension,
+    amount_fits,
+)
+
+from api.pagination import iso_z
+from api.problems import problem
+from api.schemas.patch_body import _bounded_body, _code
+
+__all__ = ["MODELS", "DimensionModels", "out", "read_body"]
+
+M = TypeVar("M", bound=BaseModel)
+
+
+def _money(value: Decimal) -> Decimal:
+    if not amount_fits(value):
+        raise ValueError("more than 4 decimal places or 18 digits")
+    return value
+
+
+def _finite(value: Decimal) -> Decimal:
+    if not value.is_finite():
+        raise ValueError("not a finite number")
+    return value
+
+
+Text = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+]
+LongText = Annotated[str, StringConstraints(max_length=20_000)]
+Url = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)
+]
+Country = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
+Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+Money = Annotated[Decimal, Field(allow_inf_nan=False), AfterValidator(_money)]
+Rate = Annotated[Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_finite)]
+Share = Annotated[Decimal, Field(ge=0, le=1, allow_inf_nan=False)]
+Confidence = Annotated[
+    Decimal, Field(ge=0, le=1, decimal_places=2, allow_inf_nan=False)
+]
+Latitude = Annotated[float, Field(ge=-90, le=90, allow_inf_nan=False)]
+Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
+
+#: How a column behaves on create: `req` must be given; `null` may be omitted
+#: or null; `dflt` may be omitted (the database default applies) but not null.
+Kind = Literal["req", "null", "dflt"]
+
+_FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
+    "companies": {
+        "kind": (Literal["own", "competitor"], "req"),
+        "name": (Text, "req"),
+        "country": (Country, "null"),
+        "website": (Url, "null"),
+        "notes": (LongText, "null"),
+    },
+    "products": {
+        "company_id": (UUID, "req"),
+        "sku": (Text, "req"),
+        "name": (Text, "req"),
+        "category": (Text, "null"),
+    },
+    "features": {
+        "product_id": (UUID, "req"),
+        "name": (Text, "req"),
+        "description": (LongText, "null"),
+        "holds": (StrictBool, "dflt"),
+    },
+    "prices": {
+        "product_id": (UUID, "req"),
+        "amount": (Money, "req"),
+        "currency": (Currency, "req"),
+        "effective_from": (date, "req"),
+    },
+    "market-share": {
+        "value": (Share, "req"),
+        "period": (Text, "req"),
+        "subject_company_id": (UUID, "null"),
+        "subject_product_id": (UUID, "null"),
+        "subject_region_id": (UUID, "null"),
+    },
+    "revenue": {
+        "product_id": (UUID, "req"),
+        "amount": (Money, "req"),
+        "currency": (Currency, "req"),
+        "period": (Text, "req"),
+    },
+    "reviews": {
+        "product_id": (UUID, "req"),
+        "rating": (Annotated[int, Field(ge=1, le=5)], "req"),
+        "title": (Text, "null"),
+        "body": (LongText, "null"),
+    },
+    "messaging": {
+        "product_id": (UUID, "req"),
+        "channel": (Text, "req"),
+        "content": (
+            Annotated[str, StringConstraints(min_length=1, max_length=20_000)],
+            "req",
+        ),
+        "published_at": (datetime, "null"),
+    },
+    "headcount": {
+        "company_id": (UUID, "req"),
+        "count": (Annotated[int, Field(ge=0)], "req"),
+        "as_of": (date, "req"),
+    },
+    "locations": {
+        "region_id": (UUID, "req"),
+        "company_id": (UUID, "null"),
+        "name": (Text, "req"),
+        "address": (LongText, "null"),
+        "country": (Country, "req"),
+    },
+    "store-images": {
+        "product_id": (UUID, "req"),
+        "url": (Url, "req"),
+        "alt_text": (Text, "null"),
+    },
+    "fx-rates": {
+        "currency": (Currency, "req"),
+        "rate_to_base": (Rate, "req"),
+        "valid_from": (date, "req"),
+    },
+}
+
+_PROVENANCE_IN: dict[str, tuple[Any, Kind]] = {
+    "method": (Literal["manual", "mapped", "ai"], "dflt"),
+    "confidence": (Confidence, "null"),
+    "source_upload_id": (UUID, "null"),
+    "source_locator": (Text, "null"),
+}
+
+#: Keys a body may name only to be refused with `read_only`.
+_SERVER_COLUMNS = frozenset(
+    {"id", "tenant_id", "created_at", "updated_at", "archived_at"}
+)
+
+
+class _Body(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class _GeoBody(_Body):
+    """`{lat, long}` together or not at all (http-api.md, `locations`)."""
+
+    @model_validator(mode="after")
+    def _both_or_neither(self) -> _GeoBody:
+        given = {"lat", "long"} & self.model_fields_set
+        if len(given) == 1:
+            raise ValueError("lat and long are given together")
+        if given and (getattr(self, "lat") is None) != (getattr(self, "long") is None):
+            raise ValueError("lat and long are both null or both set")
+        return self
+
+
+def _field(tp: Any, kind: Kind, *, update: bool) -> tuple[Any, Any]:
+    if kind == "null":
+        return (tp | None, None)
+    if kind == "req" and not update:
+        return (tp, ...)
+    # Optional but never null: the `None` default is not validated, so an
+    # absent key passes while an explicit `null` fails the declared type.
+    return (tp, Field(default=None))
+
+
+def _build_in(dim: Dimension, *, update: bool) -> type[BaseModel]:
+    spec = {**_FIELDS[dim.slug], **_PROVENANCE_IN}
+    fields: dict[str, Any] = {
+        name: _field(tp, kind, update=update)
+        for name, (tp, kind) in spec.items()
+        if not (update and name in dim.create_only)
+    }
+    base: type[BaseModel] = _Body
+    if dim.geo:
+        fields["lat"] = (Latitude | None, None)
+        fields["long"] = (Longitude | None, None)
+        base = _GeoBody
+    if dim.fx:
+        # Request-only, never a column: handed to the 0055 trigger.
+        fields["expected_base_currency"] = (Currency | None, None)
+    suffix = "Update" if update else "Create"
+    return create_model(f"{dim.entity}{suffix}", __base__=base, **fields)
+
+
+def _out_type(dim: Dimension, name: str, tp: Any) -> Any:
+    if name in dim.decimals or name == "confidence":
+        return str
+    if tp is datetime:
+        return str
+    return tp
+
+
+def _build_out(dim: Dimension) -> type[BaseModel]:
+    spec = _FIELDS[dim.slug]
+    fields: dict[str, Any] = {"id": (UUID, ...)}
+    for name, (tp, kind) in spec.items():
+        t = _out_type(dim, name, tp)
+        fields[name] = (t | None, ...) if kind == "null" else (t, ...)
+    if dim.geo:
+        fields["lat"] = (float | None, ...)
+        fields["long"] = (float | None, ...)
+    for name in dim.read_only:
+        fields[name] = (str | None, ...)
+    fields.update(
+        review_state=(str, ...),
+        method=(str, ...),
+        confidence=(str | None, ...),
+        source_upload_id=(UUID | None, ...),
+        source_locator=(str | None, ...),
+        created_at=(str, ...),
+        updated_at=(str, ...),
+    )
+    return create_model(dim.entity, **fields)
+
+
+class DimensionModels:
+    """The four published models of one dimension."""
+
+    def __init__(self, dim: Dimension) -> None:
+        self.dim = dim
+        self.create = _build_in(dim, update=False)
+        self.update = _build_in(dim, update=True)
+        self.out = _build_out(dim)
+        self.page = create_model(
+            f"{dim.entity}Page",
+            items=(list[self.out], ...),  # type: ignore[name-defined]
+            next_cursor=(str | None, None),
+        )
+
+
+MODELS: dict[str, DimensionModels] = {
+    d.slug: DimensionModels(d) for d in (COMPANIES, *DIMENSIONS.values())
+}
+
+
+def out(dim: Dimension, row: Any) -> dict[str, Any]:
+    """A row as the response body: decimals as fixed-point strings,
+    timestamps as ISO-8601 Z, `geom` as `{lat, long}`."""
+    keys = [*dim.columns, *(("lat", "long") if dim.geo else ())]
+    body: dict[str, Any] = {}
+    for key in keys:
+        value = row[key]
+        if isinstance(value, Decimal):
+            value = format(value, "f")
+        elif isinstance(value, datetime):
+            value = iso_z(value)
+        body[key] = value
+    assert set(PROVENANCE_READ) <= set(body)
+    return body
+
+
+async def read_body(
+    request: Request, model: type[M], *, read_only: frozenset[str] = frozenset()
+) -> M:
+    """`read_patch`'s contract (spec 001) for a create or an update body, plus
+    the two things a market-data body needs that it does not do:
+
+    * `review_state` anywhere in the body is `review_state_not_writable` 422,
+      decided before validation and long before SQL (http-api.md);
+    * numbers are decoded as `Decimal`, never as a binary float, so an amount
+      reaches its precision check exactly as the caller wrote it.
+    """
+    raw = await _bounded_body(request)
+    try:
+        data = json.loads(raw, parse_float=Decimal) if raw else None
+    except (ValueError, UnicodeDecodeError):
+        data = None
+    if not isinstance(data, dict):
+        raise problem(
+            request, "validation_failed", errors=[{"field": "", "code": "invalid_body"}]
+        )
+    if "review_state" in data:
+        raise problem(request, "review_state_not_writable")
+
+    refused = read_only | _SERVER_COLUMNS
+    errors: list[dict[str, Any]] = [
+        {"field": key, "code": "read_only"} for key in sorted(data) if key in refused
+    ]
+    candidate = {k: v for k, v in data.items() if k not in refused}
+    try:
+        parsed = model.model_validate(candidate)
+    except ValidationError as exc:
+        for err in exc.errors():
+            loc = err.get("loc") or ()
+            errors.append({"field": str(loc[0]) if loc else "", "code": _code(err)})
+        parsed = None
+    if errors:
+        raise problem(request, "validation_failed", errors=errors)
+    assert parsed is not None
+    return parsed

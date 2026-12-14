@@ -1,0 +1,266 @@
+"""Generic CRUD for the market-data dimensions (spec 004 T034, T042).
+
+One concrete route per dimension and method, registered from the domain
+registry by `register_crud` -- never a literal `/{dimension}` path parameter,
+which would shadow `/tenant`, `/healthz` and `/readyz` by router order and
+publish one useless operation (see `market_data.py`'s module docstring).
+
+* **Read = any member, write = Owner/Admin/Analyst** (http-api.md, FR-008),
+  through `require_role`. `require_scope` is not used, for the reason
+  `market_data.py` records.
+* **Lists read the base tables under RLS**, newest first by `(created_at, id)`
+  with spec 001 cursor pagination, and accept exactly the parent ids the T042
+  table names for the dimension -- any other parameter is undeclared and so
+  ignored. The API adds no `review_state` filter: migration 0032 narrows a
+  Viewer to approved rows in the base-table policy itself.
+* **`GET /prices[/{id}]` and `GET /locations[/{id}]` are not here.** They are
+  the drill-through surface in `market_data.py`, with C18's opt-in
+  `review_state` parameter; this module registers only their writes.
+* **Writes never name `review_state`** and never call `audit.write`: the
+  per-table trigger is the sole audit writer (T032). Database refusals
+  propagate to the app's handler, which maps them by SQLSTATE and constraint
+  name (`problems.map_sqlstate`).
+"""
+
+import inspect
+import re
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from py_core.domain.market_data import DIMENSIONS, Dimension
+from py_core.services.market_data_service import MarketDataService
+
+from api.contract import contract
+from api.deps.active_tenant import TenantContext
+from api.deps.require_role import require_role
+from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
+from api.problems import problem
+from api.schemas.market_data import MODELS, out, read_body
+from api.schemas.patch_body import openapi_body
+
+__all__ = ["READERS", "WRITERS", "register_crud", "router"]
+
+READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
+WRITERS = ("owner", "admin", "analyst")
+
+Member = Annotated[TenantContext, Depends(require_role(*READERS))]
+Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
+ExpectedBase = Annotated[
+    str | None,
+    Header(alias="X-Expected-Base-Currency", pattern=r"^[A-Z]{3}$"),
+]
+
+#: Request-only fields: read from the body, never written as a column.
+_REQUEST_ONLY = ("expected_base_currency", "lat", "long")
+
+#: The type each T042 list parameter is declared with.
+_FILTER_TYPES: dict[str, Any] = {
+    "company_id": Annotated[UUID | None, Query()],
+    "product_id": Annotated[UUID | None, Query()],
+    "region_id": Annotated[UUID | None, Query()],
+    "currency": Annotated[str | None, Query(pattern=r"^[A-Z]{3}$")],
+}
+
+router = APIRouter(tags=["market-data"])
+
+
+def _name(dim: Dimension, verb: str, *, plural: bool = False) -> str:
+    """`list_products`, `create_fx_rate`, ... -- the operation's function name:
+    the slug for a list, the entity (CamelCase to snake_case) for one row."""
+    if plural:
+        return f"{verb}_{dim.slug.replace('-', '_')}"
+    snake = re.sub(r"(?<!^)(?=[A-Z])", "_", dim.entity).lower()
+    return f"{verb}_{snake}"
+
+
+def _values(dim: Dimension, body: Any) -> dict[str, Any]:
+    """The columns a body sets, with `{lat, long}` folded into `geom`."""
+    values = {
+        k: getattr(body, k) for k in body.model_fields_set if k not in _REQUEST_ONLY
+    }
+    if dim.geo and {"lat", "long"} & body.model_fields_set:
+        values["geom"] = (
+            None if body.lat is None else (body.lat, body.long)  # type: ignore[attr-defined]
+        )
+    return values
+
+
+def _expected(body: Any) -> str | None:
+    return getattr(body, "expected_base_currency", None)
+
+
+def _declare(func: Any, extra: dict[str, Any]) -> None:
+    """Publish `extra` (name -> annotation, default None unless a path id) as
+    keyword parameters of `func`, which takes them through `**kw`. This is how
+    one generic handler declares a per-dimension id name and filter set while
+    FastAPI still sees -- and publishes -- exactly those parameters."""
+    sig = inspect.signature(func)
+    params = [p for p in sig.parameters.values() if p.kind != p.VAR_KEYWORD]
+    for name, annotation in extra.items():
+        default = inspect.Parameter.empty if annotation is UUID else None
+        params.append(
+            inspect.Parameter(
+                name,
+                inspect.Parameter.KEYWORD_ONLY,
+                default=default,
+                annotation=annotation,
+            )
+        )
+    func.__signature__ = sig.replace(parameters=params)
+
+
+def register_crud(
+    target: APIRouter,
+    dim: Dimension,
+    *,
+    reads: bool = True,
+    id_param: str = "id",
+) -> list[str]:
+    """Register `dim`'s routes on `target`; return the function names added.
+
+    `id_param` names the path parameter, so the writes of `prices` and
+    `locations` share the template their existing reads publish
+    (`/prices/{price_id}`): OpenAPI treats two templates differing only in the
+    parameter name as the same path, and a document must not hold both.
+    """
+    models = MODELS[dim.slug]
+    path = f"/{dim.slug}"
+    item = f"{path}/{{{id_param}}}"
+    ident = {id_param: UUID}
+    added: list[str] = []
+
+    def add(func: Any, route: str, method: str, **kw: Any) -> None:
+        contract("draft")(func)
+        target.add_api_route(route, func, methods=[method], name=func.__name__, **kw)
+        added.append(func.__name__)
+
+    def service(request: Request, tenant: TenantContext) -> MarketDataService:
+        return MarketDataService(request.state.db, tenant.tenant_id)
+
+    if reads:
+
+        async def list_rows(
+            request: Request,
+            tenant: Member,
+            cursor: Cursor = None,
+            limit: Limit = DEFAULT_LIMIT,
+            **filters: Any,
+        ) -> dict[str, Any]:
+            after = decode_cursor(request, cursor) if cursor is not None else None
+            rows = await service(request, tenant).page(
+                dim, filters, after=after, limit=limit
+            )
+            items, next_cursor = page_of(
+                rows, limit, key=lambda r: r["created_at"], row_id=lambda r: r["id"]
+            )
+            return {"items": [out(dim, r) for r in items], "next_cursor": next_cursor}
+
+        # Exactly the dimension's T042 parameters, and no other.
+        _declare(list_rows, {f: _FILTER_TYPES[f] for f in dim.filters})
+        list_rows.__name__ = _name(dim, "list", plural=True)
+        add(
+            list_rows,
+            path,
+            "GET",
+            response_model=models.page,
+            summary=f"List {dim.slug}",
+        )
+
+        async def read_row(
+            request: Request, tenant: Member, **kw: Any
+        ) -> dict[str, Any]:
+            return out(dim, await service(request, tenant).get(dim, kw[id_param]))
+
+        _declare(read_row, ident)
+        read_row.__name__ = _name(dim, "read")
+        add(
+            read_row,
+            item,
+            "GET",
+            response_model=models.out,
+            summary=f"Read one of {dim.slug}",
+        )
+
+    async def create_row(request: Request, tenant: Writer) -> dict[str, Any]:
+        body = await read_body(request, models.create)
+        row = await service(request, tenant).create(
+            dim, _values(dim, body), expected_base_currency=_expected(body)
+        )
+        return out(dim, row)
+
+    create_row.__name__ = _name(dim, "create")
+    add(
+        create_row,
+        path,
+        "POST",
+        status_code=201,
+        response_model=models.out,
+        summary=f"Create one of {dim.slug} (always draft)",
+        openapi_extra=openapi_body(models.create),
+    )
+
+    async def update_row(request: Request, tenant: Writer, **kw: Any) -> dict[str, Any]:
+        body = await read_body(
+            request, models.update, read_only=frozenset(dim.create_only)
+        )
+        values = _values(dim, body)
+        if not values:
+            raise problem(
+                request,
+                "validation_failed",
+                errors=[{"field": "", "code": "empty_patch"}],
+            )
+        row = await service(request, tenant).update(
+            dim, kw[id_param], values, expected_base_currency=_expected(body)
+        )
+        return out(dim, row)
+
+    _declare(update_row, ident)
+    update_row.__name__ = _name(dim, "update")
+    add(
+        update_row,
+        item,
+        "PATCH",
+        response_model=models.out,
+        summary=f"Edit one of {dim.slug}",
+        openapi_extra=openapi_body(models.update),
+    )
+
+    async def delete_row(request: Request, tenant: Writer, **kw: Any) -> Response:
+        # DELETE has no body, so an FX delete names its expected base in the
+        # `X-Expected-Base-Currency` header (http-api.md §FX rates).
+        await service(request, tenant).delete(
+            dim, kw[id_param], expected_base_currency=kw.get("expected_base_currency")
+        )
+        return Response(status_code=204)
+
+    _declare(
+        delete_row,
+        {**ident, **({"expected_base_currency": ExpectedBase} if dim.fx else {})},
+    )
+    delete_row.__name__ = _name(dim, "delete")
+    add(
+        delete_row,
+        item,
+        "DELETE",
+        status_code=204,
+        response_class=Response,
+        summary=f"Delete one of {dim.slug}",
+    )
+    return added
+
+
+#: `prices` and `locations` keep their reads in `market_data.py`.
+_DRILL_THROUGH = frozenset({"prices", "locations"})
+
+#: ... under the path-parameter names those reads already publish.
+_ID_PARAMS = {"prices": "price_id", "locations": "location_id"}
+
+for _dim in DIMENSIONS.values():
+    register_crud(
+        router,
+        _dim,
+        reads=_dim.slug not in _DRILL_THROUGH,
+        id_param=_ID_PARAMS.get(_dim.slug, "id"),
+    )

@@ -1,0 +1,289 @@
+"""The market-data dimension registry and its value objects (spec 004 T030).
+
+Cites `data-model.md` §2 (the shared provenance + review block), §3 (the
+`app.review_state` enum) and §4 (each entity's own fields), and
+`contracts/http-api.md` for the URL slugs and the list filters.
+
+**Nothing here is input.** Every table and column name below is a constant the
+repository interpolates into SQL, so each one is checked against a strict
+identifier pattern when the registry is built -- a typo fails at import, never
+at a request.
+
+`review_state` appears only as a READ column. It is withheld from every client
+write grant (FR-006), so the write path must never name it: a dimension's
+`writable` set is what the service may put in an INSERT or UPDATE, and
+`review_state` is in none of them by construction.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from decimal import Decimal
+from enum import StrEnum
+from types import MappingProxyType
+from typing import Mapping
+
+__all__ = [
+    "COMPANIES",
+    "DEFAULT_METHOD",
+    "DIMENSIONS",
+    "PROVENANCE_READ",
+    "PROVENANCE_WRITABLE",
+    "REVIEW_STATES",
+    "Dimension",
+    "Method",
+    "ReviewState",
+    "amount_fits",
+    "by_slug",
+]
+
+_IDENT = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+class ReviewState(StrEnum):
+    """`app.review_state`, in declaration order (data-model §3). Type only:
+    no transition lives in spec 004; a client never writes it."""
+
+    DRAFT = "draft"
+    SUBMITTED = "submitted"
+    UNDER_REVIEW = "under_review"
+    CORRECTION_REQUESTED = "correction_requested"
+    RESUBMITTED = "resubmitted"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+REVIEW_STATES: tuple[str, ...] = tuple(s.value for s in ReviewState)
+
+
+class Method(StrEnum):
+    """The `method` CHECK set (data-model §2). Only `manual` is writable until
+    spec 006 drops `app.tg_method_manual_only()` (P0010); the other two are
+    still valid VALUES, so they reach the database and are refused there as
+    `provenance_method_not_yet_supported`, not as a shape error."""
+
+    MANUAL = "manual"
+    MAPPED = "mapped"
+    AI = "ai"
+
+
+#: What a create that names no `method` records: spec 004's only write path is
+#: manual entry.
+DEFAULT_METHOD = Method.MANUAL
+
+#: The provenance columns a client may write (data-model §2, the column grants).
+PROVENANCE_WRITABLE: tuple[str, ...] = (
+    "method",
+    "confidence",
+    "source_upload_id",
+    "source_locator",
+)
+
+#: The provenance + review block every response carries.
+PROVENANCE_READ: tuple[str, ...] = (
+    "review_state",
+    *PROVENANCE_WRITABLE,
+    "created_at",
+    "updated_at",
+)
+
+
+@dataclass(frozen=True)
+class Dimension:
+    """One market-data table as the API sees it.
+
+    `fields` are the table's own data columns, in response order. `create_only`
+    are columns a create sets but no update may change -- the parent ids the
+    `authenticated` UPDATE grant omits. `read_only` are returned but never
+    written by a client. `filters` are the list parameters http-api.md's
+    T042 table names for this dimension, and nothing else.
+    """
+
+    slug: str
+    table: str
+    entity: str
+    fields: tuple[str, ...]
+    create_only: tuple[str, ...] = ()
+    read_only: tuple[str, ...] = ()
+    filters: tuple[str, ...] = ()
+    decimals: tuple[str, ...] = ()
+    geo: bool = False
+    fx: bool = False
+
+    def __post_init__(self) -> None:
+        for name in (self.table, *self.fields, *self.read_only, *self.filters):
+            if not _IDENT.fullmatch(name):
+                raise ValueError(f"{self.slug}: {name!r} is not a plain identifier")
+        if "review_state" in self.fields or "review_state" in self.create_only:
+            raise ValueError(f"{self.slug}: review_state is never client-writable")
+        if not set(self.create_only) <= set(self.fields):
+            raise ValueError(f"{self.slug}: create_only must be a subset of fields")
+
+    @property
+    def writable(self) -> tuple[str, ...]:
+        """Every column a create may name (the INSERT grant, minus tenant_id)."""
+        return (*self.fields, *PROVENANCE_WRITABLE)
+
+    @property
+    def updatable(self) -> tuple[str, ...]:
+        """Every column an update may name (the UPDATE grant)."""
+        return tuple(c for c in self.writable if c not in self.create_only)
+
+    @property
+    def columns(self) -> tuple[str, ...]:
+        """Plain columns a read returns (`geom` is returned as lat/long)."""
+        own = tuple(c for c in self.fields if c != "geom")
+        return ("id", *own, *self.read_only, *PROVENANCE_READ)
+
+
+_PRODUCT_CHILD_FILTERS = ("product_id", "company_id")
+
+COMPANIES = Dimension(
+    slug="companies",
+    table="companies",
+    entity="Company",
+    fields=("kind", "name", "country", "website", "notes"),
+    read_only=("archived_at",),
+)
+
+DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
+    {
+        d.slug: d
+        for d in (
+            Dimension(
+                slug="products",
+                table="products",
+                entity="Product",
+                fields=("company_id", "sku", "name", "category"),
+                create_only=("company_id",),
+                filters=("company_id",),
+            ),
+            Dimension(
+                slug="features",
+                table="features",
+                entity="Feature",
+                fields=("product_id", "name", "description", "holds"),
+                create_only=("product_id",),
+                filters=_PRODUCT_CHILD_FILTERS,
+            ),
+            Dimension(
+                slug="prices",
+                table="prices",
+                entity="Price",
+                fields=("product_id", "amount", "currency", "effective_from"),
+                create_only=("product_id",),
+                decimals=("amount",),
+            ),
+            Dimension(
+                slug="market-share",
+                table="market_share",
+                entity="MarketShare",
+                fields=(
+                    "value",
+                    "period",
+                    "subject_company_id",
+                    "subject_product_id",
+                    "subject_region_id",
+                ),
+                filters=("company_id", "product_id", "region_id"),
+                decimals=("value",),
+            ),
+            Dimension(
+                slug="revenue",
+                table="revenue",
+                entity="Revenue",
+                fields=("product_id", "amount", "currency", "period"),
+                create_only=("product_id",),
+                filters=_PRODUCT_CHILD_FILTERS,
+                decimals=("amount",),
+            ),
+            Dimension(
+                slug="reviews",
+                table="reviews",
+                entity="Review",
+                fields=("product_id", "rating", "title", "body"),
+                create_only=("product_id",),
+                filters=_PRODUCT_CHILD_FILTERS,
+            ),
+            Dimension(
+                slug="messaging",
+                table="messaging",
+                entity="Messaging",
+                fields=("product_id", "channel", "content", "published_at"),
+                create_only=("product_id",),
+                filters=_PRODUCT_CHILD_FILTERS,
+            ),
+            Dimension(
+                slug="headcount",
+                table="headcount",
+                entity="Headcount",
+                fields=("company_id", "count", "as_of"),
+                create_only=("company_id",),
+                filters=("company_id",),
+            ),
+            Dimension(
+                slug="locations",
+                table="locations",
+                entity="Location",
+                fields=(
+                    "region_id",
+                    "company_id",
+                    "name",
+                    "address",
+                    "country",
+                    "geom",
+                ),
+                geo=True,
+            ),
+            Dimension(
+                slug="store-images",
+                table="store_images",
+                entity="StoreImage",
+                fields=("product_id", "url", "alt_text"),
+                create_only=("product_id",),
+                filters=_PRODUCT_CHILD_FILTERS,
+            ),
+            Dimension(
+                slug="fx-rates",
+                table="fx_rates",
+                entity="FxRate",
+                fields=("currency", "rate_to_base", "valid_from"),
+                filters=("currency",),
+                decimals=("rate_to_base",),
+                fx=True,
+            ),
+        )
+    }
+)
+
+
+def by_slug(slug: str) -> Dimension:
+    """The dimension for a URL slug, or `KeyError` (a programming error)."""
+    if slug == COMPANIES.slug:
+        return COMPANIES
+    return DIMENSIONS[slug]
+
+
+#: data-model §4.4/§4.6: at most four decimal places, at most eighteen digits.
+MAX_SCALE = 4
+MAX_DIGITS = 18
+
+
+def amount_fits(value: Decimal) -> bool:
+    """True when `value` is stored as given by `prices`/`revenue.amount`.
+
+    Mirrors `prices_amount_bounds_chk` exactly, so a refusal happens HERE --
+    before storage, never by rounding: finite, `scale <= 4`, and at most 18
+    digits in the fixed-point text Postgres prints for it (sign and point
+    removed). The scale is the value's own, trailing zeros included, as
+    Postgres keeps it: `1.00000` has scale 5 and is refused, like the CHECK.
+    """
+    if not value.is_finite():
+        return False
+    exponent = value.as_tuple().exponent
+    assert isinstance(exponent, int)  # finite
+    if -exponent > MAX_SCALE:
+        return False
+    digits = format(value, "f").replace("-", "").replace(".", "")
+    return len(digits) <= MAX_DIGITS
