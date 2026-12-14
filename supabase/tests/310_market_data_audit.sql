@@ -73,6 +73,9 @@ insert into public.store_images (tenant_id, product_id, url, method)
   values (:'acme', :'product_id', 'https://cdn.example/img/sku-1.jpg', 'manual');
 select id as image_id from public.store_images where tenant_id = :'acme' limit 1 \gset
 
+-- 0055: an fx_rates write by a client role names the base it expects.
+select set_config('app.expected_base_currency',
+  (select base_currency from public.tenants where id = :'acme'), true) as _ \gset
 insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
   values (:'acme', 'USD', 3.75, current_date, 'manual');
 select id as fx_id from public.fx_rates where tenant_id = :'acme' limit 1 \gset

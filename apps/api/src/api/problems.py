@@ -57,6 +57,8 @@ PROBLEMS: dict[str, int] = {
     "company_in_use": 409,
     "duplicate_sku": 409,
     "duplicate_fx_rate": 409,
+    "base_currency_moved": 409,
+    "expected_base_currency_required": 422,
     # spec 010 — analysis routes (contracts/http-api.md §6)
     "comparison_too_many_competitors": 422,
     "comparison_no_competitors": 422,
@@ -83,6 +85,9 @@ SQLSTATE_SLUGS: dict[str, str] = {
     # spec 004 §8 — raised by named triggers, unambiguous by code
     "P0009": "review_state_not_writable",
     "P0010": "provenance_method_not_yet_supported",
+    # 0055: raised only by tg_fx_rates_expected_base (004 data-model §4.12)
+    "P0023": "base_currency_moved",
+    "P0024": "expected_base_currency_required",
     # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
     "P0020": "validation_failed",
 }
@@ -257,6 +262,8 @@ DETAILS: dict[str, dict[str, str]] = {
         "company_in_use": "This company still has products.",
         "duplicate_sku": "A product with this SKU already exists.",
         "duplicate_fx_rate": "An exchange rate for this currency and date already exists.",
+        "base_currency_moved": "The workspace's base currency has changed. Reload it and recompute the rate.",
+        "expected_base_currency_required": "Name the base currency this rate was computed against.",
         "comparison_too_many_competitors": "Too many competitors are selected.",
         "comparison_no_competitors": "Select at least one competitor.",
         "analysis_granularity_invalid": "That time granularity is not valid.",
@@ -295,6 +302,8 @@ DETAILS: dict[str, dict[str, str]] = {
         "company_in_use": "لا تزال لهذه الشركة منتجات.",
         "duplicate_sku": "يوجد منتج بهذا الرمز بالفعل.",
         "duplicate_fx_rate": "يوجد سعر صرف لهذه العملة وهذا التاريخ بالفعل.",
+        "base_currency_moved": "تغيّرت العملة الأساسية لمساحة العمل. أعد تحميلها ثم أعد حساب السعر.",
+        "expected_base_currency_required": "حدّد العملة الأساسية التي حُسب هذا السعر على أساسها.",
         "comparison_too_many_competitors": "تم اختيار عدد كبير جدًا من المنافسين.",
         "comparison_no_competitors": "اختر منافسًا واحدًا على الأقل.",
         "analysis_granularity_invalid": "الدقة الزمنية هذه غير صالحة.",

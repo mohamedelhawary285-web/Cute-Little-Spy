@@ -57,6 +57,9 @@ select id as b_location from public.locations where tenant_id = :'tenant_b' limi
 insert into public.store_images (tenant_id, product_id, url, method)
   values (:'tenant_b', :'b_product', 'https://cdn.example/b.jpg', 'manual');
 select id as b_image from public.store_images where tenant_id = :'tenant_b' limit 1 \gset
+-- 0055: an fx_rates write by a client role names the base it expects.
+select set_config('app.expected_base_currency',
+  (select base_currency from public.tenants where id = :'tenant_b'), true) as _ \gset
 insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
   values (:'tenant_b', 'USD', 3.75, current_date, 'manual');
 select id as b_fx from public.fx_rates where tenant_id = :'tenant_b' limit 1 \gset
