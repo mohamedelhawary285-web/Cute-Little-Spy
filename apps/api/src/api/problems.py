@@ -83,6 +83,8 @@ SQLSTATE_SLUGS: dict[str, str] = {
     # spec 004 §8 — raised by named triggers, unambiguous by code
     "P0009": "review_state_not_writable",
     "P0010": "provenance_method_not_yet_supported",
+    # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
+    "P0020": "validation_failed",
 }
 
 # 23503/23505/23514 are shared by several conditions; resolved by constraint

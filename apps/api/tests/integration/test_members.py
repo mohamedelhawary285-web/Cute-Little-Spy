@@ -241,7 +241,9 @@ async def test_list_shape_and_pagination(api, world, token_factory) -> None:
     assert str(world["outsider"]["id"]) not in seen
 
 
-@pytest.mark.parametrize("query", ("limit=0", "limit=201", "limit=x", "cursor=not-a-cursor"))
+@pytest.mark.parametrize(
+    "query", ("limit=0", "limit=201", "limit=x", "cursor=not-a-cursor")
+)
 async def test_list_bounds_are_validated(api, world, token_factory, query) -> None:
     r = await api.get(
         f"/members?{query}",

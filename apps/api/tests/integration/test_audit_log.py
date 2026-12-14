@@ -270,7 +270,7 @@ async def _truth(
 
 
 async def _get_all(api, headers, **params) -> dict[str, Any]:
-    r = await api.get("/audit-log", headers=headers, params={"limit": 500, **params})
+    r = await api.get("/audit-log", headers=headers, params={"limit": 200, **params})
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -293,8 +293,7 @@ async def test_owner_and_admin_read_the_audit_log(
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    assert set(body) == {"items", "limit", "offset", "next_offset"}
-    assert body["limit"] == 50 and body["offset"] == 0
+    assert set(body) == {"items", "next_cursor"}
 
 
 @pytest.mark.parametrize(
@@ -345,7 +344,7 @@ async def test_only_the_acting_tenants_rows_and_newest_first(
     body = await _get_all(api, _as(world, token_factory))
     ids = [item["id"] for item in body["items"]]
     assert ids == await _truth(world["op"], world["a"])
-    assert body["next_offset"] is None
+    assert body["next_cursor"] is None
     b_ids = set(await _truth(world["op"], world["b"]))
     assert not b_ids & set(ids)
     assert "globex-only" not in json.dumps(body)
@@ -468,9 +467,9 @@ async def test_filter_by_time_window(api, world, token_factory) -> None:
         ({"to": "2026-13-01T00:00:00Z"}, "to"),
         ({"from": "2026-12-02T00:00:00Z", "to": "2026-12-01T00:00:00Z"}, "from"),
         ({"limit": "0"}, "limit"),
-        ({"limit": "501"}, "limit"),
+        ({"limit": "201"}, "limit"),
         ({"limit": "ten"}, "limit"),
-        ({"offset": "-1"}, "offset"),
+        ({"cursor": "not-a-cursor"}, "cursor"),
         ({"format": "xml"}, "format"),
     ],
 )
@@ -491,28 +490,33 @@ async def test_pagination_walks_every_row_once(api, world, token_factory) -> Non
     truth = await _truth(world["op"], world["a"])
     assert len(truth) >= 8
     seen: list[int] = []
-    offset: int | None = 0
-    while offset is not None:
+    cursor: str | None = ""
+    while cursor is not None:
+        params: dict[str, Any] = {"limit": 3}
+        if cursor:
+            params["cursor"] = cursor
         r = await api.get(
-            "/audit-log",
-            headers=_as(world, token_factory),
-            params={"limit": 3, "offset": offset},
+            "/audit-log", headers=_as(world, token_factory), params=params
         )
         assert r.status_code == 200, r.text
         page = r.json()
-        assert page["limit"] == 3 and page["offset"] == offset
         assert len(page["items"]) <= 3
         seen += [i["id"] for i in page["items"]]
-        offset = page["next_offset"]
+        cursor = page["next_cursor"]
     assert seen == truth
 
 
-async def test_default_limit_and_offset_past_the_end(api, world, token_factory) -> None:
+async def test_a_cursor_past_the_last_row_is_an_empty_last_page(
+    api, world, token_factory
+) -> None:
+    from api.pagination import encode_cursor
+
+    past = encode_cursor("2000-01-01T00:00:00+00:00", 0)
     r = await api.get(
-        "/audit-log", headers=_as(world, token_factory), params={"offset": 10_000}
+        "/audit-log", headers=_as(world, token_factory), params={"cursor": past}
     )
     assert r.status_code == 200
-    assert r.json() == {"items": [], "limit": 50, "offset": 10_000, "next_offset": None}
+    assert r.json() == {"items": [], "next_cursor": None}
 
 
 # ---------------------------------------------------------------------------

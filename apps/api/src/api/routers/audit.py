@@ -36,6 +36,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 
+from api.pagination import decode_cursor, page_of
+from api.problems import ProblemException
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
@@ -51,7 +53,7 @@ _ACTION_RE = re.compile(r"^[a-z][a-z_]*\.[a-z][a-z_]*$")
 _MAX_TEXT = 200
 
 DEFAULT_LIMIT = 50
-MAX_LIMIT = 500
+MAX_LIMIT = 200
 
 #: Column order of both the JSON items and the CSV export.
 COLUMNS = (
@@ -172,8 +174,8 @@ async def read_audit_log(
     entity_id: Annotated[str | None, Query()] = None,
     from_: Annotated[str | None, Query(alias="from")] = None,
     to: Annotated[str | None, Query()] = None,
-    limit: Annotated[str | None, Query(description="1..500, default 50")] = None,
-    offset: Annotated[str | None, Query(description=">= 0, default 0")] = None,
+    limit: Annotated[str | None, Query(description="1..200, default 50")] = None,
+    cursor: Annotated[str | None, Query(max_length=512)] = None,
     format: Annotated[
         str | None, Query(description="`json` (default) or `csv`")
     ] = None,
@@ -207,9 +209,12 @@ async def read_audit_log(
     page_size = _parse_int(limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
     if page_size is None:
         errors.append({"field": "limit", "code": "out_of_range"})
-    skip = _parse_int(offset, 0, 0, 2**31 - 1)
-    if skip is None:
-        errors.append({"field": "offset", "code": "out_of_range"})
+    after = None
+    if cursor is not None:
+        try:
+            after = decode_cursor(request, cursor, row_id=int)
+        except ProblemException:
+            errors.append({"field": "cursor", "code": "invalid_cursor"})
 
     as_csv = format == "csv"
     if format not in (None, "json", "csv"):
@@ -220,7 +225,7 @@ async def read_audit_log(
 
     # `from` is inclusive and `to` exclusive: two adjacent windows never count
     # one entry twice. The CSV export takes every matching row -- it is the
-    # export, not a page -- while JSON pages with limit/offset.
+    # export, not a page -- while JSON pages by keyset cursor (http-api §1).
     sql = """
         select id, created_at, actor_id, actor_type::text as actor_type, action,
                entity_type, entity_id, metadata::text as metadata
@@ -231,15 +236,21 @@ async def read_audit_log(
            and ($4::uuid is null or entity_id = $4)
            and ($5::timestamptz is null or created_at >= $5)
            and ($6::timestamptz is null or created_at < $6)
-         order by created_at desc, id desc
     """
     args: list[Any] = [tenant.tenant_id, action, entity_type, entity_uuid, start, end]
+    if not as_csv and after is not None:
+        sql += " and (created_at, id) < ($7, $8)"
+        args += list(after)
+    sql += " order by created_at desc, id desc"
     if not as_csv:
         # One extra row tells whether another page exists, without a count(*).
-        sql += " limit $7 offset $8"
-        args += [page_size + 1, skip]  # type: ignore[operator]
+        sql += f" limit {int(page_size) + 1}"  # type: ignore[arg-type]
 
     rows = await request.state.db.fetch(sql, *args)
+    if not as_csv:
+        rows, next_cursor = page_of(
+            rows, page_size, key=lambda r: r["created_at"], row_id=lambda r: r["id"]
+        )  # type: ignore[arg-type]
     items = [_item(r) for r in rows]
 
     if as_csv:
@@ -252,11 +263,4 @@ async def read_audit_log(
             },
         )
 
-    has_more = len(items) > page_size  # type: ignore[operator]
-    items = items[:page_size]
-    return {
-        "items": items,
-        "limit": page_size,
-        "offset": skip,
-        "next_offset": skip + page_size if has_more else None,  # type: ignore[operator]
-    }
+    return {"items": items, "next_cursor": next_cursor}

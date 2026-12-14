@@ -96,6 +96,30 @@ _AUTH_PREFIX = "/auth/"
 _OPERATION = {"POST": "INSERT", "PUT": "UPDATE", "PATCH": "UPDATE", "DELETE": "DELETE"}
 
 
+def _db_problem(request: Request, exc: asyncpg.PostgresError) -> JSONResponse:
+    """spec 001 sql-interface §5: SQLSTATE -> slug; no database message ever
+    reaches a body. Used by the exception handler and for errors raised at
+    commit by deferred constraints."""
+    sqlstate = getattr(exc, "sqlstate", "") or ""
+    constraint = getattr(exc, "constraint_name", "") or ""
+    operation = _OPERATION.get(request.method.upper(), "")
+    slug = map_sqlstate(sqlstate, constraint, operation)
+    if slug == "internal_error":
+        log.error(
+            "unmapped database error %s on %s %s (request_id=%s)",
+            sqlstate,
+            request.method,
+            request.url.path,
+            getattr(request.state, "request_id", None),
+            exc_info=exc,
+        )
+    return _render(
+        problem(
+            request, slug, reason=reason_for_sqlstate(sqlstate, constraint, operation)
+        )
+    )
+
+
 def _render(exc: ProblemException) -> JSONResponse:
     return JSONResponse(
         exc.body(),
@@ -217,6 +241,11 @@ def create_app() -> FastAPI:
                     raise _RollBack
         except _RollBack:
             pass
+        except asyncpg.PostgresError as exc:
+            # Raised at COMMIT, by a deferred constraint trigger, after the
+            # handler had already chosen a 2xx: nothing was committed, so the
+            # answer is the mapped problem, never the success it replaced.
+            response = _db_problem(request, exc)
         # After the transaction has closed and the response is decided, never
         # before: FR-049.
         security_events.dispatch(request)
@@ -326,28 +355,6 @@ def create_app() -> FastAPI:
     async def _db_error_handler(
         request: Request, exc: asyncpg.PostgresError
     ) -> JSONResponse:
-        # spec 001 sql-interface §5: SQLSTATE -> slug, and no database message
-        # ever reaches a body. The transaction is rolled back by the 4xx/5xx
-        # rule in the request middleware.
-        sqlstate = getattr(exc, "sqlstate", "") or ""
-        constraint = getattr(exc, "constraint_name", "") or ""
-        operation = _OPERATION.get(request.method.upper(), "")
-        slug = map_sqlstate(sqlstate, constraint, operation)
-        if slug == "internal_error":
-            log.error(
-                "unmapped database error %s on %s %s (request_id=%s)",
-                sqlstate,
-                request.method,
-                request.url.path,
-                getattr(request.state, "request_id", None),
-                exc_info=exc,
-            )
-        return _render(
-            problem(
-                request,
-                slug,
-                reason=reason_for_sqlstate(sqlstate, constraint, operation),
-            )
-        )
+        return _db_problem(request, exc)
 
     return app
