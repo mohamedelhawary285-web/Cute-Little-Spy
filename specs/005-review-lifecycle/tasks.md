@@ -87,7 +87,7 @@ confirmed failing before its migration.
       but can never approve, in or out of scope; a submitted field observation cannot be edited or
       deleted by its submitter; a direct client `review_state` update is refused by the immutability
       trigger; in-review rows cannot be edited or deleted by any client path. (Claude Code)
-- [ ] T010 Migration `0030_review_transition.sql`: `app.transition_record(...)` (§3 of
+- [x] T010 Migration `0030_review_transition.sql`: `app.transition_record(...)` (§3 of
       `contracts/sql-interface.md`), `app.edit_approved_record(...)` (§5), `app.try_auto_approve(...)`
       (FR-011's mechanism: no-op unless the tenant enabled it, the record is `ai`, its confidence is
       at or above the tenant threshold and its dimension is listed; approves with a system-attributed
@@ -394,8 +394,11 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 ## Phase 8: Polish
 
 - [ ] T028 [P] Walk `quickstart.md` V1–V7 against a fresh `pnpm db:reset` and record the results
-- [ ] T029 Run `npm run db:check` and `pnpm db:verify`; confirm the full pgTAP suite is green
-      including the transition-matrix sweep's zero-invalid result
+- [x] T029 Run `npm run db:check` and `pnpm db:verify`; confirm the full pgTAP suite is green
+      including the transition-matrix sweep's zero-invalid result — **Ticked 2026-12-14 on
+      evidence:** `scripts/check_migrations.py --base origin/main` OK (48 migrations,
+      forward-only); CI on `main` @ `17647ee` green (`supabase db reset` + pgTAP from empty); local
+      `pnpm db:test` 43 files / 679 tests PASS, `420_transition_matrix.sql` included
 - [ ] T030 Mark the review routes `draft` in the OpenAPI document and record in
       `contracts/CHANGELOG.md` why they are not stable yet
 - [ ] T031 Run `/speckit-analyze` and resolve every CRITICAL
