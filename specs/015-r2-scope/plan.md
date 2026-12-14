@@ -160,11 +160,16 @@ apps/worker/src/worker/jobs/
 ├── ai_insight.py         # new
 └── ai_eval_trial.py      # new
 
-apps/web/app/[locale]/
-├── app/analysis/{price-positioning,share-trends,locations,positioning-map,gaps,promotions}/
-├── app/insights/, app/projects/[id]/, app/reports/{new,[id]}/, app/admin/usage/
-├── platform/{ai-usage,ai-config/versions}/
-└── components/{analysis,maps,insights,reports}/
+apps/web/
+├── app/[locale]/app/analysis/{price-positioning,share-trends,locations,positioning-map,gaps,promotions}/
+├── app/[locale]/app/{insights,projects/[id],reports/{new,[id]},admin/usage}/
+├── app/[locale]/platform/{ai-usage,ai-config/versions}/
+├── src/components/{analysis,maps,insights,reports,projects,admin}/
+├── src/lib/{analysis,api}/          # filter bar state, typed client calls
+├── messages/{en,ar}.json            # every new string
+└── e2e/                             # Playwright per route, en + ar
+
+tests/perf/analysis-r2.js            # k6, one scenario per R2 view kind (SC-002)
 ```
 
 **Structure Decision**: This uses the monorepo layout spec 001 established, with no new top-level
