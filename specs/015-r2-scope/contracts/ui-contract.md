@@ -24,7 +24,7 @@ before rendering. `proxy.ts` only refreshes the session and routes locales (Prin
 |---|---|---|---|
 | `/app/analysis/price-positioning` | price positioning detail | O A An V | S2 |
 | `/app/analysis/share-trends` | market share + trend charts | O A An V | S2 |
-| `/app/analysis/locations` | branch map: clusters, density toggle, nearest-competitor distance, unmapped list | O A An V | S2 |
+| `/app/analysis/locations` | branch map: clusters, density toggle, nearest-competitor distance, unmapped list. **Density** is a heat map weighted by approved branch count, togglable per company group (ours, competitors, all) | O A An V | S2 |
 | `/app/analysis/positioning-map` | two-axis scatter, axis pickers, not-plotted list | O A An V | S3 |
 | `/app/analysis/gaps` | ranked gap list with type filter and rank basis | O A An V | S3 |
 | `/app/insights` · `/app/insights/[id]` | list; detail with items, citations, stale-source flags, version history; edit mode for O A An | O A An V (read) | S4 |

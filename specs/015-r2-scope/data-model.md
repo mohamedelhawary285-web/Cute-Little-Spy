@@ -187,7 +187,7 @@ All changes are forward-only. Nothing on `origin/main` is edited.
 
 | Function | Returns | Slice |
 |---|---|---|
-| `app.record_timeline(entity_type, entity_id)` | data changes and transitions in time order, with field diffs | S8 |
+| `app.record_timeline(record_kind, entity_id)`, `record_kind` from an allow-list of history-bearing tables | data changes and transitions in time order, with field diffs | S8 |
 | `app.usage_month(tenant_id, month)` | totals plus the AI breakdown by purpose × provider (live from `ai_usage`) | S8 |
 | `app.ai_usage_detail(month)` | per tenant × purpose × provider: tokens, cost, latency, failure and fallback rates | S9 (platform) |
 

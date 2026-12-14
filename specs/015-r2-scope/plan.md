@@ -18,12 +18,15 @@ child spec (research R1). The technical approach, slice by slice:
 - **S1 Pilot must-fix.** No code. GitHub issues labelled `must-fix`, each closed only by a PR with a
   proving test. Gate 4 is a mechanical query (R19).
 - **S2 Analytical dashboards.**
-  - Five new snapshot view kinds and a `custom` period on **spec 010's snapshot machinery**:
+  - Three new snapshot view kinds (price positioning, share and trends, locations) and a
+    `custom` period on **spec 010's snapshot machinery**:
     `security invoker` aggregations over `v_approved_*`, the same compute, invalidation and
     hand-off (R2, R4).
   - The branch map uses MapLibre GL with PostGIS KNN for the nearest-competitor distance (R21, R22).
-  - S2 owns the shared extensions that S3, S4 and S7 reuse.
-- **S3 Positioning map and gaps.** Two more view kinds. The gap rule is the confirmed one (at most
+  - S2 owns the shared extensions that S3, S4, S5 and S7 reuse. That includes the single enum
+    migration adding all **six** R2 view kinds: three for S2, `positioning_map` and `gaps` for S3,
+    and `promotion_overlap` for S5.
+- **S3 Positioning map and gaps.** Two of the six view kinds. The gap rule is the confirmed one (at most
   one competitor present) with deterministic five-equal-width price bands (R5).
 - **S4 AI insights.**
   - The API builds the **fact pack as the caller**, through RLS. The worker only calls the adapter

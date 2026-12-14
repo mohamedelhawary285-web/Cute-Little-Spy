@@ -363,7 +363,7 @@ report in their language, and that a removed member stops receiving it.
 - **FR-025**: Users allowed to generate MUST be able to edit and save an insight. An edited insight MUST be marked human-edited, keep the AI-generated original, and record the editor and time.
 - **FR-026**: An insight item whose cited record can no longer be opened MUST be flagged as having a stale source.
 - **FR-027**: Insight generation MUST be refused with an explanatory message when the tenant has turned off external AI processing, has reached its monthly AI cap, or the insight purpose is disabled platform-wide. The request MUST NOT be silently served by another model class.
-- **FR-028**: Viewers MUST be able to read saved insights. Field Supervisors MUST NOT.
+- **FR-028**: Viewers MUST be able to read saved insights. (Field Supervisor exclusion is FR-009.)
 
 **Sales, revenue, campaigns and promotions (US5)**
 

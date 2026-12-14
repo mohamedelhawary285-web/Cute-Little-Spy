@@ -25,8 +25,9 @@ without that action and what is blocked by it.
 
 ## R2 — Analytical views extend spec 010's snapshot machinery; no second mechanism
 
-- **Decision**: Add five values to `app.analysis_view_kind`: `price_positioning`, `share_trends`,
-  `locations_map`, `positioning_map` and `gaps`. Each gets one `security invoker` aggregation
+- **Decision**: Add **six** values to `app.analysis_view_kind`, all in one migration owned by S2:
+  `price_positioning`, `share_trends` and `locations_map` (used by S2), `positioning_map` and
+  `gaps` (S3), and `promotion_overlap` (S5). Each gets one `security invoker` aggregation
   function over `v_approved_*` with an explicit `tenant_id` argument, the same shape as
   `app.analysis_comparison`. Each new function is registered in `app.analysis_compute`, which
   spec 010 built and which already handles freshness, inline-then-hand-off and dead-lettering. The
@@ -157,8 +158,10 @@ without that action and what is blocked by it.
 
 - **Decision**: S5 adds **no table**. The tabs read the R1 dimension endpoints `/revenue`,
   `/sales-estimates`, `/campaigns`, `/promotions` and `/messaging`, filtered by `?company_id=`. The
-  only new endpoint is the **promotion overlap** view, `GET /analysis/promotion-overlap`. It reads
-  `v_approved_promotions` for a date range so the cross-company view is approved-only (FR-001).
+  only new endpoint is the **promotion overlap** view, `GET /analysis/promotion-overlap`. It is
+  served by the `promotion_overlap` snapshot kind (R2), computed from `v_approved_promotions` for a
+  date range, so the cross-company view is approved-only (FR-001) and is invalidated like every
+  other analysis view.
   Reported versus estimated sales comes from the `method` column (`reported`, `estimated`,
   `observed`) already in `sales_estimates`, plus the separate `revenue` table, which is always
   reported.
@@ -197,7 +200,10 @@ without that action and what is blocked by it.
 ## R13 — Record history is a read model over two tables that already exist
 
 - **Decision**: `GET /{dimension}/{id}/history` (draft in R1) becomes stable in S8. It calls
-  `app.record_timeline(entity_type, entity_id)`, a `security invoker` function that merges
+  `app.record_timeline(record_kind, entity_id)`, where `record_kind` is a table name checked
+  against an allow-list of every table that carries `record_history` (all market dimensions,
+  `messaging`, `store_images` and the rest). `app.analysis_dimension` is not used, because it
+  covers only the analysed dimensions. The function is a `security invoker` function that merges
   `record_history` (data before and after) with `record_reviews` (transitions) in time order and
   computes field-level diffs. Access: Owner, Admin and Analyst, enforced by `require_role` **and**
   by the existing `record_history` and `record_reviews` select policies. Those policies are checked
@@ -254,6 +260,11 @@ without that action and what is blocked by it.
   - **A trial** is an `ai_eval_trial` worker job. It runs the P2.6 evaluation harness against the
     proposed snapshot **without applying it** and stores score, cost and latency in `ai_eval_runs`.
   - All routes stay under `/platform/ai-config/*`, with the service role and per-call audit (P3.4).
+- **Trial metering**: trial calls have no tenant, so they cannot write `ai_usage`, whose
+  `tenant_id` is `NOT NULL` under Principle I. A nullable `tenant_id` is not an acceptable
+  workaround (D37 reasoning). Trial attempts are therefore metered **only** in
+  `ai_eval_runs.cost_usd`, and the platform usage screen shows trial spend as its own line beside
+  tenant usage. A test asserts that a trial writes no `ai_usage` row.
 - **Metrics (FR-043)** need `ai_usage.latency_ms`, `ai_usage.outcome`
   (`ok`/`error`/`timeout`/`rate_limited`/`schema_invalid`) and `ai_usage.fallback_depth`, plus the
   `config_version_id` the call was routed by. Spec 007 (P2.6) designs `ai_usage`. Any of these
@@ -268,7 +279,9 @@ without that action and what is blocked by it.
 
 ## R19 — Must-fix register: GitHub issues with a label, checked mechanically at Gate 4
 
-- **Decision**: Pilot feedback is filed as GitHub issues labelled `pilot-feedback`. The product
+- **Decision**: Pilot feedback is filed as GitHub issues labelled `pilot-feedback`. Issues hold
+  **descriptions and staging reproductions only, never tenant data**: the issue form says so,
+  because GitHub is outside the agreed residency (Principle VI). The product
   owner's triage adds exactly one of `must-fix`, `r2-candidate`, `r3` or `rejected` (FR-010). A
   must-fix issue is closed only by a PR that links it and adds a failing-then-passing test. The
   Gate 4 check is `gh issue list --label must-fix --state open`, which must return nothing

@@ -113,6 +113,10 @@ All are under `/platform/*`, need a `platform_admins` row, use the service role,
 | `POST /platform/ai-config/versions/{id}/apply` | make active; takes effect without a deploy (FR-045) | D→S |
 | `POST /platform/ai-config/versions/{id}/revert` | apply a copy of version `{id}` | D→S |
 
+**Retry (Principle VIII)**: a failed trial is retried by POSTing `/trial` again for the same
+version. The screen shows the error and a Retry button that does this. Trial cost is recorded in
+`ai_eval_runs.cost_usd` only, never in `ai_usage` (research R18).
+
 Added errors: `409 not_proposed` on applying a non-proposed version, and
 `422 provider_not_configured` when the config names a provider with no credential set.
 

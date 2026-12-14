@@ -47,7 +47,7 @@ Trigger `tg_insight_ai_content_immutable` rejects any update of `ai_content`, `f
 
 | Signature | Security | Guarantees |
 |---|---|---|
-| `app.record_timeline(p_entity_type app.analysis_dimension, p_entity_id uuid) → setof record` | invoker | `at, actor_id, kind ('change'|'transition'), from_state, to_state, field, before, after`, in time order. Returns nothing for a row the caller cannot read |
+| `app.record_timeline(p_record_kind text, p_entity_id uuid) → setof record` | invoker | `p_record_kind` must be in the allow-list of tables carrying `record_history`, else `22023` (research R13). Returns `at, actor_id, kind ('change'|'transition'), from_state, to_state, field, before, after`, in time order. Returns nothing for a row the caller cannot read |
 | `app.usage_month(p_tenant_id uuid, p_month date) → jsonb` | invoker, O/A | the totals equal the metered sources for the month. The current month is computed live (R17) |
 | `app.ai_usage_detail(p_month date) → setof record` | definer, platform only | per tenant × purpose × provider: tokens, cost, p50/p95 latency, failure rate, fallback rate |
 
