@@ -116,7 +116,7 @@ async def _audit(
         "region_id": row["region_id"],
     }
     await request.state.db.execute(
-        "select audit.write($1, $2, 'assignment', $3, $4::jsonb)",
+        "select audit.write($1, $2, 'user_assignment', $3, $4::jsonb)",
         tenant.tenant_id,
         action,
         row["id"],

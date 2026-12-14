@@ -421,7 +421,7 @@ async def test_leaving_field_supervisor_audits_role_and_each_withdrawal(
     assert role_row["entity_id"] == await _membership_id(world, "field_supervisor")
     withdrawn = [r for r in rows if r["action"] == "assignment.revoked"]
     assert {r["entity_id"] for r in withdrawn} == live
-    # The trigger names the table; the DELETE /assignments route says 'assignment'.
+    # The trigger and the routes both name the table, so one filter finds all.
     assert {r["entity_type"] for r in withdrawn} == {"user_assignment"}
 
 
@@ -600,13 +600,13 @@ async def test_assignment_grant_and_revoke_each_write_one_row(
     assert r.status_code == 201, r.text
     aid = uuid.UUID(r.json()["id"])
     await _exactly_one(
-        world, mark, "assignment.granted", "assignment", aid, owner["id"]
+        world, mark, "assignment.granted", "user_assignment", aid, owner["id"]
     )
 
     mark = await _mark(world["op"], world["t"])
     assert (await api.delete(f"/assignments/{aid}", headers=h)).status_code == 204
     await _exactly_one(
-        world, mark, "assignment.revoked", "assignment", aid, owner["id"]
+        world, mark, "assignment.revoked", "user_assignment", aid, owner["id"]
     )
 
     # Revoking again changes nothing, so it writes nothing.

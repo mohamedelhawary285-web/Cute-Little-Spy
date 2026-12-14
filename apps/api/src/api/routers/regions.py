@@ -252,7 +252,10 @@ async def update_region(
     changes = {
         f: {"from": before[f], "to": row[f]} for f in ordered if before[f] != row[f]
     }
-    await _audit(request, tenant, "region.updated", id, {"changes": changes})
+    if changes:
+        # A PATCH that changes nothing is not a change, and writes no row --
+        # as PATCH /tenant and a same-role member PATCH do (FR-039).
+        await _audit(request, tenant, "region.updated", id, {"changes": changes})
     return RegionOut(**_out(row))
 
 

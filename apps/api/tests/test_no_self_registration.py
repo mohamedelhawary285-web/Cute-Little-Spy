@@ -25,10 +25,18 @@ ADMIN_DSN = os.environ.get(
 )
 
 
-async def _accounts(conn: asyncpg.Connection) -> tuple[int, int]:
+async def _accounts(conn: asyncpg.Connection, since, newcomer: str) -> tuple[int, int]:
+    """Accounts this test could have created: the newcomer's address, and any
+    anonymous identity minted since it started. Counted narrowly, not as a
+    table total, because the local database is shared with other test runs
+    that legitimately create accounts of their own."""
     return tuple(
         await conn.fetchrow(
-            "select count(*), count(*) filter (where is_anonymous) from auth.users"
+            "select count(*) filter (where email = $2),"
+            " count(*) filter (where is_anonymous and created_at >= $1)"
+            " from auth.users",
+            since,
+            newcomer,
         )
     )
 
@@ -41,7 +49,9 @@ async def test_no_self_service_route_creates_an_account(jwks, monkeypatch) -> No
 
     conn = await asyncpg.connect(ADMIN_DSN)
     try:
-        before = await _accounts(conn)
+        since = await conn.fetchval("select now()")
+        before = await _accounts(conn, since, newcomer)
+        assert before == (0, 0)
 
         # GoTrue directly, as any browser holding the publishable key could.
         attempts = {
@@ -89,7 +99,7 @@ async def test_no_self_service_route_creates_an_account(jwks, monkeypatch) -> No
         assert link.status_code == 204 and reset.status_code == 204
         assert signin.status_code == 401
 
-        after = await _accounts(conn)
+        after = await _accounts(conn, since, newcomer)
         assert after == before, f"accounts went from {before} to {after}"
         assert (
             await conn.fetchval(
