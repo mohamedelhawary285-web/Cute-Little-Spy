@@ -105,6 +105,15 @@ class MembershipService:
         self.tenant_id = tenant_id
         self.repo = MembershipRepository(conn, tenant_id)
 
+    def _one(self, status: str, user_id: UUID) -> None:
+        """Every membership write must touch exactly one row. RLS refuses a
+        write by matching nothing, without an error; auditing that as a change
+        would record one that never happened. Zero rows is the same answer as
+        a member who is not there -- and the request rolls back, audit row
+        included."""
+        if not status.endswith(" 1"):
+            raise RecordNotFound(self.repo.table, user_id, self.tenant_id, write=True)
+
     async def _audit(
         self, action: str, entity_id: UUID, metadata: dict[str, Any]
     ) -> None:
@@ -127,12 +136,15 @@ class MembershipService:
         """Re-role a member. A no-op (same role) still passes the guards but is
         not a change, so it writes no audit row."""
         current = await self.repo.get_by_user(user_id, for_write=True)
-        await self.conn.execute(
-            "update public.memberships set role = $3::app.member_role"
-            " where tenant_id = $1 and user_id = $2",
-            self.tenant_id,
+        self._one(
+            await self.conn.execute(
+                "update public.memberships set role = $3::app.member_role"
+                " where tenant_id = $1 and user_id = $2",
+                self.tenant_id,
+                user_id,
+                role,
+            ),
             user_id,
-            role,
         )
         if current["role"] != role:
             await self._audit(
@@ -158,9 +170,12 @@ class MembershipService:
             current["id"],
             {"user_id": str(user_id), "role": current["role"]},
         )
-        await self.conn.execute(
-            "delete from public.memberships where tenant_id = $1 and user_id = $2",
-            self.tenant_id,
+        self._one(
+            await self.conn.execute(
+                "delete from public.memberships where tenant_id = $1 and user_id = $2",
+                self.tenant_id,
+                user_id,
+            ),
             user_id,
         )
 
@@ -174,16 +189,22 @@ class MembershipService:
         """
         recipient = await self.repo.get_by_user(to_user_id, for_write=True)
         await self.repo.get_by_user(from_user_id, for_write=True)
-        await self.conn.execute(
-            "update public.memberships set role = 'owner'"
-            " where tenant_id = $1 and user_id = $2",
-            self.tenant_id,
+        self._one(
+            await self.conn.execute(
+                "update public.memberships set role = 'owner'"
+                " where tenant_id = $1 and user_id = $2",
+                self.tenant_id,
+                to_user_id,
+            ),
             to_user_id,
         )
-        await self.conn.execute(
-            "update public.memberships set role = 'admin'"
-            " where tenant_id = $1 and user_id = $2",
-            self.tenant_id,
+        self._one(
+            await self.conn.execute(
+                "update public.memberships set role = 'admin'"
+                " where tenant_id = $1 and user_id = $2",
+                self.tenant_id,
+                from_user_id,
+            ),
             from_user_id,
         )
         await self._audit(
