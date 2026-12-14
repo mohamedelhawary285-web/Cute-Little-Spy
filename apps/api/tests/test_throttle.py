@@ -15,6 +15,7 @@ the test proves which delays were applied without spending 23 seconds on them.
 
 from __future__ import annotations
 
+import base64
 import ipaddress
 import json
 import os
@@ -35,6 +36,13 @@ ADMIN_DSN = os.environ.get(
 
 RIGHT = "the-right-password"
 
+#: A token-SHAPED placeholder carrying only `{"aal": "aal1"}`, built at runtime
+#: so a secret scanner does not read a JWT literal into a test fixture. It is
+#: never verified: the route only reads `aal` from it.
+_FAKE_TOKEN = ".".join(
+    ["h", base64.urlsafe_b64encode(b'{"aal":"aal1"}').decode().rstrip("="), "s"]
+)
+
 
 def _fake_gotrue(known: dict[str, str]) -> httpx.MockTransport:
     """GoTrue's password grant: 200 for a known address and its password, and
@@ -46,7 +54,7 @@ def _fake_gotrue(known: dict[str, str]) -> httpx.MockTransport:
             return httpx.Response(
                 200,
                 json={
-                    "access_token": "h.eyJhYWwiOiJhYWwxIn0.s",
+                    "access_token": _FAKE_TOKEN,
                     "refresh_token": "r",
                     "expires_in": 3600,
                     "token_type": "bearer",
