@@ -1,8 +1,8 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 22 operations** -- the figure SC-001 is claimed against, asserted by
-`test_operation_count` and printed with `-s`. It is every operation of
+**Covered: 78 operations** -- the figure SC-001 is claimed against, asserted by
+`test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
 - `GET /healthz`, `GET /readyz` -- no authentication, no tenant;
@@ -41,8 +41,10 @@ from __future__ import annotations
 import asyncio
 import os
 import random
+import sys
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
 import asyncpg
@@ -51,12 +53,21 @@ import pytest
 from api.contract import is_implemented, iter_api_routes
 from api.main import create_app
 
+# The spec-004 contract tables live beside the market-data integration tests.
+sys.path.insert(0, str(Path(__file__).with_name("integration")))
+import _market_data_fixtures as md  # noqa: E402
+
 ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
 )
 
 #: The SC-001 figure. Change it only together with the module docstring.
-EXPECTED_OPERATIONS = 22
+#: 22 (spec 001 + 010) + 56 (spec 004): twelve resources x five operations
+#: (`md.operations()`) = 60, less the four that already existed and are still
+#: counted in the 22 (`GET /prices`, `GET /prices/{price_id}`, `GET
+#: /locations`, `GET /locations/{location_id}`). Until the spec-004 routes
+#: merge, `create_app()` has only 22 and this test fails by design.
+EXPECTED_OPERATIONS = 78
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -91,14 +102,17 @@ class Probe:
     plain: Build | None = None
     expect_own: str | None = None
     ids: tuple[Build, ...] = field(default_factory=tuple)
+    headers: dict[str, str] = field(default_factory=dict)
 
 
-def _r(method: str, url: str, body: dict[str, str] | None = None) -> Build:
-    """A request template; `{name}` in the url or a body value takes an id."""
+def _r(method: str, url: str, body: dict[str, Any] | None = None) -> Build:
+    """A request template; `{name}` in the url or a body string takes an id."""
     return lambda i: (
         method,
         url.format(**i),
-        None if body is None else {k: v.format(**i) for k, v in body.items()},
+        None
+        if body is None
+        else {k: v.format(**i) if isinstance(v, str) else v for k, v in body.items()},
     )
 
 
@@ -184,6 +198,18 @@ PROBES: dict[str, Probe] = {
         )
     ),
 }
+# Spec 004 market data: every operation from the contract tables. The four
+# spec-010 entries above are kept as written (setdefault).
+for _op, (_plain, _own, _ids, _hdr) in md.sweep_requests().items():
+    PROBES.setdefault(
+        _op,
+        Probe(
+            plain=_r(*_plain) if _plain else None,
+            expect_own=_own,
+            ids=tuple(_r(*x) for x in _ids),
+            headers=_hdr,
+        ),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -191,36 +217,9 @@ PROBES: dict[str, Probe] = {
 # ---------------------------------------------------------------------------
 
 
-_STOCK = """
-with t as (insert into public.tenants (name, slug, country, base_currency, default_locale,
-                                       status)
-           values ($1, $1, 'SA', 'SAR', 'en', 'active') returning id),
-     r as (insert into public.regions (tenant_id, name_en, name_ar, country)
-           select id, $1, $1, 'SA' from t returning id),
-     c as (insert into public.companies (tenant_id, kind, name, country, method, review_state)
-           select id, 'own', $1, 'SA', 'manual', 'approved' from t returning id),
-     p as (insert into public.products (tenant_id, company_id, sku, name, category, method,
-                                        review_state)
-           select t.id, c.id, 'SW-1', $1, 'widgets', 'manual', 'approved' from t, c
-           returning id),
-     f as (insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
-           select id, 'SAR', 1, '2026-01-01', 'manual' from t),
-     pr as (insert into public.prices (tenant_id, product_id, amount, currency, effective_from,
-                                       method, review_state)
-            select t.id, p.id, 10, 'SAR', '2026-12-01', 'manual', 'approved' from t, p
-            returning id),
-     l as (insert into public.locations (tenant_id, region_id, company_id, name, country,
-                                         method, review_state)
-           select t.id, r.id, c.id, $1, 'SA', 'manual', 'approved' from t, r, c
-           returning id)
-select t.id as tenant, r.id as region, c.id as company, pr.id as price, l.id as location
-  from t, r, c, pr, l
-"""
-
-
 async def _stock(op: asyncpg.Connection, label: str, tag: str, users: list) -> dict:
     """One tenant holding a row of every resource the surface exposes."""
-    ids = dict(await op.fetchrow(_STOCK, f"sweep-{label}-{tag}"))
+    ids = dict(await op.fetchrow(md.STOCK_SQL, f"sweep-{label}-{tag}", "own"))
     people = {}
     for role in ("owner", "analyst", "field_supervisor"):
         uid, email = uuid.uuid4(), f"{label}-{role[:5]}-{tag}@sweep.example"
@@ -378,9 +377,8 @@ async def test_cross_tenant(op: str, api, world, token_factory) -> None:
     if probe.plain is not None:
         req = probe.plain(a["ids"])
         check_shape(req)
-        r = await _send(
-            api, req, _headers(token_factory, a["owner"], a["ids"]["tenant"])
-        )
+        h = _headers(token_factory, a["owner"], a["ids"]["tenant"])
+        r = await _send(api, req, {**h, **probe.headers})
         assert r.status_code < 400, f"{op}: plain request refused: {r.text}"
         _assert_no_leak(r, foreign, op)
         if probe.expect_own:
@@ -395,6 +393,7 @@ async def test_cross_tenant(op: str, api, world, token_factory) -> None:
         check_shape(cross_req)
         rid = f"sweep-{uuid.uuid4()}"
         headers = _headers(token_factory, a["owner"], a["ids"]["tenant"], rid)
+        headers.update(probe.headers)
         cross = await _send(api, cross_req, headers)
         blind = await _send(api, unknown_req, headers)
         if "{" in route.path:
@@ -432,16 +431,14 @@ _SWITCH_LISTS = sorted(
     and PROBES[op].plain is not None
 )
 
-_TENANT_ROWS = """
-    select id::text from public.tenants where id = $1
-    union all select id::text from public.regions where tenant_id = $1
-    union all select id::text from public.companies where tenant_id = $1
-    union all select id::text from public.products where tenant_id = $1
-    union all select id::text from public.prices where tenant_id = $1
-    union all select id::text from public.locations where tenant_id = $1
-    union all select id::text from public.user_assignments where tenant_id = $1
-    union all select user_id::text from public.memberships where tenant_id = $1
-"""
+_TENANT_ROWS = (
+    "select id::text from public.tenants where id = $1"
+    + "".join(
+        f" union all select id::text from public.{t} where tenant_id = $1"
+        for t in ("regions", "user_assignments", *md.TABLES.values())
+    )
+    + " union all select user_id::text from public.memberships where tenant_id = $1"
+)
 
 
 def _row_keys(body: Any) -> set[str]:
