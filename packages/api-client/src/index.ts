@@ -608,7 +608,7 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: RoleChange
@@ -627,7 +627,7 @@ export interface Operations {
     "project_id"?: string | null
     "region_id"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: ComparisonResponse
@@ -637,7 +637,7 @@ export interface Operations {
     method: 'POST'
     path: '/assignments'
     contractStatus: 'stable'
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: AssignmentCreate
@@ -648,7 +648,7 @@ export interface Operations {
     method: 'POST'
     path: '/invitations'
     contractStatus: 'stable'
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: InvitationCreate
@@ -659,7 +659,7 @@ export interface Operations {
     method: 'POST'
     path: '/regions'
     contractStatus: 'stable'
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: RegionCreate
@@ -673,7 +673,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: unknown
@@ -691,7 +691,7 @@ export interface Operations {
     "project_id"?: string | null
     "region_id"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: ExecutiveResponse
@@ -714,7 +714,7 @@ export interface Operations {
     "limit"?: number
     "user_id"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: AssignmentPage
@@ -729,7 +729,7 @@ export interface Operations {
     "limit"?: number
     "status"?: "pending" | "accepted" | "revoked" | "superseded" | "expired" | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: InvitationPage
@@ -743,7 +743,7 @@ export interface Operations {
     "company_id"?: string | null
     "region_id"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
@@ -757,7 +757,7 @@ export interface Operations {
     "cursor"?: string | null
     "limit"?: number
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: MemberPage
@@ -772,7 +772,7 @@ export interface Operations {
     "granularity"?: string
     "period_start"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
@@ -787,7 +787,7 @@ export interface Operations {
     "limit"?: number
     "parent_region_id"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: RegionPage
@@ -823,7 +823,7 @@ export interface Operations {
     "limit"?: string | null
     "to"?: string | null
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: AuditLogPage
@@ -836,7 +836,7 @@ export interface Operations {
     pathParams: {
     "location_id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
@@ -856,7 +856,7 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
@@ -866,7 +866,7 @@ export interface Operations {
     method: 'GET'
     path: '/tenant'
     contractStatus: 'stable'
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
@@ -886,7 +886,7 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: unknown
@@ -899,7 +899,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: Invitation
@@ -912,7 +912,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: unknown
@@ -925,7 +925,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     response: unknown
@@ -943,7 +943,7 @@ export interface Operations {
     method: 'POST'
     path: '/members/transfer-ownership'
     contractStatus: 'stable'
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: OwnershipTransfer
@@ -970,7 +970,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: RegionUpdate
@@ -981,7 +981,7 @@ export interface Operations {
     method: 'PATCH'
     path: '/tenant'
     contractStatus: 'stable'
-    headers: {
+    headers?: {
     "X-Tenant-Id"?: string | null
     }
     body: {

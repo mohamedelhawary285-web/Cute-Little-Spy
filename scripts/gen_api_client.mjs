@@ -316,7 +316,11 @@ for (const operation of operations) {
     lines.push('    }')
   }
   if (headerFields.length > 0) {
-    lines.push('    headers: {')
+    // Optional as a whole when every header in it is: `X-Tenant-Id` is
+    // declared on each tenant-scoped operation, but the web wrapper sets it
+    // from the session, so a caller must not be forced to pass `headers`.
+    const allOptional = header.every((parameter) => !parameter.required)
+    lines.push(`    headers${allOptional ? '?' : ''}: {`)
     lines.push(...headerFields)
     lines.push('    }')
   }
