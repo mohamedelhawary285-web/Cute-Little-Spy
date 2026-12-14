@@ -14,9 +14,10 @@ alone — while the unrelated `23505` (a duplicate that matches no mapped
 constraint) and `23514` (a CHECK rejection, e.g. a review rating outside 1–5)
 keep their existing generic outcomes.
 
-`detail` is localised elsewhere (`Accept-Language`); it never names another
-tenant, an address, a token or a raw database message — the mapper only ever
-returns a slug and a status, so a database message cannot leak through it.
+`detail` is localised through `Accept-Language` (`DETAILS`, below); it never
+names another tenant, an address, a token or a raw database message — the
+mapper only ever returns a slug and a status, so a database message cannot leak
+through it, and every `detail` is a fixed catalogue string.
 """
 
 from __future__ import annotations
@@ -179,6 +180,133 @@ TITLES: dict[str, str] = {
 }
 
 
+#: The localised `detail`, per supported locale (spec 001 T028; the product's
+#: two locales, en and ar). Fixed strings only -- no placeholder is ever filled
+#: from a request, a row or an exception, which is what keeps another tenant,
+#: an address, a token and a database message out of every body. A slug with
+#: no entry falls back to its English title, then to the slug itself; the
+#: catalogue test (`tests/unit/test_problems.py`) holds every slug to an entry
+#: in both locales.
+#:
+#: The Arabic strings are first drafts awaiting a native-speaker review, the
+#: same status the web app's `messages/ar.json` entries were added under.
+DETAILS: dict[str, dict[str, str]] = {
+    "en": {
+        "unauthenticated": "Sign in to continue.",
+        "tenant_header_missing": "Choose a workspace for this request.",
+        "tenant_not_member": "You do not have access to this workspace.",
+        "tenant_suspended": "This workspace is suspended.",
+        "forbidden": "Your role does not allow this action.",
+        "out_of_scope": "This is outside the regions assigned to you.",
+        "not_found": "The requested item was not found.",
+        "validation_failed": "Some fields are invalid.",
+        "conflict": "This conflicts with the current state of the data.",
+        "last_owner_protected": "A workspace must keep at least one owner.",
+        "invitation_invalid": "This invitation is not valid.",
+        "rate_limited": "Too many requests. Try again in a minute.",
+        "redirect_not_allowed": "That redirect address is not allowed.",
+        "payload_too_large": "The request is too large.",
+        "internal_error": "Something went wrong. Try again later.",
+        "region_hierarchy_invalid": "That region hierarchy is not valid.",
+        "region_in_use": "This region is still in use.",
+        "assignment_target_not_yet_supported": "That assignment target is not supported yet.",
+        "assignment_role_invalid": "Only a field supervisor can hold an assignment.",
+        "platform_admin_conflict": "A platform administrator cannot be a workspace member.",
+        "self_approval_forbidden": "You cannot decide on a record you submitted or last edited.",
+        "invalid_transition": "That review step is not allowed from the record's current state.",
+        "review_state_not_writable": "The review state changes only through the review process.",
+        "provenance_method_not_yet_supported": "That source method is not supported yet.",
+        "market_share_subject_invalid": "The market share subject is not valid.",
+        "own_company_exists": "This workspace already has its own company.",
+        "cross_tenant_reference": "A referenced record was not found.",
+        "company_in_use": "This company still has products.",
+        "duplicate_sku": "A product with this SKU already exists.",
+        "duplicate_fx_rate": "An exchange rate for this currency and date already exists.",
+        "comparison_too_many_competitors": "Too many competitors are selected.",
+        "comparison_no_competitors": "Select at least one competitor.",
+        "analysis_granularity_invalid": "That time granularity is not valid.",
+        "analysis_period_invalid": "That period start is not valid.",
+        "role_not_permitted": "Your role cannot view this.",
+        "not_a_member": "You do not have access to this workspace.",
+    },
+    "ar": {
+        "unauthenticated": "سجّل الدخول للمتابعة.",
+        "tenant_header_missing": "اختر مساحة عمل لهذا الطلب.",
+        "tenant_not_member": "ليست لديك صلاحية الوصول إلى مساحة العمل هذه.",
+        "tenant_suspended": "مساحة العمل هذه موقوفة.",
+        "forbidden": "لا يسمح دورك بهذا الإجراء.",
+        "out_of_scope": "هذا خارج المناطق المسندة إليك.",
+        "not_found": "العنصر المطلوب غير موجود.",
+        "validation_failed": "بعض الحقول غير صالحة.",
+        "conflict": "يتعارض هذا مع الحالة الحالية للبيانات.",
+        "last_owner_protected": "يجب أن تحتفظ مساحة العمل بمالك واحد على الأقل.",
+        "invitation_invalid": "هذه الدعوة غير صالحة.",
+        "rate_limited": "طلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.",
+        "redirect_not_allowed": "عنوان إعادة التوجيه هذا غير مسموح به.",
+        "payload_too_large": "الطلب كبير جدًا.",
+        "internal_error": "حدث خطأ ما. حاول مرة أخرى لاحقًا.",
+        "region_hierarchy_invalid": "التسلسل الهرمي لهذه المنطقة غير صالح.",
+        "region_in_use": "هذه المنطقة لا تزال قيد الاستخدام.",
+        "assignment_target_not_yet_supported": "هدف الإسناد هذا غير مدعوم بعد.",
+        "assignment_role_invalid": "لا يُسند إلا إلى مشرف ميداني.",
+        "platform_admin_conflict": "لا يمكن لمسؤول المنصة أن يكون عضوًا في مساحة عمل.",
+        "self_approval_forbidden": "لا يمكنك البت في سجل قدّمته أو كنت آخر من عدّله.",
+        "invalid_transition": "خطوة المراجعة هذه غير مسموح بها من الحالة الحالية للسجل.",
+        "review_state_not_writable": "لا تتغير حالة المراجعة إلا عبر عملية المراجعة.",
+        "provenance_method_not_yet_supported": "طريقة المصدر هذه غير مدعومة بعد.",
+        "market_share_subject_invalid": "موضوع الحصة السوقية غير صالح.",
+        "own_company_exists": "لمساحة العمل هذه شركتها الخاصة بالفعل.",
+        "cross_tenant_reference": "لم يُعثر على سجل مرجعي.",
+        "company_in_use": "لا تزال لهذه الشركة منتجات.",
+        "duplicate_sku": "يوجد منتج بهذا الرمز بالفعل.",
+        "duplicate_fx_rate": "يوجد سعر صرف لهذه العملة وهذا التاريخ بالفعل.",
+        "comparison_too_many_competitors": "تم اختيار عدد كبير جدًا من المنافسين.",
+        "comparison_no_competitors": "اختر منافسًا واحدًا على الأقل.",
+        "analysis_granularity_invalid": "الدقة الزمنية هذه غير صالحة.",
+        "analysis_period_invalid": "بداية الفترة هذه غير صالحة.",
+        "role_not_permitted": "لا يسمح دورك بعرض هذا.",
+        "not_a_member": "ليست لديك صلاحية الوصول إلى مساحة العمل هذه.",
+    },
+}
+
+DEFAULT_LOCALE = "en"
+
+
+def negotiate_locale(accept_language: str | None) -> str:
+    """The supported locale an `Accept-Language` header prefers; `en` otherwise.
+
+    RFC 9110 §12.5.4: comma-separated ranges, each with an optional `q`. The
+    highest-q range whose primary subtag is supported wins; ties keep header
+    order; `q=0` means "not acceptable". A malformed header degrades to the
+    default rather than failing the request -- the header chooses a message
+    language and is never an authorization input (contract §1), so nothing
+    about it can turn a response into an error.
+    """
+    if not accept_language:
+        return DEFAULT_LOCALE
+    best, best_q = DEFAULT_LOCALE, -1.0
+    for part in accept_language[:500].split(","):
+        tag, _, params = part.strip().partition(";")
+        q = 1.0
+        params = params.strip()
+        if params.startswith("q="):
+            try:
+                q = float(params[2:])
+            except ValueError:
+                continue
+        primary = tag.strip().lower().split("-", 1)[0]
+        if primary in DETAILS and q > 0 and q > best_q:
+            best, best_q = primary, q
+    return best
+
+
+def localised_detail(slug: str, locale: str) -> str:
+    """The `detail` string for `slug` in `locale`, with the documented fallbacks."""
+    return DETAILS.get(locale, {}).get(slug) or DETAILS[DEFAULT_LOCALE].get(
+        slug, TITLES.get(slug, slug)
+    )
+
+
 class ProblemException(HTTPException):
     """An RFC 9457 problem, carried as an exception so a dependency can raise it.
 
@@ -195,19 +323,26 @@ class ProblemException(HTTPException):
         instance: str,
         errors: list[dict[str, Any]] | None = None,
         reason: str | None = None,
+        locale: str = DEFAULT_LOCALE,
     ) -> None:
         super().__init__(status_code=status)
         self.slug = slug
         self.instance = instance
         self.errors = errors
         self.reason = reason
+        self.locale = locale if locale in DETAILS else DEFAULT_LOCALE
+
+    def headers_out(self) -> dict[str, str]:
+        """`Content-Language` names the body's language; `Vary` keeps a cache
+        from serving one language's problem to a caller who asked for another."""
+        return {"Content-Language": self.locale, "Vary": "Accept-Language"}
 
     def body(self) -> dict[str, Any]:
         doc: dict[str, Any] = {
             "type": f"/problems/{self.slug}",
             "title": TITLES.get(self.slug, self.slug.replace("_", " ").title()),
             "status": self.status_code,
-            "detail": TITLES.get(self.slug, self.slug),
+            "detail": localised_detail(self.slug, self.locale),
             "instance": self.instance,
         }
         if self.errors is not None:
@@ -241,4 +376,9 @@ def problem(
         instance=getattr(request.state, "request_id", "unknown"),
         errors=errors,
         reason=reason,
+        # getattr, like `instance` above: a problem must render even
+        # for a request object that carries no headers.
+        locale=negotiate_locale(
+            (getattr(request, "headers", None) or {}).get("accept-language")
+        ),
     )

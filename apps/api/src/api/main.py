@@ -173,7 +173,7 @@ def create_app() -> FastAPI:
                 prob.body(),
                 status_code=prob.status_code,
                 media_type="application/problem+json",
-                headers={"Retry-After": "60"},
+                headers={"Retry-After": "60", **prob.headers_out()},
             )
         return await call_next(request)
 
@@ -220,6 +220,7 @@ def create_app() -> FastAPI:
             exc.body(),
             status_code=exc.status_code,
             media_type="application/problem+json",
+            headers=exc.headers_out(),
         )
 
     return app
