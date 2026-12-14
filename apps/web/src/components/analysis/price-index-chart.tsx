@@ -1,5 +1,7 @@
 'use client'
 
+import { useCallback, useEffect, useRef, useState } from 'react'
+
 import {
   Bar,
   BarChart,
@@ -11,6 +13,8 @@ import {
   XAxis,
   YAxis
 } from 'recharts'
+
+import { useReducedMotion } from '@/lib/use-reduced-motion'
 
 /**
  * The price index chart (ui-contract §7, research R11): one bar per company,
@@ -56,13 +60,73 @@ export function PriceIndexChart({
     .sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || a.name.localeCompare(b.name))
     .filter((row) => row.index !== null)
 
+  // Recharts grows the bars frame by frame from JavaScript, and Playwright's
+  // `animations: 'disabled'` cannot stop a JS-driven animation — a screenshot
+  // taken mid-grow captures bars at half height. So the chart honours the
+  // user's `prefers-reduced-motion` setting instead (WCAG 2.3.3): when it
+  // matches, the bars render at their final geometry in one commit. Passing
+  // `false` explicitly (rather than Recharts' `'auto'`) makes that behaviour
+  // ours to guarantee, not a library default we would have to keep verifying.
+  const reducedMotion = useReducedMotion()
+  const animated = !reducedMotion
+
+  // `data-chart-ready` marks the figure as SETTLED for the visual suite: the
+  // bars are in the DOM at their final geometry with no animation pending.
+  //
+  // With the animation inactive the bars are final the moment they exist, so
+  // a MutationObserver on the chart's own subtree fires the signal when the
+  // bar layer appears — which is also the point where Recharts'
+  // `ResponsiveContainer` has measured its parent, because the chart renders
+  // nothing at all before that measurement (its initial size is -1x-1).
+  // Event-driven, never a wait for time. With the animation active the bars
+  // exist from the first frame at height 0, so the observer is not enough;
+  // `onAnimationEnd` — called by Recharts when the JS animation completes —
+  // sets the signal there instead.
+  const [ready, setReady] = useState(rows.length === 0)
+  const chartRef = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    if (ready || animated) {
+      return
+    }
+    const root = chartRef.current
+    if (!root) {
+      return
+    }
+    const settled = () => {
+      if (!root.querySelector('.recharts-bar-rectangle')) {
+        return false
+      }
+      setReady(true)
+      return true
+    }
+    if (settled()) {
+      return
+    }
+    const observer = new MutationObserver(() => {
+      if (settled()) {
+        observer.disconnect()
+      }
+    })
+    observer.observe(root, { childList: true, subtree: true })
+    return () => observer.disconnect()
+  }, [ready, animated])
+
+  // A stable identity: Recharts re-creates its animation whenever the
+  // `onAnimationEnd` prop changes identity, so an inline arrow here would
+  // cancel and restart the grow-in on every re-render of this component.
+  const handleAnimationEnd = useCallback(() => setReady(true), [])
+
   return (
-    <figure className="rounded-lg border bg-card p-md">
+    <figure
+      className="rounded-lg border bg-card p-md"
+      data-chart-ready={ready ? 'true' : undefined}
+    >
       <figcaption className="mb-sm text-sm font-medium text-foreground">
         {labels.heading}
       </figcaption>
       {rows.length === 0 ? null : (
-        <div style={{ width: '100%', height: 280 }} dir={dir}>
+        <div ref={chartRef} style={{ width: '100%', height: 280 }} dir={dir}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={rows}
@@ -102,7 +166,12 @@ export function PriceIndexChart({
                 }}
               />
               <ReferenceLine y={100} stroke="var(--chart-grid)" strokeDasharray="4 4" />
-              <Bar dataKey="index" radius={4}>
+              <Bar
+                dataKey="index"
+                radius={4}
+                isAnimationActive={animated ? 'auto' : false}
+                onAnimationEnd={handleAnimationEnd}
+              >
                 {rows.map((row) => (
                   <Cell
                     key={row.id}
