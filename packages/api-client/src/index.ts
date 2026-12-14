@@ -37,6 +37,22 @@ export type AssignmentPage = {
   "next_cursor"?: string | null
 }
 
+export type AuditEntry = {
+  "action": string
+  "actor_id": string | null
+  "actor_type": string
+  "created_at": string
+  "entity_id": string | null
+  "entity_type": string
+  "id": number
+  "metadata": Record<string, unknown>
+}
+
+export type AuditLogPage = {
+  "items": Array<AuditEntry>
+  "next_cursor": string | null
+}
+
 export type CompanyRef = {
   "archived"?: boolean
   "company_id": string
@@ -95,10 +111,6 @@ export type FeatureRow = {
   "cells": Record<string, "holds" | "does_not_hold" | "not_known">
   "feature_id": string
   "own_position": "leads" | "lags" | "level"
-}
-
-export type HTTPValidationError = {
-  "detail"?: Array<ValidationError>
 }
 
 export type Invitation = {
@@ -274,11 +286,15 @@ export type SignInRequest = {
 
 export type SnapshotState = "fresh" | "stale" | "computing"
 
-export type ValidationError = {
-  "ctx"?: Record<string, never>
-  "input"?: unknown
-  "loc": Array<string | number>
-  "msg": string
+export type ValidationProblem = {
+  "detail"?: string
+  "errors": Array<{
+  "code": unknown
+  "field": unknown
+}>
+  "instance": string
+  "status": number
+  "title": string
   "type": string
 }
 
@@ -309,6 +325,22 @@ export const assignmentOutSchema = z.object({
 export const assignmentPageSchema = z.object({
   items: z.array(assignmentOutSchema),
   next_cursor: z.union([z.string(), z.null()]).optional()
+})
+
+export const auditEntrySchema = z.object({
+  action: z.string(),
+  actor_id: z.union([z.string(), z.null()]),
+  actor_type: z.string(),
+  created_at: z.string(),
+  entity_id: z.union([z.string(), z.null()]),
+  entity_type: z.string(),
+  id: z.number().int(),
+  metadata: z.record(z.string(), z.unknown())
+})
+
+export const auditLogPageSchema = z.object({
+  items: z.array(auditEntrySchema),
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const companyRefSchema = z.object({
@@ -423,18 +455,6 @@ export const executiveResponseSchema = z.object({
   stale_since: z.union([z.string().datetime(), z.null()]).optional(),
   state: snapshotStateSchema,
   unconvertible_prices: z.number().int().optional()
-})
-
-export const validationErrorSchema = z.object({
-  ctx: z.object({}).optional(),
-  input: z.unknown().optional(),
-  loc: z.array(z.union([z.string(), z.number().int()])),
-  msg: z.string(),
-  type: z.string()
-})
-
-export const hTTPValidationErrorSchema = z.object({
-  detail: z.array(validationErrorSchema).optional()
 })
 
 export const memberRoleSchema = z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
@@ -556,6 +576,18 @@ export const signInRequestSchema = z.object({
   password: z.string()
 })
 
+export const validationProblemSchema = z.object({
+  detail: z.string().optional(),
+  errors: z.array(z.object({
+  code: z.unknown(),
+  field: z.unknown()
+})),
+  instance: z.string(),
+  status: z.number().int(),
+  title: z.string(),
+  type: z.string()
+})
+
 // ---------------------------------------------------------------------------
 // Operations
 // ---------------------------------------------------------------------------
@@ -576,6 +608,9 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: RoleChange
     response: Member
     responseStatus: 200
@@ -592,6 +627,9 @@ export interface Operations {
     "project_id"?: string | null
     "region_id"?: string | null
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: ComparisonResponse
     responseStatus: 200
   }
@@ -599,6 +637,9 @@ export interface Operations {
     method: 'POST'
     path: '/assignments'
     contractStatus: 'stable'
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: AssignmentCreate
     response: AssignmentOut
     responseStatus: 201
@@ -607,6 +648,9 @@ export interface Operations {
     method: 'POST'
     path: '/invitations'
     contractStatus: 'stable'
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: InvitationCreate
     response: Invitation
     responseStatus: 201
@@ -615,6 +659,9 @@ export interface Operations {
     method: 'POST'
     path: '/regions'
     contractStatus: 'stable'
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: RegionCreate
     response: RegionOut
     responseStatus: 201
@@ -626,8 +673,11 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   executive_dashboard_analysis_dashboard_executive_get: {
     method: 'GET'
@@ -640,6 +690,9 @@ export interface Operations {
     "product_category_id"?: string | null
     "project_id"?: string | null
     "region_id"?: string | null
+    }
+    headers: {
+    "X-Tenant-Id"?: string | null
     }
     response: ExecutiveResponse
     responseStatus: 200
@@ -661,6 +714,9 @@ export interface Operations {
     "limit"?: number
     "user_id"?: string | null
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: AssignmentPage
     responseStatus: 200
   }
@@ -673,6 +729,9 @@ export interface Operations {
     "limit"?: number
     "status"?: "pending" | "accepted" | "revoked" | "superseded" | "expired" | null
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: InvitationPage
     responseStatus: 200
   }
@@ -684,6 +743,9 @@ export interface Operations {
     "company_id"?: string | null
     "region_id"?: string | null
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -694,6 +756,9 @@ export interface Operations {
     query: {
     "cursor"?: string | null
     "limit"?: number
+    }
+    headers: {
+    "X-Tenant-Id"?: string | null
     }
     response: MemberPage
     responseStatus: 200
@@ -707,6 +772,9 @@ export interface Operations {
     "granularity"?: string
     "period_start"?: string | null
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -719,6 +787,9 @@ export interface Operations {
     "limit"?: number
     "parent_region_id"?: string | null
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: RegionPage
     responseStatus: 200
   }
@@ -728,7 +799,7 @@ export interface Operations {
     contractStatus: 'stable'
     body: MagicLinkRequest
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   password_reset_auth_password_reset_post: {
     method: 'POST'
@@ -736,7 +807,7 @@ export interface Operations {
     contractStatus: 'stable'
     body: PasswordResetRequest
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   read_audit_log_audit_log_get: {
     method: 'GET'
@@ -752,7 +823,10 @@ export interface Operations {
     "limit"?: string | null
     "to"?: string | null
     }
-    response: unknown
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
+    response: AuditLogPage
     responseStatus: 200
   }
   read_location_locations__location_id__get: {
@@ -761,6 +835,9 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "location_id": string
+    }
+    headers: {
+    "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
     responseStatus: 200
@@ -779,6 +856,9 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -786,6 +866,9 @@ export interface Operations {
     method: 'GET'
     path: '/tenant'
     contractStatus: 'stable'
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -803,8 +886,11 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   resend_invitation_invitations__id__resend_post: {
     method: 'POST'
@@ -812,6 +898,9 @@ export interface Operations {
     contractStatus: 'stable'
     pathParams: {
     "id": string
+    }
+    headers: {
+    "X-Tenant-Id"?: string | null
     }
     response: Invitation
     responseStatus: 201
@@ -823,8 +912,11 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   revoke_invitation_invitations__id__delete: {
     method: 'DELETE'
@@ -833,8 +925,11 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   sign_in_auth_sign_in_post: {
     method: 'POST'
@@ -848,9 +943,12 @@ export interface Operations {
     method: 'POST'
     path: '/members/transfer-ownership'
     contractStatus: 'stable'
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: OwnershipTransfer
     response: unknown
-    responseStatus: 200
+    responseStatus: 204
   }
   update_me_me_patch: {
     method: 'PATCH'
@@ -872,6 +970,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: RegionUpdate
     response: RegionOut
     responseStatus: 200
@@ -880,6 +981,9 @@ export interface Operations {
     method: 'PATCH'
     path: '/tenant'
     contractStatus: 'stable'
+    headers: {
+    "X-Tenant-Id"?: string | null
+    }
     body: {
   "ai_external_allowed"?: boolean
   "approved_edit_policy"?: "reopen_review" | "allow_with_audit"

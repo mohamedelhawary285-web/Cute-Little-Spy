@@ -35,6 +35,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
+from pydantic import BaseModel
 
 from api.pagination import decode_cursor, page_of
 from api.problems import ProblemException
@@ -154,11 +155,32 @@ def _to_csv(items: list[dict[str, Any]]) -> str:
     return _UTF8_BOM + buffer.getvalue()
 
 
+class AuditEntry(BaseModel):
+    id: int
+    created_at: str
+    actor_id: str | None
+    actor_type: str
+    action: str
+    entity_type: str
+    entity_id: str | None
+    metadata: dict[str, Any]
+
+
+class AuditLogPage(BaseModel):
+    """http-api §1: `next_cursor` is always present, null on the last page."""
+
+    items: list[AuditEntry]
+    next_cursor: str | None
+
+
 @router.get(
     "/audit-log",
     summary="Read the tenant's audit log",
     responses={
         200: {
+            # Documents the JSON page; the handler still builds it directly so
+            # the CSV branch can return its own `Response`.
+            "model": AuditLogPage,
             "description": "Audit entries, newest first. JSON by default; "
             "`?format=csv` returns `text/csv` (UTF-8 with a BOM).",
             "content": {"text/csv": {"schema": {"type": "string"}}},

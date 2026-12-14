@@ -104,3 +104,36 @@ def test_not_implemented() -> None:
         f"contracts/not_implemented.txt: {sorted(phantom)} -- remove their "
         "lines in the pull request that implements them"
     )
+
+
+def test_client_status_matches_the_snapshot() -> None:
+    """The generated client's `responseStatus` is the operation's declared
+    success status: a 204 stays 204 (it once fell back to 200 for any 2xx
+    without a body) and a 201 stays 201."""
+    import re
+
+    doc = json.loads((CONTRACTS_DIR / "openapi.foundation.json").read_text("utf-8"))
+    client = (CONTRACTS_DIR.parent / "packages/api-client/src/index.ts").read_text(
+        "utf-8"
+    )
+    generated = dict(
+        re.findall(r"\n  (\w+): \{\n[\s\S]*?\n    responseStatus: (\d{3})\n", client)
+    )
+    checked = 0
+    for operations in doc["paths"].values():
+        for operation in operations.values():
+            codes = sorted(
+                c for c in operation.get("responses", {}) if c.startswith("2")
+            )
+            with_body = [
+                c
+                for c in codes
+                if "application/json" in operation["responses"][c].get("content", {})
+            ]
+            expected = (with_body or codes or ["200"])[0]
+            assert generated.get(operation["operationId"]) == expected, operation[
+                "operationId"
+            ]
+            checked += 1
+    assert checked == len(generated)
+    assert "204" in generated.values() and "201" in generated.values()

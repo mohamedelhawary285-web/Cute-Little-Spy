@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 
 from api.deps.current_user import CurrentUser, current_user
 from api.problems import problem
@@ -112,9 +112,24 @@ async def resolve_tenant(request: Request, user: CurrentUser) -> TenantContext:
     return TenantContext(tenant_id=tenant_id, role=row["role"], assignments=assignments)
 
 
+#: The acting-tenant header, DECLARED so the OpenAPI document tells a client
+#: every tenant-scoped operation needs it. Only documentation: optional at the
+#: framework level so a missing header is `tenant_header_missing` and a
+#: malformed one `tenant_not_member` (http-api §1), not FastAPI's 422.
+TenantHeader = Annotated[
+    str | None,
+    Header(
+        alias="X-Tenant-Id",
+        description="The acting tenant's id. Required on every tenant-scoped "
+        "operation; missing -> tenant_header_missing (400).",
+    ),
+]
+
+
 async def active_tenant(
     request: Request,
     user: Annotated[CurrentUser, Depends(current_user)],
+    x_tenant_id: TenantHeader = None,
 ) -> TenantContext:
     return await resolve_tenant(request, user)
 

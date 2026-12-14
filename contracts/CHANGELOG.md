@@ -21,6 +21,13 @@ changes the decorator, `stable.txt`, `not_implemented.txt` or
   `errors: [{field, code}]` -- never FastAPI's default body, and never the
   submitted value. `rate_limited` carries `Retry-After`.
 - `packages/api-client` regenerated: 32 operations.
+- The document now says what the API does (review findings): every
+  tenant-scoped operation declares the `X-Tenant-Id` header; every operation
+  that validates input declares its 422 as the `validation_failed` problem
+  (`ValidationProblem`, `application/problem+json`) instead of FastAPI's
+  `HTTPValidationError`, which no response ever carried; `GET /audit-log`
+  declares its JSON page (`AuditLogPage`); and the generated client reports
+  `204` for the seven no-content operations instead of falling back to `200`.
 
 ## 2026-12-11 — spec 010 analysis routes registered as `draft` (T025)
 

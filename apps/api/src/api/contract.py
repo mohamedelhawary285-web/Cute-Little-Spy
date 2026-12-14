@@ -141,4 +141,57 @@ def openapi_document(app: Any) -> dict[str, Any]:
             status = statuses.get((path, method.upper()))
             if status:
                 operation["x-contract-status"] = status
+    _publish_validation_problem(doc)
     return doc
+
+
+#: The `validation_failed` problem the API actually returns (http-api §4), in
+#: place of FastAPI's default `HTTPValidationError`, which no response carries:
+#: the app's `RequestValidationError` handler renders this shape instead.
+_PROBLEM_SCHEMA: dict[str, Any] = {
+    "title": "ValidationProblem",
+    "type": "object",
+    "required": ["type", "title", "status", "instance", "errors"],
+    "properties": {
+        "type": {"type": "string", "const": "/problems/validation_failed"},
+        "title": {"type": "string"},
+        "status": {"type": "integer", "const": 422},
+        "detail": {"type": "string"},
+        "instance": {"type": "string"},
+        "errors": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["field", "code"],
+                "properties": {
+                    "field": {"type": ["string", "null"]},
+                    "code": {"type": ["string", "null"]},
+                },
+            },
+        },
+    },
+}
+
+
+def _publish_validation_problem(doc: dict[str, Any]) -> None:
+    """Every operation that validates input declares the 422 it really sends."""
+    schemas = doc.setdefault("components", {}).setdefault("schemas", {})
+    schemas.pop("HTTPValidationError", None)
+    schemas.pop("ValidationError", None)
+    schemas["ValidationProblem"] = _PROBLEM_SCHEMA
+    response = {
+        "description": "Validation failed",
+        "content": {
+            "application/problem+json": {
+                "schema": {"$ref": "#/components/schemas/ValidationProblem"}
+            }
+        },
+    }
+    for operations in (doc.get("paths") or {}).values():
+        for operation in operations.values():
+            if not isinstance(operation, dict):
+                continue
+            takes_input = operation.get("requestBody") or operation.get("parameters")
+            responses = operation.setdefault("responses", {})
+            if "422" in responses or takes_input:
+                responses["422"] = response
