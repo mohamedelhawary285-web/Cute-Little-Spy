@@ -4,6 +4,17 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-14 — spec 004 Wave 2: the market-data write surface, as `draft`
+
+- 56 new operations, all `x-contract-status: draft` (spec 004 http-api: "all routes start
+  `draft`"): `GET`/`POST /{d}` and `GET`/`PATCH`/`DELETE /{d}/{id}` for `companies`, `products`,
+  `features`, `market-share`, `revenue`, `reviews`, `messaging`, `headcount`, `store-images`,
+  `fx-rates`; and `POST`/`PATCH`/`DELETE` for `prices` and `locations`, whose reads already existed.
+- `GET /prices`, `/prices/{price_id}`, `/locations`, `/locations/{location_id}` gain the opt-in
+  `review_state` query parameter (C18). Without it they are unchanged.
+- New problem slugs: `base_currency_moved` (409), `expected_base_currency_required` (422).
+- `packages/api-client` regenerated: 88 operations, 64 schemas.
+
 ## 2026-12-14 — spec 001 Wave 1: the foundation surface implemented
 
 - Implemented, already `stable` in `stable.txt`, so removed from
