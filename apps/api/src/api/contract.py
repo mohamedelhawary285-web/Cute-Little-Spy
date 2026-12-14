@@ -9,6 +9,7 @@ only once a route's tables and RLS exist.
 
 from __future__ import annotations
 
+import copy
 from pathlib import Path
 from typing import Any, Callable, Literal
 
@@ -128,7 +129,11 @@ def openapi_document(app: Any) -> dict[str, Any]:
     Calls `FastAPI.openapi` unbound: `create_app` overrides the instance
     method with this function, so `app.openapi()` here would recurse forever.
     """
-    doc = FastAPI.openapi(app)
+    # A COPY: FastAPI caches the generated schema on the app and returns that
+    # same dict on every call, and the post-processing below consumes the
+    # routes' `x-` markers. Editing the cache in place made the second
+    # `/openapi.json` lose what the first published (review finding).
+    doc = copy.deepcopy(FastAPI.openapi(app))
     statuses: dict[tuple[str, str], str] = {}
     for route in iter_api_routes(app):
         status = getattr(route.endpoint, "__contract_status__", None)
@@ -193,6 +198,17 @@ def _publish_route_rules(doc: dict[str, Any]) -> None:
                     parameter["name"] == "X-Tenant-Id" or parameter["name"] in required
                 ):
                     parameter["required"] = True
+                    # Required means a value, not a null: drop the `null`
+                    # branch the optional-in-code declaration carries.
+                    schema = parameter.get("schema", {})
+                    branches = [
+                        b for b in schema.get("anyOf", []) if b.get("type") != "null"
+                    ]
+                    if len(branches) == 1:
+                        parameter["schema"] = {
+                            **{k: v for k, v in schema.items() if k != "anyOf"},
+                            **branches[0],
+                        }
             problems = operation.pop("x-problems", None)
             if not problems:
                 continue

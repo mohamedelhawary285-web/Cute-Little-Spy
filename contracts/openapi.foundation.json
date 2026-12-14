@@ -3379,16 +3379,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -3512,16 +3505,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -3621,16 +3607,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -3671,16 +3650,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -3744,16 +3716,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -3922,16 +3887,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4121,16 +4079,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4171,16 +4122,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4198,12 +4142,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "country": {
@@ -4352,16 +4298,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4405,16 +4344,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4465,16 +4397,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4492,12 +4417,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "country": {
@@ -4695,16 +4622,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4745,16 +4665,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4772,12 +4685,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "description": {
@@ -4902,16 +4817,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -4955,16 +4863,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5015,16 +4916,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5042,12 +4936,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "description": {
@@ -5199,16 +5095,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5249,16 +5138,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5276,12 +5158,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "currency": {
@@ -5290,16 +5174,9 @@
                     "type": "string"
                   },
                   "expected_base_currency": {
-                    "anyOf": [
-                      {
-                        "pattern": "^[A-Z]{3}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "title": "Expected Base Currency"
+                    "description": "The base currency this rate was computed against.",
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
                   },
                   "method": {
                     "enum": [
@@ -5317,9 +5194,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "Positive; at most 38 digits in fixed-point form.",
                     "title": "Rate To Base"
                   },
                   "source_locator": {
@@ -5457,16 +5336,9 @@
             "name": "X-Expected-Base-Currency",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "pattern": "^[A-Z]{3}$",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "X-Expected-Base-Currency"
+              "pattern": "^[A-Z]{3}$",
+              "title": "X-Expected-Base-Currency",
+              "type": "string"
             }
           },
           {
@@ -5475,16 +5347,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5571,16 +5436,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5631,16 +5489,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5658,12 +5509,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "currency": {
@@ -5672,16 +5525,9 @@
                     "type": "string"
                   },
                   "expected_base_currency": {
-                    "anyOf": [
-                      {
-                        "pattern": "^[A-Z]{3}$",
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "title": "Expected Base Currency"
+                    "description": "The base currency this rate was computed against.",
+                    "pattern": "^[A-Z]{3}$",
+                    "type": "string"
                   },
                   "method": {
                     "enum": [
@@ -5699,9 +5545,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "Positive; at most 38 digits in fixed-point form.",
                     "title": "Rate To Base"
                   },
                   "source_locator": {
@@ -5873,16 +5721,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5923,16 +5764,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -5960,12 +5794,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "count": {
@@ -6069,16 +5905,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6122,16 +5951,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6182,16 +6004,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6214,12 +6029,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "count": {
@@ -6387,16 +6204,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6443,16 +6253,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6569,16 +6372,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6630,16 +6426,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6740,16 +6529,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6792,16 +6574,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -6810,14 +6585,56 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
-                "dependentRequired": {
-                  "lat": [
-                    "long"
-                  ],
-                  "long": [
-                    "lat"
-                  ]
-                },
+                "allOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "lat": {
+                            "type": "number"
+                          },
+                          "long": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "lat",
+                          "long"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "lat": {
+                            "type": "null"
+                          },
+                          "long": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "lat",
+                          "long"
+                        ]
+                      },
+                      {
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "lat"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "long"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ],
                 "description": "`lat` and `long` together, or neither; on PATCH two explicit nulls clear the point and omitting both leaves it unchanged.",
                 "properties": {
                   "address": {
@@ -6852,12 +6669,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "country": {
@@ -6998,16 +6817,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7068,16 +6880,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7130,16 +6935,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7148,14 +6946,56 @@
             "application/json": {
               "schema": {
                 "additionalProperties": false,
-                "dependentRequired": {
-                  "lat": [
-                    "long"
-                  ],
-                  "long": [
-                    "lat"
-                  ]
-                },
+                "allOf": [
+                  {
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "lat": {
+                            "type": "number"
+                          },
+                          "long": {
+                            "type": "number"
+                          }
+                        },
+                        "required": [
+                          "lat",
+                          "long"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "lat": {
+                            "type": "null"
+                          },
+                          "long": {
+                            "type": "null"
+                          }
+                        },
+                        "required": [
+                          "lat",
+                          "long"
+                        ]
+                      },
+                      {
+                        "not": {
+                          "anyOf": [
+                            {
+                              "required": [
+                                "lat"
+                              ]
+                            },
+                            {
+                              "required": [
+                                "long"
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                ],
                 "description": "`lat` and `long` together, or neither; on PATCH two explicit nulls clear the point and omitting both leaves it unchanged.",
                 "properties": {
                   "address": {
@@ -7190,12 +7030,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "country": {
@@ -7401,16 +7243,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7451,16 +7286,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7535,12 +7363,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -7627,9 +7457,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "Between 0 and 1; at most 38 digits in fixed-point form.",
                     "title": "Value"
                   }
                 },
@@ -7693,16 +7525,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7746,16 +7571,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7806,16 +7624,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -7834,12 +7645,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -7926,9 +7739,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "Between 0 and 1; at most 38 digits in fixed-point form.",
                     "title": "Value"
                   }
                 },
@@ -8112,16 +7927,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8164,16 +7972,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8229,16 +8030,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8282,16 +8076,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8407,16 +8194,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8457,16 +8237,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8490,12 +8263,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "content": {
@@ -8617,16 +8392,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8670,16 +8438,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8730,16 +8491,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8763,12 +8517,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "content": {
@@ -8931,16 +8687,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -8983,16 +8732,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9008,9 +8750,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
                     "title": "Amount"
                   },
                   "confidence": {
@@ -9021,12 +8765,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "currency": {
@@ -9141,16 +8887,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9211,16 +8950,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9273,16 +9005,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9298,9 +9023,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
                     "title": "Amount"
                   },
                   "confidence": {
@@ -9311,12 +9038,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "currency": {
@@ -9456,16 +9185,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9506,16 +9228,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9551,12 +9266,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -9667,16 +9384,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9720,16 +9430,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9780,16 +9483,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -9820,12 +9516,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -9994,16 +9692,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10044,16 +9735,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10116,16 +9800,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10169,16 +9846,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10294,16 +9964,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10344,16 +10007,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10369,9 +10025,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
                     "title": "Amount"
                   },
                   "confidence": {
@@ -10382,12 +10040,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "currency": {
@@ -10503,16 +10163,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10556,16 +10209,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10616,16 +10262,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10641,9 +10280,11 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       }
                     ],
+                    "description": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
                     "title": "Amount"
                   },
                   "confidence": {
@@ -10654,12 +10295,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "currency": {
@@ -10817,16 +10460,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10867,16 +10503,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -10906,12 +10535,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -11033,16 +10664,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11086,16 +10710,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11146,16 +10763,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11185,12 +10795,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -11356,16 +10968,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11406,16 +11011,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11446,12 +11044,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -11560,16 +11160,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11613,16 +11206,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11673,16 +11259,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11713,12 +11292,14 @@
                         "type": "number"
                       },
                       {
+                        "pattern": "^-?(\\d+(\\.\\d*)?|\\.\\d+)([eE][-+]?\\d+)?$",
                         "type": "string"
                       },
                       {
                         "type": "null"
                       }
                     ],
+                    "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
                   "method": {
@@ -11808,16 +11389,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],
@@ -11860,16 +11434,9 @@
             "name": "X-Tenant-Id",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
               "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
-              "title": "X-Tenant-Id"
+              "title": "X-Tenant-Id",
+              "type": "string"
             }
           }
         ],

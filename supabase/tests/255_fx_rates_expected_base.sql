@@ -89,10 +89,19 @@ select throws_ok(
 -- ---------------------------------------------------------------------------
 select has_trigger('public', 'fx_rates', 'tg_fx_rates_aa_lock_first',
   'fx_rates takes the tenant FX lock at statement level, before row locks');
+-- As the OWNER (the viewer from 11 is still signed in, and RLS would filter
+-- the update to zero rows -- a no-op lives_ok would prove nothing), over two
+-- rates, asserting both actually changed.
+select tests.authenticate_as('own@fxb.example');
 select set_config('app.expected_base_currency', :'base', true) as _ \gset
-select lives_ok(
-  format($$update public.fx_rates set source_locator = 'bulk' where tenant_id = %L$$, :'acme'),
-  'a multi-row update under the lock succeeds');
+insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
+  values (:'acme', 'JPY', 0.025, current_date, 'manual');
+update public.fx_rates set source_locator = 'bulk' where tenant_id = :'acme';
+select is(
+  (select count(*) from public.fx_rates
+    where tenant_id = :'acme' and source_locator = 'bulk'),
+  2::bigint,
+  'a multi-row update under the lock changes both rates');
 
 -- ---------------------------------------------------------------------------
 -- 19-20. the base-row anchor is re-checked AFTER the lock, against the same

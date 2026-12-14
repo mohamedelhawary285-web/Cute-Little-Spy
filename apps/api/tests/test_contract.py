@@ -170,3 +170,14 @@ def test_the_document_publishes_what_the_routes_enforce() -> None:
     for name, schema in doc["components"]["schemas"].items():
         if name.endswith("Page") and "next_cursor" in schema.get("properties", {}):
             assert "next_cursor" in schema["required"], name
+
+
+def test_the_served_document_is_the_same_on_every_request() -> None:
+    """Review finding: post-processing edited FastAPI's cached schema in
+    place, so a second `/openapi.json` lost the FX 422 problem the first one
+    published. Two calls must give the same document."""
+    app = create_app()
+    first = json.dumps(app.openapi(), sort_keys=True)
+    second = json.dumps(app.openapi(), sort_keys=True)
+    assert first == second
+    assert "expected_base_currency_required" in second

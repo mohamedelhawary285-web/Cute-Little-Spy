@@ -139,24 +139,72 @@ _ONE_SUBJECT = {
 }
 
 
+#: A decimal sent as a string: plain or exponent notation, as `Decimal` parses
+#: it. The precision limits are stated per field in `_DECIMAL_LIMITS`.
+_DECIMAL_TEXT = r"^-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$"
+_DECIMAL_LIMITS = {
+    "amount": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
+    "rate_to_base": "Positive; at most 38 digits in fixed-point form.",
+    "value": "Between 0 and 1; at most 38 digits in fixed-point form.",
+    "confidence": "Between 0 and 1, at most 2 decimal places.",
+}
+
+#: `lat`/`long`: two numbers (set the point), two nulls (clear it), or neither
+#: key (create: no point; PATCH: unchanged). `dependentRequired` alone checks
+#: only that both KEYS are present, not that their values agree.
+_POINT = {
+    "oneOf": [
+        {
+            "required": ["lat", "long"],
+            "properties": {"lat": {"type": "number"}, "long": {"type": "number"}},
+        },
+        {
+            "required": ["lat", "long"],
+            "properties": {"lat": {"type": "null"}, "long": {"type": "null"}},
+        },
+        {"not": {"anyOf": [{"required": ["lat"]}, {"required": ["long"]}]}},
+    ]
+}
+
+
+def _tighten_decimals(properties: dict[str, Any]) -> None:
+    """Publish each decimal field's accepted string syntax and limits."""
+    for name, limits in _DECIMAL_LIMITS.items():
+        field = properties.get(name)
+        if not field:
+            continue
+        for branch in field.get("anyOf", []):
+            if branch.get("type") == "string":
+                branch["pattern"] = _DECIMAL_TEXT
+        field["description"] = limits
+
+
 def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
     """`openapi_extra` for a write body: the model, plus the rules the model
     alone cannot state (review findings: the document must say what the
     route enforces)."""
     extra = openapi_body(model)
     schema = extra["requestBody"]["content"]["application/json"]["schema"]
+    properties = schema.get("properties", {})
+    _tighten_decimals(properties)
     if dim.fx:
         schema["required"] = [*schema.get("required", []), "expected_base_currency"]
+        # Non-null: a null expectation cannot authorize the write (0055).
+        properties["expected_base_currency"] = {
+            "type": "string",
+            "pattern": r"^[A-Z]{3}$",
+            "description": "The base currency this rate was computed against.",
+        }
         extra["x-problems"] = _FX_PROBLEMS
     if dim.geo:
-        schema["dependentRequired"] = {"lat": ["long"], "long": ["lat"]}
+        schema.setdefault("allOf", []).append(_POINT)
         schema["description"] = (
             "`lat` and `long` together, or neither; on PATCH two explicit "
             "nulls clear the point and omitting both leaves it unchanged."
         )
     if dim.slug == "market-share":
         if create:
-            schema["allOf"] = [_ONE_SUBJECT]
+            schema.setdefault("allOf", []).append(_ONE_SUBJECT)
         else:
             schema["description"] = (
                 "Exactly one subject must be set on the row AFTER the patch "

@@ -1159,7 +1159,7 @@ export interface Operations {
     body: {
   "confidence"?: number | string | null
   "currency": string
-  "expected_base_currency": string | null
+  "expected_base_currency": string
   "method"?: "manual" | "mapped" | "ai"
   "rate_to_base": number | string
   "source_locator"?: string | null
@@ -1368,7 +1368,7 @@ export interface Operations {
     "id": string
     }
     headers: {
-    "X-Expected-Base-Currency": string | null
+    "X-Expected-Base-Currency": string
     }
     response: unknown
     responseStatus: 204
@@ -1980,7 +1980,7 @@ export interface Operations {
     body: {
   "confidence"?: number | string | null
   "currency"?: string
-  "expected_base_currency": string | null
+  "expected_base_currency": string
   "method"?: "manual" | "mapped" | "ai"
   "rate_to_base"?: number | string
   "source_locator"?: string | null

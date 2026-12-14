@@ -19,8 +19,11 @@ changes the decorator, `stable.txt`, `not_implemented.txt` or
   `expected_base_currency` / `X-Expected-Base-Currency` and declare `base_currency_moved` (409) and
   `expected_base_currency_required` (422, `oneOf` with `ValidationProblem`) over a new `Problem`
   schema; every `*Page` requires `next_cursor` (nullable); `MarketShareCreate` states the
-  exactly-one-subject rule (`allOf`/`oneOf`); location bodies state `lat`/`long` together
-  (`dependentRequired`).
+  exactly-one-subject rule (`allOf`/`oneOf`); location bodies state `lat`/`long` as two
+  numbers, two nulls, or neither (`allOf`/`oneOf`); the expected base (body field and DELETE
+  header) is a non-null `^[A-Z]{3}$` code; decimal fields publish their string syntax and
+  precision limits. The served `/openapi.json` is now identical on every request (it was
+  post-processed in FastAPI's cache and lost the FX 422 on the second call).
 
 ## 2026-12-14 — spec 001 Wave 1: the foundation surface implemented
 

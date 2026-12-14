@@ -95,8 +95,10 @@ def test_a_compact_huge_number_is_refused_without_expanding_it(
 ) -> None:
     """Review finding: a twelve-byte exponent form passed the scale check and
     was then expanded in full (a billion characters) before the width check,
-    or sent to the driver unbounded. Each is refused, quickly, as invalid."""
-    import time
+    or sent to the driver unbounded. Each is refused as invalid, and the
+    width check never expands it (asserted directly, not by a wall-clock
+    timer, which a paused CI worker would fail)."""
+    from unittest import mock
 
     body = {**base, field: huge}
     if slug == "prices":
@@ -105,10 +107,20 @@ def test_a_compact_huge_number_is_refused_without_expanding_it(
         body["subject_company_id"] = str(uuid.uuid4())
     if slug == "fx-rates":
         body["expected_base_currency"] = "SAR"
-    started = time.perf_counter()
-    with pytest.raises(ValidationError):
-        MODELS[slug].create.model_validate(body)
-    assert time.perf_counter() - started < 0.5
+    real_format = format
+    expanded: list[object] = []
+
+    def recording_format(value: object, spec: str = "") -> str:
+        # Recorded, not asserted here: pydantic would turn an AssertionError
+        # raised inside a validator into the very ValidationError expected.
+        if isinstance(value, Decimal) and spec == "f":
+            expanded.append(value)
+        return real_format(value, spec)
+
+    with mock.patch("builtins.format", recording_format):
+        with pytest.raises(ValidationError):
+            MODELS[slug].create.model_validate(body)
+    assert expanded == [], "the value was expanded to fixed-point text"
 
 
 def test_fixed_width_matches_the_printed_form() -> None:

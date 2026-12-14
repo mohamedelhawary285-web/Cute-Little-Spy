@@ -19,7 +19,10 @@ The comparison is the database's: the service hands the caller's value to
 `tg_fx_rates_zz_expected_base` as the transaction-local setting
 `app.expected_base_currency`, and the trigger takes the tenant's FX lock,
 re-reads the base on a fresh snapshot and raises P0023 (moved) or P0024
-(none supplied). A missing value is simply not set, so the trigger refuses it.
+(none supplied). The setting is written on EVERY FX write -- as '' when the
+caller named none, which the trigger reads as absent and refuses. Do not skip
+that write: the setting lives until the transaction ends, so a later write
+would otherwise inherit an earlier write's base.
 """
 
 from __future__ import annotations
