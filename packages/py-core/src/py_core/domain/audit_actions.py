@@ -22,6 +22,11 @@ Membership:
   `review.approved`, `review.rejected`, `review.correction_requested` and
   `review.resubmitted`; `app.edit_approved_record` and the deletion,
   auto-approval and bulk paths write the other five.
+- `person.erased`               — written by `app.erase_person` through
+                                   `audit.write_platform` (0006, 0050; FR-045a).
+- `tenant.auto_approval_changed` — written by `app.set_auto_approval` (0051;
+                                   spec 005 FR-011: the enabling is audited as
+                                   its own action).
 - `market_data.created|updated|deleted` — added by spec 004 T002 (FR-007); the
   per-table audit trigger writes one row per INSERT/UPDATE/DELETE and the CRUD
   service relies on it, so these three are the registry members its rows carry.
@@ -41,6 +46,8 @@ AUDIT_ACTIONS: frozenset[str] = frozenset(
         "invitation.created",
         "invitation.accepted",
         "assignment.revoked",
+        "person.erased",
+        "tenant.auto_approval_changed",
         # spec 004 — the market-data dimensions (FR-007)
         "market_data.created",
         "market_data.updated",
