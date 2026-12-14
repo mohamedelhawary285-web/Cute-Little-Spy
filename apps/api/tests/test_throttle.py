@@ -250,3 +250,31 @@ async def test_no_counter_holds_an_address_or_an_origin_in_the_clear(sign_in) ->
         await conn.close()
     assert len(rows) == 2 and all(len(r["key_hash"]) == 32 for r in rows)
     assert clear == 0
+
+
+async def test_a_concurrent_burst_is_not_admitted_past_the_cap(
+    sign_in, monkeypatch, problem_json
+) -> None:
+    """Eleven wrong passwords at once, the provider slow to answer: every
+    attempt is in flight before any failure could be recorded. The cap still
+    holds -- at most ten reach the password check -- because each attempt
+    reserves its slot atomically before the provider is called (0054)."""
+    import asyncio
+
+    calls = 0
+
+    async def slow(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        await asyncio.sleep(0.5)
+        return httpx.Response(400, json={"error_code": "invalid_credentials"})
+
+    monkeypatch.setattr(auth, "transport", httpx.MockTransport(slow))
+    email = _addr()
+    # Distinct origins, so only the per-address cap is in play.
+    responses = await asyncio.gather(
+        *(sign_in(email, "wrong", _origin()) for _ in range(11))
+    )
+    statuses = sorted(r.status_code for r in responses)
+    assert calls <= 10, f"{calls} attempts reached the password check"
+    assert statuses.count(429) >= 1 and set(statuses) <= {401, 429}

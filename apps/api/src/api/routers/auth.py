@@ -10,7 +10,7 @@ session this route returns with `setSession`.
 
 - The grant is performed against GoTrue with the **publishable** key, so the
   service role's confinement is not widened (security.md T9).
-- The throttle is consulted first (`api.security.throttle`); its counters live
+- The throttle RESERVES the attempt first (`api.security.throttle`); its counters live
   in their own short transactions, and these routes open NO request
   transaction at all, so an escalating delay holds no database connection.
 - One body for a wrong password and an unknown address (`unauthenticated`);
@@ -174,6 +174,7 @@ def _aal(access_token: str) -> str:
 @contract("stable")
 async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
     await _admit(request, body.email)
+    origin = _origin(request)
     try:
         resp = await _post(
             request,
@@ -182,8 +183,14 @@ async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
             params={"grant_type": "password"},
         )
     except httpx.HTTPError:
+        await throttle.refund(body.email, origin)
         note_session(request, reason="provider_unavailable")
         raise problem(request, "internal_error") from None
+
+    if resp.status_code != 400:
+        # Only a refused password is a failure; the reserved slot is kept for
+        # that one outcome and given back for every other (throttle.py).
+        await throttle.refund(body.email, origin)
 
     if resp.status_code == 200:
         data = resp.json()
@@ -199,8 +206,8 @@ async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
 
     if resp.status_code == 400:
         # GoTrue's `invalid_credentials` (wrong password AND unknown address)
-        # and `email_not_confirmed`: one outcome, one body, one count.
-        await throttle.record_failure(body.email, _origin(request))
+        # and `email_not_confirmed`: one outcome, one body, one count -- the
+        # reservation `_admit` made.
         note_session(request, reason="invalid_credentials")
         raise problem(request, "unauthenticated")
     if resp.status_code == 429:
@@ -232,6 +239,8 @@ async def magic_link(body: MagicLinkRequest, request: Request) -> Response:
             )
     except httpx.HTTPError:
         log.error("auth provider unreachable for magic-link")
+    # Not a password guess: the reserved attempt is given back.
+    await throttle.refund(body.email, _origin(request))
     # 204 whatever happened to the address: an error for an unknown one would
     # say which addresses have accounts (FR-021c).
     return Response(status_code=204)
@@ -249,4 +258,5 @@ async def password_reset(body: PasswordResetRequest, request: Request) -> Respon
             )
     except httpx.HTTPError:
         log.error("auth provider unreachable for password-reset")
+    await throttle.refund(body.email, _origin(request))
     return Response(status_code=204)

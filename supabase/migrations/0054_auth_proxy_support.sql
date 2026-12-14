@@ -2,17 +2,18 @@
 -- T056, T057; FR-019, FR-021, FR-021b, FR-021d; D48 / research RD-01).
 -- Proven by `supabase/tests/165_auth_proxy_support.sql`.
 --
--- 1. `app.throttle_peek` — the counters CONSULTED, not counted.
---    `app.throttle_check_and_count` (0014) counts a failure and reports the
---    decision in one step, by design: a caller cannot probe the limit without
---    paying into it. That is right for recording a failure and wrong for the
---    check that must come FIRST: consulted before every attempt, it would count
---    every success as a failure. The peek reads the current window's failure
---    count for one key and the seconds until that window ends, and writes
---    nothing. It reveals no more than the count function already does, to the
---    same callers, and it reveals nothing about whether an address has an
---    account: failures are counted for unknown addresses exactly as for known
---    ones (FR-021c).
+-- 1. `app.throttle_reserve` / `app.throttle_refund` -- the counters consulted
+--    ATOMICALLY. `app.throttle_check_and_count` (0014) counts and decides in
+--    one step, which is right for a failure but not for the check that must
+--    come before an attempt: a read-then-attempt check lets N concurrent
+--    requests all read nine failures and all reach the password check,
+--    admitting more than ten guesses an hour (FR-021). So every attempt
+--    RESERVES a slot first -- one atomic upsert per counter, which serialises
+--    concurrent attempts on the counter row -- and is refused if that slot is
+--    past the cap. An attempt that turns out not to be a failure (a success,
+--    a provider error, a magic link or a reset) is refunded afterwards. A
+--    burst therefore admits at most the cap, whatever the interleaving.
+--    Counted for unknown addresses exactly as for real ones (FR-021c).
 --
 -- 2. `audit.record_session` — FR-019's `session.started` and `session.refused`.
 --    Both belong in `platform_audit_log` (no tenant is chosen at sign-in), and
@@ -26,22 +27,86 @@
 --    its own transaction, so recording cannot change or time the answer.
 
 -- ---------------------------------------------------------------------------
--- 1. app.throttle_peek
+-- 1. app.throttle_reserve / app.throttle_refund
 -- ---------------------------------------------------------------------------
-create or replace function app.throttle_peek(p_scope text, p_key_hash bytea)
-returns table (failures integer, retry_after_seconds integer)
-language sql stable security definer set search_path = '' as $fn$
-  select coalesce((select t.failure_count
-                     from public.auth_throttle t
-                    where t.scope = p_scope
-                      and t.key_hash = p_key_hash
-                      and t.window_start = date_trunc('hour', now())), 0),
-         greatest(1, ceil(extract(epoch from
-           (date_trunc('hour', now()) + interval '1 hour' - now())))::integer)
+create or replace function app.throttle_reserve(
+  p_email_hash      bytea,
+  p_origin_hash     bytea,
+  p_email_limit     integer default 10,
+  p_origin_limit    integer default 100,
+  p_distinct_limit  integer default 20)
+returns table (allowed boolean, retry_after_seconds integer, prior_failures integer)
+language plpgsql security definer set search_path = '' as $fn$
+declare
+  v_window timestamptz := date_trunc('hour', now());
+  v_retry  integer := greatest(1, ceil(extract(epoch from
+                        (date_trunc('hour', now()) + interval '1 hour' - now())))::integer);
+  v_email  integer;
+  v_origin integer;
+  v_pair   boolean;
+begin
+  insert into public.auth_throttle (scope, key_hash, window_start, failure_count, last_failure_at)
+  values ('email', p_email_hash, v_window, 1, now())
+  on conflict (scope, key_hash, window_start) do update
+    set failure_count = public.auth_throttle.failure_count + 1, last_failure_at = now()
+  returning failure_count into v_email;
+  if v_email > p_email_limit then
+    perform app.throttle_refund_one('email', p_email_hash);
+    return query select false, v_retry, v_email - 1;
+    return;
+  end if;
+
+  insert into public.auth_throttle (scope, key_hash, window_start, failure_count, last_failure_at)
+  values ('origin', p_origin_hash, v_window, 1, now())
+  on conflict (scope, key_hash, window_start) do update
+    set failure_count = public.auth_throttle.failure_count + 1, last_failure_at = now()
+  returning failure_count into v_origin;
+  if v_origin > p_origin_limit then
+    perform app.throttle_refund_one('email', p_email_hash);
+    perform app.throttle_refund_one('origin', p_origin_hash);
+    return query select false, v_retry, v_email - 1;
+    return;
+  end if;
+
+  -- The distinct-address cap: a pair is an attempt whatever its outcome, so it
+  -- stays recorded even when the attempt is refunded.
+  select d.allowed into v_pair
+    from app.throttle_count_distinct_pair(p_origin_hash, p_email_hash, p_distinct_limit) d;
+  if not v_pair then
+    perform app.throttle_refund_one('email', p_email_hash);
+    perform app.throttle_refund_one('origin', p_origin_hash);
+    return query select false, v_retry, v_email - 1;
+    return;
+  end if;
+
+  return query select true, 0, v_email - 1;
+end $fn$;
+
+create or replace function app.throttle_refund_one(p_scope text, p_key_hash bytea)
+returns void
+language sql security definer set search_path = '' as $fn$
+  update public.auth_throttle
+     set failure_count = greatest(0, failure_count - 1)
+   where scope = p_scope and key_hash = p_key_hash
+     and window_start = date_trunc('hour', now())
 $fn$;
 
-revoke all on function app.throttle_peek(text, bytea) from public;
-grant execute on function app.throttle_peek(text, bytea) to authenticated, service_role;
+-- A reserved attempt that was not a failed password: give the slot back.
+create or replace function app.throttle_refund(p_email_hash bytea, p_origin_hash bytea)
+returns void
+language plpgsql security definer set search_path = '' as $fn$
+begin
+  perform app.throttle_refund_one('email', p_email_hash);
+  perform app.throttle_refund_one('origin', p_origin_hash);
+end $fn$;
+
+revoke all on function app.throttle_reserve(bytea, bytea, integer, integer, integer) from public;
+revoke all on function app.throttle_refund_one(text, bytea) from public;
+revoke all on function app.throttle_refund(bytea, bytea) from public;
+-- Same callers as the two 0014 counters they accompany.
+grant execute on function app.throttle_reserve(bytea, bytea, integer, integer, integer)
+  to authenticated, service_role;
+grant execute on function app.throttle_refund(bytea, bytea) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 2. audit.record_session

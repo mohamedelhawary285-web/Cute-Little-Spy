@@ -1,33 +1,46 @@
 -- pgTAP: what the `/auth/*` proxy needs — spec 001 T055–T057, FR-019,
 -- FR-021, FR-021c; migration 0054.
 --
--- `app.throttle_peek` reads a window's failure count without counting, so the
--- proxy can consult the counters before an attempt without turning every
--- success into a failure. `audit.record_session` is the only path by which the
+-- `app.throttle_reserve` counts an attempt BEFORE the password is checked, so a
+-- concurrent burst cannot be admitted past the cap; `app.throttle_refund` gives
+-- the slot back for anything that was not a failed password. `audit.record_session` is the only path by which the
 -- API (as `security_event_writer`, D57) writes FR-019's two sign-in outcomes to
 -- `platform_audit_log`: exactly those two actions, a closed set of refusal
 -- reasons, and never an address.
 
 begin;
-select plan(14);
+select plan(16);
 
 select tests.create_user('signin@ap.example') as u \gset
 
--- 1-3. the peek
-select is((select failures from app.throttle_peek('email', sha256('ap-none'::bytea))), 0,
-  'a key with no window row has zero failures');
+-- 1-5. reserve and refund
+select is((select prior_failures::text || ':' || allowed::text
+             from app.throttle_reserve(sha256('ap-a'::bytea), sha256('ap-o1'::bytea))),
+  '0:true', 'a first attempt is admitted, with no failure before it');
+select is((select failure_count from public.auth_throttle
+            where scope = 'email' and key_hash = sha256('ap-a'::bytea)),
+  1, 'the attempt is reserved: counted before the password is checked');
+select app.throttle_refund(sha256('ap-a'::bytea), sha256('ap-o1'::bytea));
+select is((select failure_count from public.auth_throttle
+            where scope = 'email' and key_hash = sha256('ap-a'::bytea)),
+  0, 'a refund gives the slot back (a success is not a failure)');
+-- Ten reservations kept (ten failed passwords), from ten different origins:
 do $$ begin
-  perform app.throttle_check_and_count('email', sha256('ap-one'::bytea), 10);
-  perform app.throttle_check_and_count('email', sha256('ap-one'::bytea), 10);
+  for i in 1..10 loop
+    perform app.throttle_reserve(sha256('ap-b'::bytea), sha256(('ap-o' || i)::bytea));
+  end loop;
 end $$;
-select is((select failures from app.throttle_peek('email', sha256('ap-one'::bytea))), 2,
-  'the peek reads the current window''s count');
-select is((select failures from app.throttle_peek('email', sha256('ap-one'::bytea))), 2,
-  'and does not count: peeking twice leaves it at two');
+select is((select allowed::text || ':' || (retry_after_seconds > 0)::text
+             from app.throttle_reserve(sha256('ap-b'::bytea), sha256('ap-o99'::bytea))),
+  'false:true', 'the eleventh reservation is refused, with a retry time');
+select is((select failure_count from public.auth_throttle
+            where scope = 'email' and key_hash = sha256('ap-b'::bytea)),
+  10, 'and a refused reservation leaves the count at the cap, not past it');
 
--- 4-6. privileges
-select ok(has_function_privilege('authenticated', 'app.throttle_peek(text,bytea)', 'execute'),
-  'authenticated may peek, like the two counting functions it accompanies');
+-- 6-8. privileges
+select ok(has_function_privilege('authenticated',
+  'app.throttle_reserve(bytea,bytea,integer,integer,integer)', 'execute'),
+  'authenticated may reserve, like the two counting functions it accompanies');
 select ok(has_function_privilege('security_event_writer',
   'audit.record_session(text,uuid,text,text,inet,text)', 'execute'),
   'security_event_writer may record a sign-in outcome');
@@ -50,7 +63,7 @@ begin
   return v;
 end $f$;
 
--- 7-8. session.started carries the strength, and the actor
+-- 9-10. session.started carries the strength, and the actor
 select isnt(pg_temp.as_writer(format(
   $$select audit.record_session('session.started', %L, 'aal1', null, '203.0.113.5', 'req-s')$$,
   :'u')), null, 'a started session is recorded');
@@ -59,7 +72,7 @@ select is((select metadata->>'aal' || ':' || (actor_id = :'u')::text || ':' || (
             order by id desc limit 1),
   'aal1:true:req-s', 'with metadata.aal, the actor and the request id');
 
--- 9-10. session.refused carries a reason and NO actor, whatever is passed
+-- 11-12. session.refused carries a reason and NO actor, whatever is passed
 select isnt(pg_temp.as_writer(format(
   $$select audit.record_session('session.refused', %L, null, 'invalid_credentials')$$, :'u')),
   null, 'a refusal is recorded');
@@ -70,7 +83,7 @@ select is((select (actor_id is null)::text || ':' || (metadata->>'reason')
   'true:invalid_credentials:{}',
   'with the reason only: no actor (that would confirm an account), no address');
 
--- 11-14. the closed sets
+-- 13-16. the closed sets
 select is(pg_temp.as_writer($$select audit.record_session('session.refused', null, null,
           'wrong password for a@b.example')$$), 'error:22023',
   'a free-text reason is refused (it is where an address would leak)');

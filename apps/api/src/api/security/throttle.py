@@ -11,20 +11,21 @@ plus a 1-2-4-8 second delay on attempts after an address's fifth failure.
 
 The flow, per attempt:
 
-1. `consult` -- in its OWN short transaction: peek both failure counters
-   (`app.throttle_peek`, 0054: reads, never counts) and record the
-   (origin, address) pair (`app.throttle_count_distinct_pair`: a pair is an
-   attempt, so it IS counted, success or not). Commit. Refused -> 429.
+1. `consult` RESERVES the attempt (`app.throttle_reserve`, 0054): one atomic
+   upsert per counter, so concurrent attempts serialise on the counter row and
+   a burst can never be admitted past the cap -- a read-then-attempt check
+   would let every request of a burst read "nine" and all reach the password
+   check. Its short transaction commits before anything else happens.
 2. The escalating delay is awaited by the caller AFTER that transaction has
    closed and the connection is back in the pool: a sleeping attempt holds no
    database connection (FR-021).
-3. On a failed attempt, `record_failure` counts it, again in its own
-   transaction -- never in the request's, which a 4xx response rolls back.
+3. A failed password keeps its reservation -- that IS the counted failure.
+   Anything else (a success, a provider error, a magic link or a reset) calls
+   `refund`, again in its own transaction, never the request's.
 
 Windows expire on their own (and are pruned hourly), so a refusal clears with no
 administrator, support request or password reset (FR-021a). Every refusal is the
-same `rate_limited` body whether or not the address has an account (FR-021c):
-failures are counted for addresses with no account exactly as for real ones.
+same `rate_limited` body whether or not the address has an account (FR-021c).
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ __all__ = [
     "email_key",
     "origin_key",
     "pause",
-    "record_failure",
+    "refund",
 ]
 
 EMAIL_FAILURE_LIMIT = 10
@@ -84,54 +85,37 @@ def delay_for(failures: int) -> int:
     return min(DELAY_CAP_SECONDS, 2 ** (failures - DELAY_AFTER))
 
 
-async def _short_transaction():
+async def _own_transaction(sql: str, *args):
+    """Run one statement as `authenticated` in a short transaction of its own."""
     from api.db import get_pool
 
-    return (await get_pool()).acquire()
+    async with (await get_pool()).acquire() as conn:
+        async with conn.transaction():
+            await conn.execute("set local role authenticated")
+            return await conn.fetchrow(sql, *args)
 
 
 async def consult(email: str, origin: str) -> Decision:
-    """Consult every cap before an attempt; record the attempted pair."""
-    e_key, o_key = email_key(email), origin_key(origin)
-    async with await _short_transaction() as conn:
-        async with conn.transaction():
-            await conn.execute("set local role authenticated")
-            e_fail, e_retry = await conn.fetchrow(
-                "select failures, retry_after_seconds from app.throttle_peek('email', $1)",
-                e_key,
-            )
-            o_fail, o_retry = await conn.fetchrow(
-                "select failures, retry_after_seconds from app.throttle_peek('origin', $1)",
-                o_key,
-            )
-            pair_ok = await conn.fetchval(
-                "select allowed from app.throttle_count_distinct_pair($1, $2, $3)",
-                o_key,
-                e_key,
-                DISTINCT_ADDRESS_LIMIT,
-            )
-    if e_fail >= EMAIL_FAILURE_LIMIT:
-        return Decision(False, e_retry, 0)
-    if o_fail >= ORIGIN_FAILURE_LIMIT or not pair_ok:
-        return Decision(False, o_retry, 0)
-    return Decision(True, 0, delay_for(e_fail))
+    """Reserve this attempt against every cap, or refuse it."""
+    row = await _own_transaction(
+        "select allowed, retry_after_seconds, prior_failures"
+        " from app.throttle_reserve($1, $2, $3, $4, $5)",
+        email_key(email),
+        origin_key(origin),
+        EMAIL_FAILURE_LIMIT,
+        ORIGIN_FAILURE_LIMIT,
+        DISTINCT_ADDRESS_LIMIT,
+    )
+    if not row["allowed"]:
+        return Decision(False, row["retry_after_seconds"], 0)
+    return Decision(True, 0, delay_for(row["prior_failures"]))
 
 
-async def record_failure(email: str, origin: str) -> None:
-    """Count one failed attempt against the address and the origin."""
-    async with await _short_transaction() as conn:
-        async with conn.transaction():
-            await conn.execute("set local role authenticated")
-            await conn.execute(
-                "select app.throttle_check_and_count('email', $1, $2)",
-                email_key(email),
-                EMAIL_FAILURE_LIMIT,
-            )
-            await conn.execute(
-                "select app.throttle_check_and_count('origin', $1, $2)",
-                origin_key(origin),
-                ORIGIN_FAILURE_LIMIT,
-            )
+async def refund(email: str, origin: str) -> None:
+    """Give back a reserved attempt that was not a failed password."""
+    await _own_transaction(
+        "select app.throttle_refund($1, $2)", email_key(email), origin_key(origin)
+    )
 
 
 async def pause(decision: Decision) -> None:
