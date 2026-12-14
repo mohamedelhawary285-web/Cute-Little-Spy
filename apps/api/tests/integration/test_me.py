@@ -310,3 +310,26 @@ async def test_invalid_patch_is_validation_failed(
         "select * from public.profiles where user_id = $1", person["uid"]
     )
     assert dict(after) == dict(before)
+
+
+async def test_an_oversized_body_is_refused_without_being_buffered(
+    api, person, problem_json
+) -> None:
+    """Over the cap, refused as `payload_too_large` -- by its declared length,
+    and while streaming when no length is declared (chunked)."""
+    big = b'{"full_name": "' + b"x" * (64 * 1024) + b'"}'
+    declared = await api.patch(
+        "/me", headers={**person["h"], "Content-Type": "application/json"}, content=big
+    )
+    problem_json(declared, 413, "payload_too_large")
+
+    async def chunks():
+        for i in range(0, len(big), 4096):
+            yield big[i : i + 4096]
+
+    streamed = await api.patch(
+        "/me",
+        headers={**person["h"], "Content-Type": "application/json"},
+        content=chunks(),
+    )
+    problem_json(streamed, 413, "payload_too_large")

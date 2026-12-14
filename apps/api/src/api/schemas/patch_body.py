@@ -50,6 +50,26 @@ def _code(error: dict[str, Any]) -> str:
     return "invalid"
 
 
+async def _bounded_body(request: Request) -> bytes:
+    """The body, refused as `payload_too_large` the moment it passes the cap.
+
+    Checked while the chunks arrive -- and up front from `Content-Length` --
+    rather than after `request.body()` has buffered all of it, so an oversized
+    body never sits in memory whole.
+    """
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > MAX_PATCH_BYTES:
+        raise problem(request, "payload_too_large")
+    chunks: list[bytes] = []
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_PATCH_BYTES:
+            raise problem(request, "payload_too_large")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 async def read_patch(
     request: Request,
     model: type[M],
@@ -63,9 +83,7 @@ async def read_patch(
     has been told something false. Every refusal is collected before raising,
     so one response names every bad field.
     """
-    raw = await request.body()
-    if len(raw) > MAX_PATCH_BYTES:
-        raise problem(request, "payload_too_large")
+    raw = await _bounded_body(request)
     try:
         data = json.loads(raw) if raw else None
     except (ValueError, UnicodeDecodeError):
