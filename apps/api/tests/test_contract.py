@@ -18,7 +18,13 @@ from __future__ import annotations
 
 import json
 
-from api.contract import CONTRACTS_DIR, iter_api_routes, openapi_document, read_list
+from api.contract import (
+    CONTRACTS_DIR,
+    is_implemented,
+    iter_api_routes,
+    openapi_document,
+    read_list,
+)
 from api.main import create_app
 
 
@@ -79,7 +85,10 @@ def test_not_implemented() -> None:
     for op in stable_file:
         method, _, path = op.partition(" ")
         for route in iter_api_routes(app):
-            if route.path == path and method in route.methods:
+            # A route declared with `contract(..., implemented=False)` answers
+            # 501 by design (T059): its shape is published, its behaviour is
+            # a later spec's, so it counts as a declared gap.
+            if route.path == path and method in route.methods and is_implemented(route):
                 implemented.add(op)
                 break
 

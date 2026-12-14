@@ -379,6 +379,27 @@ class ProblemException(HTTPException):
         return doc
 
 
+def not_implemented(request: Request) -> Any:
+    """`501` for an operation declared with `contract(..., implemented=False)`.
+
+    RFC 9457's `about:blank` type, whose title is the HTTP reason phrase: the
+    frozen catalogue gains no slug for "a later spec owns this", and a client
+    branches on the status alone.
+    """
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        {
+            "type": "about:blank",
+            "title": "Not Implemented",
+            "status": 501,
+            "instance": getattr(request.state, "request_id", "unknown"),
+        },
+        status_code=501,
+        media_type="application/problem+json",
+    )
+
+
 def problem(
     request: Request,
     slug: str,

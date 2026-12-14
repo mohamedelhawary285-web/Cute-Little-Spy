@@ -18,6 +18,7 @@ from fastapi.routing import APIRoute
 __all__ = [
     "CONTRACTS_DIR",
     "contract",
+    "is_implemented",
     "iter_api_routes",
     "openapi_document",
     "read_list",
@@ -31,16 +32,32 @@ Status = Literal["stable", "draft"]
 CONTRACTS_DIR = Path(__file__).resolve().parents[4] / "contracts"
 
 
-def contract(status: Status) -> Callable:
-    """Tag an operation. Applied to the route function, read at app build."""
+def contract(status: Status, *, implemented: bool = True) -> Callable:
+    """Tag an operation. Applied to the route function, read at app build.
+
+    `implemented=False` declares a route whose request and response shapes are
+    frozen and published but whose behaviour belongs to a later spec -- it
+    answers `501` (`api.problems.not_implemented`) and stays listed in
+    `contracts/not_implemented.txt`. spec 001 T059's invitations are the case:
+    "declared `stable` with their final request and response shapes, returning
+    501 and listed in `contracts/not_implemented.txt`". Without the marker the
+    contract test would count the declared route as implemented and refuse the
+    listing.
+    """
     if status not in ("stable", "draft"):
         raise ValueError(f"contract status must be 'stable' or 'draft', got {status!r}")
 
     def _decorate(func: Callable) -> Callable:
         func.__contract_status__ = status  # type: ignore[attr-defined]
+        func.__contract_implemented__ = implemented  # type: ignore[attr-defined]
         return func
 
     return _decorate
+
+
+def is_implemented(route: Any) -> bool:
+    """False only for a route declared with `contract(..., implemented=False)`."""
+    return getattr(route.endpoint, "__contract_implemented__", True)
 
 
 def read_list(name: str) -> set[str]:
