@@ -137,3 +137,36 @@ def test_client_status_matches_the_snapshot() -> None:
             checked += 1
     assert checked == len(generated)
     assert "204" in generated.values() and "201" in generated.values()
+
+
+def test_the_document_publishes_what_the_routes_enforce() -> None:
+    """Review findings (Wave 2): the snapshot let a client omit what the API
+    refuses without. X-Tenant-Id is required wherever declared; every FX write
+    requires its expected base and declares base_currency_moved (409) and
+    expected_base_currency_required (422); pages always carry next_cursor;
+    and no internal `x-` marker leaks into the published document."""
+    doc = json.loads((CONTRACTS_DIR / "openapi.foundation.json").read_text("utf-8"))
+    for operations in doc["paths"].values():
+        for operation in operations.values():
+            assert "x-problems" not in operation
+            assert "x-required-headers" not in operation
+            for parameter in operation.get("parameters", []):
+                if parameter["name"] == "X-Tenant-Id":
+                    assert parameter["required"] is True, operation["operationId"]
+    fx = doc["paths"]["/fx-rates"]["post"], doc["paths"]["/fx-rates/{id}"]["patch"]
+    for operation in fx:
+        schema = operation["requestBody"]["content"]["application/json"]["schema"]
+        assert "expected_base_currency" in schema["required"]
+    for operation in (*fx, doc["paths"]["/fx-rates/{id}"]["delete"]):
+        assert "409" in operation["responses"]
+        assert "expected_base_currency_required" in json.dumps(
+            operation["responses"]["422"]
+        )
+    delete = doc["paths"]["/fx-rates/{id}"]["delete"]
+    assert any(
+        p["name"] == "X-Expected-Base-Currency" and p["required"]
+        for p in delete["parameters"]
+    )
+    for name, schema in doc["components"]["schemas"].items():
+        if name.endswith("Page") and "next_cursor" in schema.get("properties", {}):
+            assert "next_cursor" in schema["required"], name

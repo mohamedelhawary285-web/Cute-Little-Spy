@@ -98,6 +98,17 @@ begin
       using errcode = 'P0023';
   end if;
 
+  -- The base-row anchor, re-checked against the SAME post-lock base.
+  -- tg_fx_rates_base_is_one (0020) still runs earlier, unlocked: it can read
+  -- a base a concurrent change is about to replace, so on its own it could
+  -- pass a non-1 rate for what is, by commit time, the base. Checking here,
+  -- after the lock and against v_base, closes that; the earlier check can at
+  -- worst refuse conservatively, never admit.
+  if tg_op <> 'DELETE' and new.currency = v_base and new.rate_to_base <> 1 then
+    raise exception 'the base-currency rate must be exactly 1'
+      using errcode = '23514';
+  end if;
+
   return case when tg_op = 'DELETE' then old else new end;
 end;
 $$;
@@ -109,6 +120,36 @@ $$;
 create trigger tg_fx_rates_zz_expected_base
   before insert or update or delete on public.fx_rates
   for each row execute function app.tg_fx_rates_expected_base();
+
+-- Lock ORDER. PostgreSQL locks an UPDATE/DELETE target row before it calls
+-- that row's BEFORE trigger, so a row-level lock alone is taken AFTER the row
+-- lock: two multi-row statements on one tenant could each hold a row the
+-- other wants while waiting for the other's advisory lock -- a deadlock. A
+-- BEFORE ... FOR EACH STATEMENT trigger fires before any row is touched, so it
+-- takes the advisory lock(s) first; the row-level trigger's own request is
+-- then re-entrant. It cannot see the rows yet, so it locks every tenant the
+-- caller belongs to, in tenant_id order (one, in practice). The owner role is
+-- exempt here for the same reason as in the row trigger.
+create or replace function app.tg_fx_rates_lock_first() returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if current_user = 'postgres' then
+    return null;
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(
+            pg_catalog.hashtextextended('app.fx_rates:' || m.tenant_id::text, 0))
+     from (select tenant_id from public.memberships
+            where user_id = auth.uid()
+            order by tenant_id) m;
+  return null;
+end;
+$$;
+
+create trigger tg_fx_rates_aa_lock_first
+  before insert or update or delete on public.fx_rates
+  for each statement execute function app.tg_fx_rates_lock_first();
 
 create or replace function app.tg_tenants_base_currency_lock() returns trigger
 language plpgsql
@@ -132,3 +173,4 @@ create trigger tg_tenants_base_currency_lock
 -- if every function-creating migration revokes explicitly.
 revoke all on function app.tg_fx_rates_expected_base() from public;
 revoke all on function app.tg_tenants_base_currency_lock() from public;
+revoke all on function app.tg_fx_rates_lock_first() from public;

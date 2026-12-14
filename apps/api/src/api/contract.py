@@ -142,7 +142,77 @@ def openapi_document(app: Any) -> dict[str, Any]:
             if status:
                 operation["x-contract-status"] = status
     _publish_validation_problem(doc)
+    _publish_route_rules(doc)
     return doc
+
+
+#: Any problem body other than `validation_failed` (spec 001 http-api §4).
+_ANY_PROBLEM: dict[str, Any] = {
+    "title": "Problem",
+    "type": "object",
+    "required": ["type", "title", "status", "instance"],
+    "properties": {
+        "type": {"type": "string"},
+        "title": {"type": "string"},
+        "status": {"type": "integer"},
+        "detail": {"type": "string"},
+        "instance": {"type": "string"},
+    },
+}
+
+
+def _problem_schema(slugs: list[str]) -> dict[str, Any]:
+    return {
+        "allOf": [
+            {"$ref": "#/components/schemas/Problem"},
+            {"properties": {"type": {"enum": [f"/problems/{s}" for s in slugs]}}},
+        ]
+    }
+
+
+def _publish_route_rules(doc: dict[str, Any]) -> None:
+    """Publish what a route enforces but its signature cannot declare.
+
+    * `X-Tenant-Id` is REQUIRED wherever it appears. The dependency declares
+      it optional only so a missing header is `tenant_header_missing` (400),
+      not FastAPI's 422; the contract requires it on every such operation.
+    * `x-required-headers` (set by a route's `openapi_extra`): headers the
+      route refuses without, for the same reason declared optional in code.
+    * `x-problems`: further problems by status -- a 409 is added; a 422 becomes
+      `oneOf` the validation problem and these.
+    The `x-` keys are consumed here and never published.
+    """
+    schemas = doc.setdefault("components", {}).setdefault("schemas", {})
+    for operations in (doc.get("paths") or {}).values():
+        for operation in operations.values():
+            if not isinstance(operation, dict):
+                continue
+            required = set(operation.pop("x-required-headers", []))
+            for parameter in operation.get("parameters", []):
+                if parameter.get("in") == "header" and (
+                    parameter["name"] == "X-Tenant-Id" or parameter["name"] in required
+                ):
+                    parameter["required"] = True
+            problems = operation.pop("x-problems", None)
+            if not problems:
+                continue
+            schemas["Problem"] = _ANY_PROBLEM
+            responses = operation.setdefault("responses", {})
+            for status, slugs in sorted(problems.items()):
+                described = _problem_schema(slugs)
+                if status == "422":
+                    described = {
+                        "oneOf": [
+                            {"$ref": "#/components/schemas/ValidationProblem"},
+                            described,
+                        ]
+                    }
+                responses[status] = {
+                    "description": ", ".join(slugs)
+                    if status != "422"
+                    else "Validation failed, or " + ", ".join(slugs),
+                    "content": {"application/problem+json": {"schema": described}},
+                }
 
 
 #: The `validation_failed` problem the API actually returns (http-api §4), in

@@ -43,7 +43,9 @@ from py_core.domain.market_data import (
     DIMENSIONS,
     PROVENANCE_READ,
     Dimension,
+    MAX_NUMERIC_WIDTH,
     amount_fits,
+    fixed_width,
 )
 
 from api.pagination import iso_z
@@ -62,8 +64,12 @@ def _money(value: Decimal) -> Decimal:
 
 
 def _finite(value: Decimal) -> Decimal:
+    """Finite and at most MAX_NUMERIC_WIDTH fixed-point digits, checked
+    without expanding the value (see `fixed_width`)."""
     if not value.is_finite():
         raise ValueError("not a finite number")
+    if fixed_width(value) > MAX_NUMERIC_WIDTH:
+        raise ValueError(f"more than {MAX_NUMERIC_WIDTH} digits")
     return value
 
 
@@ -78,7 +84,9 @@ Country = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Money = Annotated[Decimal, Field(allow_inf_nan=False), AfterValidator(_money)]
 Rate = Annotated[Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_finite)]
-Share = Annotated[Decimal, Field(ge=0, le=1, allow_inf_nan=False)]
+Share = Annotated[
+    Decimal, Field(ge=0, le=1, allow_inf_nan=False), AfterValidator(_finite)
+]
 Confidence = Annotated[
     Decimal, Field(ge=0, le=1, decimal_places=2, allow_inf_nan=False)
 ]
@@ -268,7 +276,9 @@ class DimensionModels:
         self.page = create_model(
             f"{dim.entity}Page",
             items=(list[self.out], ...),  # type: ignore[name-defined]
-            next_cursor=(str | None, None),
+            # Required and nullable (http-api §1: present on every page, null
+            # on the last), as the foundation `Page` declares it.
+            next_cursor=(str | None, ...),
         )
 
 

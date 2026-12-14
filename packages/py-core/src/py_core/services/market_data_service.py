@@ -52,11 +52,17 @@ class MarketDataService:
             raise ValueError("review_state is never written by this path (FR-006)")
 
     async def _expect_base(self, dim: Dimension, expected: str | None) -> None:
-        """Pass the caller's expected base to the 0055 trigger, if it gave one."""
-        if dim.fx and expected is not None:
+        """Pass THIS write's expected base to the 0055 trigger.
+
+        Set on every FX write, to '' when the caller named none (the trigger
+        reads '' as absent and refuses with P0024). The setting lives until
+        the transaction ends, so skipping it would let a later write in the
+        same transaction inherit an earlier write's base -- accepted under an
+        expectation it never stated (review finding)."""
+        if dim.fx:
             await self.conn.execute(
                 "select set_config('app.expected_base_currency', $1, true)",
-                expected,
+                expected or "",
             )
 
     async def get(self, dim: Dimension, entity_id: UUID) -> Any:

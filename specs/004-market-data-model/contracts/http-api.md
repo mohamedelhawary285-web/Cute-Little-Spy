@@ -67,7 +67,11 @@ break every drill-through the builder emits.
 | `prices` | `company_id`, `period_start`, `granularity` | `effective_from` containment in `app.analysis_period_bounds(tenant_id, granularity, period_start)` (`0036:165-172`) | `region_id` — the price count applies no region predicate |
 | `locations` | `company_id`, `region_id` | `region_id` **plus its descendants** via `app.region_descendants` (`0036:195-204`); null region means tenant-wide | `period_start` / `granularity` — the presence count applies no period predicate |
 
-**Read source: the `v_approved_*` views, never the base table.** FR-011 requires "the list of
+**Read source: the `v_approved_*` views, never the base table — for the drill-through, i.e. a
+request WITHOUT `review_state`.** (Amended 14 Dec 2026: the opt-in editing mode below reads the base
+table by design, and an explicit `review_state=approved` there need NOT return the drill-through's
+rows — it includes an archived company's approved prices, for one. Only the parameter-less request
+carries the SC-004 identity.) FR-011 requires "the list of
 **approved** records that produced it ... read with the caller's own permissions, never widened".
 The views are `security_invoker = true` (`0031_review_views.sql`), so RLS stays in the path. A
 `review_state=approved` parameter over a base table would **not** be equivalent and must not be
@@ -120,6 +124,9 @@ additive change, not an omission.
 
 These read the **base tables** under RLS: writers see every state, and a Viewer sees approved rows
 only because migration 0032 narrows the base-table policy — the API adds no state filter of its own.
+**Exception — `fx-rates`:** review-exempt operational config (`../data-model.md` §4.12), excluded
+from 0032, so every member including a Viewer reads every rate, `draft` included. A draft rate
+returned to a Viewer is the policy, not a leak.
 
 ### Reading drafts of `prices` and `locations` — the opt-in `review_state` parameter (C18)
 

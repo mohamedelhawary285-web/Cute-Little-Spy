@@ -79,3 +79,52 @@ def test_out_renders_decimals_as_strings_and_times_as_z() -> None:
     assert body["rate_to_base"] == "3.7500"
     assert body["created_at"] == "2026-12-14T12:00:00Z"
     MODELS["fx-rates"].out.model_validate(body)
+
+
+@pytest.mark.parametrize(
+    ("slug", "field", "base"),
+    [
+        ("prices", "amount", {"currency": "USD", "effective_from": "2026-01-01"}),
+        ("fx-rates", "rate_to_base", {"currency": "USD", "valid_from": "2026-01-01"}),
+        ("market-share", "value", {"period": "2026-Q1"}),
+    ],
+)
+@pytest.mark.parametrize("huge", ["1E+999999999", "1E-999999999", "9E+40"])
+def test_a_compact_huge_number_is_refused_without_expanding_it(
+    slug: str, field: str, base: dict, huge: str
+) -> None:
+    """Review finding: a twelve-byte exponent form passed the scale check and
+    was then expanded in full (a billion characters) before the width check,
+    or sent to the driver unbounded. Each is refused, quickly, as invalid."""
+    import time
+
+    body = {**base, field: huge}
+    if slug == "prices":
+        body["product_id"] = str(uuid.uuid4())
+    if slug == "market-share":
+        body["subject_company_id"] = str(uuid.uuid4())
+    if slug == "fx-rates":
+        body["expected_base_currency"] = "SAR"
+    started = time.perf_counter()
+    with pytest.raises(ValidationError):
+        MODELS[slug].create.model_validate(body)
+    assert time.perf_counter() - started < 0.5
+
+
+def test_fixed_width_matches_the_printed_form() -> None:
+    from py_core.domain.market_data import fixed_width
+
+    for text in [
+        "0",
+        "0.0000",
+        "-0.5",
+        "1E+17",
+        "00012.30",
+        "1E-4",
+        "0E+5",
+        "123.4500",
+    ]:
+        value = Decimal(text)
+        assert fixed_width(value) == len(
+            format(value, "f").replace("-", "").replace(".", "")
+        ), text

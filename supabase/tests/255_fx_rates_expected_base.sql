@@ -5,7 +5,7 @@
 -- Not bound: the table owner, and the tenant-delete cascade.
 
 begin;
-select plan(16);
+select plan(20);
 
 select tests.create_user('own@fxb.example') as owner \gset
 select tests.create_user('view@fxb.example') as viewer \gset
@@ -82,6 +82,39 @@ select throws_ok(
           values (%L, 'GBP', 4.7, current_date, 'manual')$$, :'acme'),
   '42501'::char(5), NULL::text,
   'a viewer is refused by RLS (42501), whatever base it names');
+
+-- ---------------------------------------------------------------------------
+-- 17-18. the advisory lock is taken BEFORE any target row is locked (a
+--        statement-level trigger), and a multi-row update still works
+-- ---------------------------------------------------------------------------
+select has_trigger('public', 'fx_rates', 'tg_fx_rates_aa_lock_first',
+  'fx_rates takes the tenant FX lock at statement level, before row locks');
+select set_config('app.expected_base_currency', :'base', true) as _ \gset
+select lives_ok(
+  format($$update public.fx_rates set source_locator = 'bulk' where tenant_id = %L$$, :'acme'),
+  'a multi-row update under the lock succeeds');
+
+-- ---------------------------------------------------------------------------
+-- 19-20. the base-row anchor is re-checked AFTER the lock, against the same
+--        base: with 0020's unlocked check switched off (this transaction
+--        only), the post-lock check refuses a non-1 base rate on its own
+-- ---------------------------------------------------------------------------
+reset role;
+alter table public.fx_rates disable trigger tg_fx_rates_base_is_one;
+select tests.authenticate_as('own@fxb.example');
+select set_config('app.expected_base_currency', :'base', true) as _ \gset
+select throws_ok(
+  format($$insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
+          values (%L, %L, 2, current_date, 'manual')$$, :'acme', :'base'),
+  '23514'::char(5), NULL::text,
+  'a base-currency rate other than 1 is refused after the lock');
+select lives_ok(
+  format($$insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
+          values (%L, %L, 1, current_date, 'manual')$$, :'acme', :'base'),
+  'a base-currency rate of exactly 1 is accepted');
+reset role;
+alter table public.fx_rates enable trigger tg_fx_rates_base_is_one;
+select tests.authenticate_as('own@fxb.example');
 
 -- ---------------------------------------------------------------------------
 -- 12. service_role holds no write grant on fx_rates at all (0020), so the

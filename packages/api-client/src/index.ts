@@ -34,7 +34,7 @@ export type AssignmentOut = {
 
 export type AssignmentPage = {
   "items": Array<AssignmentOut>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type AuditEntry = {
@@ -72,7 +72,7 @@ export type Company = {
 
 export type CompanyPage = {
   "items": Array<Company>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type CompanyRef = {
@@ -146,7 +146,7 @@ export type Feature = {
 
 export type FeaturePage = {
   "items": Array<Feature>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type FeatureRow = {
@@ -171,7 +171,7 @@ export type FxRate = {
 
 export type FxRatePage = {
   "items": Array<FxRate>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type Headcount = {
@@ -190,7 +190,7 @@ export type Headcount = {
 
 export type HeadcountPage = {
   "items": Array<Headcount>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type Invitation = {
@@ -293,7 +293,7 @@ export type MarketShareFigure = {
 
 export type MarketSharePage = {
   "items": Array<MarketShare>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type Member = {
@@ -327,7 +327,7 @@ export type Messaging = {
 
 export type MessagingPage = {
   "items": Array<Messaging>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type OwnershipTransfer = {
@@ -376,6 +376,14 @@ export type PriceFigure = {
   "unconvertible"?: number
 }
 
+export type Problem = {
+  "detail"?: string
+  "instance": string
+  "status": number
+  "title": string
+  "type": string
+}
+
 export type Product = {
   "category": string | null
   "company_id": string
@@ -393,7 +401,7 @@ export type Product = {
 
 export type ProductPage = {
   "items": Array<Product>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type RegionCreate = {
@@ -415,7 +423,7 @@ export type RegionOut = {
 
 export type RegionPage = {
   "items": Array<RegionOut>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type RegionUpdate = {
@@ -442,7 +450,7 @@ export type Revenue = {
 
 export type RevenuePage = {
   "items": Array<Revenue>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type Review = {
@@ -462,7 +470,7 @@ export type Review = {
 
 export type ReviewPage = {
   "items": Array<Review>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type ReviewQueueItem = {
@@ -516,7 +524,7 @@ export type StoreImage = {
 
 export type StoreImagePage = {
   "items": Array<StoreImage>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type ValidationProblem = {
@@ -557,7 +565,7 @@ export const assignmentOutSchema = z.object({
 
 export const assignmentPageSchema = z.object({
   items: z.array(assignmentOutSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const auditEntrySchema = z.object({
@@ -595,7 +603,7 @@ export const companySchema = z.object({
 
 export const companyPageSchema = z.object({
   items: z.array(companySchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const companyRefSchema = z.object({
@@ -729,7 +737,7 @@ export const featureSchema = z.object({
 
 export const featurePageSchema = z.object({
   items: z.array(featureSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const fxRateSchema = z.object({
@@ -748,7 +756,7 @@ export const fxRateSchema = z.object({
 
 export const fxRatePageSchema = z.object({
   items: z.array(fxRateSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const headcountSchema = z.object({
@@ -767,7 +775,7 @@ export const headcountSchema = z.object({
 
 export const headcountPageSchema = z.object({
   items: z.array(headcountSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const memberRoleSchema = z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
@@ -855,7 +863,7 @@ export const marketShareSchema = z.object({
 
 export const marketSharePageSchema = z.object({
   items: z.array(marketShareSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const memberSchema = z.object({
@@ -887,7 +895,7 @@ export const messagingSchema = z.object({
 
 export const messagingPageSchema = z.object({
   items: z.array(messagingSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const ownershipTransferSchema = z.object({
@@ -913,6 +921,14 @@ export const priceSchema = z.object({
   updated_at: z.string()
 })
 
+export const problemSchema = z.object({
+  detail: z.string().optional(),
+  instance: z.string(),
+  status: z.number().int(),
+  title: z.string(),
+  type: z.string()
+})
+
 export const productSchema = z.object({
   category: z.union([z.string(), z.null()]),
   company_id: z.string().uuid(),
@@ -930,7 +946,7 @@ export const productSchema = z.object({
 
 export const productPageSchema = z.object({
   items: z.array(productSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const regionCreateSchema = z.object({
@@ -952,7 +968,7 @@ export const regionOutSchema = z.object({
 
 export const regionPageSchema = z.object({
   items: z.array(regionOutSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const regionUpdateSchema = z.object({
@@ -979,7 +995,7 @@ export const revenueSchema = z.object({
 
 export const revenuePageSchema = z.object({
   items: z.array(revenueSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const reviewSchema = z.object({
@@ -999,7 +1015,7 @@ export const reviewSchema = z.object({
 
 export const reviewPageSchema = z.object({
   items: z.array(reviewSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const roleChangeSchema = z.object({
@@ -1039,7 +1055,7 @@ export const storeImageSchema = z.object({
 
 export const storeImagePageSchema = z.object({
   items: z.array(storeImageSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const validationProblemSchema = z.object({
@@ -1074,9 +1090,6 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: RoleChange
     response: Member
     responseStatus: 200
@@ -1093,9 +1106,6 @@ export interface Operations {
     "project_id"?: string | null
     "region_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: ComparisonResponse
     responseStatus: 200
   }
@@ -1103,9 +1113,6 @@ export interface Operations {
     method: 'POST'
     path: '/assignments'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: AssignmentCreate
     response: AssignmentOut
     responseStatus: 201
@@ -1114,9 +1121,6 @@ export interface Operations {
     method: 'POST'
     path: '/companies'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "confidence"?: number | string | null
   "country"?: string | null
@@ -1135,9 +1139,6 @@ export interface Operations {
     method: 'POST'
     path: '/features'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "confidence"?: number | string | null
   "description"?: string | null
@@ -1155,13 +1156,10 @@ export interface Operations {
     method: 'POST'
     path: '/fx-rates'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "confidence"?: number | string | null
   "currency": string
-  "expected_base_currency"?: string | null
+  "expected_base_currency": string | null
   "method"?: "manual" | "mapped" | "ai"
   "rate_to_base": number | string
   "source_locator"?: string | null
@@ -1175,9 +1173,6 @@ export interface Operations {
     method: 'POST'
     path: '/headcount'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "as_of": string
   "company_id": string
@@ -1194,9 +1189,6 @@ export interface Operations {
     method: 'POST'
     path: '/invitations'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: InvitationCreate
     response: Invitation
     responseStatus: 201
@@ -1205,9 +1197,6 @@ export interface Operations {
     method: 'POST'
     path: '/locations'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "address"?: string | null
   "company_id"?: string | null
@@ -1228,9 +1217,6 @@ export interface Operations {
     method: 'POST'
     path: '/market-share'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
@@ -1249,9 +1235,6 @@ export interface Operations {
     method: 'POST'
     path: '/messaging'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "channel": string
   "confidence"?: number | string | null
@@ -1269,9 +1252,6 @@ export interface Operations {
     method: 'POST'
     path: '/prices'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "amount": number | string
   "confidence"?: number | string | null
@@ -1289,9 +1269,6 @@ export interface Operations {
     method: 'POST'
     path: '/products'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "category"?: string | null
   "company_id": string
@@ -1309,9 +1286,6 @@ export interface Operations {
     method: 'POST'
     path: '/regions'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: RegionCreate
     response: RegionOut
     responseStatus: 201
@@ -1320,9 +1294,6 @@ export interface Operations {
     method: 'POST'
     path: '/revenue'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "amount": number | string
   "confidence"?: number | string | null
@@ -1340,9 +1311,6 @@ export interface Operations {
     method: 'POST'
     path: '/reviews'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "body"?: string | null
   "confidence"?: number | string | null
@@ -1360,9 +1328,6 @@ export interface Operations {
     method: 'POST'
     path: '/store-images'
     contractStatus: 'draft'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "alt_text"?: string | null
   "confidence"?: number | string | null
@@ -1382,9 +1347,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -1394,9 +1356,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -1408,9 +1367,8 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Expected-Base-Currency"?: string | null
-    "X-Tenant-Id"?: string | null
+    headers: {
+    "X-Expected-Base-Currency": string | null
     }
     response: unknown
     responseStatus: 204
@@ -1422,9 +1380,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -1434,9 +1389,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "location_id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -1448,9 +1400,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -1460,9 +1409,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -1474,9 +1420,6 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -1486,9 +1429,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -1500,9 +1440,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -1512,9 +1449,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -1526,9 +1460,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -1538,9 +1469,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -1556,9 +1484,6 @@ export interface Operations {
     "product_category_id"?: string | null
     "project_id"?: string | null
     "region_id"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: ExecutiveResponse
     responseStatus: 200
@@ -1580,9 +1505,6 @@ export interface Operations {
     "limit"?: number
     "user_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: AssignmentPage
     responseStatus: 200
   }
@@ -1593,9 +1515,6 @@ export interface Operations {
     query: {
     "cursor"?: string | null
     "limit"?: number
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: CompanyPage
     responseStatus: 200
@@ -1610,9 +1529,6 @@ export interface Operations {
     "limit"?: number
     "product_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: FeaturePage
     responseStatus: 200
   }
@@ -1624,9 +1540,6 @@ export interface Operations {
     "currency"?: string | null
     "cursor"?: string | null
     "limit"?: number
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: FxRatePage
     responseStatus: 200
@@ -1640,9 +1553,6 @@ export interface Operations {
     "cursor"?: string | null
     "limit"?: number
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: HeadcountPage
     responseStatus: 200
   }
@@ -1655,9 +1565,6 @@ export interface Operations {
     "limit"?: number
     "status"?: "pending" | "accepted" | "revoked" | "superseded" | "expired" | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: InvitationPage
     responseStatus: 200
   }
@@ -1669,9 +1576,6 @@ export interface Operations {
     "company_id"?: string | null
     "region_id"?: string | null
     "review_state"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Record<string, unknown>
     responseStatus: 200
@@ -1687,9 +1591,6 @@ export interface Operations {
     "product_id"?: string | null
     "region_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: MarketSharePage
     responseStatus: 200
   }
@@ -1700,9 +1601,6 @@ export interface Operations {
     query: {
     "cursor"?: string | null
     "limit"?: number
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: MemberPage
     responseStatus: 200
@@ -1717,9 +1615,6 @@ export interface Operations {
     "limit"?: number
     "product_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: MessagingPage
     responseStatus: 200
   }
@@ -1733,9 +1628,6 @@ export interface Operations {
     "period_start"?: string | null
     "review_state"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -1748,9 +1640,6 @@ export interface Operations {
     "cursor"?: string | null
     "limit"?: number
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: ProductPage
     responseStatus: 200
   }
@@ -1762,9 +1651,6 @@ export interface Operations {
     "cursor"?: string | null
     "limit"?: number
     "parent_region_id"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: RegionPage
     responseStatus: 200
@@ -1779,9 +1665,6 @@ export interface Operations {
     "limit"?: number
     "product_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: RevenuePage
     responseStatus: 200
   }
@@ -1795,9 +1678,6 @@ export interface Operations {
     "limit"?: number
     "product_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: ReviewPage
     responseStatus: 200
   }
@@ -1810,9 +1690,6 @@ export interface Operations {
     "cursor"?: string | null
     "limit"?: number
     "product_id"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: StoreImagePage
     responseStatus: 200
@@ -1847,9 +1724,6 @@ export interface Operations {
     "limit"?: string | null
     "to"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: AuditLogPage
     responseStatus: 200
   }
@@ -1859,9 +1733,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Company
     responseStatus: 200
@@ -1873,9 +1744,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Feature
     responseStatus: 200
   }
@@ -1886,9 +1754,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: FxRate
     responseStatus: 200
   }
@@ -1898,9 +1763,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Headcount
     responseStatus: 200
@@ -1915,9 +1777,6 @@ export interface Operations {
     pathParams: {
     "location_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -1927,9 +1786,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: MarketShare
     responseStatus: 200
@@ -1948,9 +1804,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Messaging
     responseStatus: 200
   }
@@ -1964,9 +1817,6 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -1976,9 +1826,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Product
     responseStatus: 200
@@ -1990,9 +1837,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Revenue
     responseStatus: 200
   }
@@ -2002,9 +1846,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Review
     responseStatus: 200
@@ -2016,9 +1857,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: StoreImage
     responseStatus: 200
   }
@@ -2026,9 +1864,6 @@ export interface Operations {
     method: 'GET'
     path: '/tenant'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -2046,9 +1881,6 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -2058,9 +1890,6 @@ export interface Operations {
     contractStatus: 'stable'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Invitation
     responseStatus: 201
@@ -2072,9 +1901,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -2084,9 +1910,6 @@ export interface Operations {
     contractStatus: 'stable'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -2103,9 +1926,6 @@ export interface Operations {
     method: 'POST'
     path: '/members/transfer-ownership'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: OwnershipTransfer
     response: unknown
     responseStatus: 204
@@ -2116,9 +1936,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     body: {
   "confidence"?: number | string | null
@@ -2141,9 +1958,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "confidence"?: number | string | null
   "description"?: string | null
@@ -2163,13 +1977,10 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "confidence"?: number | string | null
   "currency"?: string
-  "expected_base_currency"?: string | null
+  "expected_base_currency": string | null
   "method"?: "manual" | "mapped" | "ai"
   "rate_to_base"?: number | string
   "source_locator"?: string | null
@@ -2185,9 +1996,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     body: {
   "as_of"?: string
@@ -2206,9 +2014,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "location_id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     body: {
   "address"?: string | null
@@ -2232,9 +2037,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     body: {
   "confidence"?: number | string | null
@@ -2270,9 +2072,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "channel"?: string
   "confidence"?: number | string | null
@@ -2291,9 +2090,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "price_id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     body: {
   "amount"?: number | string
@@ -2314,9 +2110,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "category"?: string | null
   "confidence"?: number | string | null
@@ -2336,9 +2129,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: RegionUpdate
     response: RegionOut
     responseStatus: 200
@@ -2349,9 +2139,6 @@ export interface Operations {
     contractStatus: 'draft'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     body: {
   "amount"?: number | string
@@ -2372,9 +2159,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "body"?: string | null
   "confidence"?: number | string | null
@@ -2394,9 +2178,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "alt_text"?: string | null
   "confidence"?: number | string | null
@@ -2412,9 +2193,6 @@ export interface Operations {
     method: 'PATCH'
     path: '/tenant'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "ai_external_allowed"?: boolean
   "approved_edit_policy"?: "reopen_review" | "allow_with_audit"

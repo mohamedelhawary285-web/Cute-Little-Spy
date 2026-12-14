@@ -33,7 +33,7 @@ from typing import Annotated, Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
@@ -103,7 +103,7 @@ class RegionOut(BaseModel):
 
 class RegionPage(BaseModel):
     items: list[RegionOut]
-    next_cursor: str | None = Field(default=None)
+    next_cursor: str | None  # present on every page, null on the last (http-api §1)
 
 
 def _out(row: Any) -> dict[str, Any]:

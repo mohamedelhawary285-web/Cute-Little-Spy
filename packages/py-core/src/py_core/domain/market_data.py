@@ -285,5 +285,27 @@ def amount_fits(value: Decimal) -> bool:
     assert isinstance(exponent, int)  # finite
     if -exponent > MAX_SCALE:
         return False
-    digits = format(value, "f").replace("-", "").replace(".", "")
-    return len(digits) <= MAX_DIGITS
+    return fixed_width(value) <= MAX_DIGITS
+
+
+#: The widest `rate_to_base` or market-share `value` accepted, in fixed-point
+#: digits (the common DECIMAL(38) ceiling). Neither column is bounded by the
+#: contract, but an unbounded one lets `1E+999999999` through validation, and
+#: the driver would then expand it digit by digit to encode it.
+MAX_NUMERIC_WIDTH = 38
+
+
+def fixed_width(value: Decimal) -> int:
+    """Digits in the fixed-point text Postgres prints for a finite `value`
+    (sign and point removed), computed from (coefficient, exponent) WITHOUT
+    expanding it: `format(Decimal("1E+999999999"), "f")` would build a
+    billion-character string from a twelve-byte body before any length check
+    ran. The integer part is at least "0"; then exactly `scale` digits."""
+    sign_digits_exponent = value.as_tuple()
+    exponent = sign_digits_exponent.exponent
+    assert isinstance(exponent, int), "finite values only"
+    coefficient = len(sign_digits_exponent.digits)
+    if exponent >= 0:
+        return coefficient + exponent if value else 1
+    scale = -exponent
+    return max(coefficient - scale, 1) + scale

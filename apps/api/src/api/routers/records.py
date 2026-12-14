@@ -110,6 +110,61 @@ def _declare(func: Any, extra: dict[str, Any]) -> None:
     func.__signature__ = sig.replace(parameters=params)
 
 
+#: The FX problems an FX write can answer besides `validation_failed`
+#: (http-api.md §FX rates), published by `contract.openapi_document`.
+_FX_PROBLEMS = {
+    "409": ["base_currency_moved"],
+    "422": ["expected_base_currency_required"],
+}
+
+#: market-share: exactly one non-null subject (FR-009). Inside `allOf` so the
+#: generated client keeps the shared properties (a top-level `oneOf` becomes a
+#: bare union there); validators still enforce it.
+_SUBJECTS = ("subject_company_id", "subject_product_id", "subject_region_id")
+_ONE_SUBJECT = {
+    "oneOf": [
+        {
+            "required": [chosen],
+            "properties": {
+                s: (
+                    {"type": "string", "format": "uuid"}
+                    if s == chosen
+                    else {"type": "null"}
+                )
+                for s in _SUBJECTS
+            },
+        }
+        for chosen in _SUBJECTS
+    ]
+}
+
+
+def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
+    """`openapi_extra` for a write body: the model, plus the rules the model
+    alone cannot state (review findings: the document must say what the
+    route enforces)."""
+    extra = openapi_body(model)
+    schema = extra["requestBody"]["content"]["application/json"]["schema"]
+    if dim.fx:
+        schema["required"] = [*schema.get("required", []), "expected_base_currency"]
+        extra["x-problems"] = _FX_PROBLEMS
+    if dim.geo:
+        schema["dependentRequired"] = {"lat": ["long"], "long": ["lat"]}
+        schema["description"] = (
+            "`lat` and `long` together, or neither; on PATCH two explicit "
+            "nulls clear the point and omitting both leaves it unchanged."
+        )
+    if dim.slug == "market-share":
+        if create:
+            schema["allOf"] = [_ONE_SUBJECT]
+        else:
+            schema["description"] = (
+                "Exactly one subject must be set on the row AFTER the patch "
+                "(market_share_subject_invalid otherwise)."
+            )
+    return extra
+
+
 def register_crud(
     target: APIRouter,
     dim: Dimension,
@@ -197,7 +252,7 @@ def register_crud(
         status_code=201,
         response_model=models.out,
         summary=f"Create one of {dim.slug} (always draft)",
-        openapi_extra=openapi_body(models.create),
+        openapi_extra=_body_extra(dim, models.create, create=True),
     )
 
     async def update_row(request: Request, tenant: Writer, **kw: Any) -> dict[str, Any]:
@@ -224,7 +279,7 @@ def register_crud(
         "PATCH",
         response_model=models.out,
         summary=f"Edit one of {dim.slug}",
-        openapi_extra=openapi_body(models.update),
+        openapi_extra=_body_extra(dim, models.update, create=False),
     )
 
     async def delete_row(request: Request, tenant: Writer, **kw: Any) -> Response:
@@ -247,6 +302,14 @@ def register_crud(
         status_code=204,
         response_class=Response,
         summary=f"Delete one of {dim.slug}",
+        openapi_extra=(
+            {
+                "x-problems": _FX_PROBLEMS,
+                "x-required-headers": ["X-Expected-Base-Currency"],
+            }
+            if dim.fx
+            else None
+        ),
     )
     return added
 

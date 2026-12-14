@@ -199,10 +199,16 @@ async def test_fx_write_hands_the_expected_base_to_the_database() -> None:
     assert conn.calls[1][0].startswith("delete from public.fx_rates")
 
 
-async def test_fx_write_without_a_base_sets_nothing() -> None:
+async def test_fx_write_without_a_base_clears_any_earlier_one() -> None:
+    """Review finding: the setting lives for the whole transaction, so a write
+    naming no base must CLEAR it rather than inherit an earlier write's."""
     conn = _Conn(row={})
-    await MarketDataService(conn, TENANT).delete(DIMENSIONS["fx-rates"], uuid.uuid4())
-    assert len(conn.calls) == 1  # the database refuses it with P0024
+    svc = MarketDataService(conn, TENANT)
+    await svc.delete(DIMENSIONS["fx-rates"], uuid.uuid4(), expected_base_currency="SAR")
+    await svc.delete(DIMENSIONS["fx-rates"], uuid.uuid4())
+    setter, args = conn.calls[2]
+    assert "set_config('app.expected_base_currency', $1, true)" in setter
+    assert args == ("",)  # read as absent: the database refuses with P0024
 
 
 async def test_non_fx_write_ignores_an_expected_base() -> None:

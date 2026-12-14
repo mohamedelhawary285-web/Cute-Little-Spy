@@ -13,7 +13,14 @@ changes the decorator, `stable.txt`, `not_implemented.txt` or
 - `GET /prices`, `/prices/{price_id}`, `/locations`, `/locations/{location_id}` gain the opt-in
   `review_state` query parameter (C18). Without it they are unchanged.
 - New problem slugs: `base_currency_moved` (409), `expected_base_currency_required` (422).
-- `packages/api-client` regenerated: 88 operations, 64 schemas.
+- `packages/api-client` regenerated: 88 operations, 65 schemas.
+- Review corrections (same day): `X-Tenant-Id` is `required: true` on every operation that declares
+  it (the generated client still omits it per call; the web wrapper sets it); FX writes require
+  `expected_base_currency` / `X-Expected-Base-Currency` and declare `base_currency_moved` (409) and
+  `expected_base_currency_required` (422, `oneOf` with `ValidationProblem`) over a new `Problem`
+  schema; every `*Page` requires `next_cursor` (nullable); `MarketShareCreate` states the
+  exactly-one-subject rule (`allOf`/`oneOf`); location bodies state `lat`/`long` together
+  (`dependentRequired`).
 
 ## 2026-12-14 — spec 001 Wave 1: the foundation surface implemented
 
