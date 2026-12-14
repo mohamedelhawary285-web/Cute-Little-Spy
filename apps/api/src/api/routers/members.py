@@ -26,9 +26,10 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict
 
+from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
@@ -60,11 +61,10 @@ class Member(BaseModel):
 
 
 class MemberPage(BaseModel):
+    """http-api §1: `{items, next_cursor}`; `next_cursor` is null on the last page."""
+
     items: list[Member]
-    limit: int
-    offset: int
-    #: The `offset` of the next page, or null on the last one.
-    next_offset: int | None
+    next_cursor: str | None
 
 
 @router.get("/members", summary="List the tenant's members")
@@ -74,19 +74,17 @@ async def list_members(
     tenant: Annotated[
         TenantContext, Depends(require_role("owner", "admin", "analyst"))
     ],
-    limit: Annotated[int, Query(ge=1, le=200)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Limit = DEFAULT_LIMIT,
+    cursor: Cursor = None,
 ) -> MemberPage:
     service = MembershipService(request.state.db, tenant.tenant_id)
+    after = decode_cursor(request, cursor) if cursor else None
     # One extra row says whether a next page exists without a count query.
-    rows = await service.list_members(limit=limit + 1, offset=offset)
-    more = len(rows) > limit
-    return MemberPage(
-        items=[Member(**r) for r in rows[:limit]],
-        limit=limit,
-        offset=offset,
-        next_offset=offset + limit if more else None,
+    rows = await service.list_members(limit=limit + 1, after=after)
+    items, next_cursor = page_of(
+        rows, limit, key=lambda r: r["created_at"], row_id=lambda r: r["user_id"]
     )
+    return MemberPage(items=[Member(**r) for r in items], next_cursor=next_cursor)
 
 
 @router.patch("/members/{user_id}", summary="Change a member's role")

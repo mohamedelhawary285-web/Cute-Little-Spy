@@ -2,7 +2,7 @@
 
 - Role gating per the matrix, for all five roles: read is Owner, Admin and
   Analyst; every write is Owner or Admin.
-- Pagination by `limit` (1..200, default 50) and `offset`.
+- Cursor pagination (http-api §1): `limit` (1..200, default 50) and `cursor`.
 - An admin can neither re-role nor remove an owner, nor make one (`forbidden`).
 - A `user_id` of another tenant's member is `not_found` with a body identical
   to an unknown `user_id` (FR-003a).
@@ -149,13 +149,11 @@ def _no_email(response, world) -> None:
 
 
 def _schema_refused(response) -> None:
-    """A request-schema refusal: 422.
-
-    The contract names it `validation_failed` problem+json, but the app has no
-    `RequestValidationError` handler yet, so FastAPI answers its default JSON
-    422. Only the status is asserted here; the slug belongs to `main.py`.
-    """
+    """A request-schema refusal: `validation_failed` problem+json with errors."""
     assert response.status_code == 422, response.text
+    assert response.headers["content-type"].startswith("application/problem+json")
+    body = response.json()
+    assert body["type"] == "/problems/validation_failed" and body["errors"]
 
 
 # ---------------------------------------------------------------------------
@@ -217,7 +215,7 @@ async def test_list_shape_and_pagination(api, world, token_factory) -> None:
     full = await api.get("/members", headers=headers)
     assert full.status_code == 200, full.text
     body = full.json()
-    assert body["limit"] == 50 and body["offset"] == 0 and body["next_offset"] is None
+    assert set(body) == {"items", "next_cursor"} and body["next_cursor"] is None
     assert len(body["items"]) == 8
     for item in body["items"]:
         assert set(item) == {"user_id", "role", "full_name", "created_at"}
@@ -225,24 +223,25 @@ async def test_list_shape_and_pagination(api, world, token_factory) -> None:
     expected = [i["user_id"] for i in body["items"]]
 
     seen: list[str] = []
-    offset: int | None = 0
+    cursor: str | None = ""
     pages = 0
-    while offset is not None:
-        page = await api.get(f"/members?limit=3&offset={offset}", headers=headers)
+    while cursor is not None:
+        query = f"limit=3&cursor={cursor}" if cursor else "limit=3"
+        page = await api.get(f"/members?{query}", headers=headers)
         assert page.status_code == 200, page.text
         data = page.json()
         assert len(data["items"]) <= 3
         seen += [i["user_id"] for i in data["items"]]
-        offset = data["next_offset"]
+        cursor = data["next_cursor"]
         pages += 1
     assert pages == 3
-    assert seen == expected, "offset paging skipped or repeated a member"
+    assert seen == expected, "cursor paging skipped or repeated a member"
 
     # Only the acting tenant's members are listed.
     assert str(world["outsider"]["id"]) not in seen
 
 
-@pytest.mark.parametrize("query", ("limit=0", "limit=201", "offset=-1", "limit=x"))
+@pytest.mark.parametrize("query", ("limit=0", "limit=201", "limit=x", "cursor=not-a-cursor"))
 async def test_list_bounds_are_validated(api, world, token_factory, query) -> None:
     r = await api.get(
         f"/members?{query}",

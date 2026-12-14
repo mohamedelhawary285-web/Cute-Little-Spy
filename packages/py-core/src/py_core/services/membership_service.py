@@ -60,18 +60,30 @@ class MembershipRepository(TenantRepository):
             raise RecordNotFound(self.table, user_id, self.tenant_id, write=for_write)
         return row
 
-    async def page(self, *, limit: int, offset: int) -> list[Any]:
+    async def page(
+        self, *, limit: int, after: tuple[Any, UUID] | None = None
+    ) -> list[Any]:
         """One page of the acting tenant's members, oldest first.
 
-        The order is total (`created_at`, then `user_id`) so offset paging
-        neither skips nor repeats a member between pages.
+        Keyset paging on a total order (`created_at`, then `user_id`): `after`
+        is the last (created_at, user_id) of the previous page, so a page
+        neither skips nor repeats a member when others join or leave.
         """
+        if after is None:
+            return await self.conn.fetch(
+                f"{_MEMBER_SELECT} where m.tenant_id = $1"
+                " order by m.created_at, m.user_id limit $2",
+                self.tenant_id,
+                limit,
+            )
         return await self.conn.fetch(
             f"{_MEMBER_SELECT} where m.tenant_id = $1"
-            " order by m.created_at, m.user_id limit $2 offset $3",
+            " and (m.created_at, m.user_id) > ($3, $4)"
+            " order by m.created_at, m.user_id limit $2",
             self.tenant_id,
             limit,
-            offset,
+            after[0],
+            after[1],
         )
 
 
@@ -106,10 +118,10 @@ class MembershipService:
             json.dumps(metadata),
         )
 
-    async def list_members(self, *, limit: int, offset: int) -> list[dict[str, Any]]:
-        return [
-            member_view(r) for r in await self.repo.page(limit=limit, offset=offset)
-        ]
+    async def list_members(
+        self, *, limit: int, after: tuple[Any, UUID] | None = None
+    ) -> list[dict[str, Any]]:
+        return [member_view(r) for r in await self.repo.page(limit=limit, after=after)]
 
     async def change_role(self, user_id: UUID, role: str) -> dict[str, Any]:
         """Re-role a member. A no-op (same role) still passes the guards but is
