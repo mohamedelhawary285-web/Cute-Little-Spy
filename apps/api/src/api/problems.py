@@ -92,7 +92,7 @@ SQLSTATE_SLUGS: dict[str, str] = {
 # (`conflict`) preserved for anything unmapped.
 _CONSTRAINT_SLUGS: tuple[tuple[str, str], ...] = (
     # spec 001 §5 — regions
-    ("regions_tenant_id_parent_region_id_fkey", "region_hierarchy_invalid"),
+    ("regions_parent_fk", "region_hierarchy_invalid"),
     # spec 004 §8 — market data, by constraint name pattern
     ("companies_own_unique_per_tenant", "own_company_exists"),
     ("fx_rates_", "duplicate_fx_rate"),  # (tenant_id, currency, valid_from) unique
@@ -111,19 +111,27 @@ def _slug_for_23505(constraint: str) -> str:
     return "conflict"
 
 
+#: The RESTRICT parents a DELETE can be blocked by, by their REAL names
+#: (checked against `pg_constraint`; an earlier version matched
+#: `*parent_region_id*` patterns no constraint carries, so a blocked region
+#: delete came back as `company_in_use`).
+_DELETE_BLOCKED_BY = {
+    "regions_parent_fk": "region_in_use",  # the region has children
+    "user_assignments_region_fk": "region_in_use",  # assignments name it
+    "products_tenant_company_fkey": "company_in_use",  # the company has products
+}
+
+#: The composite (tenant_id, parent) key of the region tree.
+_REGION_PARENT_FK = "regions_parent_fk"
+
+
 def _slug_for_23503(constraint: str, operation: str) -> str:
     if operation == "DELETE":
-        # A RESTRICT parent still referenced. Decided BEFORE the parent-region
-        # test below: deleting a region that has children violates the very
-        # same `regions_tenant_id_parent_region_id_fkey`, and that is
-        # `region_in_use` (spec 001 §5), not a hierarchy error.
-        if "region_id" in constraint:
-            return "region_in_use"  # children, live assignments or locations
-        # The only other RESTRICT parent is products → companies (spec 004).
-        return "company_in_use"
-    if "parent_region_id" in constraint:
+        return _DELETE_BLOCKED_BY.get(constraint, "conflict")
+    if constraint == _REGION_PARENT_FK:
+        # The parent is not a region of the acting tenant (spec 001 §5).
         return "region_hierarchy_invalid"  # reason: cross_tenant_parent
-    # A composite child→parent FK crossed tenants on INSERT/UPDATE.
+    # Any other composite child->parent FK crossed tenants on INSERT/UPDATE.
     return "cross_tenant_reference"
 
 
@@ -138,7 +146,7 @@ def reason_for_sqlstate(
     if (
         sqlstate == "23503"
         and operation != "DELETE"
-        and "parent_region_id" in constraint
+        and constraint == _REGION_PARENT_FK
     ):
         return "cross_tenant_parent"
     return None
