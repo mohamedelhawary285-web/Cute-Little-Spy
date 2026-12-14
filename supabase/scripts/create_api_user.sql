@@ -48,6 +48,11 @@ end $$;
 -- The only role it may assume.
 grant authenticated to api_user;
 
+-- Migration 0053: the one narrow role the API assumes, in its own short
+-- transaction, to record a refusal (FR-046a, FR-049). It can write a security
+-- event and nothing else; see the migration header for why it is not service_role.
+grant security_event_writer to api_user;
+
 -- And the only one it holds. An allowlist rather than a single grant, because
 -- this script also runs against an api_user that already exists: a membership
 -- added by hand or by an earlier version — `service_role` above all — would
@@ -60,7 +65,9 @@ begin
              from pg_auth_members m
              join pg_roles g on g.oid = m.roleid
              join pg_roles u on u.oid = m.member
-            where u.rolname = 'api_user' and g.rolname <> 'authenticated'
+            where u.rolname = 'api_user'
+              -- D57 adds exactly one role to D18's single allowed membership.
+              and g.rolname not in ('authenticated', 'security_event_writer')
   loop
     execute format('revoke %I from api_user', r.rolname);
     raise warning 'revoked unexpected role membership % from api_user', r.rolname;

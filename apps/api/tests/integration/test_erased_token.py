@@ -75,11 +75,19 @@ async def member():
         yield {"op": op, "tenant": tenant, "uid": uid, "email": email}
     finally:
         # The tenant cascade removes its memberships and tenant audit rows.
-        # The `person.erased` row in platform_audit_log is append-only and
-        # stays, as it must; it does not reference the account by key, so the
-        # account can still be removed.
+        # The account itself STAYS, and must: the refused request after the
+        # erasure is recorded in `security_events` (append-only, RESTRICT on
+        # the actor), and an erased account is retained by design (FR-045a).
+        # It holds only the placeholder address, so nothing personal is left.
+        from api.security import security_events
+
+        await security_events.drain()
         await op.execute("delete from public.tenants where id = $1", tenant)
-        await op.execute("delete from auth.users where id = $1", uid)
+        referenced = await op.fetchval(
+            "select exists (select 1 from public.security_events where actor_id = $1)", uid
+        )
+        if not referenced:
+            await op.execute("delete from auth.users where id = $1", uid)
         await op.close()
 
 
@@ -97,3 +105,14 @@ async def test_an_erased_persons_unexpired_token_is_refused(
 
     after = await api.get("/tenant", headers=headers)
     problem_json(after, 403, "tenant_not_member", must_not_contain=[member["email"]])
+
+    # The refusal is recorded (FR-046a), after the response, naming the tenant.
+    from api.security import security_events
+
+    await security_events.drain()
+    kinds = await member["op"].fetch(
+        "select kind from public.security_events where actor_id = $1 and target_tenant_id = $2",
+        member["uid"],
+        member["tenant"],
+    )
+    assert [r["kind"] for r in kinds] == ["not_a_member"]

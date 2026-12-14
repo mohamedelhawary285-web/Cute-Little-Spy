@@ -19,6 +19,7 @@ from fastapi import Depends, Request
 
 from api.deps.active_tenant import TenantContext, active_tenant
 from api.problems import problem
+from api.security.security_events import note_refusal
 
 __all__ = ["require_scope"]
 
@@ -41,7 +42,9 @@ async def require_scope(
     if region_id is None:
         # A scope-limited caller on a route that names no region cannot be
         # placed inside or outside scope, so the route itself is not theirs.
+        note_refusal(request, "out_of_scope", target_tenant=tenant.tenant_id)
         raise problem(request, "out_of_scope")
     if region_id not in tenant.assignments:
+        note_refusal(request, "out_of_scope", target_tenant=tenant.tenant_id)
         raise problem(request, "out_of_scope")
     return tenant

@@ -25,9 +25,13 @@ from typing import Any, Callable
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
+import asyncpg
+from py_core.repositories.base import RecordNotFound
+
 from api.db import close_pool, request_connection
 from api.deps.current_user import ensure_jwks, optional_current_user
-from api.problems import ProblemException, problem
+from api.problems import ProblemException, map_sqlstate, problem, reason_for_sqlstate
+from api.security import security_events
 
 __all__ = ["create_app"]
 
@@ -80,6 +84,23 @@ def _sweep_hits(now: float) -> None:
             _hits.pop(key, None)
 
 
+class _RollBack(Exception):
+    """Raised inside the request transaction to roll it back on a 4xx/5xx."""
+
+
+#: The DML a method performs, for the context-sensitive SQLSTATE mappings.
+_OPERATION = {"POST": "INSERT", "PUT": "UPDATE", "PATCH": "UPDATE", "DELETE": "DELETE"}
+
+
+def _render(exc: ProblemException) -> JSONResponse:
+    return JSONResponse(
+        exc.body(),
+        status_code=exc.status_code,
+        media_type="application/problem+json",
+        headers=exc.headers_out(),
+    )
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Cute Little Spy API",
@@ -88,10 +109,29 @@ def create_app() -> FastAPI:
         openapi_url="/openapi.json",
     )
 
-    from api.routers import analysis, health, market_data, tenant
+    from api.routers import (
+        analysis,
+        assignments,
+        audit,
+        auth,
+        health,
+        invitations,
+        market_data,
+        me,
+        members,
+        regions,
+        tenant,
+    )
 
     app.include_router(health.router)
+    app.include_router(auth.router)
+    app.include_router(me.router)
     app.include_router(tenant.router)
+    app.include_router(members.router)
+    app.include_router(regions.router)
+    app.include_router(assignments.router)
+    app.include_router(audit.router)
+    app.include_router(invitations.router)
     app.include_router(analysis.router)
     # Last of the four: its paths are concrete (/prices, /locations), so it
     # shadows nothing above it -- but order is the reason a literal
@@ -116,6 +156,7 @@ def create_app() -> FastAPI:
 
     @app.on_event("shutdown")
     async def _shutdown() -> None:
+        await security_events.drain()
         await close_pool()
 
     # --- the per-request transaction --------------------------------------
@@ -147,13 +188,28 @@ def create_app() -> FastAPI:
             user = None
         if user is not None:
             request.state.user_id = user.user_id
-        async with request_connection(
-            user_id=user.user_id if user else None,
-            email=user.email if user else None,
-            aal=user.aal if user else "aal1",
-        ) as conn:
-            request.state.db = conn
-            return await call_next(request)
+        # A refusal or an error must leave NOTHING behind. Exception handlers
+        # turn a raised problem into a response INSIDE `call_next`, so the
+        # context manager below would otherwise see a clean exit and commit
+        # whatever the handler wrote before it refused. Any 4xx/5xx therefore
+        # rolls the transaction back explicitly.
+        response = None
+        try:
+            async with request_connection(
+                user_id=user.user_id if user else None,
+                email=user.email if user else None,
+                aal=user.aal if user else "aal1",
+            ) as conn:
+                request.state.db = conn
+                response = await call_next(request)
+                if response.status_code >= 400:
+                    raise _RollBack
+        except _RollBack:
+            pass
+        # After the transaction has closed and the response is decided, never
+        # before: FR-049.
+        security_events.dispatch(request)
+        return response
 
     # --- 3. rate limit -----------------------------------------------------
     @app.middleware("http")
@@ -216,11 +272,48 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(ProblemException)
     async def _problem_handler(request: Request, exc: ProblemException) -> JSONResponse:
-        return JSONResponse(
-            exc.body(),
-            status_code=exc.status_code,
-            media_type="application/problem+json",
-            headers=exc.headers_out(),
+        return _render(exc)
+
+    @app.exception_handler(RecordNotFound)
+    async def _not_found_handler(request: Request, exc: RecordNotFound) -> JSONResponse:
+        # The one refusal path for an identifier (T044): one body whatever the
+        # cause. Whether it was a cross-tenant probe is decided after the
+        # response, by the database (FR-003a, FR-046a).
+        security_events.note_probe(
+            request,
+            acting_tenant=exc.tenant_id,
+            table=exc.table,
+            entity_id=exc.entity_id,
+            write=exc.write,
+        )
+        return _render(problem(request, "not_found"))
+
+    @app.exception_handler(asyncpg.PostgresError)
+    async def _db_error_handler(
+        request: Request, exc: asyncpg.PostgresError
+    ) -> JSONResponse:
+        # spec 001 sql-interface §5: SQLSTATE -> slug, and no database message
+        # ever reaches a body. The transaction is rolled back by the 4xx/5xx
+        # rule in the request middleware.
+        sqlstate = getattr(exc, "sqlstate", "") or ""
+        constraint = getattr(exc, "constraint_name", "") or ""
+        operation = _OPERATION.get(request.method.upper(), "")
+        slug = map_sqlstate(sqlstate, constraint, operation)
+        if slug == "internal_error":
+            log.error(
+                "unmapped database error %s on %s %s (request_id=%s)",
+                sqlstate,
+                request.method,
+                request.url.path,
+                getattr(request.state, "request_id", None),
+                exc_info=exc,
+            )
+        return _render(
+            problem(
+                request,
+                slug,
+                reason=reason_for_sqlstate(sqlstate, constraint, operation),
+            )
         )
 
     return app

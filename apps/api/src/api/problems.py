@@ -71,6 +71,9 @@ PROBLEMS: dict[str, int] = {
 # two spec 004 guard codes whose `constraint` field names the raising trigger).
 SQLSTATE_SLUGS: dict[str, str] = {
     "28000": "unauthenticated",
+    # A definer guard's caller refusal (e.g. an Admin re-roling an Owner).
+    # RLS itself refuses by returning nothing, so this is never a row filter.
+    "42501": "forbidden",
     "P0001": "last_owner_protected",
     "P0002": "invitation_invalid",
     "P0005": "platform_admin_conflict",
@@ -107,14 +110,36 @@ def _slug_for_23505(constraint: str) -> str:
 
 
 def _slug_for_23503(constraint: str, operation: str) -> str:
+    if operation == "DELETE":
+        # A RESTRICT parent still referenced. Decided BEFORE the parent-region
+        # test below: deleting a region that has children violates the very
+        # same `regions_tenant_id_parent_region_id_fkey`, and that is
+        # `region_in_use` (spec 001 §5), not a hierarchy error.
+        if "region_id" in constraint:
+            return "region_in_use"  # children, live assignments or locations
+        # The only other RESTRICT parent is products → companies (spec 004).
+        return "company_in_use"
     if "parent_region_id" in constraint:
         return "region_hierarchy_invalid"  # reason: cross_tenant_parent
-    if operation == "DELETE":
-        # The only RESTRICT parent in spec 004 is products → companies; a
-        # delete of a company that still has products.
-        return "company_in_use"
     # A composite child→parent FK crossed tenants on INSERT/UPDATE.
     return "cross_tenant_reference"
+
+
+def reason_for_sqlstate(
+    sqlstate: str, constraint: str = "", operation: str = ""
+) -> str | None:
+    """The closed `reason` a mapped problem carries, where spec 001 §5 names one."""
+    if sqlstate == "P0006":
+        return "cycle"
+    if sqlstate == "P0007":
+        return "depth_exceeded"
+    if (
+        sqlstate == "23503"
+        and operation != "DELETE"
+        and "parent_region_id" in constraint
+    ):
+        return "cross_tenant_parent"
+    return None
 
 
 def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> str:
