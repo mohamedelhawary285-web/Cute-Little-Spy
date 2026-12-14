@@ -1,7 +1,262 @@
-"""Spec 001 audit routes (contracts/http-api.md section 2). Wave 1 fills this in."""
+"""The tenant audit log (spec 001 contract §2.7, T075; FR-042, FR-048).
+
+`GET /audit-log` -- Owner and Admin, own tenant only. JSON by default;
+`?format=csv` returns the same rows as a UTF-8 CSV with a BOM, for a
+spreadsheet.
+
+Three rules shape this file:
+
+* **Own tenant only, twice.** RLS on `audit_log` already limits a caller to
+  the tenants where they are Owner or Admin; the query still names
+  `tenant_id = $1` explicitly (Principle VI -- no layer assumes another has
+  checked), so a filter naming another tenant's entity id finds nothing.
+* **Everything is fetched inside the handler.** The request's connection and
+  transaction are released when the handler returns, so the CSV is built from
+  rows already in memory -- never from a cursor iterated after the return.
+* **`security_events` has no route here, in any form** (FR-048). A tenant
+  administrator can never learn that a probe was aimed at their tenant, so
+  this module reads `audit_log` and nothing else.
+
+Query parameters arrive as strings and are validated here rather than by
+FastAPI's own coercion, so every rejection is the catalogue's
+`validation_failed` problem with `errors[]`, never the framework's default 422
+body.
+"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+import csv
+import io
+import json
+import re
+from datetime import UTC, datetime
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
+
+from api.contract import contract
+from api.deps.active_tenant import TenantContext
+from api.deps.require_role import require_role
+from api.problems import problem
 
 router = APIRouter(tags=["audit"])
+
+#: The action shape `audit_log.action` is CHECKed against (data-model §4.8).
+_ACTION_RE = re.compile(r"^[a-z][a-z_]*\.[a-z][a-z_]*$")
+
+#: Free-text filters are bounded so a request cannot ship an arbitrarily large
+#: parameter into a query plan.
+_MAX_TEXT = 200
+
+DEFAULT_LIMIT = 50
+MAX_LIMIT = 500
+
+#: Column order of both the JSON items and the CSV export.
+COLUMNS = (
+    "id",
+    "created_at",
+    "actor_id",
+    "actor_type",
+    "action",
+    "entity_type",
+    "entity_id",
+    "metadata",
+)
+
+#: A cell a spreadsheet would evaluate as a formula (CSV injection). `\t` and
+#: `\r` are included with the four the OWASP guidance names first, because
+#: several spreadsheet programs strip them before deciding.
+_FORMULA_LEAD = ("=", "+", "-", "@", "\t", "\r")
+
+_UTF8_BOM = "﻿"
+
+
+def _iso(dt: datetime) -> str:
+    """ISO-8601 with an explicit `Z` (contract §1 "Time")."""
+    return dt.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+def _parse_datetime(raw: str) -> datetime | None:
+    """A timezone-aware datetime, or None when `raw` is not one.
+
+    A naive value is refused rather than assumed UTC: the contract's times
+    carry an explicit offset, and guessing would shift a filter by hours.
+    """
+    try:
+        value = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if value.tzinfo is None:
+        return None
+    try:
+        # Normalised here, so an offset that pushes the value past year 1 or
+        # 9999 is the caller's 422 rather than an overflow while binding.
+        return value.astimezone(UTC)
+    except OverflowError:
+        return None
+
+
+def _parse_int(raw: str | None, default: int, low: int, high: int) -> int | None:
+    if raw is None:
+        return default
+    # ASCII digits only (`"²".isdigit()` is True), and short: the bound below
+    # is checked after conversion, so the length cap is what keeps a huge
+    # digit string from reaching `int()`.
+    if not (raw.isascii() and raw.isdigit()) or len(raw) > 10:
+        return None
+    value = int(raw)
+    if not low <= value <= high:
+        return None
+    return value
+
+
+def _neutralise(cell: str) -> str:
+    """Prefix a would-be formula with `'` so a spreadsheet shows it as text."""
+    if cell.startswith(_FORMULA_LEAD):
+        return "'" + cell
+    return cell
+
+
+def _item(row: Any) -> dict[str, Any]:
+    return {
+        "id": row["id"],
+        "created_at": _iso(row["created_at"]),
+        "actor_id": str(row["actor_id"]) if row["actor_id"] is not None else None,
+        "actor_type": row["actor_type"],
+        "action": row["action"],
+        "entity_type": row["entity_type"],
+        "entity_id": str(row["entity_id"]) if row["entity_id"] is not None else None,
+        "metadata": json.loads(row["metadata"]),
+    }
+
+
+def _csv_cell(column: str, value: Any) -> str:
+    if value is None:
+        return ""
+    if column == "metadata":
+        text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    else:
+        text = str(value)
+    return _neutralise(text)
+
+
+def _to_csv(items: list[dict[str, Any]]) -> str:
+    """RFC 4180: CRLF line ends, fields quoted where they need it, `""` escapes."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
+    writer.writerow(COLUMNS)
+    for item in items:
+        writer.writerow([_csv_cell(column, item[column]) for column in COLUMNS])
+    return _UTF8_BOM + buffer.getvalue()
+
+
+@router.get(
+    "/audit-log",
+    summary="Read the tenant's audit log",
+    responses={
+        200: {
+            "description": "Audit entries, newest first. JSON by default; "
+            "`?format=csv` returns `text/csv` (UTF-8 with a BOM).",
+            "content": {"text/csv": {"schema": {"type": "string"}}},
+        }
+    },
+)
+@contract("stable")
+async def read_audit_log(
+    request: Request,
+    tenant: Annotated[TenantContext, Depends(require_role("owner", "admin"))],
+    action: Annotated[str | None, Query()] = None,
+    entity_type: Annotated[str | None, Query()] = None,
+    entity_id: Annotated[str | None, Query()] = None,
+    from_: Annotated[str | None, Query(alias="from")] = None,
+    to: Annotated[str | None, Query()] = None,
+    limit: Annotated[str | None, Query(description="1..500, default 50")] = None,
+    offset: Annotated[str | None, Query(description=">= 0, default 0")] = None,
+    format: Annotated[
+        str | None, Query(description="`json` (default) or `csv`")
+    ] = None,
+) -> Any:
+    errors: list[dict[str, str]] = []
+
+    if action is not None and (len(action) > _MAX_TEXT or not _ACTION_RE.match(action)):
+        errors.append({"field": "action", "code": "invalid_format"})
+    if entity_type is not None and not 0 < len(entity_type) <= _MAX_TEXT:
+        errors.append({"field": "entity_type", "code": "invalid_length"})
+
+    entity_uuid: UUID | None = None
+    if entity_id is not None:
+        try:
+            entity_uuid = UUID(entity_id)
+        except ValueError:
+            errors.append({"field": "entity_id", "code": "invalid_uuid"})
+
+    start = end = None
+    if from_ is not None:
+        start = _parse_datetime(from_)
+        if start is None:
+            errors.append({"field": "from", "code": "invalid_datetime"})
+    if to is not None:
+        end = _parse_datetime(to)
+        if end is None:
+            errors.append({"field": "to", "code": "invalid_datetime"})
+    if start is not None and end is not None and start > end:
+        errors.append({"field": "from", "code": "after_to"})
+
+    page_size = _parse_int(limit, DEFAULT_LIMIT, 1, MAX_LIMIT)
+    if page_size is None:
+        errors.append({"field": "limit", "code": "out_of_range"})
+    skip = _parse_int(offset, 0, 0, 2**31 - 1)
+    if skip is None:
+        errors.append({"field": "offset", "code": "out_of_range"})
+
+    as_csv = format == "csv"
+    if format not in (None, "json", "csv"):
+        errors.append({"field": "format", "code": "unsupported"})
+
+    if errors:
+        raise problem(request, "validation_failed", errors=errors)
+
+    # `from` is inclusive and `to` exclusive: two adjacent windows never count
+    # one entry twice. The CSV export takes every matching row -- it is the
+    # export, not a page -- while JSON pages with limit/offset.
+    sql = """
+        select id, created_at, actor_id, actor_type::text as actor_type, action,
+               entity_type, entity_id, metadata::text as metadata
+          from public.audit_log
+         where tenant_id = $1
+           and ($2::text is null or action = $2)
+           and ($3::text is null or entity_type = $3)
+           and ($4::uuid is null or entity_id = $4)
+           and ($5::timestamptz is null or created_at >= $5)
+           and ($6::timestamptz is null or created_at < $6)
+         order by created_at desc, id desc
+    """
+    args: list[Any] = [tenant.tenant_id, action, entity_type, entity_uuid, start, end]
+    if not as_csv:
+        # One extra row tells whether another page exists, without a count(*).
+        sql += " limit $7 offset $8"
+        args += [page_size + 1, skip]  # type: ignore[operator]
+
+    rows = await request.state.db.fetch(sql, *args)
+    items = [_item(r) for r in rows]
+
+    if as_csv:
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+        return Response(
+            content=_to_csv(items).encode("utf-8"),
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="audit-log-{stamp}.csv"'
+            },
+        )
+
+    has_more = len(items) > page_size  # type: ignore[operator]
+    items = items[:page_size]
+    return {
+        "items": items,
+        "limit": page_size,
+        "offset": skip,
+        "next_offset": skip + page_size if has_more else None,  # type: ignore[operator]
+    }
