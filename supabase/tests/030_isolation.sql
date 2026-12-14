@@ -18,7 +18,7 @@
 -- role switch actually happened before it trusts a single negative result.
 
 begin;
-select plan(13);
+select plan(40);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures, built before any role switch (the builders are security definer)
@@ -117,6 +117,74 @@ select tests.authenticate_as('alice@tenant-a.example');
 -- way to read tenant B's row.
 select is((select count(*) from public.tenants where id = :'tenant_b'),
           0::bigint, 'alice cannot read the tenant B row by its identifier');
+
+-- ---------------------------------------------------------------------------
+-- 14-35. T037: every tenant-owned table x all five roles x four operations
+-- ---------------------------------------------------------------------------
+-- The assertions above are alice, an owner, on five tables. FR-002 / SC-001
+-- claim isolation for EVERY role on EVERY tenant-owned table, so this sweep
+-- reads the table list from the catalogue (`tests.tenant_tables()`) and walks
+-- it as each of the five membership roles. A table added later joins the sweep
+-- on the day it lands, and `tests.populate_tenant` must learn it too or
+-- assertion 14 fails -- so a new table can never pass this file vacuously.
+select tests.act_as_operator();
+select tests.populate_tenant(:'tenant_b');
+select is(tests.tables_without_rows(:'tenant_b'), '{}'::text[],
+  'tenant B holds a real row in every tenant-owned table, so every negative below is a withheld row');
+
+select tests.create_user('ad@tenant-a.example') as ad_id \gset
+select tests.create_user('an@tenant-a.example') as an_id \gset
+select tests.create_user('fs@tenant-a.example') as fs_id \gset
+select tests.create_user('vw@tenant-a.example') as vw_id \gset
+select tests.join(:'tenant_a', :'ad_id', 'admin');
+select tests.join(:'tenant_a', :'an_id', 'analyst');
+select tests.join(:'tenant_a', :'fs_id', 'field_supervisor');
+select tests.join(:'tenant_a', :'vw_id', 'viewer');
+
+-- One block per role: assert the switch, then the four operations. Each
+-- result is the list of tables that leaked, so a failure names its table.
+select tests.authenticate_as('alice@tenant-a.example');
+select is(app.has_role(:'tenant_a', array['owner']::app.member_role[]), true, 'sweep runs as an owner of A');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'select'), '{}'::text[], 'owner: reads no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'insert'), '{}'::text[], 'owner: files no row under tenant B anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'update'), '{}'::text[], 'owner: updates no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'delete'), '{}'::text[], 'owner: deletes no tenant-B row anywhere');
+
+select tests.authenticate_as('ad@tenant-a.example');
+select is(app.has_role(:'tenant_a', array['admin']::app.member_role[]), true, 'sweep runs as an admin of A');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'select'), '{}'::text[], 'admin: reads no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'insert'), '{}'::text[], 'admin: files no row under tenant B anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'update'), '{}'::text[], 'admin: updates no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'delete'), '{}'::text[], 'admin: deletes no tenant-B row anywhere');
+
+select tests.authenticate_as('an@tenant-a.example');
+select is(app.has_role(:'tenant_a', array['analyst']::app.member_role[]), true, 'sweep runs as an analyst of A');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'select'), '{}'::text[], 'analyst: reads no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'insert'), '{}'::text[], 'analyst: files no row under tenant B anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'update'), '{}'::text[], 'analyst: updates no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'delete'), '{}'::text[], 'analyst: deletes no tenant-B row anywhere');
+
+select tests.authenticate_as('fs@tenant-a.example');
+select is(app.has_role(:'tenant_a', array['field_supervisor']::app.member_role[]), true, 'sweep runs as a field supervisor of A');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'select'), '{}'::text[], 'field supervisor: reads no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'insert'), '{}'::text[], 'field supervisor: files no row under tenant B anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'update'), '{}'::text[], 'field supervisor: updates no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'delete'), '{}'::text[], 'field supervisor: deletes no tenant-B row anywhere');
+
+select tests.authenticate_as('vw@tenant-a.example');
+select is(app.has_role(:'tenant_a', array['viewer']::app.member_role[]), true, 'sweep runs as a viewer of A');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'select'), '{}'::text[], 'viewer: reads no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'insert'), '{}'::text[], 'viewer: files no row under tenant B anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'update'), '{}'::text[], 'viewer: updates no tenant-B row anywhere');
+select is(tests.cross_tenant_offenders(:'tenant_b', 'delete'), '{}'::text[], 'viewer: deletes no tenant-B row anywhere');
+
+-- The control: the same sweep pointed at the caller's OWN tenant must find
+-- rows, or "no tenant-B row" could be a viewer that reads nothing at all.
+select tests.act_as_operator();
+select tests.populate_tenant(:'tenant_a');
+select tests.authenticate_as('vw@tenant-a.example');
+select isnt(tests.cross_tenant_offenders(:'tenant_a', 'select'), '{}'::text[],
+  'control: the same select sweep over the caller''s own tenant DOES see rows');
 
 select * from finish();
 rollback;

@@ -63,17 +63,17 @@ confirmed failing before its migration.
 > (`0030`, re-created in `0041`); `app.edit_approved_record` and `app.try_auto_approve` have **zero**
 > definitions anywhere in `supabase/migrations/`.
 
-- [ ] T004 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/400_review_settings.sql`:
+- [x] T004 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/400_review_settings.sql`:
       `tenants.auto_approve_enabled` defaults false, `auto_approve_dimensions` defaults empty,
       `ai_confidence_threshold` nullable with the 0–1 CHECK; `companies.archived_at` null by
       default and **withheld from every client write grant**; an Owner-path setting write works
-      through the definer helper only. (Claude Code)
+      through the definer helper only. (Claude Code) — **Ticked 2026-12-14 on evidence:** `supabase/tests/400_review_settings.sql` (20). **Found a defect**: the auto-approval settings were client-writable by Admins with no audit row (FR-011); fixed by `0051_auto_approval_owner_path.sql` (`app.set_auto_approval`, Owner only, audited; dimension CHECK). Failed 13/20 before. `ai_confidence_threshold` keeps spec 001's NOT NULL default 0.90 (0028 header)
 - [x] T005 Migration `0028_review_tenant_settings.sql`: the three tenant settings + the
       `companies.archived_at` flag per `data-model.md` §2, with grants withholding both from
       clients. (Claude Code)
-- [ ] T006 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/410_review_tables.sql`: both new
+- [x] T006 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/410_review_tables.sql`: both new
       tables' columns, the nine house rules, four policies with writes denied outright and reads
-      for Owner/Admin/Analyst, the `entity_type` CHECK, and **no client write grant**. (Claude Code)
+      for Owner/Admin/Analyst, the `entity_type` CHECK, and **no client write grant**. (Claude Code) — **Ticked 2026-12-14 on evidence:** `supabase/tests/410_review_tables.sql` (24): columns, domain CHECK, RLS, four policies with writes denied, tenant_id immutability, indexes, no client write grant, read by Analyst and not by Viewer/Field Supervisor
 - [x] T007 Migration `0029_review_tables.sql`: `record_reviews` and `record_history` per
       `data-model.md` §3–§4. (Claude Code)
 - [x] T008 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/420_transition_matrix.sql`:
@@ -81,13 +81,13 @@ confirmed failing before its migration.
       entries in the same transaction, every illegal pair raises `P0011`, a return to `draft` is
       always illegal, unknown and cross-tenant ids are indistinguishable from `not_found`.
       (Claude Code)
-- [ ] T009 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/430_self_approval_scope.sql`: the
+- [x] T009 [P] [US1] pgTAP (write first, FAIL) `supabase/tests/430_self_approval_scope.sql`: the
       self-approval ban for Owner, Admin and Analyst on first submission **and** after
       resubmission (ban vs the resubmitter); a Field Supervisor in scope can request a correction
       but can never approve, in or out of scope; a submitted field observation cannot be edited or
       deleted by its submitter; a direct client `review_state` update is refused by the immutability
-      trigger; in-review rows cannot be edited or deleted by any client path. (Claude Code)
-- [ ] T010 Migration `0030_review_transition.sql`: `app.transition_record(...)` (§3 of
+      trigger; in-review rows cannot be edited or deleted by any client path. (Claude Code) — **Ticked 2026-12-14 on evidence:** `supabase/tests/430_self_approval_scope.sql` (19): ban for Owner/Admin/Analyst on first submission and after resubmission (against the resubmitter), Field Supervisor never approves or rejects, in-review rows frozen. The in-scope Field Supervisor correction (FR-006) is a pgTAP `todo` until spec 008
+- [x] T010 Migration `0030_review_transition.sql`: `app.transition_record(...)` (§3 of
       `contracts/sql-interface.md`), `app.edit_approved_record(...)` (§5), `app.try_auto_approve(...)`
       (FR-011's mechanism: no-op unless the tenant enabled it, the record is `ai`, its confidence is
       at or above the tenant threshold and its dimension is listed; approves with a system-attributed
@@ -126,11 +126,11 @@ confirmed failing before its migration.
       confidence, contains no approved row, and is readable by the queue's role set. (Claude Code)
 - [x] T014 Migration `0033_review_queue_view.sql`: `v_review_queue` per `contracts/sql-interface.md`
       §7. (Claude Code)
-- [ ] T015 [P] [US4] pgTAP (write first, FAIL) `supabase/tests/460_auto_approval.sql`: off by
+- [x] T015 [P] [US4] pgTAP (write first, FAIL) `supabase/tests/460_auto_approval.sql`: off by
       default (a high-confidence AI record waits); Owner-enabled (via the settings write path) → an
       AI record above the threshold on a listed dimension is approved with `actor_type = 'system'`;
       a field observation and a manual entry are never auto-approved; a non-listed dimension is
-      never auto-approved; the enabling is audited. (Claude Code)
+      never auto-approved; the enabling is audited. (Claude Code) — **Ticked 2026-12-14 on evidence:** `supabase/tests/460_auto_approval.sql` (18): off by default, Owner enables via `app.set_auto_approval` (audited), eligible AI record approved with `actor_type = 'system'` and `review.auto_approved`; below threshold, unlisted dimension, manual, mapped and draft refused. AI rows built by disabling `tg_method_manual_only` inside the test transaction (no AI row can exist until spec 007); field observations have no row type until spec 008
 
 **Checkpoint**: the lifecycle exists and is proven at the data layer; `pnpm db:reset` applies clean
 and the pgTAP suite is green.
@@ -394,8 +394,11 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 ## Phase 8: Polish
 
 - [ ] T028 [P] Walk `quickstart.md` V1–V7 against a fresh `pnpm db:reset` and record the results
-- [ ] T029 Run `npm run db:check` and `pnpm db:verify`; confirm the full pgTAP suite is green
-      including the transition-matrix sweep's zero-invalid result
+- [x] T029 Run `npm run db:check` and `pnpm db:verify`; confirm the full pgTAP suite is green
+      including the transition-matrix sweep's zero-invalid result — **Ticked 2026-12-14 on
+      evidence:** `scripts/check_migrations.py --base origin/main` OK (48 migrations,
+      forward-only); CI on `main` @ `17647ee` green (`supabase db reset` + pgTAP from empty); local
+      `pnpm db:test` 43 files / 679 tests PASS, `420_transition_matrix.sql` included
 - [ ] T030 Mark the review routes `draft` in the OpenAPI document and record in
       `contracts/CHANGELOG.md` why they are not stable yet
 - [ ] T031 Run `/speckit-analyze` and resolve every CRITICAL

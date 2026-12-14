@@ -11,6 +11,13 @@ export type KpiTileProps = {
   openLabel?: string
   note?: string | null
   tone?: KpiTileTone
+  /**
+   * The period the KPI covers and the dashboard's "as of" time, already
+   * translated for display. Every tile carries both (ui-contract §5,
+   * FR-015: "each KPI with the period it covers, the time it was computed").
+   */
+  period?: string | null
+  asOf?: string | null
 }
 
 /**
@@ -28,7 +35,9 @@ export function KpiTile({
   href,
   openLabel,
   note,
-  tone = 'default'
+  tone = 'default',
+  period,
+  asOf
 }: KpiTileProps) {
   const body = (
     <div
@@ -47,6 +56,14 @@ export function KpiTile({
           <p className="text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
         )}
       </div>
+      {period || asOf ? (
+        // Two spans, not one concatenated string: each arrives translated
+        // and the gap between them is layout, not punctuation.
+        <p className="flex flex-wrap gap-x-sm text-xs text-muted-foreground">
+          {period ? <span>{period}</span> : null}
+          {asOf ? <span>{asOf}</span> : null}
+        </p>
+      ) : null}
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
       {href && openLabel ? <p className="text-xs font-medium text-primary">{openLabel}</p> : null}
     </div>

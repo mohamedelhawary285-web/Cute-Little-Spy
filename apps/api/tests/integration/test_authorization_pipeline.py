@@ -250,6 +250,90 @@ async def test_a_malformed_tenant_header_leaks_nothing(
     problem_json(r, 403, "tenant_not_member")
 
 
+async def _globex_price_id() -> Any:
+    """The one approved price globex holds in the committed seed."""
+    import asyncpg
+
+    conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+    try:
+        price_id = await conn.fetchval(
+            """
+            select p.id from public.prices p
+              join public.tenants t on t.id = p.tenant_id
+             where t.slug = 'globex' and p.review_state = 'approved'
+             order by p.id limit 1
+            """
+        )
+    finally:
+        await conn.close()
+    assert price_id is not None, "the seed is expected to hold an approved globex price"
+    return price_id
+
+
+async def test_an_unknown_or_other_tenant_id_is_the_same_404(
+    api, seeded, token_factory, problem_json
+) -> None:
+    """T049 / FR-007: an id outside the caller's tenant does not exist for them.
+
+    An id that names nothing and an id that names ANOTHER tenant's row must
+    give the same status and the same body, or the difference confirms the
+    other tenant's row exists. The control proves the id is real: its own
+    tenant reads it.
+    """
+    globex_price = await _globex_price_id()
+    acme_owner = token_factory(user_id=seeded["users"]["owner@acme.example"])
+    acme = seeded["tenants"]["acme"]
+
+    r_other = await api.get(f"/prices/{globex_price}", headers=_auth(acme_owner, acme))
+    other = problem_json(
+        r_other, 404, "not_found", must_not_contain=[str(globex_price), "globex"]
+    )
+
+    absent = "00000000-0000-4000-8000-0000000000aa"
+    r_absent = await api.get(f"/prices/{absent}", headers=_auth(acme_owner, acme))
+    missing = problem_json(r_absent, 404, "not_found")
+
+    assert {k: v for k, v in other.items() if k != "instance"} == {
+        k: v for k, v in missing.items() if k != "instance"
+    }, "another tenant's id must be indistinguishable from an id that names nothing"
+
+    globex_owner = token_factory(user_id=seeded["users"]["owner@globex.example"])
+    r_own = await api.get(
+        f"/prices/{globex_price}",
+        headers=_auth(globex_owner, seeded["tenants"]["globex"]),
+    )
+    assert r_own.status_code == 200, r_own.text
+    assert r_own.json()["id"] == str(globex_price)
+
+
+async def test_problem_detail_follows_accept_language(
+    api, seeded, token_factory, problem_json
+) -> None:
+    """T028: `detail` is localised; the slug, status and title are not.
+
+    The header chooses a language and is never an authorization input: the
+    same request in both languages gets the same status and slug.
+    """
+    from api.problems import DETAILS
+
+    token = token_factory(user_id=seeded["users"]["owner@dormant.example"])
+    headers = _auth(token, seeded["tenants"]["dormant"])
+
+    r_ar = await api.get(
+        "/tenant", headers={**headers, "Accept-Language": "ar-SA,en;q=0.5"}
+    )
+    body_ar = problem_json(r_ar, 423, "tenant_suspended")
+    assert body_ar["detail"] == DETAILS["ar"]["tenant_suspended"]
+    assert r_ar.headers["Content-Language"] == "ar"
+    assert "Accept-Language" in r_ar.headers.get("Vary", "")
+
+    r_en = await api.get("/tenant", headers=headers)
+    body_en = problem_json(r_en, 423, "tenant_suspended")
+    assert body_en["detail"] == DETAILS["en"]["tenant_suspended"]
+    assert r_en.headers["Content-Language"] == "en"
+    assert body_ar["title"] == body_en["title"]
+
+
 # ---------------------------------------------------------------------------
 # require_role, and the RLS injection behind it
 # ---------------------------------------------------------------------------

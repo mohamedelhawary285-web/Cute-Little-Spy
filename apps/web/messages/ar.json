@@ -97,6 +97,7 @@
     "computeError": "فشلت إعادة الحساب: {error}. تُعرض آخر القيم المحسوبة.",
     "noPriorFigure": "لا توجد قيمة محسوبة لهذا السؤال بعد.",
     "openTile": "فتح التفاصيل",
+    "tilePeriod": "الفترة: {period}",
     "tiles": {
       "competitorsTracked": "المنافسون المتابعون",
       "approvedRecordsAdded": "السجلات المعتمدة المضافة في الفترة",

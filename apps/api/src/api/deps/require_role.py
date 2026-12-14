@@ -21,12 +21,15 @@ from fastapi import Depends, Request
 
 from api.deps.active_tenant import TenantContext, active_tenant
 from api.problems import problem
+from py_core.domain.roles import MemberRole
 
 __all__ = ["ROLES", "require_role"]
 
 #: The five membership roles, as wire values -- the database enum values
 #: verbatim (contract §1 "Enums").
-ROLES = ("owner", "admin", "analyst", "field_supervisor", "viewer")
+# One list, owned by the domain model; `test_audit_action_registry.py` holds
+# it to the database enum `app.member_role`.
+ROLES = tuple(role.value for role in MemberRole)
 
 
 def require_role(*roles: str) -> Callable:

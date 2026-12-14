@@ -215,6 +215,12 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     : freshness?.oldest_computed_at
       ? t('freshnessCurrent')
       : null
+  // FR-015 / ui-contract §5: every market tile carries its period and the
+  // dashboard's "as of" time. The eight share one period -- the filter
+  // set's -- so it is read off the first value KPI the API attaches it to.
+  // The freshness KPI is a time itself and arrives without a period.
+  const periodLabel = figures?.competitors_tracked?.period?.label ?? null
+  const periodText = periodLabel ? t('tilePeriod', { period: periodLabel }) : null
 
   function withFilterSet(href: string | undefined, fallback: string): string {
     const base = href ?? fallback
@@ -304,6 +310,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.competitorsTracked')}
             href={withFilterSet(figures?.competitors_tracked?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
           <KpiTile
             label={t('tiles.approvedRecordsAdded')}
@@ -315,6 +323,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.approvedRecordsAdded')}
             href={withFilterSet(figures?.approved_records_added?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
           <KpiTile
             label={t('tiles.ownPriceIndex')}
@@ -326,6 +336,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.ownPriceIndex')}
             href={withFilterSet(figures?.own_price_index?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
           <KpiTile
             label={t('tiles.featuresLeading')}
@@ -337,6 +349,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.featuresLeading')}
             href={withFilterSet(figures?.features_leading?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
           <KpiTile
             label={t('tiles.featuresLagging')}
@@ -348,6 +362,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.featuresLagging')}
             href={withFilterSet(figures?.features_lagging?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
           <KpiTile
             label={t('tiles.ownShareLargestSegment')}
@@ -359,6 +375,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.ownShareLargestSegment')}
             href={withFilterSet(figures?.own_share_largest_segment?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
             note={figures?.own_share_largest_segment?.segment ?? null}
           />
           <KpiTile
@@ -376,6 +394,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             emptyText={t('empty.ownVsCompetitorLocations')}
             href={withFilterSet(figures?.own_vs_competitor_locations?.link, comparisonHref)}
             openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
           {figures?.review_queue ? (
             <KpiTile
@@ -387,11 +407,19 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
               tone="muted"
             />
           ) : null}
+          {/* The API sends the freshness KPI with no link of its own (contract
+              §5), and ui-contract §5 makes every tile activatable. It describes
+              the figures on the comparison, so that is the view it opens, with
+              the same filter set as every other tile. */}
           <KpiTile
             label={t('tiles.dataFreshness')}
             value={freshnessValue}
             emptyText={t('empty.dataFreshness')}
             note={freshnessNote}
+            href={comparisonHref}
+            openLabel={t('openTile')}
+            period={periodText}
+            asOf={computedAtText}
           />
         </section>
       ) : (

@@ -239,6 +239,192 @@ end
 $fn$;
 
 -- ---------------------------------------------------------------------------
+-- Catalogue-driven sweeps (spec 001 T037, T038, T039)
+-- ---------------------------------------------------------------------------
+-- Every table in `public` carrying `tenant_id`, read from the catalogue rather
+-- than listed, so a table added later joins every sweep on the day it lands.
+create or replace function tests.tenant_tables() returns setof text
+language sql stable security invoker set search_path = '' as $fn$
+  select c.relname::text
+    from pg_catalog.pg_class c
+    join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'public' and c.relkind = 'r'
+     and exists (select 1 from pg_catalog.pg_attribute a
+                  where a.attrelid = c.oid and a.attname = 'tenant_id'
+                    and not a.attisdropped)
+   order by 1
+$fn$;
+
+-- One real row in EVERY tenant-owned table for `p_tenant`, so a negative
+-- result in a sweep is a row that exists and is withheld, never a row that
+-- was never there (the fault that once made 030 prove nothing). The sweeps
+-- assert coverage first: a new table this builder does not populate fails
+-- them rather than passing vacuously. Runs as the migration role, before any
+-- role switch, so RLS does not apply to the inserts themselves.
+create or replace function tests.populate_tenant(p_tenant uuid) returns void
+language plpgsql security definer set search_path = '' as $fn$
+declare
+  v_tag  text := replace(p_tenant::text, '-', '');
+  v_sup  uuid;
+  v_reg  uuid;
+  v_co   uuid;
+  v_prod uuid;
+  v_snap uuid;
+begin
+  v_sup := tests.create_user('fs-' || v_tag || '@populate.example');
+  insert into public.memberships (tenant_id, user_id, role, created_by)
+    values (p_tenant, v_sup, 'field_supervisor', v_sup);
+
+  insert into public.regions (tenant_id, name_en, name_ar, country)
+    values (p_tenant, 'Populated', 'معبأة', 'SA') returning id into v_reg;
+  insert into public.user_assignments (tenant_id, user_id, scope_type, region_id)
+    values (p_tenant, v_sup, 'region', v_reg);
+  insert into public.invitations (tenant_id, email, role, token_hash, expires_at)
+    values (p_tenant, 'inv-' || v_tag || '@populate.example', 'viewer',
+            sha256(('populate-' || v_tag)::bytea), now() + interval '1 day');
+  insert into public.audit_log (tenant_id, actor_type, action, entity_type)
+    values (p_tenant, 'system', 'tenant.suspended', 'tenant');
+
+  insert into public.companies (tenant_id, kind, name, country, method)
+    values (p_tenant, 'competitor', 'Populated Co', 'SA', 'manual') returning id into v_co;
+  insert into public.products (tenant_id, company_id, sku, name, method)
+    values (p_tenant, v_co, 'POP-1', 'Populated', 'manual') returning id into v_prod;
+  insert into public.features (tenant_id, product_id, name, method)
+    values (p_tenant, v_prod, 'Populated feature', 'manual');
+  insert into public.prices (tenant_id, product_id, amount, currency, effective_from, method)
+    values (p_tenant, v_prod, 1, 'SAR', current_date, 'manual');
+  insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
+    values (p_tenant, 'USD', 3.75, current_date, 'manual');
+  insert into public.headcount (tenant_id, company_id, count, as_of, method)
+    values (p_tenant, v_co, 1, current_date, 'manual');
+  insert into public.locations (tenant_id, region_id, company_id, name, country, method)
+    values (p_tenant, v_reg, v_co, 'Populated store', 'SA', 'manual');
+  insert into public.market_share (tenant_id, value, period, subject_company_id, method)
+    values (p_tenant, 0.1, '2026-12', v_co, 'manual');
+  insert into public.messaging (tenant_id, product_id, channel, content, method)
+    values (p_tenant, v_prod, 'web', 'Populated', 'manual');
+  insert into public.revenue (tenant_id, product_id, amount, currency, period, method)
+    values (p_tenant, v_prod, 1, 'SAR', '2026-12', 'manual');
+  insert into public.reviews (tenant_id, product_id, rating, method)
+    values (p_tenant, v_prod, 3, 'manual');
+  insert into public.store_images (tenant_id, product_id, url, method)
+    values (p_tenant, v_prod, 'https://example.com/p.png', 'manual');
+
+  insert into public.record_reviews (tenant_id, entity_type, entity_id, to_state)
+    values (p_tenant, 'companies', v_co, 'submitted');
+  insert into public.record_history (tenant_id, entity_type, entity_id, version_no, before, after)
+    values (p_tenant, 'companies', v_co, 1, '{}', '{}');
+
+  insert into public.analysis_snapshots (tenant_id, view_kind, filter_hash, filters,
+                                         payload, record_counts, computed_ms)
+    values (p_tenant, 'comparison', repeat('a', 64), '{}', '{}', '{}', 0)
+    returning id into v_snap;
+  insert into public.analysis_snapshot_deps (tenant_id, snapshot_id, dimension)
+    values (p_tenant, v_snap, 'price');
+end
+$fn$;
+
+-- The outcome of one statement as the CURRENT role: `rows:N` when it ran, or
+-- `denied:<SQLSTATE>` when it raised. Security invoker, so it runs with the
+-- caller's RLS and grants; the subtransaction keeps one refusal from aborting
+-- the sweep that is collecting them.
+create or replace function tests.dml_outcome(p_sql text, p_arg uuid) returns text
+language plpgsql security invoker set search_path = '' as $fn$
+declare v_n bigint;
+begin
+  if p_sql ilike 'select%' then
+    execute p_sql into v_n using p_arg;
+  else
+    execute p_sql using p_arg;
+    get diagnostics v_n = row_count;
+  end if;
+  -- coalesce: a NULL here would make every comparison against the result
+  -- NULL, and a caller's `not (...)` test would silently skip a failure.
+  return 'rows:' || coalesce(v_n, 0);
+exception when others then
+  return 'denied:' || sqlstate;
+end
+$fn$;
+
+-- The tenant-owned tables on which the CURRENT role can do `p_op` to a row of
+-- `p_tenant`. An empty array is the pass. Refused means the statement either
+-- raised 42501 (no grant, or the policy's WITH CHECK) or reached zero rows (the
+-- policy's USING); any other outcome -- a row counted, written or removed, or a
+-- trigger error that proves the row was reached -- names the table.
+--   select: `count(*) where tenant_id = p_tenant` must be 0 or denied
+--   insert: a row filed under p_tenant must be denied (42501 only; RLS WITH
+--           CHECK runs before NOT NULL, so anything else got past the policy)
+--   update: a column the role may update (else tenant_id) on p_tenant's rows
+--   delete: p_tenant's rows
+create or replace function tests.cross_tenant_offenders(p_tenant uuid, p_op text)
+returns text[]
+language plpgsql security invoker set search_path = '' as $fn$
+declare
+  t     text;
+  v_oid oid;
+  v_sql text;
+  v_col text;
+  v_out text;
+  v_bad text[] := '{}';
+begin
+  for t in select * from tests.tenant_tables() loop
+    -- Resolved through the catalogue, not by casting the name to regclass:
+    -- that cast needs USAGE on `public`, which `anon` rightly lacks.
+    select c.oid into v_oid from pg_catalog.pg_class c
+      join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+     where n.nspname = 'public' and c.relname = t;
+    if p_op = 'select' then
+      v_sql := format('select count(*) from public.%I where tenant_id = $1', t);
+    elsif p_op = 'insert' then
+      v_sql := format('insert into public.%I (tenant_id%s) values ($1%s)', t,
+        case when exists (select 1 from pg_catalog.pg_attribute
+                           where attrelid = v_oid
+                             and attname = 'method' and not attisdropped)
+             then ', method' else '' end,
+        case when exists (select 1 from pg_catalog.pg_attribute
+                           where attrelid = v_oid
+                             and attname = 'method' and not attisdropped)
+             then ', ''manual''' else '' end);
+    elsif p_op = 'update' then
+      select a.attname into v_col
+        from pg_catalog.pg_attribute a
+       where a.attrelid = v_oid and a.attnum > 0
+         and not a.attisdropped and a.attname <> 'tenant_id'
+         and pg_catalog.has_column_privilege(a.attrelid, a.attnum, 'UPDATE')
+       order by a.attnum limit 1;
+      v_col := coalesce(v_col, 'tenant_id');
+      v_sql := format('update public.%I set %I = %I where tenant_id = $1', t, v_col, v_col);
+    elsif p_op = 'delete' then
+      v_sql := format('delete from public.%I where tenant_id = $1', t);
+    else
+      raise exception 'unknown op %', p_op;
+    end if;
+
+    v_out := tests.dml_outcome(v_sql, p_tenant);
+    if not (v_out = 'denied:42501' or (p_op <> 'insert' and v_out = 'rows:0')) then
+      v_bad := v_bad || (t || ' -> ' || v_out);
+    end if;
+  end loop;
+  return v_bad;
+end
+$fn$;
+
+-- The tenant-owned tables holding NO row for `p_tenant`, read as the caller.
+-- Run as the setup role to prove a fixture is complete before a sweep trusts it.
+create or replace function tests.tables_without_rows(p_tenant uuid) returns text[]
+language plpgsql security invoker set search_path = '' as $fn$
+declare t text; v_n bigint; v_missing text[] := '{}';
+begin
+  for t in select * from tests.tenant_tables() loop
+    execute format('select count(*) from public.%I where tenant_id = $1', t)
+      into v_n using p_tenant;
+    if v_n = 0 then v_missing := v_missing || t; end if;
+  end loop;
+  return v_missing;
+end
+$fn$;
+
+-- ---------------------------------------------------------------------------
 -- Grants
 -- ---------------------------------------------------------------------------
 -- `authenticated` needs `authenticate_as` to hand over to the next person
@@ -253,6 +439,6 @@ grant execute on all functions in schema tests to authenticated;
 select ok(
   (select count(*) from pg_proc p
      join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'tests') >= 5,
-  'the tests schema exposes its five fixture functions');
+    where n.nspname = 'tests') >= 10,
+  'the tests schema exposes its ten fixture functions');
 select * from finish();
