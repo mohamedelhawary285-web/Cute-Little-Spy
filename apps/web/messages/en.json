@@ -97,6 +97,7 @@
     "computeError": "Recomputation failed: {error}. The last computed values are shown.",
     "noPriorFigure": "No figure for this question yet.",
     "openTile": "Open details",
+    "tilePeriod": "Period: {period}",
     "tiles": {
       "competitorsTracked": "Competitors tracked",
       "approvedRecordsAdded": "Approved records added in the period",

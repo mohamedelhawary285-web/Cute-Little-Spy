@@ -5,6 +5,8 @@ export type DashboardState = 'fresh' | 'stale' | 'computing'
 export type DashboardPeriod = {
   granularity?: Granularity
   period_start?: string
+  /** The printable form the API sends with it: `2026-12`, `2026-Q4`, `2026`. */
+  label?: string
 }
 
 export type DashboardValueKpi = {
