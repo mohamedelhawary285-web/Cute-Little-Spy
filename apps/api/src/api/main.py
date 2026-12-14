@@ -26,6 +26,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 import asyncpg
+from fastapi.exceptions import RequestValidationError
 from py_core.repositories.base import RecordNotFound
 
 from api.db import close_pool, request_connection
@@ -87,6 +88,9 @@ def _sweep_hits(now: float) -> None:
 class _RollBack(Exception):
     """Raised inside the request transaction to roll it back on a 4xx/5xx."""
 
+
+#: The sign-in proxy's routes (spec 001 §2.2).
+_AUTH_PREFIX = "/auth/"
 
 #: The DML a method performs, for the context-sensitive SQLSTATE mappings.
 _OPERATION = {"POST": "INSERT", "PUT": "UPDATE", "PATCH": "UPDATE", "DELETE": "DELETE"}
@@ -177,6 +181,13 @@ def create_app() -> FastAPI:
     async def _db(request: Request, call_next: Callable) -> Any:
         if request.url.path in ("/healthz", "/readyz", "/openapi.json", "/docs"):
             return await call_next(request)
+        if request.url.path.startswith(_AUTH_PREFIX):
+            # The sign-in proxy opens NO request transaction: its throttle
+            # counters run in short transactions of their own, and the
+            # escalating delay must not hold a pooled connection (FR-021).
+            response = await call_next(request)
+            security_events.dispatch(request)
+            return response
         user = None
         try:
             user = await optional_current_user(request)
@@ -245,6 +256,13 @@ def create_app() -> FastAPI:
                     "tenant_id": request.headers.get("x-tenant-id"),
                     "user_id": str(getattr(request.state, "user_id", "") or "") or None,
                     "route": f"{request.method} {request.url.path}",
+                    # Said explicitly, not left out by omission: these bodies
+                    # carry a password or an address (spec 001 T056).
+                    **(
+                        {"body": "excluded"}
+                        if request.url.path.startswith(_AUTH_PREFIX)
+                        else {}
+                    ),
                     "status": response.status_code,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 2),
                 }
@@ -273,6 +291,22 @@ def create_app() -> FastAPI:
     @app.exception_handler(ProblemException)
     async def _problem_handler(request: Request, exc: ProblemException) -> JSONResponse:
         return _render(exc)
+
+    @app.exception_handler(RequestValidationError)
+    async def _validation_handler(
+        request: Request, exc: RequestValidationError
+    ) -> JSONResponse:
+        # `validation_failed` with `errors[]` (http-api §4), naming the field
+        # and the rule and NEVER echoing the input: FastAPI's default body
+        # carries `input`, which on /auth/* would be the password.
+        errors = [
+            {
+                "field": ".".join(str(p) for p in err.get("loc", ())[1:]) or None,
+                "code": err.get("type"),
+            }
+            for err in exc.errors()
+        ]
+        return _render(problem(request, "validation_failed", errors=errors))
 
     @app.exception_handler(RecordNotFound)
     async def _not_found_handler(request: Request, exc: RecordNotFound) -> JSONResponse:

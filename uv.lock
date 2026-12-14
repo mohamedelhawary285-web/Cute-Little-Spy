@@ -53,6 +53,7 @@ source = { editable = "apps/api" }
 dependencies = [
     { name = "asyncpg" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "py-core" },
     { name = "pydantic" },
     { name = "pyjwt", extra = ["crypto"] },
@@ -72,6 +73,7 @@ dev = [
 requires-dist = [
     { name = "asyncpg" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "py-core", editable = "packages/py-core" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyjwt", extras = ["crypto"] },

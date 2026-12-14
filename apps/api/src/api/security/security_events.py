@@ -38,6 +38,7 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import Request
+from py_core.services import session_service
 
 __all__ = [
     "RefusalKind",
@@ -45,6 +46,7 @@ __all__ = [
     "drain",
     "note_probe",
     "note_refusal",
+    "note_session",
 ]
 
 log = logging.getLogger("api.security_events")
@@ -69,6 +71,17 @@ class _Probe:
     table: str
     entity_id: UUID
     write: bool
+
+
+@dataclass(frozen=True, slots=True)
+class _Session:
+    """A sign-in outcome (FR-019): `actor`/`aal` when started, `reason` when
+    refused. Never an address."""
+
+    started: bool
+    actor: UUID | None = None
+    aal: str | None = None
+    reason: str | None = None
 
 
 def _notes(request: Request) -> list[Any]:
@@ -97,6 +110,23 @@ def note_probe(
     the database after the response, so nothing on the response path knows.
     """
     _notes(request).append(_Probe(acting_tenant, table, entity_id, write))
+
+
+def note_session(
+    request: Request,
+    *,
+    actor: UUID | None = None,
+    aal: str | None = None,
+    reason: str | None = None,
+) -> None:
+    """Note a sign-in outcome: started (`actor`, `aal`) or refused (`reason`).
+
+    Written after the response like a refusal, so recording a sign-in cannot
+    change or time its answer (migration 0054, D57).
+    """
+    if (actor is None) == (reason is None):
+        raise ValueError("a session note is either started (actor) or refused (reason)")
+    _notes(request).append(_Session(actor is not None, actor, aal, reason))
 
 
 def _client_ip(request: Request) -> str | None:
@@ -163,6 +193,22 @@ async def _write(notes: list[Any], ctx: dict[str, Any]) -> None:
                             ctx["ip"],
                             ctx["request_id"],
                         )
+                    elif isinstance(note, _Session):
+                        if note.started:
+                            await session_service.record_started(
+                                conn,
+                                actor=note.actor,
+                                aal=note.aal or "aal1",
+                                ip=ctx["ip"],
+                                request_id=ctx["request_id"],
+                            )
+                        else:
+                            await session_service.record_refused(
+                                conn,
+                                reason=note.reason,
+                                ip=ctx["ip"],
+                                request_id=ctx["request_id"],
+                            )
                     else:
                         await conn.execute(
                             "select audit.record_id_probe($1, $2, $3, $4, $5, $6, $7,"

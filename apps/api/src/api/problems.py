@@ -351,6 +351,7 @@ class ProblemException(HTTPException):
         errors: list[dict[str, Any]] | None = None,
         reason: str | None = None,
         locale: str = DEFAULT_LOCALE,
+        retry_after: int | None = None,
     ) -> None:
         super().__init__(status_code=status)
         self.slug = slug
@@ -358,11 +359,17 @@ class ProblemException(HTTPException):
         self.errors = errors
         self.reason = reason
         self.locale = locale if locale in DETAILS else DEFAULT_LOCALE
+        self.retry_after = retry_after
 
     def headers_out(self) -> dict[str, str]:
         """`Content-Language` names the body's language; `Vary` keeps a cache
         from serving one language's problem to a caller who asked for another."""
-        return {"Content-Language": self.locale, "Vary": "Accept-Language"}
+        out = {"Content-Language": self.locale, "Vary": "Accept-Language"}
+        if self.retry_after is not None:
+            # RFC 9110 §10.2.3, delay-seconds. `rate_limited` carries it (spec
+            # 001 http-api §2.2), and it is the ONLY varying part of that body.
+            out["Retry-After"] = str(max(1, int(self.retry_after)))
+        return out
 
     def body(self) -> dict[str, Any]:
         doc: dict[str, Any] = {
@@ -406,6 +413,7 @@ def problem(
     *,
     errors: list[dict[str, Any]] | None = None,
     reason: str | None = None,
+    retry_after: int | None = None,
 ) -> ProblemException:
     """Build the problem for `slug`, with the request id as `instance`.
 
@@ -424,6 +432,7 @@ def problem(
         instance=getattr(request.state, "request_id", "unknown"),
         errors=errors,
         reason=reason,
+        retry_after=retry_after,
         # getattr, like `instance` above: a problem must render even
         # for a request object that carries no headers.
         locale=negotiate_locale(

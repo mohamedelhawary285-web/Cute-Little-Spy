@@ -1,7 +1,252 @@
-"""Spec 001 auth routes (contracts/http-api.md section 2). Wave 1 fills this in."""
+"""The sign-in proxy (spec 001 T056, T057; contracts/http-api.md §2.2; D48,
+research RD-01; FR-016, FR-019, FR-020, FR-021, FR-021c).
+
+Password and magic-link sign-in traverse the API because FR-021's throttle --
+10 failures per address per hour, a per-origin cap, an escalating delay and a
+refusal that never reveals whether an address has an account -- cannot be
+expressed inside Supabase on this project's plans (plan.md, decision 4). The
+browser never calls `signInWithPassword` (ESLint rule, T058); it installs the
+session this route returns with `setSession`.
+
+- The grant is performed against GoTrue with the **publishable** key, so the
+  service role's confinement is not widened (security.md T9).
+- The throttle is consulted first (`api.security.throttle`); its counters live
+  in their own short transactions, and these routes open NO request
+  transaction at all, so an escalating delay holds no database connection.
+- One body for a wrong password and an unknown address (`unauthenticated`);
+  `204` for magic-link and reset whatever happened to the address.
+- The request body is excluded from logging explicitly: the password is a
+  `SecretStr`, the models hide their input from validation errors, the
+  validation handler never echoes input, and the log-context middleware writes
+  `"body": "excluded"` for these paths.
+- `session.started` (with `metadata.aal`) and `session.refused` (closed
+  reason, no address) are recorded after the response (`note_session`, T057).
+"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+import base64
+import json
+import logging
+import os
+from typing import Annotated, Any
+from uuid import UUID
 
-router = APIRouter(tags=["auth"])
+import httpx
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
+
+from api.contract import contract
+from api.problems import problem
+from api.security import throttle
+from api.security.security_events import note_session
+
+__all__ = ["REDIRECT_ALLOW_LIST", "router"]
+
+log = logging.getLogger("api.auth")
+
+router = APIRouter(prefix="/auth", tags=["auth"])
+
+#: FR-020's published, fixed list: EXACT callback URLs, the same four
+#: `supabase/config.toml` lists in `additional_redirect_urls`. No pattern, no
+#: prefix match: every token issued must land on a URL this project controls.
+REDIRECT_ALLOW_LIST: frozenset[str] = frozenset(
+    url.strip()
+    for url in os.environ.get(
+        "AUTH_REDIRECT_ALLOW_LIST",
+        "http://localhost:3000/auth/callback,"
+        "https://dev.littlecutespy.app/auth/callback,"
+        "https://staging.littlecutespy.app/auth/callback,"
+        "https://littlecutespy.app/auth/callback",
+    ).split(",")
+    if url.strip()
+)
+
+#: Test seam: an httpx transport standing in for GoTrue. None in production.
+transport: httpx.AsyncBaseTransport | None = None
+
+_Email = Annotated[
+    str, Field(min_length=3, max_length=320, pattern=r"^[^@\s]+@[^@\s]+$")
+]
+
+
+class _Body(BaseModel):
+    # `hide_input_in_errors`: a validation error never carries what was sent.
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
+
+
+class SignInRequest(_Body):
+    email: _Email
+    password: SecretStr = Field(min_length=1, max_length=1024)
+
+
+class MagicLinkRequest(_Body):
+    email: _Email
+    redirect_to: str = Field(max_length=2048)
+
+
+class PasswordResetRequest(_Body):
+    email: _Email
+
+
+class SessionUser(BaseModel):
+    id: UUID
+
+
+class SessionResponse(BaseModel):
+    access_token: str
+    refresh_token: str
+    expires_in: int
+    token_type: str
+    user: SessionUser
+
+
+def _gotrue() -> tuple[str, str]:
+    base = (
+        os.environ.get("API_AUTH_URL") or os.environ.get("SUPABASE_URL") or ""
+    ).strip()
+    key = (
+        os.environ.get("SUPABASE_PUBLISHABLE_KEY")
+        or os.environ.get("SUPABASE_ANON_KEY")
+        or ""
+    ).strip()
+    return base.rstrip("/"), key
+
+
+def _origin(request: Request) -> str:
+    return (request.client.host if request.client else "") or "unknown"
+
+
+async def _post(
+    request: Request,
+    path: str,
+    payload: dict[str, Any],
+    params: dict[str, str] | None = None,
+) -> httpx.Response:
+    base, key = _gotrue()
+    if not base or not key:
+        log.error(
+            "auth proxy is not configured (API_AUTH_URL/SUPABASE_URL and publishable key)"
+        )
+        raise httpx.ConnectError("auth proxy not configured")
+    async with httpx.AsyncClient(
+        base_url=base, transport=transport, timeout=10.0
+    ) as client:
+        return await client.post(
+            path,
+            params=params,
+            json=payload,
+            headers={
+                "apikey": key,
+                # Lets GoTrue key ITS per-IP limits on the caller, not on this
+                # API, where the deployment configures it to read the header.
+                "X-Forwarded-For": _origin(request),
+            },
+        )
+
+
+async def _admit(request: Request, email: str) -> None:
+    """Consult the throttle, refuse if capped, then await any delay -- with no
+    database connection held (the consult's transaction has closed)."""
+    decision = await throttle.consult(email, _origin(request))
+    if not decision.allowed:
+        note_session(request, reason="rate_limited")
+        raise problem(request, "rate_limited", retry_after=decision.retry_after)
+    await throttle.pause(decision)
+
+
+def _aal(access_token: str) -> str:
+    """The session's assurance level, read from the token GoTrue just issued
+    over the server-to-server call. Not a trust decision: every later request
+    verifies the token in full (`current_user`)."""
+    try:
+        payload = access_token.split(".")[1]
+        claims = json.loads(
+            base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        )
+        aal = str(claims.get("aal") or "aal1")
+    except (IndexError, ValueError):
+        return "aal1"
+    return aal if aal in ("aal1", "aal2", "aal3") else "aal1"
+
+
+@router.post("/sign-in", response_model=SessionResponse)
+@contract("stable")
+async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
+    await _admit(request, body.email)
+    try:
+        resp = await _post(
+            request,
+            "/auth/v1/token",
+            {"email": body.email, "password": body.password.get_secret_value()},
+            params={"grant_type": "password"},
+        )
+    except httpx.HTTPError:
+        note_session(request, reason="provider_unavailable")
+        raise problem(request, "internal_error") from None
+
+    if resp.status_code == 200:
+        data = resp.json()
+        session = SessionResponse(
+            access_token=data["access_token"],
+            refresh_token=data["refresh_token"],
+            expires_in=int(data["expires_in"]),
+            token_type=data.get("token_type", "bearer"),
+            user=SessionUser(id=data["user"]["id"]),
+        )
+        note_session(request, actor=session.user.id, aal=_aal(session.access_token))
+        return session
+
+    if resp.status_code == 400:
+        # GoTrue's `invalid_credentials` (wrong password AND unknown address)
+        # and `email_not_confirmed`: one outcome, one body, one count.
+        await throttle.record_failure(body.email, _origin(request))
+        note_session(request, reason="invalid_credentials")
+        raise problem(request, "unauthenticated")
+    if resp.status_code == 429:
+        note_session(request, reason="rate_limited")
+        raise problem(request, "rate_limited", retry_after=60)
+
+    log.error("auth provider answered sign-in with HTTP %s", resp.status_code)
+    note_session(request, reason="provider_unavailable")
+    raise problem(request, "internal_error")
+
+
+@router.post("/magic-link", status_code=204, response_class=Response)
+@contract("stable")
+async def magic_link(body: MagicLinkRequest, request: Request) -> Response:
+    if body.redirect_to not in REDIRECT_ALLOW_LIST:
+        raise problem(request, "redirect_not_allowed")
+    await _admit(request, body.email)
+    try:
+        resp = await _post(
+            request,
+            "/auth/v1/otp",
+            # `create_user: false`: a link is never a way to make an account.
+            {"email": body.email, "create_user": False},
+            params={"redirect_to": body.redirect_to},
+        )
+        if resp.status_code >= 500:
+            log.error(
+                "auth provider answered magic-link with HTTP %s", resp.status_code
+            )
+    except httpx.HTTPError:
+        log.error("auth provider unreachable for magic-link")
+    # 204 whatever happened to the address: an error for an unknown one would
+    # say which addresses have accounts (FR-021c).
+    return Response(status_code=204)
+
+
+@router.post("/password-reset", status_code=204, response_class=Response)
+@contract("stable")
+async def password_reset(body: PasswordResetRequest, request: Request) -> Response:
+    await _admit(request, body.email)
+    try:
+        resp = await _post(request, "/auth/v1/recover", {"email": body.email})
+        if resp.status_code >= 500:
+            log.error(
+                "auth provider answered password-reset with HTTP %s", resp.status_code
+            )
+    except httpx.HTTPError:
+        log.error("auth provider unreachable for password-reset")
+    return Response(status_code=204)

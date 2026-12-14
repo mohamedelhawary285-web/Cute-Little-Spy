@@ -6,11 +6,6 @@
 # As an operation lands, remove its line here in the same pull request.
 # Format: `METHOD /path`, one per line; `#` comments and blank lines ignored.
 
-# §2.2 Authentication (spec 002)
-POST /auth/sign-in
-POST /auth/magic-link
-POST /auth/password-reset
-
 # §2.3 Identity and tenant
 GET /me
 PATCH /me
