@@ -107,8 +107,11 @@ select unalike(pg_temp.as_writer($$select count(*)::text from public.security_ev
   '[0-9]%', 'and the role itself cannot read the table it writes to');
 
 -- 17-18. api_user may assume the role; authenticated may not
-select ok(pg_has_role('api_user', 'security_event_writer', 'member') or
-          not exists (select 1 from pg_roles where rolname = 'api_user'),
+-- CASE, not OR: `pg_has_role` with a role NAME raises when the role does not
+-- exist, and SQL does not promise to evaluate an OR's operands in order.
+select ok(case when exists (select 1 from pg_roles where rolname = 'api_user')
+               then pg_has_role('api_user', 'security_event_writer', 'member')
+               else true end,
   'api_user is a member of security_event_writer (once provisioned)');
 select ok(not pg_has_role('authenticated', 'security_event_writer', 'member'),
   'authenticated is not');
