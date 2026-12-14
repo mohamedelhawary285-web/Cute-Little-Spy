@@ -41,6 +41,18 @@ tuning and reporting depth, not provider coverage.
 `implementation-plan.md` §7 says this spec is **split into child specs at Gate 3**. Each user story
 below is written to be one such child, or a clean part of one.
 
+## Clarifications
+
+### Session 2026-12-14
+
+Answered by the product owner. Each answer confirms the default the first draft took, so these
+record decisions rather than defaults.
+
+- Q: What should the R2 spec assume about scheduled reports, whose decision (A11) is due at Gate 2 on Thu 21 Jan 2027? → A: **Keep US10 conditional.** A11 is decided at Gate 2 as planned. R2 is planned and sized without US10, and US10 is added to P4 only if A11 says "build in R2".
+- Q: Who may read saved AI insights? → A: **Owner, Admin, Analyst and Viewer.** Generating and editing stay with Owner, Admin and Analyst. Field Supervisors have no access. The draft contract entry that gives reading a minimum role of Analyst is updated to match when US4 is planned.
+- Q: What counts as a gap in the gap-and-opportunity list? → A: **A feature, segment, price band or region where at most one tracked competitor has approved presence**, ranked first by competitors absent, then open opportunities (our company also absent) above positions we already hold. There is no tenant-configurable threshold.
+- Q: Who controls per-purpose AI provider tuning? → A: **The Platform Super Admin only**, through per-purpose metrics, an evaluation trial, apply and revert. Tenant AI control stays exactly as in R1, with no per-purpose preference.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 — Pilot must-fix list is closed before R2 (Priority: P1)
@@ -276,7 +288,8 @@ When built: an Analyst schedules a saved report to be generated on a recurring s
 to a list of recipients.
 
 **Why this priority**: The requirement was explicitly deferred, not dropped (FB-014). Building it
-depends on a decision that is not yet taken.
+depends on a decision that is not yet taken. R2 is planned and sized without this story, and it
+joins P4 only if A11 decides "build in R2" (Clarifications, 2026-12-14).
 
 **Independent Test**: Scenario 1 is tested by checking the decision registry. If the feature is
 built: schedule a weekly report, advance the clock, and check that each recipient receives the
@@ -426,14 +439,14 @@ report in their language, and that a removed member stops receiving it.
 
 - **This is the umbrella spec for R2.** Per `implementation-plan.md` §7 it is split into child specs at Gate 3. The user stories are the intended split lines. US1 and US10's decision part stay here as gate conditions.
 - **R1 specs are prerequisites, not yet written.** Specs `002`, `003`, `006`–`009` and `011`–`014` are not on disk at the time of writing, and the tables behind several R2 screens (`promotions`, `campaigns`, `sales_estimates`, `analysis_insights`, `research_projects`, `reports`, `report_schedules`) do not exist yet. This spec assumes each ships in R1 with the schema and API that `traceability.md` assigns to R1. Anything that slips from R1 lands in P4 ahead of this spec's stories.
-- **Gap definition and ranking (FR-020, FR-021)** are a default this spec sets, because no document defines them. They are a product-owner choice for `/speckit-clarify`.
+- **Gap definition and ranking (FR-020, FR-021)** were not defined by any earlier document. This spec's rule was confirmed by the product owner on 2026-12-14, with a fixed threshold that tenants cannot configure.
 - **Positioning-map axes (FR-018)** are a fixed list of approved metrics, not free formulas.
-- **Viewers read saved insights (FR-028).** The draft contract inventory (`api-contracts.md`) gives reading an insight a minimum role of Analyst, but that entry is not yet frozen, and a Viewer can already export reports that will contain insights. Opening insights to Viewers keeps the two consistent. The contract entry needs updating when US4 is planned. If the product owner prefers Analyst-only, US7 must exclude insight sections from Viewer exports.
+- **Viewers read saved insights (FR-028),** as the product owner confirmed on 2026-12-14. The draft contract inventory (`api-contracts.md`) gives reading an insight a minimum role of Analyst. That entry is not yet frozen and must be updated when US4 is planned. This keeps it consistent with Viewers exporting reports that contain insight sections.
 - **Field Supervisors stay out of the analytical surfaces (FR-009),** for the reason spec `010` gives: a tenant-wide aggregate cannot be narrowed to an assignment. A per-assignment dashboard would be a new requirement, not part of R2.
-- **"Per-purpose AI provider tuning" is platform-only (FR-044–FR-046).** `ai.md` §3 says a tenant may do exactly three things, and R2 does not widen them. "Tuning" is read as evidence (per-purpose metrics, evaluation trial) and control (apply and revert) for the Platform Super Admin.
+- **"Per-purpose AI provider tuning" is platform-only (FR-044–FR-046),** as the product owner confirmed on 2026-12-14. `ai.md` §3 says a tenant may do exactly three things, and R2 does not widen them. "Tuning" is read as evidence (per-purpose metrics, evaluation trial) and control (apply and revert) for the Platform Super Admin.
 - **Insight regeneration keeps history.** Regenerating creates a new insight version and does not overwrite an edited one.
 - **The previous Owner becomes a Company Admin after transfer (FR-041),** following spec `001` FR-029's promote-then-demote design.
-- **Scheduled reports (US10) are conditional.** A11 was due at Gate 2 (Thu 21 Jan 2027) and is still open. Gate 4 requires only the recorded decision. US10's build scenarios apply only if the decision is R2.
+- **Scheduled reports (US10) are conditional**, as the product owner confirmed on 2026-12-14. A11 is decided at Gate 2 (Thu 21 Jan 2027) as planned. Gate 4 requires only the recorded decision. US10's build scenarios apply only if the decision is R2, and R2 capacity is planned without them.
 - **Capacity protection under A22.** Ramadan working hours and Eid al-Fitr may reduce P4's 30 working days. If capacity falls short, stories are protected in priority order (P1, then P2, then P3). An item moves to R3 only by a recorded product-owner decision; nothing is dropped silently (ADR 0008).
 - **Performance targets** follow `implementation-plan.md` §6 (analysis p95 under 800 ms; dashboard under 2.5 s at 20 competitors and 50,000 records). SC-002 states them in user terms.
 - **Out of scope for R2** (R3 per `roadmap.md` §2): billing and plans, automated collection (scraping, news, review sites), SSO, KML/GeoJSON import, mobile app, public API.
