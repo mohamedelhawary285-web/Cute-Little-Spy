@@ -52,7 +52,10 @@ begin
   -- ---------------------------------------------------------------------------
   insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
                           email_confirmed_at, created_at, updated_at,
-                          raw_app_meta_data, raw_user_meta_data)
+                          raw_app_meta_data, raw_user_meta_data,
+                          confirmation_token, recovery_token, email_change,
+                          email_change_token_new, email_change_token_current,
+                          phone_change, phone_change_token, reauthentication_token)
   select gen_random_uuid(), '00000000-0000-0000-0000-000000000000',
          'authenticated', 'authenticated', e.email,
          -- Local-only credential: this hash is bcrypt('local-dev-password').
@@ -66,7 +69,11 @@ begin
          '$2a$10$7NqElsWiBpSDtZlpMiTLku7GwIoV4RPLF3J/HvrTjLdWX5UlI3SXy',
          now(), now(), now(),
          '{"provider":"email","providers":["email"]}'::jsonb,
-         jsonb_build_object('full_name', e.full_name)
+         jsonb_build_object('full_name', e.full_name),
+         -- GoTrue scans these into Go strings: NULL makes every password grant
+         -- for the account fail with "Database error querying schema" (500).
+         -- Accounts GoTrue creates itself carry '', so a hand-made one must too.
+         '', '', '', '', '', '', '', ''
     from (values
       ('owner@acme.example',      'Amal Owner'),
       ('admin@acme.example',      'Adam Admin'),

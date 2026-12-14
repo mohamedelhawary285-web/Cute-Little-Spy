@@ -40,15 +40,18 @@ select * from (
             'api_user is NOINHERIT');
 
   -- -------------------------------------------------------------------------
-  -- 3. member of authenticated, and of nothing else
+  -- 3. member of authenticated and security_event_writer, and of nothing else
   -- -------------------------------------------------------------------------
+  -- D57 (amends D18): the one addition is `security_event_writer`, which has
+  -- no table privilege and can only record a refusal (migration 0053). Any
+  -- other membership -- above all service_role -- still fails here.
   select is((select coalesce(string_agg(g.rolname, ', ' order by g.rolname), '')
                from pg_auth_members m
                join pg_roles g on g.oid = m.roleid
                join pg_roles u on u.oid = m.member
               where u.rolname = 'api_user'),
-            'authenticated',
-            'api_user may assume authenticated and nothing else');
+            'authenticated, security_event_writer',
+            'api_user may assume authenticated and security_event_writer, nothing else (D18, D57)');
 
   -- -------------------------------------------------------------------------
   -- 4. never BYPASSRLS (D18)

@@ -21,6 +21,7 @@ from fastapi import Depends, Request
 
 from api.deps.active_tenant import TenantContext, active_tenant
 from api.problems import problem
+from api.security.security_events import note_refusal
 from py_core.domain.roles import MemberRole
 
 __all__ = ["ROLES", "require_role"]
@@ -54,6 +55,7 @@ def require_role(*roles: str) -> Callable:
             list(roles),
         )
         if not ok:
+            note_refusal(request, "role_refused", target_tenant=tenant.tenant_id)
             raise problem(request, "forbidden")
         return tenant
 

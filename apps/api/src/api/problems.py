@@ -71,6 +71,9 @@ PROBLEMS: dict[str, int] = {
 # two spec 004 guard codes whose `constraint` field names the raising trigger).
 SQLSTATE_SLUGS: dict[str, str] = {
     "28000": "unauthenticated",
+    # A definer guard's caller refusal (e.g. an Admin re-roling an Owner).
+    # RLS itself refuses by returning nothing, so this is never a row filter.
+    "42501": "forbidden",
     "P0001": "last_owner_protected",
     "P0002": "invitation_invalid",
     "P0005": "platform_admin_conflict",
@@ -80,6 +83,8 @@ SQLSTATE_SLUGS: dict[str, str] = {
     # spec 004 §8 — raised by named triggers, unambiguous by code
     "P0009": "review_state_not_writable",
     "P0010": "provenance_method_not_yet_supported",
+    # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
+    "P0020": "validation_failed",
 }
 
 # 23503/23505/23514 are shared by several conditions; resolved by constraint
@@ -87,7 +92,7 @@ SQLSTATE_SLUGS: dict[str, str] = {
 # (`conflict`) preserved for anything unmapped.
 _CONSTRAINT_SLUGS: tuple[tuple[str, str], ...] = (
     # spec 001 §5 — regions
-    ("regions_tenant_id_parent_region_id_fkey", "region_hierarchy_invalid"),
+    ("regions_parent_fk", "region_hierarchy_invalid"),
     # spec 004 §8 — market data, by constraint name pattern
     ("companies_own_unique_per_tenant", "own_company_exists"),
     ("fx_rates_", "duplicate_fx_rate"),  # (tenant_id, currency, valid_from) unique
@@ -106,15 +111,45 @@ def _slug_for_23505(constraint: str) -> str:
     return "conflict"
 
 
+#: The RESTRICT parents a DELETE can be blocked by, by their REAL names
+#: (checked against `pg_constraint`; an earlier version matched
+#: `*parent_region_id*` patterns no constraint carries, so a blocked region
+#: delete came back as `company_in_use`).
+_DELETE_BLOCKED_BY = {
+    "regions_parent_fk": "region_in_use",  # the region has children
+    "user_assignments_region_fk": "region_in_use",  # assignments name it
+    "products_tenant_company_fkey": "company_in_use",  # the company has products
+}
+
+#: The composite (tenant_id, parent) key of the region tree.
+_REGION_PARENT_FK = "regions_parent_fk"
+
+
 def _slug_for_23503(constraint: str, operation: str) -> str:
-    if "parent_region_id" in constraint:
-        return "region_hierarchy_invalid"  # reason: cross_tenant_parent
     if operation == "DELETE":
-        # The only RESTRICT parent in spec 004 is products → companies; a
-        # delete of a company that still has products.
-        return "company_in_use"
-    # A composite child→parent FK crossed tenants on INSERT/UPDATE.
+        return _DELETE_BLOCKED_BY.get(constraint, "conflict")
+    if constraint == _REGION_PARENT_FK:
+        # The parent is not a region of the acting tenant (spec 001 §5).
+        return "region_hierarchy_invalid"  # reason: cross_tenant_parent
+    # Any other composite child->parent FK crossed tenants on INSERT/UPDATE.
     return "cross_tenant_reference"
+
+
+def reason_for_sqlstate(
+    sqlstate: str, constraint: str = "", operation: str = ""
+) -> str | None:
+    """The closed `reason` a mapped problem carries, where spec 001 §5 names one."""
+    if sqlstate == "P0006":
+        return "cycle"
+    if sqlstate == "P0007":
+        return "depth_exceeded"
+    if (
+        sqlstate == "23503"
+        and operation != "DELETE"
+        and constraint == _REGION_PARENT_FK
+    ):
+        return "cross_tenant_parent"
+    return None
 
 
 def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> str:
@@ -326,6 +361,7 @@ class ProblemException(HTTPException):
         errors: list[dict[str, Any]] | None = None,
         reason: str | None = None,
         locale: str = DEFAULT_LOCALE,
+        retry_after: int | None = None,
     ) -> None:
         super().__init__(status_code=status)
         self.slug = slug
@@ -333,11 +369,17 @@ class ProblemException(HTTPException):
         self.errors = errors
         self.reason = reason
         self.locale = locale if locale in DETAILS else DEFAULT_LOCALE
+        self.retry_after = retry_after
 
     def headers_out(self) -> dict[str, str]:
         """`Content-Language` names the body's language; `Vary` keeps a cache
         from serving one language's problem to a caller who asked for another."""
-        return {"Content-Language": self.locale, "Vary": "Accept-Language"}
+        out = {"Content-Language": self.locale, "Vary": "Accept-Language"}
+        if self.retry_after is not None:
+            # RFC 9110 §10.2.3, delay-seconds. `rate_limited` carries it (spec
+            # 001 http-api §2.2), and it is the ONLY varying part of that body.
+            out["Retry-After"] = str(max(1, int(self.retry_after)))
+        return out
 
     def body(self) -> dict[str, Any]:
         doc: dict[str, Any] = {
@@ -354,12 +396,34 @@ class ProblemException(HTTPException):
         return doc
 
 
+def not_implemented(request: Request) -> Any:
+    """`501` for an operation declared with `contract(..., implemented=False)`.
+
+    RFC 9457's `about:blank` type, whose title is the HTTP reason phrase: the
+    frozen catalogue gains no slug for "a later spec owns this", and a client
+    branches on the status alone.
+    """
+    from fastapi.responses import JSONResponse
+
+    return JSONResponse(
+        {
+            "type": "about:blank",
+            "title": "Not Implemented",
+            "status": 501,
+            "instance": getattr(request.state, "request_id", "unknown"),
+        },
+        status_code=501,
+        media_type="application/problem+json",
+    )
+
+
 def problem(
     request: Request,
     slug: str,
     *,
     errors: list[dict[str, Any]] | None = None,
     reason: str | None = None,
+    retry_after: int | None = None,
 ) -> ProblemException:
     """Build the problem for `slug`, with the request id as `instance`.
 
@@ -378,6 +442,7 @@ def problem(
         instance=getattr(request.state, "request_id", "unknown"),
         errors=errors,
         reason=reason,
+        retry_after=retry_after,
         # getattr, like `instance` above: a problem must render even
         # for a request object that carries no headers.
         locale=negotiate_locale(

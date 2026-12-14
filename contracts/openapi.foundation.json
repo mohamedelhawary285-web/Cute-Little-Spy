@@ -1,6 +1,269 @@
 {
   "components": {
     "schemas": {
+      "AssignmentCreate": {
+        "additionalProperties": false,
+        "description": "Final shape (FR-038): `location` is accepted here and refused in behaviour.",
+        "properties": {
+          "can_submit": {
+            "default": true,
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "scope_type": {
+            "enum": [
+              "region",
+              "location"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "scope_type"
+        ],
+        "title": "AssignmentCreate",
+        "type": "object"
+      },
+      "AssignmentOut": {
+        "properties": {
+          "assigned_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assigned By"
+          },
+          "can_submit": {
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "scope_type": {
+            "enum": [
+              "region",
+              "location"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "scope_type",
+          "region_id",
+          "location_id",
+          "can_submit",
+          "assigned_by",
+          "created_at",
+          "revoked_at"
+        ],
+        "title": "AssignmentOut",
+        "type": "object"
+      },
+      "AssignmentPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AssignmentPage",
+        "type": "object"
+      },
+      "AuditEntry": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_type": {
+            "title": "Actor Type",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "title": "Metadata",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "actor_id",
+          "actor_type",
+          "action",
+          "entity_type",
+          "entity_id",
+          "metadata"
+        ],
+        "title": "AuditEntry",
+        "type": "object"
+      },
+      "AuditLogPage": {
+        "description": "http-api \u00a71: `next_cursor` is always present, null on the last page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AuditLogPage",
+        "type": "object"
+      },
       "CompanyRef": {
         "additionalProperties": false,
         "properties": {
@@ -345,17 +608,228 @@
         "title": "FeatureRow",
         "type": "object"
       },
-      "HTTPValidationError": {
+      "Invitation": {
+        "description": "An invitation as its managers see it. Never carries the token or its hash.",
         "properties": {
-          "detail": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invited By"
+          },
+          "pending_assignments": {
             "items": {
-              "$ref": "#/components/schemas/ValidationError"
+              "$ref": "#/components/schemas/PendingAssignment"
             },
-            "title": "Detail",
+            "title": "Pending Assignments",
             "type": "array"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "accepted",
+              "revoked",
+              "superseded",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By"
           }
         },
-        "title": "HTTPValidationError",
+        "required": [
+          "id",
+          "email",
+          "role",
+          "pending_assignments",
+          "status",
+          "invited_by",
+          "expires_at",
+          "accepted_at",
+          "revoked_at",
+          "superseded_by",
+          "created_at"
+        ],
+        "title": "Invitation",
+        "type": "object"
+      },
+      "InvitationAccept": {
+        "additionalProperties": false,
+        "description": "`POST /invitations/accept`: the raw token from the email link.",
+        "properties": {
+          "token": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "InvitationAccept",
+        "type": "object"
+      },
+      "InvitationAcceptResult": {
+        "description": "What the client does next (D39, `invitations.md` \u00a72).\n\n* `accepted` -- the membership exists; `tenant_id` and `role` name it.\n* `password_setup_sent` -- call 1 for a person with no account: the account\n  was created and a set-password link sent; the invitation is still live\n  and the person accepts again, signed in, with the same token.\n* `sign_in_required` -- the invited address has an account and the caller\n  is not signed in as it.\n\nEvery failure (unknown, expired, revoked, superseded, accepted, wrong\naddress) is the one `invitation_invalid` problem, never an outcome here.",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "accepted",
+              "password_setup_sent",
+              "sign_in_required"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MemberRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tenant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tenant Id"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "InvitationAcceptResult",
+        "type": "object"
+      },
+      "InvitationCreate": {
+        "additionalProperties": false,
+        "description": "`POST /invitations`. The tenant is the `X-Tenant-Id` header, never a field.",
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "pending_assignments": {
+            "items": {
+              "$ref": "#/components/schemas/PendingAssignment"
+            },
+            "maxItems": 100,
+            "title": "Pending Assignments",
+            "type": "array"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ],
+        "title": "InvitationCreate",
+        "type": "object"
+      },
+      "InvitationPage": {
+        "description": "Contract \u00a71 pagination: an opaque cursor, `null` on the last page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "InvitationPage",
         "type": "object"
       },
       "KpiItem": {
@@ -492,6 +966,29 @@
         "title": "LocationsKpiItem",
         "type": "object"
       },
+      "MagicLinkRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "redirect_to": {
+            "maxLength": 2048,
+            "title": "Redirect To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "redirect_to"
+        ],
+        "title": "MagicLinkRequest",
+        "type": "object"
+      },
       "MarketShareFigure": {
         "additionalProperties": false,
         "properties": {
@@ -515,6 +1012,171 @@
           "approved"
         ],
         "title": "MarketShareFigure",
+        "type": "object"
+      },
+      "Member": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "analyst",
+              "field_supervisor",
+              "viewer"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "role",
+          "full_name",
+          "created_at"
+        ],
+        "title": "Member",
+        "type": "object"
+      },
+      "MemberPage": {
+        "description": "http-api \u00a71: `{items, next_cursor}`; `next_cursor` is null on the last page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "MemberPage",
+        "type": "object"
+      },
+      "MemberRole": {
+        "description": "`app.member_role`, in declaration order. The order carries no meaning.",
+        "enum": [
+          "owner",
+          "admin",
+          "analyst",
+          "field_supervisor",
+          "viewer"
+        ],
+        "title": "MemberRole",
+        "type": "string"
+      },
+      "OwnershipTransfer": {
+        "additionalProperties": false,
+        "properties": {
+          "to_user_id": {
+            "format": "uuid",
+            "title": "To User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "to_user_id"
+        ],
+        "title": "OwnershipTransfer",
+        "type": "object"
+      },
+      "PasswordResetRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "PasswordResetRequest",
+        "type": "object"
+      },
+      "PendingAssignment": {
+        "additionalProperties": false,
+        "description": "One scope grant applied when the invitation is accepted.\n\nSame shape as the `POST /assignments` body (contract \u00a72.6), stored in\n`invitations.pending_assignments`. `location` is part of the final shape\nand refused with `assignment_target_not_yet_supported` until P2.3 (FR-038).",
+        "properties": {
+          "can_submit": {
+            "default": false,
+            "title": "Can Submit",
+            "type": "boolean"
+          },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
+          "region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Id"
+          },
+          "scope_type": {
+            "enum": [
+              "region",
+              "location"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_type"
+        ],
+        "title": "PendingAssignment",
         "type": "object"
       },
       "PresenceFigure": {
@@ -614,6 +1276,185 @@
         "title": "PriceFigure",
         "type": "object"
       },
+      "RegionCreate": {
+        "additionalProperties": false,
+        "description": "Both names are required: the product is fully bilingual (FR-031).",
+        "properties": {
+          "country": {
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country",
+            "type": "string"
+          },
+          "name_ar": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "parent_region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Region Id"
+          }
+        },
+        "required": [
+          "name_en",
+          "name_ar",
+          "country"
+        ],
+        "title": "RegionCreate",
+        "type": "object"
+      },
+      "RegionOut": {
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "parent_region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Region Id"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name_en",
+          "name_ar",
+          "parent_region_id",
+          "country",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "RegionOut",
+        "type": "object"
+      },
+      "RegionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RegionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RegionPage",
+        "type": "object"
+      },
+      "RegionUpdate": {
+        "additionalProperties": false,
+        "description": "Rename and/or re-parent. An explicit `parent_region_id: null` makes the\nregion a root; an absent field is left unchanged.",
+        "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "name_ar": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Ar"
+          },
+          "name_en": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name En"
+          },
+          "parent_region_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Region Id"
+          }
+        },
+        "title": "RegionUpdate",
+        "type": "object"
+      },
       "ReviewQueueItem": {
         "additionalProperties": false,
         "description": "KPI item 8 \u2014 a route, not a count (FR-016a, research R14).\n\n`count` is `null` BY CONTRACT and populating it is a constitution\nviolation rather than a feature: a review-queue size is information about\nnon-approved records, and Principle V admits no figure derived from them.\nThe type is `None` rather than `int | None` so a future edit that tries to\nput a number here fails at the model instead of shipping.\n\nOmitted entirely from a Viewer's body, because\n`roles-and-permissions.md` \u00a72 rule 3 makes non-approved work invisible to\nthem \u2014 a Viewer's dashboard is complete at eight items, with no gap and no\ndisabled tile.",
@@ -631,6 +1472,73 @@
           "href"
         ],
         "title": "ReviewQueueItem",
+        "type": "object"
+      },
+      "RoleChange": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "enum": [
+              "owner",
+              "admin",
+              "analyst",
+              "field_supervisor",
+              "viewer"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "RoleChange",
+        "type": "object"
+      },
+      "SessionResponse": {
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "token_type": {
+            "title": "Token Type",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/SessionUser"
+          }
+        },
+        "required": [
+          "access_token",
+          "refresh_token",
+          "expires_in",
+          "token_type",
+          "user"
+        ],
+        "title": "SessionResponse",
+        "type": "object"
+      },
+      "SessionUser": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "SessionUser",
         "type": "object"
       },
       "ShareKpiItem": {
@@ -687,6 +1595,32 @@
         "title": "ShareKpiItem",
         "type": "object"
       },
+      "SignInRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "maxLength": 320,
+            "minLength": 3,
+            "pattern": "^[^@\\s]+@[^@\\s]+$",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "format": "password",
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "SignInRequest",
+        "type": "object"
+      },
       "SnapshotState": {
         "description": "The three states of `data-model.md` \u00a710 and FR-026.\n\n`stale` is served WITH its figures and its original `as of` time while a\nrecomputation proceeds \u2014 never a skeleton, never blanked. `computing` is the\nonly state with no figures, and is reached on a first-ever request past the\n5-second bound.",
         "enum": [
@@ -697,44 +1631,58 @@
         "title": "SnapshotState",
         "type": "string"
       },
-      "ValidationError": {
+      "ValidationProblem": {
         "properties": {
-          "ctx": {
-            "title": "Context",
-            "type": "object"
+          "detail": {
+            "type": "string"
           },
-          "input": {
-            "title": "Input"
-          },
-          "loc": {
+          "errors": {
             "items": {
-              "anyOf": [
-                {
-                  "type": "string"
+              "properties": {
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
-                {
-                  "type": "integer"
+                "field": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
-              ]
+              },
+              "required": [
+                "field",
+                "code"
+              ],
+              "type": "object"
             },
-            "title": "Location",
             "type": "array"
           },
-          "msg": {
-            "title": "Message",
+          "instance": {
+            "type": "string"
+          },
+          "status": {
+            "const": 422,
+            "type": "integer"
+          },
+          "title": {
             "type": "string"
           },
           "type": {
-            "title": "Error Type",
+            "const": "/problems/validation_failed",
             "type": "string"
           }
         },
         "required": [
-          "loc",
-          "msg",
-          "type"
+          "type",
+          "title",
+          "status",
+          "instance",
+          "errors"
         ],
-        "title": "ValidationError",
+        "title": "ValidationProblem",
         "type": "object"
       }
     }
@@ -829,6 +1777,24 @@
               ],
               "title": "Project Id"
             }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
           }
         ],
         "responses": {
@@ -844,13 +1810,13 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed"
           }
         },
         "summary": "Unified market comparison",
@@ -944,6 +1910,24 @@
               ],
               "title": "Project Id"
             }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
           }
         ],
         "responses": {
@@ -959,13 +1943,13 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed"
           }
         },
         "summary": "The executive KPI set",
@@ -973,6 +1957,534 @@
           "analysis"
         ],
         "x-contract-status": "draft"
+      }
+    },
+    "/assignments": {
+      "get": {
+        "description": "Every row for Owner, Admin and Analyst; a Field Supervisor's own rows.\n\nA supervisor's `user_id` filter is ANDed with \"own rows\", so naming\nsomebody else yields an empty page -- never their rows, never a refusal\nthat would confirm they exist.",
+        "operationId": "list_assignments_assignments_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_revoked",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Revoked",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List assignments",
+        "tags": [
+          "assignments"
+        ],
+        "x-contract-status": "stable"
+      },
+      "post": {
+        "operationId": "create_assignment_assignments_post",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignmentCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssignmentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Grant an assignment",
+        "tags": [
+          "assignments"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/assignments/{id}": {
+      "delete": {
+        "description": "Sets `revoked_at`; the row stays as the record of the scope once held.\n\nRevoking a row already revoked changes nothing, so it answers 204 and\nwrites no second audit row -- one row per change, not per request.",
+        "operationId": "revoke_assignment_assignments__id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Revoke an assignment",
+        "tags": [
+          "assignments"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/audit-log": {
+      "get": {
+        "operationId": "read_audit_log_audit_log_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Action"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entity_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "description": "1..200, default 50",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "1..200, default 50",
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "`json` (default) or `csv`",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`json` (default) or `csv`",
+              "title": "Format"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPage",
+                  "title": "Response Read Audit Log Audit Log Get"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Audit entries, newest first. JSON by default; `?format=csv` returns `text/csv` (UTF-8 with a BOM)."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Read the tenant's audit log",
+        "tags": [
+          "audit"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/auth/magic-link": {
+      "post": {
+        "operationId": "magic_link_auth_magic_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MagicLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Magic Link",
+        "tags": [
+          "auth"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/auth/password-reset": {
+      "post": {
+        "operationId": "password_reset_auth_password_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Password Reset",
+        "tags": [
+          "auth"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/auth/sign-in": {
+      "post": {
+        "operationId": "sign_in_auth_sign_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Sign In",
+        "tags": [
+          "auth"
+        ],
+        "x-contract-status": "stable"
       }
     },
     "/healthz": {
@@ -998,6 +2510,359 @@
         "summary": "Liveness",
         "tags": [
           "health"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/invitations": {
+      "get": {
+        "operationId": "list_invitations_invitations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked",
+                    "superseded",
+                    "expired"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Declared; the behaviour ships with spec 002."
+          }
+        },
+        "summary": "List the tenant's invitations",
+        "tags": [
+          "invitations"
+        ],
+        "x-contract-status": "stable"
+      },
+      "post": {
+        "operationId": "create_invitation_invitations_post",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Declared; the behaviour ships with spec 002."
+          }
+        },
+        "summary": "Invite a person to the tenant",
+        "tags": [
+          "invitations"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/invitations/accept": {
+      "post": {
+        "operationId": "accept_invitation_invitations_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationAccept"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationAcceptResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Declared; the behaviour ships with spec 002."
+          }
+        },
+        "summary": "Accept an invitation (no X-Tenant-Id; a session only for call 2)",
+        "tags": [
+          "invitations"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/invitations/{id}": {
+      "delete": {
+        "operationId": "revoke_invitation_invitations__id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Declared; the behaviour ships with spec 002."
+          }
+        },
+        "summary": "Revoke an invitation",
+        "tags": [
+          "invitations"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/invitations/{id}/resend": {
+      "post": {
+        "operationId": "resend_invitation_invitations__id__resend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "501": {
+            "content": {
+              "application/problem+json": {}
+            },
+            "description": "Declared; the behaviour ships with spec 002."
+          }
+        },
+        "summary": "Supersede an invitation with a fresh one and resend it",
+        "tags": [
+          "invitations"
         ],
         "x-contract-status": "stable"
       }
@@ -1040,6 +2905,24 @@
               ],
               "title": "Region Id"
             }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
           }
         ],
         "responses": {
@@ -1057,13 +2940,13 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed"
           }
         },
         "summary": "List approved locations",
@@ -1086,6 +2969,24 @@
               "title": "Location Id",
               "type": "string"
             }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
           }
         ],
         "responses": {
@@ -1103,13 +3004,13 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed"
           }
         },
         "summary": "Read one approved location",
@@ -1117,6 +3018,372 @@
           "market-data"
         ],
         "x-contract-status": "draft"
+      }
+    },
+    "/me": {
+      "get": {
+        "operationId": "read_me_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Read Me Me Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read my profile and memberships",
+        "tags": [
+          "identity"
+        ],
+        "x-contract-status": "stable"
+      },
+      "patch": {
+        "operationId": "update_me_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "`full_name`, `locale` and `theme` are `not null`, so an explicit `null`\nis invalid; `last_tenant_id` is nullable, and `null` clears it.",
+                "properties": {
+                  "full_name": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "title": "Full Name",
+                    "type": "string"
+                  },
+                  "last_tenant_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Last Tenant Id"
+                  },
+                  "locale": {
+                    "enum": [
+                      "en",
+                      "ar"
+                    ],
+                    "title": "Locale",
+                    "type": "string"
+                  },
+                  "theme": {
+                    "enum": [
+                      "dark",
+                      "light"
+                    ],
+                    "title": "Theme",
+                    "type": "string"
+                  }
+                },
+                "title": "ProfilePatch",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Update Me Me Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Update my profile",
+        "tags": [
+          "identity"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/members": {
+      "get": {
+        "operationId": "list_members_members_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List the tenant's members",
+        "tags": [
+          "members"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/members/transfer-ownership": {
+      "post": {
+        "operationId": "transfer_ownership_members_transfer_ownership_post",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipTransfer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Transfer ownership to another member",
+        "tags": [
+          "members"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/members/{user_id}": {
+      "delete": {
+        "operationId": "remove_member_members__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Remove a member",
+        "tags": [
+          "members"
+        ],
+        "x-contract-status": "stable"
+      },
+      "patch": {
+        "operationId": "change_member_role_members__user_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Member"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Change a member's role",
+        "tags": [
+          "members"
+        ],
+        "x-contract-status": "stable"
       }
     },
     "/prices": {
@@ -1166,6 +3433,24 @@
               "title": "Granularity",
               "type": "string"
             }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
           }
         ],
         "responses": {
@@ -1183,13 +3468,13 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed"
           }
         },
         "summary": "List approved prices",
@@ -1212,6 +3497,24 @@
               "title": "Price Id",
               "type": "string"
             }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
           }
         ],
         "responses": {
@@ -1229,13 +3532,13 @@
           },
           "422": {
             "content": {
-              "application/json": {
+              "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/ValidationProblem"
                 }
               }
             },
-            "description": "Validation Error"
+            "description": "Validation failed"
           }
         },
         "summary": "Read one approved price",
@@ -1271,9 +3574,313 @@
         "x-contract-status": "stable"
       }
     },
+    "/regions": {
+      "get": {
+        "description": "The whole tree, flat, ordered by English name; with `parent_region_id`,\none level -- that region's direct children only.",
+        "operationId": "list_regions_regions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "parent_region_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Parent Region Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List the tenant's regions",
+        "tags": [
+          "regions"
+        ],
+        "x-contract-status": "stable"
+      },
+      "post": {
+        "operationId": "create_region_regions_post",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Create a region",
+        "tags": [
+          "regions"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/regions/{id}": {
+      "delete": {
+        "operationId": "delete_region_regions__id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Delete a region",
+        "tags": [
+          "regions"
+        ],
+        "x-contract-status": "stable"
+      },
+      "patch": {
+        "operationId": "update_region_regions__id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Rename or re-parent a region",
+        "tags": [
+          "regions"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
     "/tenant": {
       "get": {
         "operationId": "read_tenant_tenant_get",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -1286,9 +3893,128 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
           }
         },
         "summary": "Read tenant settings",
+        "tags": [
+          "tenant"
+        ],
+        "x-contract-status": "stable"
+      },
+      "patch": {
+        "operationId": "update_tenant_tenant_patch",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Every field optional; a field given as `null` is invalid -- every\ncolumn here is `not null`, so null cannot mean \"clear it\".\n\nThe `= None` defaults are never validated, which is what makes an explicit\n`null` fail the declared (non-optional) type while an absent key is fine.\n`model_fields_set` says which keys the caller actually sent.",
+                "properties": {
+                  "ai_external_allowed": {
+                    "title": "Ai External Allowed",
+                    "type": "boolean"
+                  },
+                  "approved_edit_policy": {
+                    "enum": [
+                      "reopen_review",
+                      "allow_with_audit"
+                    ],
+                    "title": "Approved Edit Policy",
+                    "type": "string"
+                  },
+                  "base_currency": {
+                    "pattern": "^[A-Z]{3}$",
+                    "title": "Base Currency",
+                    "type": "string"
+                  },
+                  "country": {
+                    "pattern": "^[A-Z]{2}$",
+                    "title": "Country",
+                    "type": "string"
+                  },
+                  "default_locale": {
+                    "enum": [
+                      "en",
+                      "ar"
+                    ],
+                    "title": "Default Locale",
+                    "type": "string"
+                  },
+                  "name": {
+                    "maxLength": 200,
+                    "minLength": 1,
+                    "title": "Name",
+                    "type": "string"
+                  },
+                  "timezone": {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "title": "Timezone",
+                    "type": "string"
+                  }
+                },
+                "title": "TenantPatch",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Update Tenant Tenant Patch",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Update tenant settings",
         "tags": [
           "tenant"
         ],

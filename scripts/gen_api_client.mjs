@@ -171,10 +171,13 @@ for (const path of Object.keys(document.paths ?? {}).sort()) {
     // client still parsed the body -- a type that says nothing about a body
     // it does return. The 2xx is also the status the client compares against,
     // so the two come from the same place.
-    const success = Object.keys(operation.responses ?? {})
+    // With no 2xx carrying a body (a 204 No Content), the status is still the
+    // declared one: falling back to '200' told a consumer the wrong contract.
+    const successes = Object.keys(operation.responses ?? {})
       .filter((code) => /^2\d\d$/.test(code))
+      .sort()
       .map((code) => ({code, schema: operation.responses[code]?.content?.['application/json']?.schema ?? null}))
-      .find((candidate) => candidate.schema !== null)
+    const success = successes.find((candidate) => candidate.schema !== null) ?? successes[0]
     operations.push({
       operationId: operation.operationId,
       method: method.toUpperCase(),
@@ -313,7 +316,11 @@ for (const operation of operations) {
     lines.push('    }')
   }
   if (headerFields.length > 0) {
-    lines.push('    headers: {')
+    // Optional as a whole when every header in it is: `X-Tenant-Id` is
+    // declared on each tenant-scoped operation, but the web wrapper sets it
+    // from the session, so a caller must not be forced to pass `headers`.
+    const allOptional = header.every((parameter) => !parameter.required)
+    lines.push(`    headers${allOptional ? '?' : ''}: {`)
     lines.push(...headerFields)
     lines.push('    }')
   }

@@ -27,6 +27,13 @@ Membership:
 - `tenant.auto_approval_changed` — written by `app.set_auto_approval` (0051;
                                    spec 005 FR-011: the enabling is audited as
                                    its own action).
+- spec 001 Wave 1 API write paths (FR-039, every change audited in the same
+  transaction as the change): `tenant.settings_changed` (PATCH /tenant),
+  `membership.removed` and `membership.ownership_transferred` (members),
+  `region.created|updated|deleted` (regions), `assignment.granted`
+  (assignments; `assignment.revoked` above), and the platform-level
+  `session.started` / `session.refused` written by the sign-in route through
+  `audit.write_platform` (FR-019).
 - `market_data.created|updated|deleted` — added by spec 004 T002 (FR-007); the
   per-table audit trigger writes one row per INSERT/UPDATE/DELETE and the CRUD
   service relies on it, so these three are the registry members its rows carry.
@@ -46,6 +53,16 @@ AUDIT_ACTIONS: frozenset[str] = frozenset(
         "invitation.created",
         "invitation.accepted",
         "assignment.revoked",
+        # spec 001 Wave 1 -- the API write paths (FR-039, FR-019)
+        "tenant.settings_changed",
+        "membership.removed",
+        "membership.ownership_transferred",
+        "region.created",
+        "region.updated",
+        "region.deleted",
+        "assignment.granted",
+        "session.started",
+        "session.refused",
         "person.erased",
         "tenant.auto_approval_changed",
         # spec 004 — the market-data dimensions (FR-007)

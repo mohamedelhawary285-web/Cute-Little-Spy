@@ -19,7 +19,7 @@ import asyncpg
 from fastapi import APIRouter, Depends, Query, Request, Response
 
 from api.contract import contract
-from api.deps.active_tenant import TenantContext, resolve_tenant
+from api.deps.active_tenant import TenantContext, TenantHeader, resolve_tenant
 from api.deps.current_user import CurrentUser, current_user
 from api.problems import ProblemException, problem
 from api.schemas.analysis import (
@@ -57,6 +57,7 @@ ANALYSIS_ROLES = ("owner", "admin", "analyst", "viewer")
 async def _analysis_tenant(
     request: Request,
     user: Annotated[CurrentUser, Depends(current_user)],
+    x_tenant_id: TenantHeader = None,
 ) -> TenantContext:
     """The analysis gate: spec 001's dependency chain, the route's own slugs.
 

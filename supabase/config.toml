@@ -63,9 +63,15 @@ refresh_token_reuse_interval = 10
 jwt_expiry = 3600
 
 [auth.email]
-# Belt and braces with `auth.enable_signup`: this covers the email provider
-# specifically, so neither path creates an account.
-enable_signup = false
+# MUST stay true, and it does NOT open self-registration. The CLI maps this key
+# to `GOTRUE_EXTERNAL_EMAIL_ENABLED`, which switches the whole email PROVIDER:
+# set to false (as it once was, read as "belt and braces" with
+# `auth.enable_signup`), GoTrue answered every password, magic-link and reset
+# request with `email_provider_disabled` -- nobody could sign in at all. Sign-up
+# is closed by `auth.enable_signup = false` above (`GOTRUE_DISABLE_SIGNUP`),
+# which covers every provider, and `test_no_self_registration` proves zero
+# accounts are created (FR-014, FR-015).
+enable_signup = true
 
 # Every account confirms its address before it can sign in.
 enable_confirmations = true

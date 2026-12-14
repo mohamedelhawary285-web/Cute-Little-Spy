@@ -12,6 +12,8 @@ dependencies = [
   "sqlalchemy>=2",
   "asyncpg",
   "pyjwt[crypto]",
+  # The sign-in proxy's server-to-server call to GoTrue (spec 001 T056).
+  "httpx",
   "py-core",
 ]
 

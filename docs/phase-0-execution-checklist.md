@@ -136,7 +136,7 @@ is worse than no record.
 |---|---|---|
 | Data API off | ✅ | `api.enabled = false` — `api.schemas` cannot express "none", as `public` and `storage` are force-included |
 | Postgres 17 | ✅ | `db.major_version` |
-| Sign-ups disabled | ✅ | `auth.enable_signup` **and** `auth.email.enable_signup` |
+| Sign-ups disabled | ✅ | `auth.enable_signup = false` (`GOTRUE_DISABLE_SIGNUP`, every provider). **Corrected 2026-12-14:** `auth.email.enable_signup` was also `false`, but the CLI maps it to `GOTRUE_EXTERNAL_EMAIL_ENABLED` — it disabled email *sign-in* entirely (`email_provider_disabled`). It is now `true`; on a hosted project the dashboard's "Enable Email provider" must likewise stay **on** while "Allow new users to sign up" stays off |
 | Anonymous sign-ins disabled | ✅ | `auth.enable_anonymous_sign_ins` |
 | Email confirmation required | ✅ | `auth.email.enable_confirmations` |
 | Magic-link lifetime 3600 s | ✅ | `auth.email.otp_expiry` |

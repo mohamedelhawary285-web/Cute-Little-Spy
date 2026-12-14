@@ -1,0 +1,7 @@
+# Reviewed false positives, by gitleaks fingerprint (commit:file:rule:line).
+# Each entry names ONE finding in ONE historical commit; never a file or a rule.
+#
+# A hand-made, unsigned token placeholder whose payload is {"aal":"aal1"} -- no
+# credential. The literal was replaced by a runtime-built value in the next
+# commit; this entry only clears the historical copy the full-history scan sees.
+f2db624baf314d959882eb1ee3d13c36ca4a270d:apps/api/tests/test_throttle.py:generic-api-key:49

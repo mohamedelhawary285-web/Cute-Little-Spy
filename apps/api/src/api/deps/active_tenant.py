@@ -29,10 +29,11 @@ from dataclasses import dataclass, field
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 
 from api.deps.current_user import CurrentUser, current_user
 from api.problems import problem
+from api.security.security_events import note_refusal
 
 __all__ = ["ActiveTenant", "TenantContext", "active_tenant", "resolve_tenant"]
 
@@ -70,6 +71,7 @@ async def resolve_tenant(request: Request, user: CurrentUser) -> TenantContext:
         # A malformed header is not a membership question, and answering
         # `validation_failed` here would tell the caller the id was well-formed
         # in every other case. Same outcome as a tenant they cannot reach.
+        note_refusal(request, "not_a_member", target_tenant=None)
         raise problem(request, "tenant_not_member") from None
 
     conn = request.state.db
@@ -85,7 +87,9 @@ async def resolve_tenant(request: Request, user: CurrentUser) -> TenantContext:
     )
 
     if not row["has_membership"]:
-        # Also the answer for a tenant that does not exist (FR-010).
+        # Also the answer for a tenant that does not exist (FR-010). Recorded
+        # after the response either way, naming the tenant asked for (FR-047).
+        note_refusal(request, "not_a_member", target_tenant=tenant_id)
         raise problem(request, "tenant_not_member")
     if not row["is_member"]:
         raise problem(request, "tenant_suspended")
@@ -108,9 +112,24 @@ async def resolve_tenant(request: Request, user: CurrentUser) -> TenantContext:
     return TenantContext(tenant_id=tenant_id, role=row["role"], assignments=assignments)
 
 
+#: The acting-tenant header, DECLARED so the OpenAPI document tells a client
+#: every tenant-scoped operation needs it. Only documentation: optional at the
+#: framework level so a missing header is `tenant_header_missing` and a
+#: malformed one `tenant_not_member` (http-api §1), not FastAPI's 422.
+TenantHeader = Annotated[
+    str | None,
+    Header(
+        alias="X-Tenant-Id",
+        description="The acting tenant's id. Required on every tenant-scoped "
+        "operation; missing -> tenant_header_missing (400).",
+    ),
+]
+
+
 async def active_tenant(
     request: Request,
     user: Annotated[CurrentUser, Depends(current_user)],
+    x_tenant_id: TenantHeader = None,
 ) -> TenantContext:
     return await resolve_tenant(request, user)
 
