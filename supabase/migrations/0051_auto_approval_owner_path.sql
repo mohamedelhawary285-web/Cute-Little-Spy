@@ -38,9 +38,10 @@ revoke update (auto_approve_enabled, ai_confidence_threshold, auto_approve_dimen
 alter table public.tenants
   add constraint tenants_auto_approve_dimensions_valid check (
     pg_catalog.array_position(auto_approve_dimensions, null) is null
-    and auto_approve_dimensions <@ array[
-      'companies','products','features','prices','revenue','market_share',
-      'reviews','messaging','headcount','locations','store_images']::text[]);
+    -- The cast applies `app.reviewable_dimension`'s own CHECK to every
+    -- element (0029), so the domain stays the one list of dimensions and a
+    -- dimension added to it later is accepted here with no second edit.
+    and (auto_approve_dimensions::app.reviewable_dimension[]) is not null);
 
 -- 2. -------------------------------------------------------------------------
 create or replace function app.set_auto_approval(

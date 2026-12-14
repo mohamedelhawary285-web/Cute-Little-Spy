@@ -47,6 +47,7 @@ _RCUD = frozenset({READ, CREATE, UPDATE, DELETE})
 _OWN = frozenset({OWN})
 _NONE: frozenset[Op] = frozenset()
 
+
 def _row(**cells: frozenset[Op]) -> Mapping[MemberRole, frozenset[Op]]:
     row = {role: cells.get(role.value, _NONE) for role in MemberRole}
     return MappingProxyType(row)
@@ -55,13 +56,17 @@ def _row(**cells: frozenset[Op]) -> Mapping[MemberRole, frozenset[Op]]:
 #: area → role → permitted operations (contracts/http-api.md §3).
 MATRIX: Mapping[str, Mapping[MemberRole, frozenset[Op]]] = MappingProxyType(
     {
-        "me": _row(owner=_OWN, admin=_OWN, analyst=_OWN, field_supervisor=_OWN, viewer=_OWN),
+        "me": _row(
+            owner=_OWN, admin=_OWN, analyst=_OWN, field_supervisor=_OWN, viewer=_OWN
+        ),
         "tenant_settings": _row(owner=_RU, admin=_RU, analyst=_R, viewer=_R),
         # Admin: R C U D, but NOT on owners -- enforced by the membership guard
         # (0008), recorded here so a caller cannot read the cell as unlimited.
         "members": _row(owner=_RCUD | {TRANSFER}, admin=_RCUD, analyst=_R),
         "regions": _row(owner=_RCUD, admin=_RCUD, analyst=_R),
-        "assignments": _row(owner=_RCUD, admin=_RCUD, analyst=_R, field_supervisor=_OWN),
+        "assignments": _row(
+            owner=_RCUD, admin=_RCUD, analyst=_R, field_supervisor=_OWN
+        ),
         "audit_log": _row(owner=_R, admin=_R),
         "security_events": _row(),
     }
@@ -77,9 +82,6 @@ PLATFORM_ADMIN_CELLS: Mapping[str, frozenset[Op]] = MappingProxyType(
         "tenant_lifecycle": frozenset({"lifecycle"}),
     }
 )
-
-#: Admin acts on members, but never on an owner's membership (§3, FR-028).
-ADMIN_MAY_NOT_ACT_ON_OWNERS = True
 
 
 def roles_allowed(area: str, op: Op) -> frozenset[MemberRole]:

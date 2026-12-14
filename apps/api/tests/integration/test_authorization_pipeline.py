@@ -285,7 +285,9 @@ async def test_an_unknown_or_other_tenant_id_is_the_same_404(
     acme = seeded["tenants"]["acme"]
 
     r_other = await api.get(f"/prices/{globex_price}", headers=_auth(acme_owner, acme))
-    other = problem_json(r_other, 404, "not_found", must_not_contain=[str(globex_price), "globex"])
+    other = problem_json(
+        r_other, 404, "not_found", must_not_contain=[str(globex_price), "globex"]
+    )
 
     absent = "00000000-0000-4000-8000-0000000000aa"
     r_absent = await api.get(f"/prices/{absent}", headers=_auth(acme_owner, acme))
@@ -297,7 +299,8 @@ async def test_an_unknown_or_other_tenant_id_is_the_same_404(
 
     globex_owner = token_factory(user_id=seeded["users"]["owner@globex.example"])
     r_own = await api.get(
-        f"/prices/{globex_price}", headers=_auth(globex_owner, seeded["tenants"]["globex"])
+        f"/prices/{globex_price}",
+        headers=_auth(globex_owner, seeded["tenants"]["globex"]),
     )
     assert r_own.status_code == 200, r_own.text
     assert r_own.json()["id"] == str(globex_price)
@@ -316,7 +319,9 @@ async def test_problem_detail_follows_accept_language(
     token = token_factory(user_id=seeded["users"]["owner@dormant.example"])
     headers = _auth(token, seeded["tenants"]["dormant"])
 
-    r_ar = await api.get("/tenant", headers={**headers, "Accept-Language": "ar-SA,en;q=0.5"})
+    r_ar = await api.get(
+        "/tenant", headers={**headers, "Accept-Language": "ar-SA,en;q=0.5"}
+    )
     body_ar = problem_json(r_ar, 423, "tenant_suspended")
     assert body_ar["detail"] == DETAILS["ar"]["tenant_suspended"]
     assert r_ar.headers["Content-Language"] == "ar"

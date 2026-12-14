@@ -117,7 +117,9 @@ async def _dashboard(
     r = await api.get(
         "/analysis/dashboard/executive",
         params=params,
-        headers=_auth(token_factory(user_id=seeded["users"][email]), seeded["tenants"]["acme"]),
+        headers=_auth(
+            token_factory(user_id=seeded["users"][email]), seeded["tenants"]["acme"]
+        ),
     )
     assert r.status_code == 200, r.text
     return r.json()
@@ -129,17 +131,19 @@ async def _dashboard(
 # ---------------------------------------------------------------------------
 
 
-async def test_a_viewer_receives_exactly_the_eight_market_kpis(api, seeded, token_factory):
+async def test_a_viewer_receives_exactly_the_eight_market_kpis(
+    api, seeded, token_factory
+):
     """FR-016a / contract §5 rule 5: omitted entirely for a Viewer -- an absent
     key, not `null`, so the screen has nothing to render as a ninth tile."""
     body = await _dashboard(api, seeded, token_factory, "viewer@acme.example")
     figures = body.get("figures") or {}
-    assert "review_queue" not in figures, (
-        "a Viewer's body must OMIT review_queue entirely, not null it"
-    )
-    assert set(figures) == CONTRACT_KPIS - {"review_queue"}, (
-        f"a Viewer's dashboard is complete at eight; got {sorted(figures)}"
-    )
+    assert (
+        "review_queue" not in figures
+    ), "a Viewer's body must OMIT review_queue entirely, not null it"
+    assert set(figures) == CONTRACT_KPIS - {
+        "review_queue"
+    }, f"a Viewer's dashboard is complete at eight; got {sorted(figures)}"
 
 
 @pytest.mark.parametrize("email", REVIEWING_ROLES)
@@ -150,12 +154,17 @@ async def test_every_reviewing_role_receives_a_route_that_carries_no_count(
     ninth is `href` plus a `count` that is `null`. Populating it would be a
     count of non-approved records (FR-016a)."""
     figures = (await _dashboard(api, seeded, token_factory, email))["figures"]
-    assert set(figures) == CONTRACT_KPIS, f"missing {sorted(CONTRACT_KPIS - set(figures))}"
+    assert (
+        set(figures) == CONTRACT_KPIS
+    ), f"missing {sorted(CONTRACT_KPIS - set(figures))}"
     review = figures["review_queue"]
-    assert review["count"] is None, f"count MUST be null (FR-016a), got {review['count']!r}"
-    assert set(review) == {"count", "href"}, (
-        f"item 8 is a route and nothing else; got {sorted(review)}"
-    )
+    assert (
+        review["count"] is None
+    ), f"count MUST be null (FR-016a), got {review['count']!r}"
+    assert set(review) == {
+        "count",
+        "href",
+    }, f"item 8 is a route and nothing else; got {sorted(review)}"
     assert isinstance(review["href"], str) and review["href"].startswith("/")
 
 
@@ -166,7 +175,9 @@ async def test_every_reviewing_role_receives_a_route_that_carries_no_count(
 # ---------------------------------------------------------------------------
 
 
-async def _aggregates(conn, tenant_id: Any, filters: dict[str, Any]) -> tuple[dict, dict]:
+async def _aggregates(
+    conn, tenant_id: Any, filters: dict[str, Any]
+) -> tuple[dict, dict]:
     args = (tenant_id, json.dumps(filters))
     executive = await conn.fetchval(
         "select app.analysis_executive($1, $2::jsonb)", *args
@@ -264,9 +275,9 @@ async def test_no_field_of_either_aggregate_moves_when_non_approved_records_appe
                 price_ids,
             )
         }
-        assert states == set(NON_APPROVED_STATES), (
-            f"the seed must put a price in every non-approved state; got {sorted(states)}"
-        )
+        assert (
+            states == set(NON_APPROVED_STATES)
+        ), f"the seed must put a price in every non-approved state; got {sorted(states)}"
 
         after = await _aggregates(conn, acme, filters)
         # `data_freshness` is a pair of timestamps about the tenant's
@@ -276,7 +287,9 @@ async def test_no_field_of_either_aggregate_moves_when_non_approved_records_appe
             lhs, rhs = dict(before[i]), dict(after[i])
             lhs.pop("data_freshness", None)
             rhs.pop("data_freshness", None)
-            assert lhs == rhs, f"the {name} aggregate changed when non-approved records appeared"
+            assert (
+                lhs == rhs
+            ), f"the {name} aggregate changed when non-approved records appeared"
 
         # Positive control: the seeded rows are visible to the aggregates the
         # moment one is approved, so the equality above is the aggregates
@@ -312,10 +325,16 @@ def _numbers(node: Any, path: tuple = ()) -> dict[tuple, Any]:
     if isinstance(node, (int, float)):
         return {path: node}
     if isinstance(node, dict):
-        return {p: v for k, item in node.items() for p, v in _numbers(item, path + (k,)).items()}
+        return {
+            p: v
+            for k, item in node.items()
+            for p, v in _numbers(item, path + (k,)).items()
+        }
     if isinstance(node, list):
         return {
-            p: v for i, item in enumerate(node) for p, v in _numbers(item, path + (i,)).items()
+            p: v
+            for i, item in enumerate(node)
+            for p, v in _numbers(item, path + (i,)).items()
         }
     return {}
 
@@ -331,9 +350,7 @@ async def test_the_bodies_carry_no_number_the_aggregates_did_not_compute(
         ("granularity", "month"),
         ("period_start", MONTH_START),
     ]
-    hdr = _auth(
-        token_factory(user_id=seeded["users"]["analyst@acme.example"]), acme
-    )
+    hdr = _auth(token_factory(user_id=seeded["users"]["analyst@acme.example"]), acme)
     dashboard = (
         await api.get("/analysis/dashboard/executive", params=params, headers=hdr)
     ).json()

@@ -60,7 +60,9 @@ async def _create_user(op: asyncpg.Connection, email: str) -> uuid.UUID:
 
 async def _act_as(conn: asyncpg.Connection, uid: uuid.UUID, email: str) -> None:
     """Inside an open transaction: become `authenticated` with these claims."""
-    claims = json.dumps({"sub": str(uid), "email": email, "role": "authenticated", "aal": "aal1"})
+    claims = json.dumps(
+        {"sub": str(uid), "email": email, "role": "authenticated", "aal": "aal1"}
+    )
     await conn.execute("select set_config('request.jwt.claims', $1, true)", claims)
     await conn.execute("set local role authenticated")
 
@@ -104,7 +106,9 @@ async def world():
         # The tenant cascade removes memberships, invitations and its audit
         # rows (the append-only trigger exempts exactly that cascade).
         await op.execute("delete from public.tenants where id = $1", tenant_id)
-        await op.execute("delete from auth.users where id = any($1::uuid[])", created_users)
+        await op.execute(
+            "delete from auth.users where id = any($1::uuid[])", created_users
+        )
         await op.close()
 
 
@@ -114,7 +118,8 @@ async def test_two_concurrent_accepts_create_exactly_one_membership(world) -> No
     invitee, invitee_email = await world["user"]("invitee")
     await op.execute(
         "insert into public.memberships (tenant_id, user_id, role, created_by) values ($1, $2, 'owner', $2)",
-        tenant, owner,
+        tenant,
+        owner,
     )
     token_hash = hashlib.sha256(f"token-{world['tag']}".encode()).digest()
     await op.execute(
@@ -122,7 +127,10 @@ async def test_two_concurrent_accepts_create_exactly_one_membership(world) -> No
         insert into public.invitations (tenant_id, email, role, token_hash, expires_at, invited_by)
         values ($1, $2, 'analyst', $3, now() + interval '1 day', $4)
         """,
-        tenant, invitee_email, token_hash, owner,
+        tenant,
+        invitee_email,
+        token_hash,
+        owner,
     )
 
     a, b = await _connect(), await _connect()
@@ -133,9 +141,13 @@ async def test_two_concurrent_accepts_create_exactly_one_membership(world) -> No
         await _act_as(a, invitee, invitee_email)
         await _act_as(b, invitee, invitee_email)
 
-        assert await a.fetchval("select app.accept_invitation($1)", token_hash) == tenant
+        assert (
+            await a.fetchval("select app.accept_invitation($1)", token_hash) == tenant
+        )
         b_pid = await b.fetchval("select pg_backend_pid()")
-        second = asyncio.create_task(b.fetchval("select app.accept_invitation($1)", token_hash))
+        second = asyncio.create_task(
+            b.fetchval("select app.accept_invitation($1)", token_hash)
+        )
         await _wait_until_blocked(op, b_pid)
         await ta.commit()
 
@@ -147,14 +159,21 @@ async def test_two_concurrent_accepts_create_exactly_one_membership(world) -> No
         await a.close()
         await b.close()
 
-    assert await op.fetchval(
-        "select count(*) from public.memberships where tenant_id = $1 and user_id = $2",
-        tenant, invitee,
-    ) == 1
-    assert await op.fetchval(
-        "select count(*) from public.audit_log where tenant_id = $1 and action = 'invitation.accepted'",
-        tenant,
-    ) == 1
+    assert (
+        await op.fetchval(
+            "select count(*) from public.memberships where tenant_id = $1 and user_id = $2",
+            tenant,
+            invitee,
+        )
+        == 1
+    )
+    assert (
+        await op.fetchval(
+            "select count(*) from public.audit_log where tenant_id = $1 and action = 'invitation.accepted'",
+            tenant,
+        )
+        == 1
+    )
 
 
 async def test_two_concurrent_owner_downgrades_leave_exactly_one_owner(world) -> None:
@@ -164,7 +183,8 @@ async def test_two_concurrent_owner_downgrades_leave_exactly_one_owner(world) ->
     for uid in (o1, o2):
         await op.execute(
             "insert into public.memberships (tenant_id, user_id, role, created_by) values ($1, $2, 'owner', $2)",
-            tenant, uid,
+            tenant,
+            uid,
         )
 
     demote = "update public.memberships set role = 'admin' where tenant_id = $1 and user_id = $2"
@@ -192,6 +212,7 @@ async def test_two_concurrent_owner_downgrades_leave_exactly_one_owner(world) ->
         await b.close()
 
     owners: list[Any] = await op.fetch(
-        "select user_id from public.memberships where tenant_id = $1 and role = 'owner'", tenant
+        "select user_id from public.memberships where tenant_id = $1 and role = 'owner'",
+        tenant,
     )
     assert [r["user_id"] for r in owners] == [o2], "exactly one owner must remain"

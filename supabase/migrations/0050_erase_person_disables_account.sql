@@ -16,8 +16,13 @@
 --     reserved by RFC 6761 and can never resolve, so no mail can be delivered;
 --     the user id makes it unique per account, as FR-045a requires, and is
 --     already the account's identity, so it discloses nothing new.
---   * `auth.users.banned_until` → 'infinity': GoTrue refuses sign-in and token
---     refresh for a banned user, which is how Supabase disables an account.
+--   * `auth.users.banned_until` → now() + 1000 years: GoTrue refuses sign-in
+--     and token refresh for a banned user, which is how Supabase disables an
+--     account. Finite, NOT 'infinity': GoTrue scans this column into a Go
+--     `time.Time`, which cannot hold an infinite timestamp, so an infinite
+--     ban would make every admin read that touches the row fail with a scan
+--     error (Supabase's own ban API takes a finite `ban_duration` for this
+--     reason).
 --   * the name GoTrue copied into `raw_user_meta_data`, and the address held
 --     in `auth.identities.identity_data`, are removed too — otherwise the
 --     detail erased from the profile and the account would survive one table
@@ -64,7 +69,7 @@ begin
   -- FR-045a: retained, disabled, and unable to receive mail.
   update auth.users
      set email                      = v_placeholder,
-         banned_until               = 'infinity',
+         banned_until               = now() + interval '1000 years',
          raw_user_meta_data         = coalesce(raw_user_meta_data, '{}'::jsonb)
                                         - 'full_name' - 'name' - 'email',
          email_change               = '',

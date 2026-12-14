@@ -206,7 +206,9 @@ async def test_data_freshness_and_review_queue_shape(api, seeded, token_factory)
 # ---------------------------------------------------------------------------
 
 
-def _params(competitors: list[str], period_start: str = MONTH_START) -> list[tuple[str, str]]:
+def _params(
+    competitors: list[str], period_start: str = MONTH_START
+) -> list[tuple[str, str]]:
     return [("competitor_ids", c) for c in competitors] + [
         ("granularity", "month"),
         ("period_start", period_start),
@@ -219,7 +221,9 @@ async def _get(
     return await api.get(
         "/analysis/dashboard/executive",
         params=_params([]) if params is None else params,
-        headers=_auth(token_factory(user_id=seeded["users"][email]), seeded["tenants"]["acme"]),
+        headers=_auth(
+            token_factory(user_id=seeded["users"][email]), seeded["tenants"]["acme"]
+        ),
     )
 
 
@@ -240,21 +244,21 @@ async def test_us10_scenario_1_each_role_sees_its_kpi_set_each_with_its_period(
     body = r.json()
     assert body["computed_at"] is not None, "every KPI is shown with this `as of` time"
     figures = body["figures"]
-    assert set(figures) == expected, (
-        f"got {sorted(figures)}; expected {sorted(expected)}"
-    )
+    assert (
+        set(figures) == expected
+    ), f"got {sorted(figures)}; expected {sorted(expected)}"
     for kpi in sorted(MARKET_KPIS - {"data_freshness"}):
         period = figures[kpi]["period"]
-        assert period["period_start"] == MONTH_START and period["granularity"] == "month", (
-            f"{kpi} must state the period it was computed for; got {period!r}"
-        )
+        assert (
+            period["period_start"] == MONTH_START and period["granularity"] == "month"
+        ), f"{kpi} must state the period it was computed for; got {period!r}"
     # The ninth market KPI is a time itself.
     assert figures["data_freshness"]["oldest_computed_at"] is not None
     if "review_queue" in expected:
         ninth = figures["review_queue"]
-        assert ninth["count"] is None and "value" not in ninth, (
-            f"the ninth item is a way through and carries no count; got {ninth!r}"
-        )
+        assert (
+            ninth["count"] is None and "value" not in ninth
+        ), f"the ninth item is a way through and carries no count; got {ninth!r}"
 
 
 async def test_us10_scenario_2_every_market_kpi_opens_a_view_carrying_the_filter_set(
@@ -269,7 +273,9 @@ async def test_us10_scenario_2_every_market_kpi_opens_a_view_carrying_the_filter
     the screen passes such a link through untouched and the filter set is
     silently dropped."""
     competitors = seeded["competitors"]
-    r = await _get(api, seeded, token_factory, "analyst@acme.example", _params(competitors))
+    r = await _get(
+        api, seeded, token_factory, "analyst@acme.example", _params(competitors)
+    )
     assert r.status_code == 200, r.text
     body = r.json()
     filters = body["filters"]
@@ -278,10 +284,14 @@ async def test_us10_scenario_2_every_market_kpi_opens_a_view_carrying_the_filter
 
     for kpi in sorted(MARKET_KPIS - {"data_freshness"}):
         link = body["figures"][kpi]["link"]
-        assert isinstance(link, str) and link.startswith("/"), f"{kpi} has no link to open"
+        assert isinstance(link, str) and link.startswith(
+            "/"
+        ), f"{kpi} has no link to open"
         query = parse_qs(urlsplit(link).query)
         if query:
-            carried = {name: values for name, values in query.items() if name in FILTER_KEYS}
+            carried = {
+                name: values for name, values in query.items() if name in FILTER_KEYS
+            }
             assert sorted(carried.get("competitor_ids", [])) == sorted(competitors), (
                 f"{kpi}'s link carries a query string, so it must carry the filter "
                 f"set in it; got {link!r}"
@@ -310,23 +320,36 @@ async def test_us10_scenario_3_no_approved_price_is_null_and_a_genuine_zero_stay
         "/analysis/comparison", params=_params(competitors, "2025-01-01"), headers=hdr
     )
     assert quiet.status_code == 200, quiet.text
-    assert quiet.json()["record_counts"]["prices"] == 0, (
-        "2025-01 must hold no approved price for this scenario to be exercisable"
-    )
+    assert (
+        quiet.json()["record_counts"]["prices"] == 0
+    ), "2025-01 must hold no approved price for this scenario to be exercisable"
     empty = await _get(
-        api, seeded, token_factory, "analyst@acme.example", _params(competitors, "2025-01-01")
+        api,
+        seeded,
+        token_factory,
+        "analyst@acme.example",
+        _params(competitors, "2025-01-01"),
     )
     assert empty.status_code == 200, empty.text
     price = empty.json()["figures"]["own_price_index"]
-    assert "value" in price, "the key must be present: FR-013's null is not an absent field"
-    assert price["value"] is None, f"no approved price must read null, not {price['value']!r}"
+    assert (
+        "value" in price
+    ), "the key must be present: FR-013's null is not an absent field"
+    assert (
+        price["value"] is None
+    ), f"no approved price must read null, not {price['value']!r}"
 
     # Positive control: the same KPI is a number in a period that has one.
-    rich = await api.get("/analysis/comparison", params=_params(competitors), headers=hdr)
+    rich = await api.get(
+        "/analysis/comparison", params=_params(competitors), headers=hdr
+    )
     own = next(c for c in rich.json()["figures"]["companies"] if c["is_own"])
-    priced = await _get(api, seeded, token_factory, "analyst@acme.example", _params(competitors))
-    assert priced.json()["figures"]["own_price_index"]["value"] == (
-        rich.json()["figures"]["prices"][own["company_id"]]["index"]
+    priced = await _get(
+        api, seeded, token_factory, "analyst@acme.example", _params(competitors)
+    )
+    assert (
+        priced.json()["figures"]["own_price_index"]["value"]
+        == (rich.json()["figures"]["prices"][own["company_id"]]["index"])
     )
 
     # A genuine zero: a competitor with no approved location makes item 7's
@@ -360,9 +383,9 @@ async def test_us10_scenario_4_a_field_supervisor_is_refused_and_no_aggregate_is
             *sorted(CONTRACT_KPIS),
         ],
     )
-    assert set(body) == {"type", "title", "status", "detail", "instance"}, (
-        f"the refusal must carry the problem document and nothing else; got {sorted(body)}"
-    )
+    assert (
+        set(body) == {"type", "title", "status", "detail", "instance"}
+    ), f"the refusal must carry the problem document and nothing else; got {sorted(body)}"
 
 
 @pytest.fixture
@@ -448,9 +471,10 @@ async def test_us10_scenario_5_a_stale_dashboard_keeps_its_figures_and_says_it_i
 
     assert stale["state"] == "stale", "the state is explicit, never inferred (FR-026)"
     assert stale["stale_since"] is not None
-    assert stale["computed_at"] == fresh["computed_at"], (
-        "a stale figure keeps the time it was COMPUTED, not the time it went stale"
-    )
+    assert (
+        stale["computed_at"] == fresh["computed_at"]
+    ), "a stale figure keeps the time it was COMPUTED, not the time it went stale"
+
     # `recomputing` is the one live field: it must flip from false to true on
     # this transition, so it is excluded here and asserted on its own below.
     # Since T047 it is derived from the served state, so whole-object equality
@@ -462,12 +486,12 @@ async def test_us10_scenario_5_a_stale_dashboard_keeps_its_figures_and_says_it_i
         }
         return kept
 
-    assert _retained(stale["figures"]) == _retained(fresh["figures"]), (
-        "a stale figure keeps every one of its last computed values (FR-026)"
-    )
-    assert stale["figures"]["data_freshness"]["recomputing"] is True, (
-        "the freshness KPI must say a recomputation is under way"
-    )
+    assert _retained(stale["figures"]) == _retained(
+        fresh["figures"]
+    ), "a stale figure keeps every one of its last computed values (FR-026)"
+    assert (
+        stale["figures"]["data_freshness"]["recomputing"] is True
+    ), "the freshness KPI must say a recomputation is under way"
 
 
 async def test_a_dead_lettered_dashboard_reports_the_failure_not_a_recomputation(
@@ -488,13 +512,15 @@ async def test_a_dead_lettered_dashboard_reports_the_failure_not_a_recomputation
 
     assert stale["state"] == "stale"
     freshness = stale["figures"]["data_freshness"]
-    assert freshness["recomputing"] is False, (
-        "a dead-lettered recomputation is not under way; the screen shows the failure"
-    )
+    assert (
+        freshness["recomputing"] is False
+    ), "a dead-lettered recomputation is not under way; the screen shows the failure"
     assert freshness["oldest_computed_at"] == fresh["computed_at"]
 
 
-async def test_a_fresh_dashboard_does_not_report_a_recomputation_in_progress(fresh_dashboard):
+async def test_a_fresh_dashboard_does_not_report_a_recomputation_in_progress(
+    fresh_dashboard,
+):
     """The other half of scenario 5. Without it `recomputing is True` on a
     stale dashboard is satisfied by a flag that is always true."""
     freshness = fresh_dashboard["body"]["figures"]["data_freshness"]
@@ -508,9 +534,9 @@ async def test_the_freshness_kpi_dates_the_figure_on_this_screen(fresh_dashboard
     """Every figure on a dashboard comes from its one snapshot, so the oldest
     figure on the screen is that snapshot's own `computed_at`."""
     body = fresh_dashboard["body"]
-    assert body["figures"]["data_freshness"]["oldest_computed_at"] == body["computed_at"], (
-        "the freshness KPI reports the age of a figure that is not on this screen"
-    )
+    assert (
+        body["figures"]["data_freshness"]["oldest_computed_at"] == body["computed_at"]
+    ), "the freshness KPI reports the age of a figure that is not on this screen"
 
 
 async def test_dashboard_project_filter_absent_membership_table_is_noop(

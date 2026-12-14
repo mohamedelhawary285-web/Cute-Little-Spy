@@ -338,7 +338,9 @@ begin
     execute p_sql using p_arg;
     get diagnostics v_n = row_count;
   end if;
-  return 'rows:' || v_n;
+  -- coalesce: a NULL here would make every comparison against the result
+  -- NULL, and a caller's `not (...)` test would silently skip a failure.
+  return 'rows:' || coalesce(v_n, 0);
 exception when others then
   return 'denied:' || sqlstate;
 end

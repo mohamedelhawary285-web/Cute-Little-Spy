@@ -288,7 +288,9 @@ def negotiate_locale(accept_language: str | None) -> str:
     for part in accept_language[:500].split(","):
         tag, _, params = part.strip().partition(";")
         q = 1.0
-        params = params.strip()
+        # The parameter NAME is case-insensitive (RFC 9110 §12.4.2): `Q=0`
+        # excludes a language exactly as `q=0` does.
+        params = params.strip().lower()
         if params.startswith("q="):
             try:
                 q = float(params[2:])

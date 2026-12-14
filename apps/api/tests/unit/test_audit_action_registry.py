@@ -41,9 +41,22 @@ PY_SOURCES = [
 ]
 
 SCHEMAS = {
-    "public", "app", "audit", "auth", "tests", "extensions", "storage",
-    "pg_catalog", "information_schema", "net", "vault", "graphql", "realtime",
-    "cron", "pgsodium", "supabase_functions",
+    "public",
+    "app",
+    "audit",
+    "auth",
+    "tests",
+    "extensions",
+    "storage",
+    "pg_catalog",
+    "information_schema",
+    "net",
+    "vault",
+    "graphql",
+    "realtime",
+    "cron",
+    "pgsodium",
+    "supabase_functions",
 }
 FILE_EXTENSIONS = {"sql", "py", "json", "md", "csv", "txt"}
 LITERAL = re.compile(r"(?<![a-z_])'([a-z][a-z_]*\.[a-z][a-z_]*)'")
@@ -104,9 +117,15 @@ def _python_actions() -> dict[str, set[str]]:
 def test_the_scan_is_not_vacuous() -> None:
     """A broken regex would find nothing and pass; these writers exist today."""
     found = _sql_actions()
-    for known in ("invitation.accepted", "person.erased", "review.approved",
-                  "review.auto_approved", "assignment.revoked",
-                  "tenant.auto_approval_changed", "platform_admin.bootstrapped"):
+    for known in (
+        "invitation.accepted",
+        "person.erased",
+        "review.approved",
+        "review.auto_approved",
+        "assignment.revoked",
+        "tenant.auto_approval_changed",
+        "platform_admin.bootstrapped",
+    ):
         assert known in found, f"the scan no longer sees {known!r}"
 
 
@@ -123,7 +142,9 @@ def test_the_exclusions_hold() -> None:
 
 
 def test_every_sql_action_is_a_registry_member() -> None:
-    unregistered = {a: sorted(f) for a, f in _sql_actions().items() if not is_audit_action(a)}
+    unregistered = {
+        a: sorted(f) for a, f in _sql_actions().items() if not is_audit_action(a)
+    }
     assert not unregistered, (
         "these actions reach audit.write but are not in "
         f"py_core.domain.audit_actions.AUDIT_ACTIONS: {unregistered}"
@@ -131,8 +152,12 @@ def test_every_sql_action_is_a_registry_member() -> None:
 
 
 def test_every_python_action_is_a_registry_member() -> None:
-    unregistered = {a: sorted(f) for a, f in _python_actions().items() if not is_audit_action(a)}
-    assert not unregistered, f"unregistered actions in Python SQL strings: {unregistered}"
+    unregistered = {
+        a: sorted(f) for a, f in _python_actions().items() if not is_audit_action(a)
+    }
+    assert (
+        not unregistered
+    ), f"unregistered actions in Python SQL strings: {unregistered}"
 
 
 def test_every_registry_member_is_well_shaped() -> None:
@@ -142,6 +167,7 @@ def test_every_registry_member_is_well_shaped() -> None:
 # ---------------------------------------------------------------------------
 # roles.py mirrors the database and the contract
 # ---------------------------------------------------------------------------
+
 
 def _declared_member_roles() -> list[str]:
     for path in sorted((ROOT / "supabase" / "migrations").glob("*.sql")):
@@ -168,22 +194,32 @@ def test_member_roles_mirror_the_database_enum() -> None:
 
 def test_the_matrix_covers_every_role_in_every_area() -> None:
     assert set(MATRIX) == {
-        "me", "tenant_settings", "members", "regions", "assignments",
-        "audit_log", "security_events",
+        "me",
+        "tenant_settings",
+        "members",
+        "regions",
+        "assignments",
+        "audit_log",
+        "security_events",
     }
     for area, row in MATRIX.items():
         assert set(row) == set(MemberRole), f"{area} does not name every role"
 
 
 def test_the_matrix_cells_of_contract_section_3() -> None:
-    O, A, N, F, V = (MemberRole.OWNER, MemberRole.ADMIN, MemberRole.ANALYST,
-                     MemberRole.FIELD_SUPERVISOR, MemberRole.VIEWER)
-    assert roles_allowed("tenant_settings", "U") == {O, A}
-    assert roles_allowed("tenant_settings", "R") == {O, A, N, V}
-    assert roles_allowed("members", "transfer") == {O}
-    assert roles_allowed("members", "C") == {O, A}
-    assert roles_allowed("regions", "R") == {O, A, N}
-    assert roles_allowed("assignments", "own") == {F}
-    assert roles_allowed("audit_log", "R") == {O, A}
+    own, adm, ana, fs, vw = (
+        MemberRole.OWNER,
+        MemberRole.ADMIN,
+        MemberRole.ANALYST,
+        MemberRole.FIELD_SUPERVISOR,
+        MemberRole.VIEWER,
+    )
+    assert roles_allowed("tenant_settings", "U") == {own, adm}
+    assert roles_allowed("tenant_settings", "R") == {own, adm, ana, vw}
+    assert roles_allowed("members", "transfer") == {own}
+    assert roles_allowed("members", "C") == {own, adm}
+    assert roles_allowed("regions", "R") == {own, adm, ana}
+    assert roles_allowed("assignments", "own") == {fs}
+    assert roles_allowed("audit_log", "R") == {own, adm}
     assert roles_allowed("security_events", "R") == frozenset()
     assert roles_allowed("me", "own") == set(MemberRole)

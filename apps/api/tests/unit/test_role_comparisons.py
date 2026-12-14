@@ -35,7 +35,9 @@ _RL = "|".join(ROLE_VALUES)
 
 # An ordering operator that is not part of `<>`, `!=`, `->`, `->>`, `=>`, `<@`/`@>`.
 _ORD = r"(?<![<>!=\-@])(?:<=|>=|<(?![>=@])|>(?![=>]))"
-_ROLE_REF = r"(?:\b[\w.]*role\b|'(?:%s)'(?:::app\.member_role)?|::app\.member_role\b)" % _RL
+_ROLE_REF = (
+    r"(?:\b[\w.]*role\b|'(?:%s)'(?:::app\.member_role)?|::app\.member_role\b)" % _RL
+)
 
 SQL_PATTERNS = [
     re.compile(_ROLE_REF + r"\s*" + _ORD + r"\s*[\w'.:]+", re.IGNORECASE),
@@ -65,7 +67,13 @@ def sql_offences(sql: str) -> list[str]:
 def _is_role_expr(node: ast.AST) -> bool:
     if isinstance(node, ast.Constant) and node.value in ROLE_VALUES:
         return True
-    name = node.id if isinstance(node, ast.Name) else node.attr if isinstance(node, ast.Attribute) else ""
+    name = (
+        node.id
+        if isinstance(node, ast.Name)
+        else node.attr
+        if isinstance(node, ast.Attribute)
+        else ""
+    )
     return "role" in name.lower() and not name.isupper()
 
 
@@ -79,31 +87,47 @@ def python_offences(source: str) -> list[str]:
                     _is_role_expr(left) or _is_role_expr(right)
                 ):
                     hits.append(f"line {node.lineno}: {ast.unparse(node)}")
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
-                and node.func.id in ("min", "max", "sorted") \
-                and any(_is_role_expr(a) for a in node.args):
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in ("min", "max", "sorted")
+            and any(_is_role_expr(a) for a in node.args)
+        ):
             hits.append(f"line {node.lineno}: {ast.unparse(node)}")
-        elif isinstance(node, ast.Constant) and isinstance(node.value, str) \
-                and re.search(r"\bselect\b|\bwhere\b", node.value, re.IGNORECASE):
+        elif (
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and re.search(r"\bselect\b|\bwhere\b", node.value, re.IGNORECASE)
+        ):
             hits += [f"line {node.lineno} (SQL): {h}" for h in sql_offences(node.value)]
     return hits
 
 
 def _sql_files() -> list[Path]:
     sb = ROOT / "supabase"
-    return sorted((sb / "migrations").glob("*.sql")) + sorted((sb / "scripts").glob("*.sql")) + [sb / "seed.sql"]
+    return (
+        sorted((sb / "migrations").glob("*.sql"))
+        + sorted((sb / "scripts").glob("*.sql"))
+        + [sb / "seed.sql"]
+    )
 
 
 def _py_files() -> list[Path]:
-    return [p for base in ("apps", "packages") for p in sorted((ROOT / base).glob("*/src/**/*.py"))]
+    return [
+        p
+        for base in ("apps", "packages")
+        for p in sorted((ROOT / base).glob("*/src/**/*.py"))
+    ]
 
 
 def _ts_files() -> list[Path]:
     web = ROOT / "apps" / "web"
     return [
-        p for p in sorted(web.rglob("*.ts*"))
+        p
+        for p in sorted(web.rglob("*.ts*"))
         if p.suffix in (".ts", ".tsx")
-        and not {"node_modules", ".next", "__tests__", "e2e"} & set(p.relative_to(web).parts)
+        and not {"node_modules", ".next", "__tests__", "e2e"}
+        & set(p.relative_to(web).parts)
     ]
 
 
@@ -111,49 +135,62 @@ def _ts_files() -> list[Path]:
 # The scanner catches what it must, and nothing it must not
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("sql", [
-    "where m.role >= 'analyst'",
-    "where role < 'viewer'",
-    "where 'admin' <= m.role",
-    "where m.role between 'owner' and 'analyst'",
-    "select max(m.role) from public.memberships m",
-    "select greatest(a.role, b.role)",
-    "where v_role::app.member_role > 'admin'::app.member_role",
-])
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "where m.role >= 'analyst'",
+        "where role < 'viewer'",
+        "where 'admin' <= m.role",
+        "where m.role between 'owner' and 'analyst'",
+        "select max(m.role) from public.memberships m",
+        "select greatest(a.role, b.role)",
+        "where v_role::app.member_role > 'admin'::app.member_role",
+    ],
+)
 def test_the_scanner_catches_an_ordinal_role_comparison_in_sql(sql: str) -> None:
     assert sql_offences(sql), sql
 
 
-@pytest.mark.parametrize("sql", [
-    "where m.role = 'owner'",
-    "where m.role <> 'owner'",
-    "where m.role in ('owner','admin')",
-    "where m.role = any (array['owner','admin']::app.member_role[])",
-    "and app.has_role(t, array['owner']::app.member_role[])",
-    "-- never write role >= 'analyst'",
-    "select claims->>'role' from x",
-    "where m.created_at > now() and m.role = 'viewer'",
-])
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "where m.role = 'owner'",
+        "where m.role <> 'owner'",
+        "where m.role in ('owner','admin')",
+        "where m.role = any (array['owner','admin']::app.member_role[])",
+        "and app.has_role(t, array['owner']::app.member_role[])",
+        "-- never write role >= 'analyst'",
+        "select claims->>'role' from x",
+        "where m.created_at > now() and m.role = 'viewer'",
+    ],
+)
 def test_the_scanner_allows_explicit_role_checks_in_sql(sql: str) -> None:
     assert not sql_offences(sql), sql
 
 
-@pytest.mark.parametrize("src", [
-    "ok = tenant.role >= 'analyst'",
-    "ok = 'admin' < role",
-    "top = max(member_roles)",
-    "q = 'select 1 from m where m.role >= \\'admin\\''",
-])
+@pytest.mark.parametrize(
+    "src",
+    [
+        "ok = tenant.role >= 'analyst'",
+        "ok = 'admin' < role",
+        "top = max(member_roles)",
+        "q = 'select 1 from m where m.role >= \\'admin\\''",
+    ],
+)
 def test_the_scanner_catches_an_ordinal_role_comparison_in_python(src: str) -> None:
     assert python_offences(src), src
 
 
-@pytest.mark.parametrize("src", [
-    "ok = tenant.role in ('owner', 'admin')",
-    "ok = role == 'owner'",
-    "n = len(ROLES) > 3",
-    "ok = count > 0",
-])
+@pytest.mark.parametrize(
+    "src",
+    [
+        "ok = tenant.role in ('owner', 'admin')",
+        "ok = role == 'owner'",
+        "n = len(ROLES) > 3",
+        "ok = count > 0",
+    ],
+)
 def test_the_scanner_allows_explicit_role_checks_in_python(src: str) -> None:
     assert not python_offences(src), src
 
@@ -167,6 +204,7 @@ def test_the_scanner_catches_typescript() -> None:
 # The repository
 # ---------------------------------------------------------------------------
 
+
 def test_the_scan_reads_the_repository() -> None:
     """A wrong ROOT would scan nothing and pass."""
     assert len(_sql_files()) > 40
@@ -175,7 +213,11 @@ def test_the_scan_reads_the_repository() -> None:
 
 
 def test_no_sql_compares_roles_ordinally() -> None:
-    offences = {p.name: h for p in _sql_files() if (h := sql_offences(p.read_text(encoding="utf-8")))}
+    offences = {
+        p.name: h
+        for p in _sql_files()
+        if (h := sql_offences(p.read_text(encoding="utf-8")))
+    }
     assert not offences, f"ordinal role comparison (FR-025): {offences}"
 
 
@@ -190,7 +232,9 @@ def test_no_python_compares_roles_ordinally() -> None:
 
 def test_no_typescript_compares_roles_ordinally() -> None:
     offences = {
-        str(p.relative_to(ROOT)): [m.group(0) for m in TS_PATTERN.finditer(p.read_text(encoding="utf-8"))]
+        str(p.relative_to(ROOT)): [
+            m.group(0) for m in TS_PATTERN.finditer(p.read_text(encoding="utf-8"))
+        ]
         for p in _ts_files()
     }
     offences = {k: v for k, v in offences.items() if v}

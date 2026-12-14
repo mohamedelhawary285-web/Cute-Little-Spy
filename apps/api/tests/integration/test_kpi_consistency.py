@@ -170,9 +170,9 @@ async def test_every_kpi_equals_the_comparison_figure_behind_it(
     comparison, dashboard = await _both_routes(
         api, seeded, token_factory, seeded["competitors"][pick], period_start
     )
-    assert dashboard["figures"] is not None, (
-        f"state={dashboard['state']!r}: nothing to compare"
-    )
+    assert (
+        dashboard["figures"] is not None
+    ), f"state={dashboard['state']!r}: nothing to compare"
     figures = dashboard["figures"]
     expected = _expected_kpis(comparison)
 
@@ -256,9 +256,7 @@ async def test_the_comparison_sets_are_not_degenerate(api, seeded, token_factory
         "the seed must track a competitor with no approved location, or item "
         "7's zero half is never exercised"
     )
-    alone, _ = await _both_routes(
-        api, seeded, token_factory, bare[:1], "2026-12-01"
-    )
+    alone, _ = await _both_routes(api, seeded, token_factory, bare[:1], "2026-12-01")
     pair = _expected_kpis(alone)
     assert pair["own_locations"] > 0 and pair["competitor_locations"] == 0
 

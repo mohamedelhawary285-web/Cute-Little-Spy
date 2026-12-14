@@ -40,7 +40,9 @@ def test_the_two_product_locales_are_supported() -> None:
 def test_no_detail_is_a_template(locale: str) -> None:
     """No placeholder means nothing from a request can ever be formatted in."""
     for slug, text in DETAILS[locale].items():
-        assert not re.search(r"[{}%]", text), f"{locale}/{slug} looks like a template: {text!r}"
+        assert not re.search(
+            r"[{}%]", text
+        ), f"{locale}/{slug} looks like a template: {text!r}"
         assert text.strip() == text and text, f"{locale}/{slug} is empty or padded"
 
 
@@ -61,6 +63,8 @@ def test_arabic_details_are_arabic() -> None:
         ("fr-FR,ar;q=0.8,en;q=0.7", "ar"),
         ("fr, de", "en"),
         ("ar;q=0", "en"),
+        ("ar;Q=0,en;q=0.5", "en"),
+        ("ar;Q=0.9,en;q=0.5", "ar"),
         ("ar;q=0.4,en;q=0.6", "en"),
         ("ar;q=banana,en", "en"),
         ("*", "en"),
