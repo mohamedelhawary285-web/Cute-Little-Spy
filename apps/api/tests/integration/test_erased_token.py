@@ -84,7 +84,8 @@ async def member():
         await security_events.drain()
         await op.execute("delete from public.tenants where id = $1", tenant)
         referenced = await op.fetchval(
-            "select exists (select 1 from public.security_events where actor_id = $1)", uid
+            "select exists (select 1 from public.security_events where actor_id = $1)",
+            uid,
         )
         if not referenced:
             await op.execute("delete from auth.users where id = $1", uid)
