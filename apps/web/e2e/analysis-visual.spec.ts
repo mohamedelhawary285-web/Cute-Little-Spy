@@ -29,9 +29,12 @@ const themes = ['dark', 'light'] as const
  *    `prefers-reduced-motion: reduce` — the chart then renders its bars at
  *    final geometry in one commit (WCAG 2.3.3, honoured in the component,
  *    not a test hack) — and waits for the chart's own `data-chart-ready`
- *    signal, which the component raises once its bars exist at final
- *    geometry. The dashboard carries no chart, so the wait is conditional
- *    on the figure being present.
+ *    signal, which the component carries as `"false"` while its bars are
+ *    still pending and flips to `"true"` once they exist at final geometry.
+ *    Because the attribute is present in BOTH states, the locator matches a
+ *    pending chart too and the wait below can never be skipped by the chart
+ *    not having rendered yet. The dashboard carries no chart, so the
+ *    `count()` guard exists for it alone.
  */
 async function settleForCapture(page: Page) {
   await page.waitForFunction(

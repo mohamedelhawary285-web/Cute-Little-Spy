@@ -72,6 +72,10 @@ export function PriceIndexChart({
 
   // `data-chart-ready` marks the figure as SETTLED for the visual suite: the
   // bars are in the DOM at their final geometry with no animation pending.
+  // The attribute is ALWAYS present: `"false"` while the figure is still
+  // pending, `"true"` once settled — a spec locator that matches pending
+  // figures, so a wait can never be skipped by the chart not having rendered
+  // yet. (An empty chart starts ready, so `"false"` is never a resting state.)
   //
   // With the animation inactive the bars are final the moment they exist, so
   // a MutationObserver on the chart's own subtree fires the signal when the
@@ -120,7 +124,7 @@ export function PriceIndexChart({
   return (
     <figure
       className="rounded-lg border bg-card p-md"
-      data-chart-ready={ready ? 'true' : undefined}
+      data-chart-ready={ready ? 'true' : 'false'}
     >
       <figcaption className="mb-sm text-sm font-medium text-foreground">
         {labels.heading}

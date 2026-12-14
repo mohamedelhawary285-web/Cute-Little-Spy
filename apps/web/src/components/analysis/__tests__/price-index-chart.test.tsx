@@ -131,7 +131,13 @@ describe('PriceIndexChart under prefers-reduced-motion', () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
 
     const figure = container.querySelector('figure')
-    expect(figure?.getAttribute('data-chart-ready')).toBeNull()
+    // The attribute is present in BOTH states: "false" while the bars are
+    // still animating, "true" once settled. Assert the pending state, and
+    // that a pending figure is exactly what the visual spec's locator
+    // (`figure[data-chart-ready]`) finds — the wait in the suite must be
+    // able to see the chart BEFORE it is ready, or it would be skipped.
+    expect(figure?.getAttribute('data-chart-ready')).toBe('false')
+    expect(figure?.matches('figure[data-chart-ready]')).toBe(true)
   })
 })
 
