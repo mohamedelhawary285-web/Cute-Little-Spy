@@ -4,6 +4,24 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-14 — spec 001 Wave 1: the foundation surface implemented
+
+- Implemented, already `stable` in `stable.txt`, so removed from
+  `not_implemented.txt`: `POST /auth/sign-in`, `POST /auth/magic-link`,
+  `POST /auth/password-reset` (§2.2); `GET /me`, `PATCH /me`, `PATCH /tenant`
+  (§2.3); the four members operations (§2.4); the four regions operations
+  (§2.5); the three assignments operations (§2.6); `GET /audit-log` (§2.7).
+- The five invitation operations (§2.8) are now **declared in the app** with
+  their final request and response shapes (`contract("stable",
+  implemented=False)`), answer `501`, and stay in `not_implemented.txt` until
+  spec `002`.
+- Every list answers `{items, next_cursor}` with an opaque keyset cursor and
+  `limit` ≤ 200 (§1).
+- Schema refusals are now the `validation_failed` problem with
+  `errors: [{field, code}]` -- never FastAPI's default body, and never the
+  submitted value. `rate_limited` carries `Retry-After`.
+- `packages/api-client` regenerated: 32 operations.
+
 ## 2026-12-11 — spec 010 analysis routes registered as `draft` (T025)
 
 - `GET /analysis/comparison` and `GET /analysis/dashboard/executive` remain

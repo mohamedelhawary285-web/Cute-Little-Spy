@@ -6,31 +6,6 @@
 # As an operation lands, remove its line here in the same pull request.
 # Format: `METHOD /path`, one per line; `#` comments and blank lines ignored.
 
-# §2.3 Identity and tenant
-GET /me
-PATCH /me
-PATCH /tenant
-
-# §2.4 Members
-GET /members
-PATCH /members/{user_id}
-DELETE /members/{user_id}
-POST /members/transfer-ownership
-
-# §2.5 Regions
-GET /regions
-POST /regions
-PATCH /regions/{id}
-DELETE /regions/{id}
-
-# §2.6 Assignments
-GET /assignments
-POST /assignments
-DELETE /assignments/{id}
-
-# §2.7 Audit
-GET /audit-log
-
 # §2.8 Invitations — shape frozen here, behaviour in spec 002
 GET /invitations
 POST /invitations
