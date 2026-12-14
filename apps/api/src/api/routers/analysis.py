@@ -537,9 +537,33 @@ async def executive_dashboard(
             own_share_largest_segment=_kpi("own_share_largest_segment"),
             own_vs_competitor_locations=_kpi("own_vs_competitor_locations"),
             review_queue=ReviewQueueItem(**review) if review else None,
-            data_freshness=payload.get("data_freshness") or {},
+            data_freshness=_served_freshness(snap),
         ),
     )
+
+
+def _served_freshness(snap: Any) -> dict[str, Any]:
+    """FR-016 item 9, derived from the snapshot being SERVED (spec 010 T047).
+
+    The aggregate's stored `data_freshness` cannot be trusted for either half:
+    it is computed once, at compute time, so `recomputing` records whatever
+    was stale in the tenant at that moment (0043 marks the snapshot itself
+    stale before its aggregate runs, so the stored flag was true for every
+    dashboard), and `oldest_computed_at` was the oldest snapshot in the whole
+    TENANT, across every screen and filter set. Every figure on a dashboard
+    comes from this one snapshot, so the oldest figure on the screen is its
+    own `computed_at`, and a recomputation is under way exactly when it is
+    served stale. A stale snapshot carrying a `compute_error` has had its
+    recomputation dead-lettered: the indicator is replaced by the failure
+    notice (ui-contract §3), so it is not reported as recomputing.
+
+    Deriving both here, rather than in a new aggregate, also means snapshots
+    already stored under the old payload need no purge.
+    """
+    return {
+        "oldest_computed_at": snap.computed_at,
+        "recomputing": snap.state == SnapshotState.STALE and not snap.compute_error,
+    }
 
 
 def _period_label(period_start: str, granularity: str) -> str:

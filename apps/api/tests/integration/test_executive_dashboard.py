@@ -453,8 +453,8 @@ async def test_us10_scenario_5_a_stale_dashboard_keeps_its_figures_and_says_it_i
     )
     # `recomputing` is the one live field: it must flip from false to true on
     # this transition, so it is excluded here and asserted on its own below.
-    # Whole-object equality only passes today because of T047's defect (the
-    # stored flag is true even when fresh) and would turn red when T047 lands.
+    # Since T047 it is derived from the served state, so whole-object equality
+    # would fail on exactly the change this scenario requires.
     def _retained(figures: dict[str, Any]) -> dict[str, Any]:
         kept = dict(figures)
         kept["data_freshness"] = {
@@ -470,16 +470,30 @@ async def test_us10_scenario_5_a_stale_dashboard_keeps_its_figures_and_says_it_i
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "FR-016 item 9 / T047: `data_freshness.recomputing` is stored when the "
-        "snapshot is computed, and migration 0043 marks every snapshot stale "
-        "before its aggregate runs (lines 135-136), so the stored flag is true "
-        "for every dashboard, fresh or not. It has to be derived from the state "
-        "being served"
-    ),
-)
+async def test_a_dead_lettered_dashboard_reports_the_failure_not_a_recomputation(
+    fresh_dashboard,
+):
+    """T047: a stale snapshot whose recomputation was dead-lettered carries a
+    `compute_error`; ui-contract §3 replaces the recomputing indicator with the
+    failure notice, so the freshness KPI must not claim one is under way."""
+    fresh = fresh_dashboard["body"]
+    await fresh_dashboard["conn"].execute(
+        "update public.analysis_snapshots"
+        "   set stale_at = now(), stale_gen = stale_gen + 1,"
+        "       compute_failed_at = now(), compute_error = 'boom'"
+        " where id=$1",
+        fresh_dashboard["snapshot_id"],
+    )
+    stale = await fresh_dashboard["get"]()
+
+    assert stale["state"] == "stale"
+    freshness = stale["figures"]["data_freshness"]
+    assert freshness["recomputing"] is False, (
+        "a dead-lettered recomputation is not under way; the screen shows the failure"
+    )
+    assert freshness["oldest_computed_at"] == fresh["computed_at"]
+
+
 async def test_a_fresh_dashboard_does_not_report_a_recomputation_in_progress(fresh_dashboard):
     """The other half of scenario 5. Without it `recomputing is True` on a
     stale dashboard is satisfied by a flag that is always true."""
@@ -490,14 +504,6 @@ async def test_a_fresh_dashboard_does_not_report_a_recomputation_in_progress(fre
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "FR-016 item 9 / T047: `oldest_computed_at` is the oldest snapshot in "
-        "the TENANT, taken across every screen and filter set, where the KPI is "
-        "the age of the oldest figure on THIS screen"
-    ),
-)
 async def test_the_freshness_kpi_dates_the_figure_on_this_screen(fresh_dashboard):
     """Every figure on a dashboard comes from its one snapshot, so the oldest
     figure on the screen is that snapshot's own `computed_at`."""
