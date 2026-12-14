@@ -94,6 +94,9 @@ async def test_a_patch_adding_a_second_subject_is_refused(
 # A parent in another tenant (FR-004)
 # ---------------------------------------------------------------------------
 
+#: Resources whose parent columns carry a client UPDATE grant (sql-interface.md
+#: §4 column grants): only these can be re-pointed by PATCH at all.
+REPOINTABLE = {"locations", "market-share"}
 _WITH_PARENTS = [(res, i) for res in RESOURCES for i, _ in enumerate(PARENT_SETS[res])]
 
 
@@ -127,7 +130,12 @@ async def test_a_parent_in_another_tenant_is_a_cross_tenant_reference(
     r = await api.patch(
         f"{PATHS[res]}/{row['id']}", headers=h, json={field: str(w["b_refs"][kind])}
     )
-    problem_json(r, 422, "cross_tenant_reference", must_not_contain=[str(w["b"])])
+    if res in REPOINTABLE:
+        problem_json(r, 422, "cross_tenant_reference", must_not_contain=[str(w["b"])])
+    else:
+        # A parent outside the UPDATE grant (data-model.md §1 rule 6) is not
+        # editable at all: `validation_failed`, before any FK is consulted.
+        problem_json(r, 422, "validation_failed", must_not_contain=[str(w["b"])])
     stored = await w["op"].fetchval(
         f"select {field} from public.{TABLES[res]} where id = $1", uuid.UUID(row["id"])
     )

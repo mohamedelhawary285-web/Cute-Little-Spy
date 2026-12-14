@@ -52,13 +52,12 @@ PATHS: dict[str, str] = {
 DIMENSIONS = tuple(d for d in PATHS if d != "companies")
 RESOURCES = tuple(PATHS)
 
-#: Path-parameter name of the item routes, by HTTP method. New routes use
-#: `{id}`; the spec-010 reads `GET /prices/{price_id}` and
-#: `GET /locations/{location_id}` already exist and "may stay". Adjust here if
-#: the implementation renames them.
-ITEM_PARAM: dict[str, dict[str, str]] = {
-    "GET": {"prices": "price_id", "locations": "location_id"},
-}
+#: Path-parameter name of the item routes, by HTTP method. New resources use
+#: `{id}`; prices and locations keep the spec-010 names (`{price_id}`,
+#: `{location_id}`) for their reads AND their new writes (implementation
+#: 3a9d57a). Adjust here if that changes.
+_KEPT = {"prices": "price_id", "locations": "location_id"}
+ITEM_PARAM: dict[str, dict[str, str]] = {m: _KEPT for m in ("GET", "PATCH", "DELETE")}
 
 #: slug -> table (and `audit_log.entity_type`, which is `tg_table_name`).
 TABLES = {d: d.replace("-", "_") for d in PATHS}
