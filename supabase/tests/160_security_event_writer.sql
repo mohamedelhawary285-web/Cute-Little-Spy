@@ -18,7 +18,7 @@
 -- observed through timing.
 
 begin;
-select plan(18);
+select plan(20);
 
 select tests.create_tenant('sw-acme', 'active') as a \gset
 select tests.create_tenant('sw-globex', 'active') as b \gset
@@ -112,6 +112,16 @@ select ok(pg_has_role('api_user', 'security_event_writer', 'member') or
   'api_user is a member of security_event_writer (once provisioned)');
 select ok(not pg_has_role('authenticated', 'security_event_writer', 'member'),
   'authenticated is not');
+
+-- 19-20. a member is addressed by user_id: a person in another tenant only
+select tests.create_user('mallory@sw.example') as mallory \gset
+select tests.join(:'b', :'mallory', 'viewer');
+select is(pg_temp.as_writer(format($$select audit.record_id_probe(%L, %L, 'memberships', %L, true,
+          '/members/{user_id}', 'PATCH')$$, :'eve', :'a', :'mallory')),
+  'true', 'a write at another tenant''s member, named by user_id, is recorded');
+select is(pg_temp.as_writer(format($$select audit.record_id_probe(%L, %L, 'memberships', %L, false,
+          '/members/{user_id}', 'GET')$$, :'eve', :'a', gen_random_uuid())),
+  'false', 'a user_id that belongs to no tenant records nothing');
 
 select * from finish();
 rollback;

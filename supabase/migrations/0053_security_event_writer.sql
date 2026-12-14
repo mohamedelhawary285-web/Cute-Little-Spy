@@ -73,9 +73,21 @@ begin
     return false;
   end if;
 
-  execute pg_catalog.format('select tenant_id from public.%I where id = $1', p_table)
-     into v_owner
-    using p_entity_id;
+  if p_table = 'memberships' then
+    -- A member is addressed by the PERSON (`/members/{user_id}`), not by the
+    -- membership row, so a probe names a user_id. A person can belong to
+    -- several tenants; any membership outside the acting tenant makes it a
+    -- probe, and the earliest such tenant is the one named.
+    select m.tenant_id into v_owner
+      from public.memberships m
+     where m.user_id = p_entity_id and m.tenant_id <> p_acting_tenant
+     order by m.created_at, m.tenant_id
+     limit 1;
+  else
+    execute pg_catalog.format('select tenant_id from public.%I where id = $1', p_table)
+       into v_owner
+      using p_entity_id;
+  end if;
 
   if v_owner is null or v_owner = p_acting_tenant then
     return false;   -- names nothing, or names the caller's own row: not a probe
