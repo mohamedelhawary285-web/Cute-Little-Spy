@@ -36,6 +36,17 @@ package = false
 [dependency-groups]
 dev = ["ruff==0.5.6"]
 
+# Only for a run that collects more than one member at once (e.g.
+# `uv run pytest apps/api apps/worker`, or an IDE runner started at the root):
+# pytest then resolves its config HERE, not in a member's pyproject, and without
+# this pytest-asyncio runs in strict mode -- every async fixture becomes a setup
+# ERROR, and every later test sharing it fails inside pytest itself with a bare
+# `AssertionError` (fixtures.py: `assert not self._finalizers`), which reads like
+# a real test failure. Per-member runs, which is what CI does, still read their
+# own config; this mirrors it, it does not replace it.
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
 [tool.uv.workspace]
 members = [
   "apps/api",

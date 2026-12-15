@@ -15,7 +15,9 @@ named in `UNGATED` (no authentication or no tenant, so no role decides them).
 
 Operations from later specs on the same table are probed against THEIR
 contract, recorded in `OTHER_SPECS` with its source: market-data reads are any
-member (spec 004 http-api), and `/analysis/*` is Owner, Admin, Analyst and
+member and writes Owner/Admin/Analyst (spec 004 http-api; generated from
+`integration/_market_data_fixtures.py`, so until those routes merge their
+cells are "not in the route table" and `test_every_cell_is_decided` fails), and `/analysis/*` is Owner, Admin, Analyst and
 Viewer with the route's own refusal slug `role_not_permitted` (spec 010 §6).
 The invitations (§2.8, Admin) are gated before their 501.
 
@@ -31,7 +33,9 @@ from __future__ import annotations
 import asyncio
 import os
 import random
+import sys
 import uuid
+from pathlib import Path
 from typing import Any, Callable
 
 import asyncpg
@@ -40,6 +44,10 @@ import pytest
 from api.contract import iter_api_routes
 from api.main import create_app
 from py_core.domain.roles import MATRIX, OWN, MemberRole, roles_allowed
+
+# The spec-004 contract tables live beside the market-data integration tests.
+sys.path.insert(0, str(Path(__file__).with_name("integration")))
+import _market_data_fixtures as md  # noqa: E402
 
 ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
@@ -100,6 +108,8 @@ OTHER_SPECS: dict[str, frozenset[str]] = {
     "market_data": frozenset(
         {"owner", "admin", "analyst", "field_supervisor", "viewer"}
     ),
+    # spec 004 http-api:8, FR-008: "write = Owner/Admin/Analyst".
+    "market_data_write": frozenset(md.WRITERS),
     # spec 010 §6: Viewer and above, Field Supervisor excluded.
     "analysis": frozenset({"owner", "admin", "analyst", "viewer"}),
 }
@@ -239,30 +249,6 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         "forbidden",
         lambda w: ("DELETE", f"/invitations/{w['unknown']}", None),
     ),
-    "GET /prices": (
-        "market_data",
-        "R",
-        "forbidden",
-        lambda w: ("GET", "/prices", None),
-    ),
-    "GET /prices/{price_id}": (
-        "market_data",
-        "R",
-        "forbidden",
-        lambda w: ("GET", f"/prices/{w['unknown']}", None),
-    ),
-    "GET /locations": (
-        "market_data",
-        "R",
-        "forbidden",
-        lambda w: ("GET", "/locations", None),
-    ),
-    "GET /locations/{location_id}": (
-        "market_data",
-        "R",
-        "forbidden",
-        lambda w: ("GET", f"/locations/{w['unknown']}", None),
-    ),
     "GET /analysis/comparison": (
         "analysis",
         "R",
@@ -284,6 +270,16 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         ),
     ),
 }
+# Spec 004: every market-data operation (`md.operations()`), the four spec-010
+# reads (`GET /prices`, `/prices/{price_id}`, `/locations`,
+# `/locations/{location_id}`) included, refused with require_role's `forbidden`.
+for _op, (_area, _mop, _req) in md.matrix_requests().items():
+    CELLS[_op] = (
+        _area,
+        _mop,
+        "forbidden",
+        lambda w, r=_req: (r[0], r[1].format(**w), r[2]),
+    )
 
 
 def _route_table() -> dict[str, Any]:

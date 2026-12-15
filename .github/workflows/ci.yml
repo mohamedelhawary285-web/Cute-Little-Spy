@@ -72,6 +72,13 @@ jobs:
   py-test:
     name: py-test
     runs-on: ubuntu-latest
+    # Hang diagnostics. A clean run takes ~6 minutes; py-test hung with no
+    # output on three runs, one of them until GitHub's 6-hour default. 20
+    # minutes fails it fast instead, and `faulthandler_timeout` (below) dumps
+    # every thread's stack for any single test still running after 300 s.
+    timeout-minutes: 20
+    env:
+      PYTHONFAULTHANDLER: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -98,13 +105,16 @@ jobs:
       - name: Re-provision api_user
         run: node scripts/provision_api_user.mjs
 
-      # Scoped on purpose. A bare `uv run pytest` collects from the repository
-      # root, where no `[tool.pytest]` exists and `asyncio_mode = "auto"` is not
-      # in effect -- it fails at collection, not at assertion.
+      # One pytest invocation PER PACKAGE, each from its own directory, so each
+      # resolves its own pyproject config and never collects the other's tests.
+      # Never one invocation over both: that resolves the root config instead.
+      # `-vv` prints every test name as it starts, so a hang names its test;
+      # `faulthandler_timeout=300` dumps all thread stacks for a test still
+      # running after 5 minutes.
       - name: pytest apps/api
-        run: uv run pytest apps/api -q
+        run: cd apps/api && uv run --package api pytest -vv -o faulthandler_timeout=300
       - name: pytest apps/worker
-        run: uv run pytest apps/worker -q
+        run: cd apps/worker && uv run --package worker pytest -vv -o faulthandler_timeout=300
 
   # ------------------------------------------------------------------ Web ---
   web-lint:

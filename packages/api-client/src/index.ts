@@ -34,7 +34,7 @@ export type AssignmentOut = {
 
 export type AssignmentPage = {
   "items": Array<AssignmentOut>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type AuditEntry = {
@@ -50,6 +50,28 @@ export type AuditEntry = {
 
 export type AuditLogPage = {
   "items": Array<AuditEntry>
+  "next_cursor": string | null
+}
+
+export type Company = {
+  "archived_at": string | null
+  "confidence": string | null
+  "country": string | null
+  "created_at": string
+  "id": string
+  "kind": "own" | "competitor"
+  "method": string
+  "name": string
+  "notes": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+  "website": string | null
+}
+
+export type CompanyPage = {
+  "items": Array<Company>
   "next_cursor": string | null
 }
 
@@ -107,10 +129,68 @@ export type ExecutiveResponse = {
   "unconvertible_prices"?: number
 }
 
+export type Feature = {
+  "confidence": string | null
+  "created_at": string
+  "description": string | null
+  "holds": boolean
+  "id": string
+  "method": string
+  "name": string
+  "product_id": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
+export type FeaturePage = {
+  "items": Array<Feature>
+  "next_cursor": string | null
+}
+
 export type FeatureRow = {
   "cells": Record<string, "holds" | "does_not_hold" | "not_known">
   "feature_id": string
   "own_position": "leads" | "lags" | "level"
+}
+
+export type FxRate = {
+  "confidence": string | null
+  "created_at": string
+  "currency": string
+  "id": string
+  "method": string
+  "rate_to_base": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+  "valid_from": string
+}
+
+export type FxRatePage = {
+  "items": Array<FxRate>
+  "next_cursor": string | null
+}
+
+export type Headcount = {
+  "as_of": string
+  "company_id": string
+  "confidence": string | null
+  "count": number
+  "created_at": string
+  "id": string
+  "method": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
+export type HeadcountPage = {
+  "items": Array<Headcount>
+  "next_cursor": string | null
 }
 
 export type Invitation = {
@@ -160,6 +240,24 @@ export type KpiPeriod = {
   "period_start"?: string | null
 }
 
+export type Location = {
+  "address": string | null
+  "company_id": string | null
+  "confidence": string | null
+  "country": string
+  "created_at": string
+  "id": string
+  "lat": number | null
+  "long": number | null
+  "method": string
+  "name": string
+  "region_id": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
 export type LocationsKpiItem = {
   "competitors"?: number | null
   "link"?: string | null
@@ -172,9 +270,30 @@ export type MagicLinkRequest = {
   "redirect_to": string
 }
 
+export type MarketShare = {
+  "confidence": string | null
+  "created_at": string
+  "id": string
+  "method": string
+  "period": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "subject_company_id": string | null
+  "subject_product_id": string | null
+  "subject_region_id": string | null
+  "updated_at": string
+  "value": string
+}
+
 export type MarketShareFigure = {
   "approved": boolean
   "share_pct"?: number | null
+}
+
+export type MarketSharePage = {
+  "items": Array<MarketShare>
+  "next_cursor": string | null
 }
 
 export type Member = {
@@ -190,6 +309,26 @@ export type MemberPage = {
 }
 
 export type MemberRole = "owner" | "admin" | "analyst" | "field_supervisor" | "viewer"
+
+export type Messaging = {
+  "channel": string
+  "confidence": string | null
+  "content": string
+  "created_at": string
+  "id": string
+  "method": string
+  "product_id": string
+  "published_at": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
+export type MessagingPage = {
+  "items": Array<Messaging>
+  "next_cursor": string | null
+}
 
 export type OwnershipTransfer = {
   "to_user_id": string
@@ -212,6 +351,21 @@ export type PresenceFigure = {
   "region_id"?: string | null
 }
 
+export type Price = {
+  "amount": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string
+  "effective_from": string
+  "id": string
+  "method": string
+  "product_id": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
 export type PriceFigure = {
   "avg"?: number | null
   "currency": string
@@ -220,6 +374,34 @@ export type PriceFigure = {
   "min"?: number | null
   "records"?: number
   "unconvertible"?: number
+}
+
+export type Problem = {
+  "detail"?: string
+  "instance": string
+  "status": number
+  "title": string
+  "type": string
+}
+
+export type Product = {
+  "category": string | null
+  "company_id": string
+  "confidence": string | null
+  "created_at": string
+  "id": string
+  "method": string
+  "name": string
+  "review_state": string
+  "sku": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
+export type ProductPage = {
+  "items": Array<Product>
+  "next_cursor": string | null
 }
 
 export type RegionCreate = {
@@ -241,7 +423,7 @@ export type RegionOut = {
 
 export type RegionPage = {
   "items": Array<RegionOut>
-  "next_cursor"?: string | null
+  "next_cursor": string | null
 }
 
 export type RegionUpdate = {
@@ -249,6 +431,46 @@ export type RegionUpdate = {
   "name_ar"?: string | null
   "name_en"?: string | null
   "parent_region_id"?: string | null
+}
+
+export type Revenue = {
+  "amount": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string
+  "id": string
+  "method": string
+  "period": string
+  "product_id": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+}
+
+export type RevenuePage = {
+  "items": Array<Revenue>
+  "next_cursor": string | null
+}
+
+export type Review = {
+  "body": string | null
+  "confidence": string | null
+  "created_at": string
+  "id": string
+  "method": string
+  "product_id": string
+  "rating": number
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "title": string | null
+  "updated_at": string
+}
+
+export type ReviewPage = {
+  "items": Array<Review>
+  "next_cursor": string | null
 }
 
 export type ReviewQueueItem = {
@@ -285,6 +507,25 @@ export type SignInRequest = {
 }
 
 export type SnapshotState = "fresh" | "stale" | "computing"
+
+export type StoreImage = {
+  "alt_text": string | null
+  "confidence": string | null
+  "created_at": string
+  "id": string
+  "method": string
+  "product_id": string
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "updated_at": string
+  "url": string
+}
+
+export type StoreImagePage = {
+  "items": Array<StoreImage>
+  "next_cursor": string | null
+}
 
 export type ValidationProblem = {
   "detail"?: string
@@ -324,7 +565,7 @@ export const assignmentOutSchema = z.object({
 
 export const assignmentPageSchema = z.object({
   items: z.array(assignmentOutSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const auditEntrySchema = z.object({
@@ -340,6 +581,28 @@ export const auditEntrySchema = z.object({
 
 export const auditLogPageSchema = z.object({
   items: z.array(auditEntrySchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
+export const companySchema = z.object({
+  archived_at: z.union([z.string(), z.null()]),
+  confidence: z.union([z.string(), z.null()]),
+  country: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  kind: z.enum(["own", "competitor"]),
+  method: z.string(),
+  name: z.string(),
+  notes: z.union([z.string(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string(),
+  website: z.union([z.string(), z.null()])
+})
+
+export const companyPageSchema = z.object({
+  items: z.array(companySchema),
   next_cursor: z.union([z.string(), z.null()])
 })
 
@@ -457,6 +720,64 @@ export const executiveResponseSchema = z.object({
   unconvertible_prices: z.number().int().optional()
 })
 
+export const featureSchema = z.object({
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  description: z.union([z.string(), z.null()]),
+  holds: z.boolean(),
+  id: z.string().uuid(),
+  method: z.string(),
+  name: z.string(),
+  product_id: z.string().uuid(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
+export const featurePageSchema = z.object({
+  items: z.array(featureSchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
+export const fxRateSchema = z.object({
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  rate_to_base: z.string(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string(),
+  valid_from: z.string()
+})
+
+export const fxRatePageSchema = z.object({
+  items: z.array(fxRateSchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
+export const headcountSchema = z.object({
+  as_of: z.string(),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  count: z.number().int(),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
+export const headcountPageSchema = z.object({
+  items: z.array(headcountSchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
 export const memberRoleSchema = z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
 
 export const pendingAssignmentSchema = z.object({
@@ -501,9 +822,48 @@ export const invitationPageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const locationSchema = z.object({
+  address: z.union([z.string(), z.null()]),
+  company_id: z.union([z.string().uuid(), z.null()]),
+  confidence: z.union([z.string(), z.null()]),
+  country: z.string(),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  lat: z.union([z.number(), z.null()]),
+  long: z.union([z.number(), z.null()]),
+  method: z.string(),
+  name: z.string(),
+  region_id: z.string().uuid(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
 export const magicLinkRequestSchema = z.object({
   email: z.string(),
   redirect_to: z.string()
+})
+
+export const marketShareSchema = z.object({
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  period: z.string(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  subject_company_id: z.union([z.string().uuid(), z.null()]),
+  subject_product_id: z.union([z.string().uuid(), z.null()]),
+  subject_region_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string(),
+  value: z.string()
+})
+
+export const marketSharePageSchema = z.object({
+  items: z.array(marketShareSchema),
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const memberSchema = z.object({
@@ -518,12 +878,75 @@ export const memberPageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const messagingSchema = z.object({
+  channel: z.string(),
+  confidence: z.union([z.string(), z.null()]),
+  content: z.string(),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  product_id: z.string().uuid(),
+  published_at: z.union([z.string(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
+export const messagingPageSchema = z.object({
+  items: z.array(messagingSchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
 export const ownershipTransferSchema = z.object({
   to_user_id: z.string().uuid()
 })
 
 export const passwordResetRequestSchema = z.object({
   email: z.string()
+})
+
+export const priceSchema = z.object({
+  amount: z.string(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  product_id: z.string().uuid(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
+export const problemSchema = z.object({
+  detail: z.string().optional(),
+  instance: z.string(),
+  status: z.number().int(),
+  title: z.string(),
+  type: z.string()
+})
+
+export const productSchema = z.object({
+  category: z.union([z.string(), z.null()]),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  name: z.string(),
+  review_state: z.string(),
+  sku: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
+export const productPageSchema = z.object({
+  items: z.array(productSchema),
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const regionCreateSchema = z.object({
@@ -545,7 +968,7 @@ export const regionOutSchema = z.object({
 
 export const regionPageSchema = z.object({
   items: z.array(regionOutSchema),
-  next_cursor: z.union([z.string(), z.null()]).optional()
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const regionUpdateSchema = z.object({
@@ -553,6 +976,46 @@ export const regionUpdateSchema = z.object({
   name_ar: z.union([z.string(), z.null()]).optional(),
   name_en: z.union([z.string(), z.null()]).optional(),
   parent_region_id: z.union([z.string().uuid(), z.null()]).optional()
+})
+
+export const revenueSchema = z.object({
+  amount: z.string(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  period: z.string(),
+  product_id: z.string().uuid(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string()
+})
+
+export const revenuePageSchema = z.object({
+  items: z.array(revenueSchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
+export const reviewSchema = z.object({
+  body: z.union([z.string(), z.null()]),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  product_id: z.string().uuid(),
+  rating: z.number().int(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  title: z.union([z.string(), z.null()]),
+  updated_at: z.string()
+})
+
+export const reviewPageSchema = z.object({
+  items: z.array(reviewSchema),
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const roleChangeSchema = z.object({
@@ -574,6 +1037,25 @@ export const sessionResponseSchema = z.object({
 export const signInRequestSchema = z.object({
   email: z.string(),
   password: z.string()
+})
+
+export const storeImageSchema = z.object({
+  alt_text: z.union([z.string(), z.null()]),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  product_id: z.string().uuid(),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  updated_at: z.string(),
+  url: z.string()
+})
+
+export const storeImagePageSchema = z.object({
+  items: z.array(storeImageSchema),
+  next_cursor: z.union([z.string(), z.null()])
 })
 
 export const validationProblemSchema = z.object({
@@ -608,9 +1090,6 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: RoleChange
     response: Member
     responseStatus: 200
@@ -627,9 +1106,6 @@ export interface Operations {
     "project_id"?: string | null
     "region_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: ComparisonResponse
     responseStatus: 200
   }
@@ -637,34 +1113,325 @@ export interface Operations {
     method: 'POST'
     path: '/assignments'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: AssignmentCreate
     response: AssignmentOut
+    responseStatus: 201
+  }
+  create_company_companies_post: {
+    method: 'POST'
+    path: '/companies'
+    contractStatus: 'draft'
+    body: {
+  "confidence"?: number | string | null
+  "country"?: string | null
+  "kind": "own" | "competitor"
+  "method"?: "manual" | "mapped" | "ai"
+  "name": string
+  "notes"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "website"?: string | null
+}
+    response: Company
+    responseStatus: 201
+  }
+  create_feature_features_post: {
+    method: 'POST'
+    path: '/features'
+    contractStatus: 'draft'
+    body: {
+  "confidence"?: number | string | null
+  "description"?: string | null
+  "holds"?: boolean
+  "method"?: "manual" | "mapped" | "ai"
+  "name": string
+  "product_id": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Feature
+    responseStatus: 201
+  }
+  create_fx_rate_fx_rates_post: {
+    method: 'POST'
+    path: '/fx-rates'
+    contractStatus: 'draft'
+    body: {
+  "confidence"?: number | string | null
+  "currency": string
+  "expected_base_currency": string
+  "method"?: "manual" | "mapped" | "ai"
+  "rate_to_base": number | string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "valid_from": string
+}
+    response: FxRate
+    responseStatus: 201
+  }
+  create_headcount_headcount_post: {
+    method: 'POST'
+    path: '/headcount'
+    contractStatus: 'draft'
+    body: {
+  "as_of": string
+  "company_id": string
+  "confidence"?: number | string | null
+  "count": number
+  "method"?: "manual" | "mapped" | "ai"
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Headcount
     responseStatus: 201
   }
   create_invitation_invitations_post: {
     method: 'POST'
     path: '/invitations'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: InvitationCreate
     response: Invitation
+    responseStatus: 201
+  }
+  create_location_locations_post: {
+    method: 'POST'
+    path: '/locations'
+    contractStatus: 'draft'
+    body: {
+  "address"?: string | null
+  "company_id"?: string | null
+  "confidence"?: number | string | null
+  "country": string
+  "lat"?: number | null
+  "long"?: number | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name": string
+  "region_id": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Location
+    responseStatus: 201
+  }
+  create_market_share_market_share_post: {
+    method: 'POST'
+    path: '/market-share'
+    contractStatus: 'draft'
+    body: {
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "period": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "subject_company_id"?: string | null
+  "subject_product_id"?: string | null
+  "subject_region_id"?: string | null
+  "value": number | string
+}
+    response: MarketShare
+    responseStatus: 201
+  }
+  create_messaging_messaging_post: {
+    method: 'POST'
+    path: '/messaging'
+    contractStatus: 'draft'
+    body: {
+  "channel": string
+  "confidence"?: number | string | null
+  "content": string
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id": string
+  "published_at"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Messaging
+    responseStatus: 201
+  }
+  create_price_prices_post: {
+    method: 'POST'
+    path: '/prices'
+    contractStatus: 'draft'
+    body: {
+  "amount": number | string
+  "confidence"?: number | string | null
+  "currency": string
+  "effective_from": string
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Price
+    responseStatus: 201
+  }
+  create_product_products_post: {
+    method: 'POST'
+    path: '/products'
+    contractStatus: 'draft'
+    body: {
+  "category"?: string | null
+  "company_id": string
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name": string
+  "sku": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Product
     responseStatus: 201
   }
   create_region_regions_post: {
     method: 'POST'
     path: '/regions'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: RegionCreate
     response: RegionOut
     responseStatus: 201
+  }
+  create_revenue_revenue_post: {
+    method: 'POST'
+    path: '/revenue'
+    contractStatus: 'draft'
+    body: {
+  "amount": number | string
+  "confidence"?: number | string | null
+  "currency": string
+  "method"?: "manual" | "mapped" | "ai"
+  "period": string
+  "product_id": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Revenue
+    responseStatus: 201
+  }
+  create_review_reviews_post: {
+    method: 'POST'
+    path: '/reviews'
+    contractStatus: 'draft'
+    body: {
+  "body"?: string | null
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id": string
+  "rating": number
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "title"?: string | null
+}
+    response: Review
+    responseStatus: 201
+  }
+  create_store_image_store_images_post: {
+    method: 'POST'
+    path: '/store-images'
+    contractStatus: 'draft'
+    body: {
+  "alt_text"?: string | null
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id": string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "url": string
+}
+    response: StoreImage
+    responseStatus: 201
+  }
+  delete_company_companies__id__delete: {
+    method: 'DELETE'
+    path: '/companies/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_feature_features__id__delete: {
+    method: 'DELETE'
+    path: '/features/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_fx_rate_fx_rates__id__delete: {
+    method: 'DELETE'
+    path: '/fx-rates/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    headers: {
+    "X-Expected-Base-Currency": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_headcount_headcount__id__delete: {
+    method: 'DELETE'
+    path: '/headcount/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_location_locations__location_id__delete: {
+    method: 'DELETE'
+    path: '/locations/{location_id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "location_id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_market_share_market_share__id__delete: {
+    method: 'DELETE'
+    path: '/market-share/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_messaging_messaging__id__delete: {
+    method: 'DELETE'
+    path: '/messaging/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_price_prices__price_id__delete: {
+    method: 'DELETE'
+    path: '/prices/{price_id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "price_id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_product_products__id__delete: {
+    method: 'DELETE'
+    path: '/products/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
   }
   delete_region_regions__id__delete: {
     method: 'DELETE'
@@ -673,8 +1440,35 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
+    response: unknown
+    responseStatus: 204
+  }
+  delete_revenue_revenue__id__delete: {
+    method: 'DELETE'
+    path: '/revenue/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_review_reviews__id__delete: {
+    method: 'DELETE'
+    path: '/reviews/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_store_image_store_images__id__delete: {
+    method: 'DELETE'
+    path: '/store-images/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
     }
     response: unknown
     responseStatus: 204
@@ -690,9 +1484,6 @@ export interface Operations {
     "product_category_id"?: string | null
     "project_id"?: string | null
     "region_id"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: ExecutiveResponse
     responseStatus: 200
@@ -714,10 +1505,55 @@ export interface Operations {
     "limit"?: number
     "user_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: AssignmentPage
+    responseStatus: 200
+  }
+  list_companies_companies_get: {
+    method: 'GET'
+    path: '/companies'
+    contractStatus: 'draft'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    response: CompanyPage
+    responseStatus: 200
+  }
+  list_features_features_get: {
+    method: 'GET'
+    path: '/features'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    "product_id"?: string | null
+    }
+    response: FeaturePage
+    responseStatus: 200
+  }
+  list_fx_rates_fx_rates_get: {
+    method: 'GET'
+    path: '/fx-rates'
+    contractStatus: 'draft'
+    query: {
+    "currency"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    response: FxRatePage
+    responseStatus: 200
+  }
+  list_headcount_headcount_get: {
+    method: 'GET'
+    path: '/headcount'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    response: HeadcountPage
     responseStatus: 200
   }
   list_invitations_invitations_get: {
@@ -729,9 +1565,6 @@ export interface Operations {
     "limit"?: number
     "status"?: "pending" | "accepted" | "revoked" | "superseded" | "expired" | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: InvitationPage
     responseStatus: 200
   }
@@ -742,11 +1575,23 @@ export interface Operations {
     query: {
     "company_id"?: string | null
     "region_id"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
+    "review_state"?: string | null
     }
     response: Record<string, unknown>
+    responseStatus: 200
+  }
+  list_market_share_market_share_get: {
+    method: 'GET'
+    path: '/market-share'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    "product_id"?: string | null
+    "region_id"?: string | null
+    }
+    response: MarketSharePage
     responseStatus: 200
   }
   list_members_members_get: {
@@ -757,10 +1602,20 @@ export interface Operations {
     "cursor"?: string | null
     "limit"?: number
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: MemberPage
+    responseStatus: 200
+  }
+  list_messaging_messaging_get: {
+    method: 'GET'
+    path: '/messaging'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    "product_id"?: string | null
+    }
+    response: MessagingPage
     responseStatus: 200
   }
   list_prices_prices_get: {
@@ -771,11 +1626,21 @@ export interface Operations {
     "company_id"?: string | null
     "granularity"?: string
     "period_start"?: string | null
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
+    "review_state"?: string | null
     }
     response: Record<string, unknown>
+    responseStatus: 200
+  }
+  list_products_products_get: {
+    method: 'GET'
+    path: '/products'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    response: ProductPage
     responseStatus: 200
   }
   list_regions_regions_get: {
@@ -787,10 +1652,46 @@ export interface Operations {
     "limit"?: number
     "parent_region_id"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: RegionPage
+    responseStatus: 200
+  }
+  list_revenue_revenue_get: {
+    method: 'GET'
+    path: '/revenue'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    "product_id"?: string | null
+    }
+    response: RevenuePage
+    responseStatus: 200
+  }
+  list_reviews_reviews_get: {
+    method: 'GET'
+    path: '/reviews'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    "product_id"?: string | null
+    }
+    response: ReviewPage
+    responseStatus: 200
+  }
+  list_store_images_store_images_get: {
+    method: 'GET'
+    path: '/store-images'
+    contractStatus: 'draft'
+    query: {
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "limit"?: number
+    "product_id"?: string | null
+    }
+    response: StoreImagePage
     responseStatus: 200
   }
   magic_link_auth_magic_link_post: {
@@ -823,23 +1724,70 @@ export interface Operations {
     "limit"?: string | null
     "to"?: string | null
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: AuditLogPage
+    responseStatus: 200
+  }
+  read_company_companies__id__get: {
+    method: 'GET'
+    path: '/companies/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Company
+    responseStatus: 200
+  }
+  read_feature_features__id__get: {
+    method: 'GET'
+    path: '/features/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Feature
+    responseStatus: 200
+  }
+  read_fx_rate_fx_rates__id__get: {
+    method: 'GET'
+    path: '/fx-rates/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: FxRate
+    responseStatus: 200
+  }
+  read_headcount_headcount__id__get: {
+    method: 'GET'
+    path: '/headcount/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Headcount
     responseStatus: 200
   }
   read_location_locations__location_id__get: {
     method: 'GET'
     path: '/locations/{location_id}'
     contractStatus: 'draft'
+    query: {
+    "review_state"?: string | null
+    }
     pathParams: {
     "location_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
+    responseStatus: 200
+  }
+  read_market_share_market_share__id__get: {
+    method: 'GET'
+    path: '/market-share/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: MarketShare
     responseStatus: 200
   }
   read_me_me_get: {
@@ -849,26 +1797,73 @@ export interface Operations {
     response: Record<string, unknown>
     responseStatus: 200
   }
+  read_messaging_messaging__id__get: {
+    method: 'GET'
+    path: '/messaging/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Messaging
+    responseStatus: 200
+  }
   read_price_prices__price_id__get: {
     method: 'GET'
     path: '/prices/{price_id}'
     contractStatus: 'draft'
+    query: {
+    "review_state"?: string | null
+    }
     pathParams: {
     "price_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
+    responseStatus: 200
+  }
+  read_product_products__id__get: {
+    method: 'GET'
+    path: '/products/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Product
+    responseStatus: 200
+  }
+  read_revenue_revenue__id__get: {
+    method: 'GET'
+    path: '/revenue/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Revenue
+    responseStatus: 200
+  }
+  read_review_reviews__id__get: {
+    method: 'GET'
+    path: '/reviews/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: Review
+    responseStatus: 200
+  }
+  read_store_image_store_images__id__get: {
+    method: 'GET'
+    path: '/store-images/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    response: StoreImage
     responseStatus: 200
   }
   read_tenant_tenant_get: {
     method: 'GET'
     path: '/tenant'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: Record<string, unknown>
     responseStatus: 200
   }
@@ -886,9 +1881,6 @@ export interface Operations {
     pathParams: {
     "user_id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -898,9 +1890,6 @@ export interface Operations {
     contractStatus: 'stable'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: Invitation
     responseStatus: 201
@@ -912,9 +1901,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     response: unknown
     responseStatus: 204
   }
@@ -924,9 +1910,6 @@ export interface Operations {
     contractStatus: 'stable'
     pathParams: {
     "id": string
-    }
-    headers?: {
-    "X-Tenant-Id"?: string | null
     }
     response: unknown
     responseStatus: 204
@@ -943,12 +1926,131 @@ export interface Operations {
     method: 'POST'
     path: '/members/transfer-ownership'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: OwnershipTransfer
     response: unknown
     responseStatus: 204
+  }
+  update_company_companies__id__patch: {
+    method: 'PATCH'
+    path: '/companies/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "confidence"?: number | string | null
+  "country"?: string | null
+  "kind"?: "own" | "competitor"
+  "method"?: "manual" | "mapped" | "ai"
+  "name"?: string
+  "notes"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "website"?: string | null
+}
+    response: Company
+    responseStatus: 200
+  }
+  update_feature_features__id__patch: {
+    method: 'PATCH'
+    path: '/features/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "confidence"?: number | string | null
+  "description"?: string | null
+  "holds"?: boolean
+  "method"?: "manual" | "mapped" | "ai"
+  "name"?: string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Feature
+    responseStatus: 200
+  }
+  update_fx_rate_fx_rates__id__patch: {
+    method: 'PATCH'
+    path: '/fx-rates/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "confidence"?: number | string | null
+  "currency"?: string
+  "expected_base_currency": string
+  "method"?: "manual" | "mapped" | "ai"
+  "rate_to_base"?: number | string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "valid_from"?: string
+}
+    response: FxRate
+    responseStatus: 200
+  }
+  update_headcount_headcount__id__patch: {
+    method: 'PATCH'
+    path: '/headcount/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "as_of"?: string
+  "confidence"?: number | string | null
+  "count"?: number
+  "method"?: "manual" | "mapped" | "ai"
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Headcount
+    responseStatus: 200
+  }
+  update_location_locations__location_id__patch: {
+    method: 'PATCH'
+    path: '/locations/{location_id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "location_id": string
+    }
+    body: {
+  "address"?: string | null
+  "company_id"?: string | null
+  "confidence"?: number | string | null
+  "country"?: string
+  "lat"?: number | null
+  "long"?: number | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name"?: string
+  "region_id"?: string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Location
+    responseStatus: 200
+  }
+  update_market_share_market_share__id__patch: {
+    method: 'PATCH'
+    path: '/market-share/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "period"?: string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "subject_company_id"?: string | null
+  "subject_product_id"?: string | null
+  "subject_region_id"?: string | null
+  "value"?: number | string
+}
+    response: MarketShare
+    responseStatus: 200
   }
   update_me_me_patch: {
     method: 'PATCH'
@@ -963,6 +2065,63 @@ export interface Operations {
     response: Record<string, unknown>
     responseStatus: 200
   }
+  update_messaging_messaging__id__patch: {
+    method: 'PATCH'
+    path: '/messaging/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "channel"?: string
+  "confidence"?: number | string | null
+  "content"?: string
+  "method"?: "manual" | "mapped" | "ai"
+  "published_at"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Messaging
+    responseStatus: 200
+  }
+  update_price_prices__price_id__patch: {
+    method: 'PATCH'
+    path: '/prices/{price_id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "price_id": string
+    }
+    body: {
+  "amount"?: number | string
+  "confidence"?: number | string | null
+  "currency"?: string
+  "effective_from"?: string
+  "method"?: "manual" | "mapped" | "ai"
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Price
+    responseStatus: 200
+  }
+  update_product_products__id__patch: {
+    method: 'PATCH'
+    path: '/products/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "category"?: string | null
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name"?: string
+  "sku"?: string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Product
+    responseStatus: 200
+  }
   update_region_regions__id__patch: {
     method: 'PATCH'
     path: '/regions/{id}'
@@ -970,20 +2129,70 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: RegionUpdate
     response: RegionOut
+    responseStatus: 200
+  }
+  update_revenue_revenue__id__patch: {
+    method: 'PATCH'
+    path: '/revenue/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "amount"?: number | string
+  "confidence"?: number | string | null
+  "currency"?: string
+  "method"?: "manual" | "mapped" | "ai"
+  "period"?: string
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+}
+    response: Revenue
+    responseStatus: 200
+  }
+  update_review_reviews__id__patch: {
+    method: 'PATCH'
+    path: '/reviews/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "body"?: string | null
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "rating"?: number
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "title"?: string | null
+}
+    response: Review
+    responseStatus: 200
+  }
+  update_store_image_store_images__id__patch: {
+    method: 'PATCH'
+    path: '/store-images/{id}'
+    contractStatus: 'draft'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "alt_text"?: string | null
+  "confidence"?: number | string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "url"?: string
+}
+    response: StoreImage
     responseStatus: 200
   }
   update_tenant_tenant_patch: {
     method: 'PATCH'
     path: '/tenant'
     contractStatus: 'stable'
-    headers?: {
-    "X-Tenant-Id"?: string | null
-    }
     body: {
   "ai_external_allowed"?: boolean
   "approved_edit_policy"?: "reopen_review" | "allow_with_audit"
@@ -1020,23 +2229,67 @@ export const operationPaths = {
   change_member_role_members__user_id__patch: {method: 'PATCH', path: '/members/{user_id}'},
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
   create_assignment_assignments_post: {method: 'POST', path: '/assignments'},
+  create_company_companies_post: {method: 'POST', path: '/companies'},
+  create_feature_features_post: {method: 'POST', path: '/features'},
+  create_fx_rate_fx_rates_post: {method: 'POST', path: '/fx-rates'},
+  create_headcount_headcount_post: {method: 'POST', path: '/headcount'},
   create_invitation_invitations_post: {method: 'POST', path: '/invitations'},
+  create_location_locations_post: {method: 'POST', path: '/locations'},
+  create_market_share_market_share_post: {method: 'POST', path: '/market-share'},
+  create_messaging_messaging_post: {method: 'POST', path: '/messaging'},
+  create_price_prices_post: {method: 'POST', path: '/prices'},
+  create_product_products_post: {method: 'POST', path: '/products'},
   create_region_regions_post: {method: 'POST', path: '/regions'},
+  create_revenue_revenue_post: {method: 'POST', path: '/revenue'},
+  create_review_reviews_post: {method: 'POST', path: '/reviews'},
+  create_store_image_store_images_post: {method: 'POST', path: '/store-images'},
+  delete_company_companies__id__delete: {method: 'DELETE', path: '/companies/{id}'},
+  delete_feature_features__id__delete: {method: 'DELETE', path: '/features/{id}'},
+  delete_fx_rate_fx_rates__id__delete: {method: 'DELETE', path: '/fx-rates/{id}'},
+  delete_headcount_headcount__id__delete: {method: 'DELETE', path: '/headcount/{id}'},
+  delete_location_locations__location_id__delete: {method: 'DELETE', path: '/locations/{location_id}'},
+  delete_market_share_market_share__id__delete: {method: 'DELETE', path: '/market-share/{id}'},
+  delete_messaging_messaging__id__delete: {method: 'DELETE', path: '/messaging/{id}'},
+  delete_price_prices__price_id__delete: {method: 'DELETE', path: '/prices/{price_id}'},
+  delete_product_products__id__delete: {method: 'DELETE', path: '/products/{id}'},
   delete_region_regions__id__delete: {method: 'DELETE', path: '/regions/{id}'},
+  delete_revenue_revenue__id__delete: {method: 'DELETE', path: '/revenue/{id}'},
+  delete_review_reviews__id__delete: {method: 'DELETE', path: '/reviews/{id}'},
+  delete_store_image_store_images__id__delete: {method: 'DELETE', path: '/store-images/{id}'},
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
   healthz_healthz_get: {method: 'GET', path: '/healthz'},
   list_assignments_assignments_get: {method: 'GET', path: '/assignments'},
+  list_companies_companies_get: {method: 'GET', path: '/companies'},
+  list_features_features_get: {method: 'GET', path: '/features'},
+  list_fx_rates_fx_rates_get: {method: 'GET', path: '/fx-rates'},
+  list_headcount_headcount_get: {method: 'GET', path: '/headcount'},
   list_invitations_invitations_get: {method: 'GET', path: '/invitations'},
   list_locations_locations_get: {method: 'GET', path: '/locations'},
+  list_market_share_market_share_get: {method: 'GET', path: '/market-share'},
   list_members_members_get: {method: 'GET', path: '/members'},
+  list_messaging_messaging_get: {method: 'GET', path: '/messaging'},
   list_prices_prices_get: {method: 'GET', path: '/prices'},
+  list_products_products_get: {method: 'GET', path: '/products'},
   list_regions_regions_get: {method: 'GET', path: '/regions'},
+  list_revenue_revenue_get: {method: 'GET', path: '/revenue'},
+  list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
+  list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
   magic_link_auth_magic_link_post: {method: 'POST', path: '/auth/magic-link'},
   password_reset_auth_password_reset_post: {method: 'POST', path: '/auth/password-reset'},
   read_audit_log_audit_log_get: {method: 'GET', path: '/audit-log'},
+  read_company_companies__id__get: {method: 'GET', path: '/companies/{id}'},
+  read_feature_features__id__get: {method: 'GET', path: '/features/{id}'},
+  read_fx_rate_fx_rates__id__get: {method: 'GET', path: '/fx-rates/{id}'},
+  read_headcount_headcount__id__get: {method: 'GET', path: '/headcount/{id}'},
   read_location_locations__location_id__get: {method: 'GET', path: '/locations/{location_id}'},
+  read_market_share_market_share__id__get: {method: 'GET', path: '/market-share/{id}'},
   read_me_me_get: {method: 'GET', path: '/me'},
+  read_messaging_messaging__id__get: {method: 'GET', path: '/messaging/{id}'},
   read_price_prices__price_id__get: {method: 'GET', path: '/prices/{price_id}'},
+  read_product_products__id__get: {method: 'GET', path: '/products/{id}'},
+  read_revenue_revenue__id__get: {method: 'GET', path: '/revenue/{id}'},
+  read_review_reviews__id__get: {method: 'GET', path: '/reviews/{id}'},
+  read_store_image_store_images__id__get: {method: 'GET', path: '/store-images/{id}'},
   read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
   readyz_readyz_get: {method: 'GET', path: '/readyz'},
   remove_member_members__user_id__delete: {method: 'DELETE', path: '/members/{user_id}'},
@@ -1045,8 +2298,20 @@ export const operationPaths = {
   revoke_invitation_invitations__id__delete: {method: 'DELETE', path: '/invitations/{id}'},
   sign_in_auth_sign_in_post: {method: 'POST', path: '/auth/sign-in'},
   transfer_ownership_members_transfer_ownership_post: {method: 'POST', path: '/members/transfer-ownership'},
+  update_company_companies__id__patch: {method: 'PATCH', path: '/companies/{id}'},
+  update_feature_features__id__patch: {method: 'PATCH', path: '/features/{id}'},
+  update_fx_rate_fx_rates__id__patch: {method: 'PATCH', path: '/fx-rates/{id}'},
+  update_headcount_headcount__id__patch: {method: 'PATCH', path: '/headcount/{id}'},
+  update_location_locations__location_id__patch: {method: 'PATCH', path: '/locations/{location_id}'},
+  update_market_share_market_share__id__patch: {method: 'PATCH', path: '/market-share/{id}'},
   update_me_me_patch: {method: 'PATCH', path: '/me'},
+  update_messaging_messaging__id__patch: {method: 'PATCH', path: '/messaging/{id}'},
+  update_price_prices__price_id__patch: {method: 'PATCH', path: '/prices/{price_id}'},
+  update_product_products__id__patch: {method: 'PATCH', path: '/products/{id}'},
   update_region_regions__id__patch: {method: 'PATCH', path: '/regions/{id}'},
+  update_revenue_revenue__id__patch: {method: 'PATCH', path: '/revenue/{id}'},
+  update_review_reviews__id__patch: {method: 'PATCH', path: '/reviews/{id}'},
+  update_store_image_store_images__id__patch: {method: 'PATCH', path: '/store-images/{id}'},
   update_tenant_tenant_patch: {method: 'PATCH', path: '/tenant'},
 } as const satisfies Record<OperationId, {method: string; path: string}>
 

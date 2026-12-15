@@ -35,7 +35,7 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
@@ -96,7 +96,7 @@ class AssignmentOut(BaseModel):
 
 class AssignmentPage(BaseModel):
     items: list[AssignmentOut]
-    next_cursor: str | None = Field(default=None)
+    next_cursor: str | None  # present on every page, null on the last (http-api §1)
 
 
 def _out(row: Any) -> dict[str, Any]:

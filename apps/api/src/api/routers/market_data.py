@@ -37,6 +37,14 @@ widened", and the views are `security_invoker = true`, so RLS stays in the
 path. A `review_state=approved` parameter over a base table would NOT be
 equivalent: `v_approved_prices` also excludes archived companies, while
 `v_approved_locations` has no archive join.
+
+**C18 (14 Dec 2026): the opt-in `review_state` parameter.** Without it the
+four reads here behave exactly as above. With `review_state=<state>|any` they
+become the editing surface and read the BASE table under RLS -- writers see
+every state, a Viewer only what 0032's policy lets it -- with the same
+company/period/region predicates, so a filter means the same in both modes.
+An unknown value is `validation_failed`. The writes for both dimensions live in
+`records.py`.
 """
 
 from __future__ import annotations
@@ -51,6 +59,10 @@ from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
 from api.problems import problem
+from api.schemas.market_data import out
+from py_core.domain.market_data import REVIEW_STATES, Dimension, by_slug
+from py_core.repositories.base import RecordNotFound
+from py_core.repositories.market_data import select_list
 
 router = APIRouter(tags=["market-data"])
 
@@ -72,9 +84,40 @@ _READ_ROLES = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 
 _GRANULARITIES = frozenset({"month", "quarter", "year"})
 
+#: C18's opt-in parameter (http-api.md, "Reading drafts of prices and
+#: locations"): one of the seven `app.review_state` values, or `any`.
+_REVIEW_STATE_VALUES = frozenset({*REVIEW_STATES, "any"})
+
+_PRICES = by_slug("prices")
+_LOCATIONS = by_slug("locations")
+
+ReviewStateParam = Annotated[str | None, Query(max_length=32)]
+
 
 def _member() -> Any:
     return Depends(require_role(*_READ_ROLES))
+
+
+def _editing_state(request: Request, review_state: str | None) -> str | None:
+    """The base-table state predicate, or None for the approved surface.
+
+    Returns `"any"` or one state; refuses an unknown value as
+    `validation_failed` rather than reading it as "no filter".
+    """
+    if review_state is None:
+        return None
+    if review_state not in _REVIEW_STATE_VALUES:
+        raise problem(
+            request,
+            "validation_failed",
+            errors=[{"field": "review_state", "code": "invalid"}],
+        )
+    return review_state
+
+
+def _state_arg(state: str) -> str | None:
+    """The `$n::app.review_state` bind: null means every visible state."""
+    return None if state == "any" else state
 
 
 @router.get("/prices", summary="List approved prices")
@@ -85,8 +128,14 @@ async def list_prices(
     company_id: Annotated[UUID | None, Query()] = None,
     period_start: Annotated[str | None, Query()] = None,
     granularity: Annotated[str, Query()] = "month",
+    review_state: ReviewStateParam = None,
 ) -> dict[str, Any]:
     """Approved, convertible prices -- the rows behind `figures.prices[id].records`.
+
+    With `review_state` (C18) this is the editing surface instead: the base
+    `prices` table under RLS, every state the caller may see (`any`) or one,
+    under the SAME company and period predicates, each row in the full
+    create/edit shape.
 
     The source is `v_prices_base_currency`, which is built FROM
     `v_approved_prices` and drops an approved price having no FX rate at its own
@@ -97,6 +146,7 @@ async def list_prices(
     """
     if granularity not in _GRANULARITIES:
         raise problem(request, "validation_failed")
+    state = _editing_state(request, review_state)
 
     bounds = None
     if period_start is not None:
@@ -114,6 +164,28 @@ async def list_prices(
             granularity,
             start,
         )
+
+    if state is not None:
+        rows = await request.state.db.fetch(
+            f"""
+            select {select_list(_PRICES, "pr")}
+              from public.prices pr
+             where pr.tenant_id = $1
+               and ($2::uuid is null or pr.product_id in (
+                     select p.id from public.products p
+                      where p.tenant_id = $1 and p.company_id = $2))
+               and ($3::tstzrange is null
+                    or (pr.effective_from::timestamp at time zone 'UTC') <@ $3)
+               and ($4::app.review_state is null or pr.review_state = $4)
+             order by pr.effective_from desc, pr.id
+            """,
+            tenant.tenant_id,
+            company_id,
+            bounds,
+            _state_arg(state),
+        )
+        items = [out(_PRICES, r) for r in rows]
+        return {"items": items, "total": len(items)}
 
     rows = await request.state.db.fetch(
         """
@@ -142,7 +214,11 @@ async def read_price(
     request: Request,
     price_id: UUID,
     tenant: Annotated[TenantContext, _member()],
+    review_state: ReviewStateParam = None,
 ) -> dict[str, Any]:
+    state = _editing_state(request, review_state)
+    if state is not None:
+        return await _read_base(request, tenant, _PRICES, price_id, state)
     row = await request.state.db.fetchrow(
         """
         select bc.id, bc.product_id, p.company_id, bc.amount, bc.currency,
@@ -169,13 +245,38 @@ async def list_locations(
     tenant: Annotated[TenantContext, _member()],
     company_id: Annotated[UUID | None, Query()] = None,
     region_id: Annotated[UUID | None, Query()] = None,
+    review_state: ReviewStateParam = None,
 ) -> dict[str, Any]:
     """Approved locations -- the rows behind `figures.presence[id].locations`.
+
+    With `review_state` (C18): the base `locations` table under RLS, same
+    company and region-plus-descendants predicates, full row shape.
 
     `region_id` expands to the region AND its descendants, matching the
     aggregate term for term. No period predicate: the presence count applies
     none, so accepting one here would return fewer rows than the figure counted.
     """
+    state = _editing_state(request, review_state)
+    if state is not None:
+        rows = await request.state.db.fetch(
+            f"""
+            select {select_list(_LOCATIONS, "l")}
+              from public.locations l
+             where l.tenant_id = $1
+               and ($2::uuid is null or l.company_id = $2)
+               and ($3::uuid is null
+                    or l.region_id = $3
+                    or l.region_id in (select app.region_descendants($1, $3)))
+               and ($4::app.review_state is null or l.review_state = $4)
+             order by l.name, l.id
+            """,
+            tenant.tenant_id,
+            company_id,
+            region_id,
+            _state_arg(state),
+        )
+        items = [out(_LOCATIONS, r) for r in rows]
+        return {"items": items, "total": len(items)}
     rows = await request.state.db.fetch(
         """
         select l.id, l.company_id, l.region_id, l.name, l.address, l.country
@@ -201,7 +302,11 @@ async def read_location(
     request: Request,
     location_id: UUID,
     tenant: Annotated[TenantContext, _member()],
+    review_state: ReviewStateParam = None,
 ) -> dict[str, Any]:
+    state = _editing_state(request, review_state)
+    if state is not None:
+        return await _read_base(request, tenant, _LOCATIONS, location_id, state)
     row = await request.state.db.fetchrow(
         """
         select l.id, l.company_id, l.region_id, l.name, l.address, l.country
@@ -214,3 +319,30 @@ async def read_location(
     if row is None:
         raise problem(request, "not_found")
     return dict(row)
+
+
+async def _read_base(
+    request: Request,
+    tenant: TenantContext,
+    dim: Dimension,
+    entity_id: UUID,
+    state: str,
+) -> dict[str, Any]:
+    """One base-table row in the requested state, or `not_found` -- the same
+    answer for an unknown id, another tenant's id, a row RLS hides and a row
+    in another state."""
+    row = await request.state.db.fetchrow(
+        f"""
+        select {select_list(dim, "t")}
+          from public.{dim.table} t
+         where t.tenant_id = $1 and t.id = $2
+           and ($3::app.review_state is null or t.review_state = $3)
+        """,
+        tenant.tenant_id,
+        entity_id,
+        _state_arg(state),
+    )
+    if row is None:
+        # The one refusal path, so a cross-tenant probe is still recorded.
+        raise RecordNotFound(dim.table, entity_id, tenant.tenant_id, write=False)
+    return out(dim, row)

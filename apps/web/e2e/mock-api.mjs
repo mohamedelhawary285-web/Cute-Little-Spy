@@ -103,7 +103,22 @@ const server = http.createServer((req, res) => {
 
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`)
   if (url.pathname === '/healthz') return send(res, 200, { ok: true })
-  if (url.pathname === '/analysis/dashboard/executive') return send(res, 200, dashboard)
+  if (url.pathname === '/analysis/dashboard/executive') {
+    // The freshness tile shows an AGE, computed by the server component with
+    // `Date.now()` (app/[locale]/app/page.tsx formatAge). A fixed timestamp
+    // therefore rendered a different, longer age every day ("187 days ago"),
+    // which wrapped, grew the page and broke the visual baselines. Serve it
+    // relative to the request instead, so the tile always reads "15 minutes
+    // ago" -- the baseline -- while every other timestamp stays fixed.
+    const oldest = new Date(Date.now() - 15 * 60 * 1000).toISOString()
+    return send(res, 200, {
+      ...dashboard,
+      figures: {
+        ...dashboard.figures,
+        data_freshness: { ...dashboard.figures.data_freshness, oldest_computed_at: oldest }
+      }
+    })
+  }
   if (url.pathname === '/analysis/comparison') return send(res, 200, comparison)
 
   return send(res, 404, {

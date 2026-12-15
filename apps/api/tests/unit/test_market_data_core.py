@@ -1,0 +1,219 @@
+"""The spec 004 market-data core, without a database (T030-T032).
+
+* the registry never lets `review_state` into a write, and its slugs are the
+  contract's eleven;
+* `amount_fits` mirrors `prices_amount_bounds_chk` -- refuses, never rounds;
+* the repository builds a write from the registry only, turns a zero-row
+  UPDATE/DELETE into `RecordNotFound`, and puts lat/long into PostGIS
+  longitude-first;
+* the service defaults `method`, refuses `review_state`, never calls
+  `audit.write`, and hands an FX expected base to the 0055 trigger.
+"""
+
+from __future__ import annotations
+
+import uuid
+from decimal import Decimal
+from typing import Any
+
+import pytest
+from py_core.domain.market_data import (
+    COMPANIES,
+    DIMENSIONS,
+    REVIEW_STATES,
+    amount_fits,
+    by_slug,
+)
+from py_core.repositories.base import RecordNotFound
+from py_core.repositories.market_data import repository_for
+from py_core.services.market_data_service import MarketDataService
+
+TENANT = uuid.uuid4()
+
+
+class _Conn:
+    """Records every statement; answers writes with `status`/`row`."""
+
+    def __init__(self, *, row: Any = None, status: str = "DELETE 1") -> None:
+        self.calls: list[tuple[str, tuple[Any, ...]]] = []
+        self.row = row
+        self.status = status
+
+    async def fetchrow(self, query: str, *args: Any) -> Any:
+        self.calls.append((query, args))
+        return self.row
+
+    async def fetch(self, query: str, *args: Any) -> list[Any]:
+        self.calls.append((query, args))
+        return []
+
+    async def fetchval(self, query: str, *args: Any) -> Any:
+        self.calls.append((query, args))
+        return None
+
+    async def execute(self, query: str, *args: Any) -> str:
+        self.calls.append((query, args))
+        return self.status
+
+
+def test_the_contracts_eleven_slugs() -> None:
+    assert set(DIMENSIONS) == {
+        "products",
+        "features",
+        "prices",
+        "market-share",
+        "revenue",
+        "reviews",
+        "messaging",
+        "headcount",
+        "locations",
+        "store-images",
+        "fx-rates",
+    }
+    assert by_slug("companies") is COMPANIES
+    assert DIMENSIONS["market-share"].table == "market_share"
+    assert DIMENSIONS["store-images"].table == "store_images"
+    assert DIMENSIONS["fx-rates"].table == "fx_rates"
+
+
+def test_review_states_are_the_seven_enum_values() -> None:
+    assert REVIEW_STATES == (
+        "draft",
+        "submitted",
+        "under_review",
+        "correction_requested",
+        "resubmitted",
+        "approved",
+        "rejected",
+    )
+
+
+@pytest.mark.parametrize("dim", [COMPANIES, *DIMENSIONS.values()], ids=lambda d: d.slug)
+def test_review_state_is_read_never_written(dim) -> None:
+    assert "review_state" in dim.columns
+    assert "review_state" not in dim.writable
+    assert "review_state" not in dim.updatable
+    assert set(dim.updatable) <= set(dim.writable)
+
+
+@pytest.mark.parametrize(
+    ("value", "fits"),
+    [
+        ("12.3456", True),
+        ("-99999999999999.9999", True),  # 18 digits, scale 4
+        ("123456789012345678", True),  # 18 digits, scale 0
+        ("1234567890123456789", False),  # 19 digits
+        ("12.34567", False),  # scale 5 -- refused, not rounded
+        ("1.00000", False),  # trailing zeros keep their scale, as in Postgres
+        ("1E+3", True),
+        ("NaN", False),
+        ("Infinity", False),
+        ("-Infinity", False),
+    ],
+)
+def test_amount_fits_mirrors_the_check(value: str, fits: bool) -> None:
+    assert amount_fits(Decimal(value)) is fits
+
+
+async def test_insert_names_only_registry_columns() -> None:
+    conn = _Conn(row={"id": uuid.uuid4()})
+    repo = repository_for(DIMENSIONS["products"], conn, TENANT)
+    with pytest.raises(ValueError):
+        await repo.insert({"company_id": uuid.uuid4(), "review_state": "approved"})
+    assert conn.calls == []
+
+
+async def test_update_of_a_create_only_column_is_a_programming_error() -> None:
+    repo = repository_for(DIMENSIONS["prices"], _Conn(), TENANT)
+    with pytest.raises(ValueError):
+        await repo.update(uuid.uuid4(), {"product_id": uuid.uuid4()})
+
+
+async def test_zero_row_update_is_not_found() -> None:
+    repo = repository_for(DIMENSIONS["products"], _Conn(row=None), TENANT)
+    entity = uuid.uuid4()
+    with pytest.raises(RecordNotFound) as caught:
+        await repo.update(entity, {"name": "x"})
+    assert caught.value.write is True
+    assert caught.value.entity_id == entity
+
+
+async def test_zero_row_delete_is_not_found() -> None:
+    repo = repository_for(DIMENSIONS["reviews"], _Conn(status="DELETE 0"), TENANT)
+    with pytest.raises(RecordNotFound):
+        await repo.delete(uuid.uuid4())
+
+
+async def test_geom_is_built_longitude_first() -> None:
+    conn = _Conn(row={})
+    repo = repository_for(DIMENSIONS["locations"], conn, TENANT)
+    await repo.insert({"name": "s", "geom": (24.7, 46.6)})  # (lat, long)
+    sql, args = conn.calls[0]
+    assert "st_makepoint($3, $4)" in sql
+    assert args[2:] == (46.6, 24.7)  # x = longitude, y = latitude
+    assert "as lat" in sql and "as long" in sql
+
+
+async def test_list_filters_are_the_declared_ones_only() -> None:
+    conn = _Conn()
+    repo = repository_for(DIMENSIONS["features"], conn, TENANT)
+    with pytest.raises(ValueError):
+        await repo.page({"region_id": uuid.uuid4()}, after=None, limit=10)
+    company = uuid.uuid4()
+    await repo.page({"company_id": company, "product_id": None}, after=None, limit=10)
+    sql, args = conn.calls[0]
+    assert "p.company_id = $2" in sql
+    assert "order by created_at desc, id desc" in sql
+    assert args == (TENANT, company, 11)
+
+
+async def test_service_defaults_method_and_never_audits() -> None:
+    conn = _Conn(row={})
+    await MarketDataService(conn, TENANT).create(
+        DIMENSIONS["products"], {"company_id": uuid.uuid4(), "sku": "s", "name": "n"}
+    )
+    sql, args = conn.calls[-1]
+    assert "method" in sql and "manual" in args
+    assert all("audit.write" not in q for q, _ in conn.calls)
+    assert all("review_state" not in q.split("returning")[0] for q, _ in conn.calls)
+
+
+async def test_service_refuses_review_state() -> None:
+    svc = MarketDataService(_Conn(), TENANT)
+    with pytest.raises(ValueError):
+        await svc.create(DIMENSIONS["products"], {"review_state": "draft"})
+    with pytest.raises(ValueError):
+        await svc.update(
+            DIMENSIONS["products"], uuid.uuid4(), {"review_state": "draft"}
+        )
+
+
+async def test_fx_write_hands_the_expected_base_to_the_database() -> None:
+    conn = _Conn(row={})
+    await MarketDataService(conn, TENANT).delete(
+        DIMENSIONS["fx-rates"], uuid.uuid4(), expected_base_currency="SAR"
+    )
+    first, args = conn.calls[0]
+    assert "set_config('app.expected_base_currency', $1, true)" in first
+    assert args == ("SAR",)
+    assert conn.calls[1][0].startswith("delete from public.fx_rates")
+
+
+async def test_fx_write_without_a_base_clears_any_earlier_one() -> None:
+    """Review finding: the setting lives for the whole transaction, so a write
+    naming no base must CLEAR it rather than inherit an earlier write's."""
+    conn = _Conn(row={})
+    svc = MarketDataService(conn, TENANT)
+    await svc.delete(DIMENSIONS["fx-rates"], uuid.uuid4(), expected_base_currency="SAR")
+    await svc.delete(DIMENSIONS["fx-rates"], uuid.uuid4())
+    setter, args = conn.calls[2]
+    assert "set_config('app.expected_base_currency', $1, true)" in setter
+    assert args == ("",)  # read as absent: the database refuses with P0024
+
+
+async def test_non_fx_write_ignores_an_expected_base() -> None:
+    conn = _Conn(row={})
+    await MarketDataService(conn, TENANT).delete(
+        DIMENSIONS["products"], uuid.uuid4(), expected_base_currency="SAR"
+    )
+    assert len(conn.calls) == 1

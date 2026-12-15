@@ -142,11 +142,13 @@ def create_app() -> FastAPI:
         assignments,
         audit,
         auth,
+        companies,
         health,
         invitations,
         market_data,
         me,
         members,
+        records,
         regions,
         tenant,
     )
@@ -165,6 +167,12 @@ def create_app() -> FastAPI:
     # shadows nothing above it -- but order is the reason a literal
     # /{dimension} route was rejected, so the ordering stays deliberate.
     app.include_router(market_data.router)
+    # spec 004 writes, and the nine other dimensions' reads: concrete paths
+    # too, one per dimension. /prices and /locations writes are registered
+    # here while their GETs stay in market_data above -- one handler per
+    # method and path.
+    app.include_router(companies.router)
+    app.include_router(records.router)
 
     # The served document carries each operation's contract status, so it is
     # byte-for-byte what the snapshot test asserts on (spec 001 http-api §5).

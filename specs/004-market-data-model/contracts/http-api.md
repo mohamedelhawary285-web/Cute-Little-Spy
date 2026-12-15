@@ -67,7 +67,11 @@ break every drill-through the builder emits.
 | `prices` | `company_id`, `period_start`, `granularity` | `effective_from` containment in `app.analysis_period_bounds(tenant_id, granularity, period_start)` (`0036:165-172`) | `region_id` — the price count applies no region predicate |
 | `locations` | `company_id`, `region_id` | `region_id` **plus its descendants** via `app.region_descendants` (`0036:195-204`); null region means tenant-wide | `period_start` / `granularity` — the presence count applies no period predicate |
 
-**Read source: the `v_approved_*` views, never the base table.** FR-011 requires "the list of
+**Read source: the `v_approved_*` views, never the base table — for the drill-through, i.e. a
+request WITHOUT `review_state`.** (Amended 14 Dec 2026: the opt-in editing mode below reads the base
+table by design, and an explicit `review_state=approved` there need NOT return the drill-through's
+rows — it includes an archived company's approved prices, for one. Only the parameter-less request
+carries the SC-004 identity.) FR-011 requires "the list of
 **approved** records that produced it ... read with the caller's own permissions, never widened".
 The views are `security_invoker = true` (`0031_review_views.sql`), so RLS stays in the path. A
 `review_state=approved` parameter over a base table would **not** be equivalent and must not be
@@ -101,6 +105,44 @@ not. A review raised the mismatch against the test; the test was right and this 
 `product_category_id` and `project_id` appear nowhere in `0036` and are accepted by neither
 dimension here. Pagination parameters remain unnamed and unimplemented (T042).
 
+### Filter parameters — the other nine dimensions (T042, discharged 14 Dec 2026)
+
+**Decision (user, 14 Dec 2026): parent ids only, no period window.** Each list accepts exactly the
+parent ids its rows carry, plus the cursor pagination of spec 001 http-api §1 (`limit` ≤ 200,
+opaque `cursor`, response `{items, next_cursor}`), ordered newest first by `(created_at, id)`.
+A parameter not in a dimension's row is **not declared, and so ignored** — the same rule as the
+`prices`/`locations` table above. A period window for these dimensions is an explicit later,
+additive change, not an omission.
+
+| Dimension | Accepts | Resolves to |
+|---|---|---|
+| `products` | `company_id` | `products.company_id = $1` |
+| `features`, `revenue`, `reviews`, `messaging`, `store-images` | `product_id`, `company_id` | `product_id = $1`; `company_id` through the row's product (`products.company_id`) |
+| `headcount` | `company_id` | `headcount.company_id = $1` |
+| `market-share` | `company_id`, `product_id`, `region_id` | the matching `subject_*_id`, exact (no region descendants: a share names one subject) |
+| `fx-rates` | `currency` | `fx_rates.currency = $1` |
+
+These read the **base tables** under RLS: writers see every state, and a Viewer sees approved rows
+only because migration 0032 narrows the base-table policy — the API adds no state filter of its own.
+**Exception — `fx-rates`:** review-exempt operational config (`../data-model.md` §4.12), excluded
+from 0032, so every member including a Viewer reads every rate, `draft` included. A draft rate
+returned to a Viewer is the policy, not a leak.
+
+### Reading drafts of `prices` and `locations` — the opt-in `review_state` parameter (C18)
+
+**Decision (user, 14 Dec 2026), the additive option C18 recommended.** `GET /prices`,
+`GET /prices/{id}`, `GET /locations` and `GET /locations/{id}` **without** `review_state` are
+unchanged: they read the `v_approved_*` views and remain the drill-through surface whose count
+equals the figure (SC-004). With `review_state` they become the **editing surface** and read the
+base table under RLS instead:
+
+- `review_state=<state>` — one of the seven `app.review_state` values; rows in that state.
+- `review_state=any` — every state the caller's own policy lets it see.
+
+A Viewer asking for `draft` therefore gets an empty list (0032), never a widened one, and an
+unknown value is `validation_failed` 422. The period/region predicates of the table above still
+apply in editing mode, so a filter means the same thing in both modes.
+
 ## Companies
 
 | Method & path | Purpose | Min role | Notes |
@@ -124,6 +166,14 @@ tenant-level advisory lock, re-reads `tenants.base_currency` on a fresh snapshot
 transaction, and compares: a supplied value that differs from the current base → `base_currency_moved`
 409; no supplied value → `expected_base_currency_required` 422. The caller re-reads the new base and
 recomputes; the write is never silently re-anchored or converted (`../data-model.md` §4.12).
+
+**Enforced in the database, not only here (migration `0055`, user decision 14 Dec 2026).**
+`tg_fx_rates_zz_expected_base` binds every client write path: the API passes the body field or
+header through as the transaction-local setting `app.expected_base_currency`; a direct PostgREST
+write sends the `X-Expected-Base-Currency` header, which the trigger reads from `request.headers`.
+`P0023` → `base_currency_moved` 409, `P0024` → `expected_base_currency_required` 422. A base
+change takes the same per-tenant lock, so the two serialize. The table owner and the tenant-delete
+cascade are exempt; a caller without a write role still gets RLS's own refusal.
 
 ## New problem slugs (extend spec 001 §4)
 

@@ -13,6 +13,8 @@ select tests.create_tenant('mdf-acme', 'active') as acme \gset
 select tests.join(:'acme', :'owner', 'owner');
 select tests.authenticate_as('own@mdf.example');
 select base_currency as base from public.tenants where id = :'acme' \gset
+-- 0055: an fx_rates write by a client role names the base it expects.
+select set_config('app.expected_base_currency', :'base', true) as _ \gset
 
 -- ---------------------------------------------------------------------------
 -- 1. four conventions-named policies

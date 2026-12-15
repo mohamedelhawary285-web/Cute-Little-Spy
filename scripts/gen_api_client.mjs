@@ -288,7 +288,13 @@ lines.push('export interface Operations {')
 for (const operation of operations) {
   const query = operation.parameters.filter((parameter) => parameter.in === 'query')
   const path = operation.parameters.filter((parameter) => parameter.in === 'path')
-  const header = operation.parameters.filter((parameter) => parameter.in === 'header')
+  // `X-Tenant-Id` is required by the document on every tenant-scoped
+  // operation, but the wrapper in apps/web/src/lib/api/ sets it from the
+  // session on every call; typing it per call would force each caller to
+  // repeat what the client already supplies.
+  const header = operation.parameters.filter(
+    (parameter) => parameter.in === 'header' && parameter.name !== 'X-Tenant-Id'
+  )
 
   const queryFields = query.map((parameter) => {
     const optional = parameter.required ? '' : '?'
