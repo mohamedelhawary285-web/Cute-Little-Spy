@@ -26,6 +26,7 @@ import os
 import uuid
 
 import pytest
+import pytest_asyncio
 
 from worker.jobs.compute_analysis import MAX_ATTEMPTS, QUEUE_NAME, Outcome, handle_once
 
@@ -44,6 +45,14 @@ FAILING_FILTERS = {
     "period_start": "2026-01-15",
 }
 
+#: Explicit, so this module does not depend on WHICH config file pytest picks.
+#: The worker's own pyproject sets `asyncio_mode = "auto"`, but a run that
+#: collects apps/api and apps/worker together resolves to the repository-root
+#: config instead, and in strict mode an unmarked async test or fixture is a
+#: setup error. Marking the module and using `pytest_asyncio.fixture` works in
+#: either mode.
+pytestmark = pytest.mark.asyncio
+
 GOOD_FILTERS = {
     "competitor_ids": [],
     "granularity": "month",
@@ -51,7 +60,7 @@ GOOD_FILTERS = {
 }
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def conn():
     """A service-role-equivalent connection in a rolled-back transaction."""
     import asyncpg
