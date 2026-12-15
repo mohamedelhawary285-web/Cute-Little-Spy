@@ -167,9 +167,29 @@ def dispatch(request: Request) -> None:
 
 
 async def drain() -> None:
-    """Wait for every background write to finish. For tests and shutdown."""
-    while _pending:
-        await asyncio.gather(*list(_pending), return_exceptions=True)
+    """Wait for every background write to finish. For tests and shutdown.
+
+    Only tasks of the running loop that are still running are awaited. A task
+    that has just finished is still in `_pending` until its `discard` callback
+    runs on the next loop iteration; gathering it returns at once without
+    yielding, so the callback never ran and `while _pending` spun forever (the
+    CI py-test hang). A task of another, closed loop can never finish here,
+    and gathering it raises. Both are dropped instead of awaited.
+    """
+    loop = asyncio.get_running_loop()
+    while True:
+        live = [t for t in list(_pending) if not t.done() and t.get_loop() is loop]
+        stale = _pending.difference(live)
+        if stale:
+            _pending.difference_update(stale)
+            orphaned = sum(1 for t in stale if not t.done())
+            if orphaned:
+                log.warning(
+                    "dropped %d security-event writes of a closed loop", orphaned
+                )
+        if not live:
+            return
+        await asyncio.gather(*live, return_exceptions=True)
 
 
 async def _write(notes: list[Any], ctx: dict[str, Any]) -> None:
