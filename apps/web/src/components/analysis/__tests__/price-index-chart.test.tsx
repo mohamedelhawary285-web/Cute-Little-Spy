@@ -1,11 +1,7 @@
 import { render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import {
-  PriceIndexChart,
-  type IndexChartLabels,
-  type IndexDatum
-} from '../price-index-chart'
+import { PriceIndexChart, type IndexChartLabels, type IndexDatum } from '../price-index-chart'
 import { useReducedMotion } from '@/lib/use-reduced-motion'
 
 /**
@@ -48,7 +44,10 @@ function stubMatchMedia(matches: boolean) {
       mediaListeners.delete(listener)
     }
   }
-  vi.stubGlobal('matchMedia', vi.fn(() => query))
+  vi.stubGlobal(
+    'matchMedia',
+    vi.fn(() => query)
+  )
 }
 
 /**
@@ -114,7 +113,9 @@ describe('PriceIndexChart under prefers-reduced-motion', () => {
 
     // And the series colours come through the Cells, so the settled render
     // is the same render the baseline was taken from.
-    const shapes = container.querySelectorAll('.recharts-bar-rectangle path, .recharts-bar-rectangle rect')
+    const shapes = container.querySelectorAll(
+      '.recharts-bar-rectangle path, .recharts-bar-rectangle rect'
+    )
     expect(shapes.length).toBeGreaterThanOrEqual(2)
     const fills = [...shapes].map((shape) => shape.getAttribute('fill'))
     expect(fills).toContain('var(--chart-own)')

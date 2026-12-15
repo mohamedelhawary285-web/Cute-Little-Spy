@@ -49,6 +49,27 @@ TEST_KID = "spec-001-test-key"
 
 
 @pytest.fixture(autouse=True)
+def isolated_rate_limit():
+    """Give every test a fresh blanket rate-limit window.
+
+    ``api.main._hits`` is module-level, keyed on the client address, and every
+    test client shares one address -- so without this the whole suite draws on
+    a single 600-per-minute quota. That passes on a slow machine and fails on
+    a fast one: CI ran the suite in six minutes and every request after the
+    600th in a rolling minute came back 429, failing tests that never meant to
+    exercise the limiter. It is the same cross-test leak ``isolated_pool``
+    closes for the connection pool. The limiter itself is unchanged; its own
+    tests (``test_api_rate_limiter``, ``test_api_middleware_order``) still
+    drive it past the cap within a single test.
+    """
+    from api import main
+
+    main._hits.clear()
+    yield
+    main._hits.clear()
+
+
+@pytest.fixture(autouse=True)
 async def isolated_pool():
     """Close and reset ``api.db._pool`` around every test.
 

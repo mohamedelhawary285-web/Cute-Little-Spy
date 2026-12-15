@@ -122,10 +122,7 @@ export function PriceIndexChart({
   const handleAnimationEnd = useCallback(() => setReady(true), [])
 
   return (
-    <figure
-      className="rounded-lg border bg-card p-md"
-      data-chart-ready={ready ? 'true' : 'false'}
-    >
+    <figure className="rounded-lg border bg-card p-md" data-chart-ready={ready ? 'true' : 'false'}>
       <figcaption className="mb-sm text-sm font-medium text-foreground">
         {labels.heading}
       </figcaption>
