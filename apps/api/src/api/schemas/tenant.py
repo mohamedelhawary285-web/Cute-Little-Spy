@@ -1,12 +1,14 @@
-"""The `PATCH /tenant` request (spec 001 contract §2.3, data-model §4.1)."""
+"""The `PATCH /tenant` request (spec 001 contract §2.3, data-model §4.1;
+spec 005 T024 extends it with the auto-approval fields)."""
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
-__all__ = ["TENANT_READ_ONLY", "TENANT_WRITABLE", "TenantPatch"]
+__all__ = ["AUTO_APPROVAL_FIELDS", "TENANT_READ_ONLY", "TENANT_WRITABLE", "TenantPatch"]
 
 #: The columns this route writes -- and, not by coincidence, the columns the
 #: `authenticated` role holds UPDATE on.
@@ -21,9 +23,11 @@ TENANT_WRITABLE: tuple[str, ...] = (
 )
 
 #: Real tenant columns a body may name only to be refused with `read_only`.
-#: `status` and `slug` are read-only here by design (FR-050); the auto-approval
-#: settings move only through spec 005's own path (`app.set_auto_approval`),
-#: whose client grants are revoked; the rest are maintained by the database.
+#: `status` and `slug` are read-only here by design (FR-050); the rest are
+#: maintained by the database. The three auto-approval settings LEFT this set
+#: in spec 005 (T024): they are accepted on the body now, and the route
+#: writes them only through `app.set_auto_approval` (0051) -- Owner-only and
+#: audited as their own action (FR-011).
 TENANT_READ_ONLY: frozenset[str] = frozenset(
     {
         "id",
@@ -32,10 +36,17 @@ TENANT_READ_ONLY: frozenset[str] = frozenset(
         "created_by",
         "created_at",
         "updated_at",
-        "auto_approve_enabled",
-        "ai_confidence_threshold",
-        "auto_approve_dimensions",
     }
+)
+
+#: The auto-approval settings (spec 005 data-model §2): accepted on the
+#: PATCH body, written ONLY through `app.set_auto_approval`. The dimension
+#: list carries the API's dimension slugs; the route translates them to
+#: the entity types the function validates against.
+AUTO_APPROVAL_FIELDS: tuple[str, ...] = (
+    "auto_approve_enabled",
+    "ai_confidence_threshold",
+    "auto_approve_dimensions",
 )
 
 Name = Annotated[
@@ -44,6 +55,10 @@ Name = Annotated[
 Country = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Timezone = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+#: The AI confidence threshold's own bounds (data-model §2: nullable in the
+#: abstract, but the column keeps spec 001's NOT NULL default 0.90 -- a body
+#: value, not the absence of one, is what changes it).
+Threshold = Annotated[Decimal, Field(ge=0, le=1, decimal_places=2, allow_inf_nan=False)]
 
 
 class TenantPatch(BaseModel):
@@ -53,6 +68,12 @@ class TenantPatch(BaseModel):
     The `= None` defaults are never validated, which is what makes an explicit
     `null` fail the declared (non-optional) type while an absent key is fine.
     `model_fields_set` says which keys the caller actually sent.
+
+    The three auto-approval fields (spec 005 T024) are the exception to the
+    route's other rule -- they never reach the ordinary column write below:
+    `app.set_auto_approval` is their one write path, and a NULL argument to
+    it means "leave unchanged", which is exactly what an absent key here
+    becomes.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -66,3 +87,8 @@ class TenantPatch(BaseModel):
         default=None  # type: ignore[assignment]
     )
     ai_external_allowed: StrictBool = Field(default=None)  # type: ignore[assignment]
+    auto_approve_enabled: StrictBool = Field(default=None)  # type: ignore[assignment]
+    ai_confidence_threshold: Threshold = Field(default=None)  # type: ignore[assignment]
+    auto_approve_dimensions: list[Annotated[str, StringConstraints(max_length=64)]] = (
+        Field(default=None)  # type: ignore[assignment]
+    )

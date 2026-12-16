@@ -53,6 +53,10 @@ export type AuditLogPage = {
   "next_cursor": string | null
 }
 
+export type BulkApproveResult = {
+  "approved": number
+}
+
 export type Company = {
   "archived_at": string | null
   "confidence": string | null
@@ -404,6 +408,24 @@ export type ProductPage = {
   "next_cursor": string | null
 }
 
+export type QueueItem = {
+  "confidence": string | null
+  "created_at": string
+  "dimension": string
+  "id": string
+  "method": string
+  "source_locator": string | null
+  "state": string
+  "submitted_at": string | null
+  "submitted_by": string | null
+  "updated_at": string
+}
+
+export type QueuePage = {
+  "items": Array<QueueItem>
+  "next_cursor": string | null
+}
+
 export type RegionCreate = {
   "country": string
   "name_ar": string
@@ -527,6 +549,10 @@ export type StoreImagePage = {
   "next_cursor": string | null
 }
 
+export type TransitionResult = {
+  "review_state": string
+}
+
 export type ValidationProblem = {
   "detail"?: string
   "errors": Array<{
@@ -582,6 +608,10 @@ export const auditEntrySchema = z.object({
 export const auditLogPageSchema = z.object({
   items: z.array(auditEntrySchema),
   next_cursor: z.union([z.string(), z.null()])
+})
+
+export const bulkApproveResultSchema = z.object({
+  approved: z.number().int()
 })
 
 export const companySchema = z.object({
@@ -949,6 +979,24 @@ export const productPageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const queueItemSchema = z.object({
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  dimension: z.string(),
+  id: z.string().uuid(),
+  method: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  state: z.string(),
+  submitted_at: z.union([z.string(), z.null()]),
+  submitted_by: z.union([z.string(), z.null()]),
+  updated_at: z.string()
+})
+
+export const queuePageSchema = z.object({
+  items: z.array(queueItemSchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
 export const regionCreateSchema = z.object({
   country: z.string(),
   name_ar: z.string(),
@@ -1058,6 +1106,10 @@ export const storeImagePageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const transitionResultSchema = z.object({
+  review_state: z.string()
+})
+
 export const validationProblemSchema = z.object({
   detail: z.string().optional(),
   errors: z.array(z.object({
@@ -1081,6 +1133,17 @@ export interface Operations {
     contractStatus: 'stable'
     body: InvitationAccept
     response: InvitationAcceptResult
+    responseStatus: 200
+  }
+  bulk_approve_reviews_bulk_approve_post: {
+    method: 'POST'
+    path: '/reviews/bulk-approve'
+    contractStatus: 'draft'
+    body: {
+  "confidence_min": number | string
+  "dimension": string
+}
+    response: BulkApproveResult
     responseStatus: 200
   }
   change_member_role_members__user_id__patch: {
@@ -1347,6 +1410,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1357,6 +1423,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1380,6 +1449,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1390,6 +1462,9 @@ export interface Operations {
     pathParams: {
     "location_id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1400,6 +1475,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1410,6 +1488,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1420,6 +1501,9 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1430,6 +1514,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1450,6 +1537,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1460,6 +1550,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1470,6 +1563,9 @@ export interface Operations {
     pathParams: {
     "id": string
     }
+    body: {
+  "reason"?: string | null
+}
     response: unknown
     responseStatus: 204
   }
@@ -1894,6 +1990,21 @@ export interface Operations {
     response: Invitation
     responseStatus: 201
   }
+  review_queue_reviews_queue_get: {
+    method: 'GET'
+    path: '/reviews/queue'
+    contractStatus: 'draft'
+    query: {
+    "confidence_min"?: string | null
+    "cursor"?: string | null
+    "dimension"?: string | null
+    "limit"?: number
+    "method"?: string | null
+    "state"?: string | null
+    }
+    response: QueuePage
+    responseStatus: 200
+  }
   revoke_assignment_assignments__id__delete: {
     method: 'DELETE'
     path: '/assignments/{id}'
@@ -1930,6 +2041,21 @@ export interface Operations {
     response: unknown
     responseStatus: 204
   }
+  transition_record_route_reviews__dimension___id__transition_post: {
+    method: 'POST'
+    path: '/reviews/{dimension}/{id}/transition'
+    contractStatus: 'draft'
+    pathParams: {
+    "dimension": string
+    "id": string
+    }
+    body: {
+  "reason"?: string | null
+  "to_state": "draft" | "submitted" | "under_review" | "correction_requested" | "resubmitted" | "approved" | "rejected"
+}
+    response: TransitionResult
+    responseStatus: 200
+  }
   update_company_companies__id__patch: {
     method: 'PATCH'
     path: '/companies/{id}'
@@ -1944,6 +2070,7 @@ export interface Operations {
   "method"?: "manual" | "mapped" | "ai"
   "name"?: string
   "notes"?: string | null
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
   "website"?: string | null
@@ -1964,6 +2091,7 @@ export interface Operations {
   "holds"?: boolean
   "method"?: "manual" | "mapped" | "ai"
   "name"?: string
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2002,6 +2130,7 @@ export interface Operations {
   "confidence"?: number | string | null
   "count"?: number
   "method"?: "manual" | "mapped" | "ai"
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2024,6 +2153,7 @@ export interface Operations {
   "long"?: number | null
   "method"?: "manual" | "mapped" | "ai"
   "name"?: string
+  "reason"?: string | null
   "region_id"?: string
   "source_locator"?: string | null
   "source_upload_id"?: string | null
@@ -2042,6 +2172,7 @@ export interface Operations {
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "period"?: string
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
   "subject_company_id"?: string | null
@@ -2078,6 +2209,7 @@ export interface Operations {
   "content"?: string
   "method"?: "manual" | "mapped" | "ai"
   "published_at"?: string | null
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2097,6 +2229,7 @@ export interface Operations {
   "currency"?: string
   "effective_from"?: string
   "method"?: "manual" | "mapped" | "ai"
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2115,6 +2248,7 @@ export interface Operations {
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "name"?: string
+  "reason"?: string | null
   "sku"?: string
   "source_locator"?: string | null
   "source_upload_id"?: string | null
@@ -2146,6 +2280,7 @@ export interface Operations {
   "currency"?: string
   "method"?: "manual" | "mapped" | "ai"
   "period"?: string
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2164,6 +2299,7 @@ export interface Operations {
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "rating"?: number
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
   "title"?: string | null
@@ -2182,6 +2318,7 @@ export interface Operations {
   "alt_text"?: string | null
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
+  "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
   "url"?: string
@@ -2194,8 +2331,11 @@ export interface Operations {
     path: '/tenant'
     contractStatus: 'stable'
     body: {
+  "ai_confidence_threshold"?: number | string
   "ai_external_allowed"?: boolean
   "approved_edit_policy"?: "reopen_review" | "allow_with_audit"
+  "auto_approve_dimensions"?: Array<string>
+  "auto_approve_enabled"?: boolean
   "base_currency"?: string
   "country"?: string
   "default_locale"?: "en" | "ar"
@@ -2226,6 +2366,7 @@ export type OperationInit<K extends OperationId> = Omit<Operations[K],
 
 export const operationPaths = {
   accept_invitation_invitations_accept_post: {method: 'POST', path: '/invitations/accept'},
+  bulk_approve_reviews_bulk_approve_post: {method: 'POST', path: '/reviews/bulk-approve'},
   change_member_role_members__user_id__patch: {method: 'PATCH', path: '/members/{user_id}'},
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
   create_assignment_assignments_post: {method: 'POST', path: '/assignments'},
@@ -2294,10 +2435,12 @@ export const operationPaths = {
   readyz_readyz_get: {method: 'GET', path: '/readyz'},
   remove_member_members__user_id__delete: {method: 'DELETE', path: '/members/{user_id}'},
   resend_invitation_invitations__id__resend_post: {method: 'POST', path: '/invitations/{id}/resend'},
+  review_queue_reviews_queue_get: {method: 'GET', path: '/reviews/queue'},
   revoke_assignment_assignments__id__delete: {method: 'DELETE', path: '/assignments/{id}'},
   revoke_invitation_invitations__id__delete: {method: 'DELETE', path: '/invitations/{id}'},
   sign_in_auth_sign_in_post: {method: 'POST', path: '/auth/sign-in'},
   transfer_ownership_members_transfer_ownership_post: {method: 'POST', path: '/members/transfer-ownership'},
+  transition_record_route_reviews__dimension___id__transition_post: {method: 'POST', path: '/reviews/{dimension}/{id}/transition'},
   update_company_companies__id__patch: {method: 'PATCH', path: '/companies/{id}'},
   update_feature_features__id__patch: {method: 'PATCH', path: '/features/{id}'},
   update_fx_rate_fx_rates__id__patch: {method: 'PATCH', path: '/fx-rates/{id}'},

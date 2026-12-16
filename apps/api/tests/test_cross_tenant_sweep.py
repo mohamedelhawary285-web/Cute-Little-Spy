@@ -67,7 +67,9 @@ ADMIN_DSN = os.environ.get(
 #: counted in the 22 (`GET /prices`, `GET /prices/{price_id}`, `GET
 #: /locations`, `GET /locations/{location_id}`). Until the spec-004 routes
 #: merge, `create_app()` has only 22 and this test fails by design.
-EXPECTED_OPERATIONS = 78
+#: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
+#: `POST /reviews/{dimension}/{id}/transition`.
+EXPECTED_OPERATIONS = 81
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -195,6 +197,29 @@ PROBES: dict[str, Probe] = {
                 "GET", f"/analysis/dashboard/executive?{_AQ}&competitor_ids={{company}}"
             ),
             _r("GET", f"/analysis/dashboard/executive?{_AQ}&region_id={{region}}"),
+        )
+    ),
+    # Spec 005: the review lifecycle. The queue and the bulk action carry
+    # no identifier (the queue answers A's own pending rows -- none, in the
+    # sweep's stock -- and the bulk body names a dimension, not a row);
+    # the transition route is aimed at a tenant-B record like every other
+    # item operation (B's stock price is approved, so the pair asked for
+    # is refused as P0002 -- indistinguishable from an unknown id).
+    "GET /reviews/queue": Probe(plain=_r("GET", "/reviews/queue?limit=200")),
+    "POST /reviews/bulk-approve": Probe(
+        plain=_r(
+            "POST",
+            "/reviews/bulk-approve",
+            {"dimension": "prices", "confidence_min": "0.90"},
+        )
+    ),
+    "POST /reviews/{dimension}/{id}/transition": Probe(
+        ids=(
+            _r(
+                "POST",
+                "/reviews/prices/{price}/transition",
+                {"to_state": "under_review"},
+            ),
         )
     ),
 }

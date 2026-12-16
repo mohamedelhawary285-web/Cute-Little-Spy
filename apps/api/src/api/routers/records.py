@@ -29,6 +29,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from py_core.domain.market_data import DIMENSIONS, Dimension
+from py_core.repositories.reviews import InvalidTransition, ReviewValidationFailed
 from py_core.services.market_data_service import MarketDataService
 
 from api.contract import contract
@@ -36,8 +37,8 @@ from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
 from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.problems import problem
-from api.schemas.market_data import MODELS, out, read_body
-from api.schemas.patch_body import openapi_body
+from api.schemas.market_data import MODELS, DeleteReason, out, read_body
+from api.schemas.patch_body import openapi_body, read_patch
 
 __all__ = ["READERS", "WRITERS", "register_crud", "router"]
 
@@ -52,7 +53,9 @@ ExpectedBase = Annotated[
 ]
 
 #: Request-only fields: read from the body, never written as a column.
-_REQUEST_ONLY = ("expected_base_currency", "lat", "long")
+#: `reason` is the approved-edit / approved-deletion reason (spec 005 T022),
+#: carried by the service to the definer functions.
+_REQUEST_ONLY = ("expected_base_currency", "lat", "long", "reason")
 
 #: The type each T042 list parameter is declared with.
 _FILTER_TYPES: dict[str, Any] = {
@@ -210,6 +213,12 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
                 "Exactly one subject must be set on the row AFTER the patch "
                 "(market_share_subject_invalid otherwise)."
             )
+    if not create and not dim.fx:
+        # spec 005 T022: an `approved` target routes through the
+        # approved-edit policies, so the edit can also answer the
+        # Analyst-under-`allow_with_audit` refusal and the
+        # concurrent-reopen 409.
+        extra["x-problems"] = {"403": ["forbidden"], "409": ["invalid_transition"]}
     return extra
 
 
@@ -314,9 +323,29 @@ def register_crud(
                 "validation_failed",
                 errors=[{"field": "", "code": "empty_patch"}],
             )
-        row = await service(request, tenant).update(
-            dim, kw[id_param], values, expected_base_currency=_expected(body)
-        )
+        try:
+            row = await service(request, tenant).update(
+                dim,
+                kw[id_param],
+                values,
+                expected_base_currency=_expected(body),
+                reason=getattr(body, "reason", None),
+            )
+        except ReviewValidationFailed:
+            # `app.edit_approved_record` refused the request's own shape:
+            # reachable here only as the mandatory `allow_with_audit`
+            # reason (the column vocabulary is registry-validated before
+            # the call), so the answer names that field.
+            raise problem(
+                request,
+                "validation_failed",
+                errors=[{"field": "reason", "code": "required"}],
+            ) from None
+        except InvalidTransition:
+            # The record stopped being approved between the route's read
+            # and the call (someone reopened it in the same instant): the
+            # contract names this answer for the concurrent case.
+            raise problem(request, "invalid_transition") from None
         return out(dim, row)
 
     _declare(update_row, ident)
@@ -331,11 +360,31 @@ def register_crud(
     )
 
     async def delete_row(request: Request, tenant: Writer, **kw: Any) -> Response:
-        # DELETE has no body, so an FX delete names its expected base in the
-        # `X-Expected-Base-Currency` header (http-api.md §FX rates).
-        await service(request, tenant).delete(
-            dim, kw[id_param], expected_base_currency=kw.get("expected_base_currency")
-        )
+        # DELETE has no body in spec 004; spec 005 T022 gives the reviewable
+        # dimensions an optional `{reason}` one, mandatory when the row is
+        # `approved` (FR-010) -- the service routes an approved target to
+        # `app.delete_approved_record`, which demands it. An FX delete keeps
+        # naming its expected base in the `X-Expected-Base-Currency` header
+        # (http-api.md §FX rates) and ignores any body.
+        reason = None
+        if not dim.fx:
+            reason = (await read_patch(request, DeleteReason, allow_empty=True)).reason
+        try:
+            await service(request, tenant).delete(
+                dim,
+                kw[id_param],
+                expected_base_currency=kw.get("expected_base_currency"),
+                reason=reason,
+            )
+        except ReviewValidationFailed:
+            # An approved deletion without a (non-blank) reason.
+            raise problem(
+                request,
+                "validation_failed",
+                errors=[{"field": "reason", "code": "required"}],
+            ) from None
+        except InvalidTransition:
+            raise problem(request, "invalid_transition") from None
         return Response(status_code=204)
 
     _declare(
@@ -356,7 +405,13 @@ def register_crud(
                 "x-required-headers": ["X-Expected-Base-Currency"],
             }
             if dim.fx
-            else None
+            else {
+                **openapi_body(DeleteReason),
+                # spec 005 T022: an approved target answers the approved-path
+                # refusals too -- the reason rule (422 carries the
+                # ValidationProblem already) and the Owner/Admin gate (403).
+                "x-problems": {"403": ["forbidden"], "409": ["invalid_transition"]},
+            }
         ),
     )
     return added

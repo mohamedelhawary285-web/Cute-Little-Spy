@@ -1,72 +1,323 @@
-"""Approved-edit policy audit (spec 010 T057): review_state is locked by GRANTS, and the trigger is the wired backstop.
+"""Approved-edit policy audit (spec 010 T057 + spec 005 T021): review_state is locked by GRANTS, and the trigger is the wired backstop.
 
-review_state is defended in depth, and the two layers are NOT interchangeable:
+[the original T057 docstring's locking story is unchanged, and its one test
+below is unchanged -- spec 005 T021 ADDS the two-policies half:]
 
-1. The column grant (spec 004): `authenticated` holds no UPDATE on
-   `public.companies.review_state` (and no table-level UPDATE either), so an
-   UPDATE naming the column dies at executor initialisation — before the scan,
-   before RLS, before ANY trigger — with 42501 "permission denied for table
-   companies". This, not the trigger, is what actually stops a client: the
-   privilege check always precedes trigger firing.
-2. The trigger `tg_companies_review_state_immutable` (migration 0030):
-   BEFORE UPDATE OF review_state, raising 42501
-   "review_state on %.% may only be changed by app.transition_record" — but
-   only when `not app.review_writer_context(relid)`, and since migration 0047
-   that gate is the column grant CONJOINED with a transaction-local intent
-   marker (`review_write_marks`, a table no client role can write) or a direct
-   migration-role session: privilege alone was satisfied by any context that
-   happened to run as a table owner — a client-initiated cascade, measured on
-   0046 — so the privilege is necessary and no longer sufficient.
+Spec 005 T021 adds the approved-edit POLICIES over `PATCH /prices/{price_id}`
+(contracts/http-api.md "Approved-record edit"):
 
-The consequence matters and is asserted here rather than papered over: on
-every reachable direct-UPDATE path the grant layer speaks first. A session
-without the column grant never reaches the trigger (Postgres denies the
-statement); a session WITH the grant is by definition a writer context and the
-guard permits it (that is how app.transition_record, SECURITY DEFINER running
-as the owner, moves the column). The guard's raise is therefore a backstop for
-definer paths that do not exist in this schema — it cannot reject a direct
-client UPDATE, and a test that claims to have seen it do so has actually seen
-the grant's denial (the pgTAP file 300_review_state_draft_only.sql section 6
-labels that same 42501 as the trigger, because throws_ok checks only the
-errcode).
+* `reopen_review` (the default): the edit is written as a new version, the
+  record returns to `under_review`, and it leaves every approved view in
+  the same transaction -- asserted through the approved surface
+  (`GET /prices/{price_id}` reads `v_prices_base_currency`), not by
+  inspecting the table;
+* `allow_with_audit`: Owner/Admin only (an Analyst is `forbidden` 403),
+  the body MUST carry `reason` (missing -> `validation_failed` 422), the
+  record stays contributing, and the version row captures before/after,
+  editor and reason.
 
-So this test verifies each layer for what it IS:
-
-* identity and reachability control: as `authenticated` holding a REAL active
-  analyst membership of the tenant (never an all-zeroes sub — that subject
-  belongs to no tenant, RLS filters the row and the UPDATE touches 0 rows
-  with no exception, a third way to pass while exercising nothing), an UPDATE
-  of a non-protected column SUCCEEDS. The row was visible and writable, so
-  the denial below is the review_state privilege, never RLS or identity.
-* the grant layer: the same session's UPDATE naming review_state raises
-  InsufficientPrivilegeError 42501 whose message is the GRANT layer's —
-  "permission denied", with no "transition_record" text, i.e. the trigger
-  never fired.
-* the guard's wiring and gate: the trigger exists on companies, wired to
-  UPDATE OF review_state with app.tg_review_state_immutable; and
-  app.review_writer_context is FALSE for the authenticated session (a client
-  is never a writer context) and TRUE for the table owner (the definer path
-  transition_record runs as). That gate, not a reachable raise, is the
-  guard's contract on this schema.
-
-Everything runs inside one rolled-back transaction: the notes probe, the
-claims, the role switch — nothing outlives the test.
+The approved stock price of the market-data fixtures is the target: it is
+`approved`, convertible (SAR at rate 1), and its submitter is nobody (born
+approved by the seed), so the self-approval ban only ever names the EDITOR
+-- which is exactly what the re-approval step asserts it can refuse.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import sys
+import uuid
+from decimal import Decimal
+from pathlib import Path
 
 import pytest
+
+sys.path.insert(0, str(Path(__file__).parent))
+import _market_data_fixtures as md  # noqa: E402
+import _review_fixtures as rv  # noqa: E402
 
 ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
 )
 
 
+@pytest.fixture
+async def api(jwks):
+    async with md.client(jwks) as ac:
+        yield ac
+
+
+@pytest.fixture
+async def policy_world(token_factory):
+    async with md.world(token_factory) as w:
+        yield w
+
+
+async def _policy(op, tenant, value: str) -> None:
+    await op.execute(
+        "update public.tenants set approved_edit_policy = $1::app.approved_edit_policy"
+        " where id = $2",
+        value,
+        tenant,
+    )
+
+
+async def _versions(op, entity_id: uuid.UUID) -> list:
+    """The record's version rows, with the before/after amounts as text
+    (asyncpg hands jsonb back as a string; `->>` is the one extract)."""
+    return await op.fetch(
+        """
+        select version_no, editor_id, reason,
+               "before" ->> 'amount' as before_amount,
+               "after"  ->> 'amount' as after_amount
+          from public.record_history
+         where entity_type = 'prices' and entity_id = $1
+         order by version_no
+        """,
+        entity_id,
+    )
+
+
+async def _patch(api, w, role, price, body):
+    return await api.patch(f"/prices/{price}", headers=w["h"][role], json=body)
+
+
+async def test_reopen_review_writes_a_version_and_leaves_the_views_at_once(
+    api, policy_world, problem_json
+):
+    """US3 sc.1 + SC-005's first half, through the route.
+
+    The default policy: an Admin edits the approved price; the answer
+    carries the record's new state (`under_review`), the edit is a new
+    version row, and the record is ALREADY absent from the approved
+    surface -- approval and visibility are one action (US2 sc.4 read the
+    other direction).
+    """
+    w = policy_world
+    price = w["refs"]["price"]
+    r = await _patch(api, w, "admin", price, {"amount": "11.0000"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["review_state"] == "under_review"
+    assert body["amount"] == "11.0000"
+
+    # The version row: before 10, after 11, the admin as editor.
+    versions = await _versions(w["op"], price)
+    assert len(versions) == 1, "the edit is one new version row"
+    assert versions[0]["editor_id"] == w["users"]["admin"]
+    assert Decimal(versions[0]["before_amount"]) == Decimal("10")
+    assert Decimal(versions[0]["after_amount"]) == Decimal("11.0000")
+
+    # Gone from the approved surface immediately, same transaction.
+    read = await api.get(f"/prices/{price}", headers=w["h"]["owner"])
+    problem_json(read, 404, "not_found")
+    assert not await rv.in_approved_view(w["op"], "prices", price)
+
+    # And it returns only when someone else re-approves it: the OWNER is
+    # neither the editor (admin) nor the record's submitter (the seed), so
+    # the claim-and-approve pair is legal and restores visibility.
+    claim = await api.post(
+        rv.path("prices", price),
+        headers=w["h"]["owner"],
+        json={"to_state": "approved"},
+    )
+    # The record is at under_review; approving it from there is the
+    # matrix's own pair, reachable in one step.
+    assert claim.status_code == 200, claim.text
+    read = await api.get(f"/prices/{price}", headers=w["h"]["owner"])
+    assert read.status_code == 200, read.text
+    assert await rv.in_approved_view(w["op"], "prices", price)
+
+
+async def test_the_editor_of_a_reopened_record_cannot_re_approve_it(
+    api, policy_world, problem_json
+):
+    """The ban's editor side, live since 0047: the ADMIN who reopened the
+    record by editing it is refused their own re-approval (P0012), which
+    is what keeps an edit from being a side door around review."""
+    w = policy_world
+    price = w["refs"]["price"]
+    r = await _patch(api, w, "admin", price, {"amount": "11.5000"})
+    assert r.status_code == 200, r.text
+    claim = await api.post(
+        rv.path("prices", price),
+        headers=w["h"]["admin"],
+        json={"to_state": "approved"},
+    )
+    problem_json(claim, 409, "self_approval_forbidden")
+    assert await rv.state_of(w["op"], "prices", price) == "under_review"
+
+
+async def test_allow_with_audit_applies_the_edit_and_keeps_it_contributing(
+    api, policy_world, problem_json
+):
+    """US3 sc.2 + SC-005's second half: under `allow_with_audit` an Owner
+    edits with a reason; the record STAYS in the approved view, and the
+    version row carries before, after, editor and reason."""
+    w = policy_world
+    price = w["refs"]["price"]
+    await _policy(w["op"], w["a"], "allow_with_audit")
+
+    r = await _patch(
+        api,
+        w,
+        "owner",
+        price,
+        {"amount": "12.0000", "reason": "verified against the source"},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["review_state"] == "approved"
+    assert body["amount"] == "12.0000"
+
+    read = await api.get(f"/prices/{price}", headers=w["h"]["owner"])
+    assert read.status_code == 200, read.text
+    assert read.json()["amount"] == "12.0000"
+    assert await rv.in_approved_view(w["op"], "prices", price)
+
+    versions = await _versions(w["op"], price)
+    assert len(versions) == 1
+    assert versions[0]["editor_id"] == w["users"]["owner"]
+    assert versions[0]["reason"] == "verified against the source"
+    assert Decimal(versions[0]["before_amount"]) == Decimal("10")
+    assert Decimal(versions[0]["after_amount"]) == Decimal("12.0000")
+
+    # The audit entry names the policy and the reason (FR-009).
+    rows = await w["audit_rows"](price, "review.approved_edited")
+    assert len(rows) == 1, "one audited approved edit"
+
+
+async def test_an_analyst_is_refused_under_allow_with_audit(
+    api, policy_world, problem_json
+):
+    """US3 sc.3: the policy is Owner/Admin only -- an Analyst's edit of the
+    same record, reason supplied or not, is `forbidden` 403."""
+    w = policy_world
+    price = w["refs"]["price"]
+    await _policy(w["op"], w["a"], "allow_with_audit")
+    r = await _patch(
+        api, w, "analyst", price, {"amount": "13.0000", "reason": "analyst tried"}
+    )
+    problem_json(r, 403, "forbidden")
+    assert await rv.state_of(w["op"], "prices", price) == "approved"
+
+
+async def test_the_reason_is_mandatory_under_allow_with_audit(
+    api, policy_world, problem_json
+):
+    """US3 sc.4: no reason, or a blank one, is `validation_failed` 422
+    naming the field -- decided by the database (the policy is the
+    tenant's, the route cannot know it) and mapped at the call site."""
+    w = policy_world
+    price = w["refs"]["price"]
+    await _policy(w["op"], w["a"], "allow_with_audit")
+    for body in ({"amount": "14.0000"}, {"amount": "14.0000", "reason": "   "}):
+        r = await _patch(api, w, "owner", price, body)
+        doc = problem_json(r, 422, "validation_failed")
+        assert {"field": "reason", "code": "required"} in doc.get("errors", []), doc
+    assert await rv.state_of(w["op"], "prices", price) == "approved"
+
+
+async def test_an_approved_deletion_requires_owner_admin_and_a_reason(
+    api, policy_world, problem_json
+):
+    """FR-010 over the route: an Analyst's DELETE of an approved record is
+    `forbidden` 403; an Owner's DELETE without a reason is
+    `validation_failed` 422; with a reason the record is gone and the
+    audit entry carries it. Whatever the policy: this one runs under
+    `reopen_review`, the default, to prove FR-010 holds there too."""
+    w = policy_world
+    price = w["refs"]["price"]
+
+    r = await api.delete(f"/prices/{price}", headers=w["h"]["analyst"])
+    problem_json(r, 403, "forbidden")
+
+    r = await api.delete(f"/prices/{price}", headers=w["h"]["owner"])
+    doc = problem_json(r, 422, "validation_failed")
+    assert {"field": "reason", "code": "required"} in doc.get("errors", []), doc
+
+    # httpx's delete() takes no json: a DELETE body rides .request().
+    r = await api.request(
+        "DELETE",
+        f"/prices/{price}",
+        headers=w["h"]["owner"],
+        json={"reason": "wrong product"},
+    )
+    assert r.status_code == 204, r.text
+    rows = await w["audit_rows"](price, "review.deleted_approved")
+    assert len(rows) == 1, "the deletion audit entry carries the reason"
+    assert (
+        await w["op"].fetchval(
+            "select count(*) from public.prices where id = $1", price
+        )
+        == 0
+    )
+
+
+async def test_a_draft_record_keeps_the_spec_004_paths(api, policy_world, problem_json):
+    """The extension must not narrow spec 004: a DRAFT record still edits and
+    deletes through the ordinary path, with no reason required (and the
+    deletion needs no body at all)."""
+    w = policy_world
+    draft = await rv.insert_price(
+        w["op"], tenant=w["a"], product=w["refs"]["product"], review_state="draft"
+    )
+    r = await _patch(api, w, "analyst", draft, {"amount": "9.0000"})
+    assert r.status_code == 200, r.text
+    assert r.json()["review_state"] == "draft"
+    r = await api.delete(f"/prices/{draft}", headers=w["h"]["analyst"])
+    assert r.status_code == 204, r.text
+
+
+# ---------------------------------------------------------------------------
+# The original T057 test, unchanged (spec 010): the grant layer is the
+# reachable refusal for a client's review_state UPDATE, and the trigger's
+# gate is proven for what it is -- see its own docstring below.
+# ---------------------------------------------------------------------------
+
+
 @pytest.mark.asyncio
 async def test_review_state_cannot_be_flipped_by_client_role():
+    """review_state is defended in depth, and the two layers are NOT
+    interchangeable:
+
+    1. The column grant (spec 004): `authenticated` holds no UPDATE on
+       `public.companies.review_state` (and no table-level UPDATE either), so
+       an UPDATE naming the column dies at executor initialisation -- before
+       the scan, before RLS, before ANY trigger -- with 42501 "permission
+       denied for table companies". This, not the trigger, is what actually
+       stops a client: the privilege check always precedes trigger firing.
+    2. The trigger `tg_companies_review_state_immutable` (migration 0030):
+       BEFORE UPDATE OF review_state, raising 42501 -- but only when `not
+       app.review_writer_context(relid)`, and since migration 0047 that gate
+       is the column grant CONJOINED with a transaction-local intent marker
+       (`review_write_marks`, a table no client role can write) or a direct
+       migration-role session: privilege alone was satisfied by any context
+       that happened to run as a table owner -- a client-initiated cascade,
+       measured on 0046 -- so the privilege is necessary and no longer
+       sufficient.
+
+    The consequence matters and is asserted here rather than papered over:
+    on every reachable direct-UPDATE path the grant layer speaks first. A
+    session without the column grant never reaches the trigger (Postgres
+    denies the statement); a session WITH the grant is by definition a
+    writer context and the guard permits it. The guard's raise is therefore
+    a backstop for definer paths that do not exist in this schema -- it
+    cannot reject a direct client UPDATE, and a test that claims to have
+    seen it do so has actually seen the grant's denial.
+
+    So this test verifies each layer for what it IS: identity and
+    reachability control (an UPDATE of a non-protected column SUCCEEDS as a
+    real analyst member), the grant layer (the review_state UPDATE is
+    refused with the GRANT layer's "permission denied", never the
+    trigger's voice), and the guard's wiring and gate (attached to
+    companies; `review_writer_context` is false for the authenticated
+    session and true for the table owner's own session).
+
+    Everything runs inside one rolled-back transaction: the notes probe,
+    the claims, the role switch -- nothing outlives the test.
+    """
     import asyncpg
 
     conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)

@@ -112,6 +112,12 @@ OTHER_SPECS: dict[str, frozenset[str]] = {
     "market_data_write": frozenset(md.WRITERS),
     # spec 010 §6: Viewer and above, Field Supervisor excluded.
     "analysis": frozenset({"owner", "admin", "analyst", "viewer"}),
+    # spec 005 http-api: the queue and bulk approval are the reviewers'
+    # (Viewer and Field Supervisor refused), and the transition route admits
+    # every role the matrix names anywhere -- the DATABASE decides per
+    # transition, so the route's gate is the union, never a per-pair list.
+    "review_queue": frozenset({"owner", "admin", "analyst"}),
+    "review_transition": frozenset({"owner", "admin", "analyst", "field_supervisor"}),
 }
 
 UNGATED = {
@@ -267,6 +273,36 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
             "GET",
             f"/analysis/dashboard/executive?{_Q}&competitor_ids={w['unknown']}",
             None,
+        ),
+    ),
+    # Spec 005: the review lifecycle. The transition probe is harmless by
+    # construction (an unknown id: the allowed roles get the 404, the
+    # refused ones the 403), the queue is readable by the reviewers, and
+    # the bulk action's floor matches no row in this world's tenant.
+    "GET /reviews/queue": (
+        "review_queue",
+        "R",
+        "forbidden",
+        lambda w: ("GET", "/reviews/queue", None),
+    ),
+    "POST /reviews/bulk-approve": (
+        "review_queue",
+        "C",
+        "forbidden",
+        lambda w: (
+            "POST",
+            "/reviews/bulk-approve",
+            {"dimension": "prices", "confidence_min": "0.90"},
+        ),
+    ),
+    "POST /reviews/{dimension}/{id}/transition": (
+        "review_transition",
+        "U",
+        "forbidden",
+        lambda w: (
+            "POST",
+            f"/reviews/prices/{w['unknown']}/transition",
+            {"to_state": "under_review"},
         ),
     ),
 }

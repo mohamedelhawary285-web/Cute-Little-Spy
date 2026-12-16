@@ -4,6 +4,49 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-15 — spec 005 Wave 3: the review-lifecycle surface, as `draft`
+
+- 3 new operations, all `x-contract-status: draft`. They stay `draft` (not
+  promoted to `stable.txt`) because promotion is a separate deliberate
+  review, and because two behaviours remain pinned to interim database
+  facts: the Field Supervisor's correction request is refused until spec
+  008 wires `app.in_assigned_scope`, and an AI record cannot move through
+  the lifecycle while `tg_*_method_manual_only` (0015) stands — spec 006
+  drops it when the tenant-matched `uploads` FK lands. The routes
+  themselves are exercised against the built schema end to end.
+  - `POST /reviews/{dimension}/{id}/transition` — the lifecycle writer's
+    face over `app.transition_record`; the record's new state in the
+    response.
+  - `GET /reviews/queue` — the queue over `v_review_queue`, with the
+    `state`/`dimension`/`confidence_min`/`method` filters.
+    **Path correction, recorded in `specs/005-review-lifecycle/contracts/
+    http-api.md`:** the contract table said `GET /reviews`, which is spec
+    004's frozen `reviews` DIMENSION (the product-review records list, in
+    this document and the generated client); the queue lives at
+    `/reviews/queue`, registered before the dimension item route so the
+    literal wins the parameterised path.
+  - `POST /reviews/bulk-approve` — a loop over the single-record
+    transition per candidate (research R6); fail-all on any refusal.
+- `PATCH /{dimension}/{id}` bodies of the reviewable dimensions gain the
+  optional request-only `reason` (the approved-edit reason, carried to
+  `app.edit_approved_record`; mandatory under `allow_with_audit`, which
+  the database decides) and the operation declares the approved-path
+  refusals: `forbidden` 403, `invalid_transition` 409.
+- `DELETE /{dimension}/{id}` gains the optional `{reason}` body
+  (mandatory when the row is `approved`, FR-010) and the same two
+  declared refusals; `fx-rates` keeps its header path unchanged.
+- `PATCH /tenant` accepts the three auto-approval fields
+  (`auto_approve_enabled`, `ai_confidence_threshold`,
+  `auto_approve_dimensions`) — Owner-only, written through
+  `app.set_auto_approval` (0051), audited as `tenant.auto_approval_changed`.
+  The read model is unchanged.
+- No new problem slugs: `invalid_transition` and
+  `self_approval_forbidden` were reserved by spec 001 §4 and implemented
+  by this wave; the review call sites map `P0002` to the shared
+  `not_found` (NOT the global map's `invitation_invalid`) and `P0013` to
+  `validation_failed`, by SQLSTATE plus call site.
+- `packages/api-client` regenerated: 91 operations, 69 schemas.
+
 ## 2026-12-14 — spec 004 Wave 2: the market-data write surface, as `draft`
 
 - 56 new operations, all `x-contract-status: draft` (spec 004 http-api: "all routes start

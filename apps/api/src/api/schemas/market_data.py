@@ -52,7 +52,7 @@ from api.pagination import iso_z
 from api.problems import problem
 from api.schemas.patch_body import _bounded_body, _code
 
-__all__ = ["MODELS", "DimensionModels", "out", "read_body"]
+__all__ = ["MODELS", "DeleteReason", "DimensionModels", "out", "read_body"]
 
 M = TypeVar("M", bound=BaseModel)
 
@@ -182,6 +182,20 @@ _PROVENANCE_IN: dict[str, tuple[Any, Kind]] = {
     "source_locator": (Text, "null"),
 }
 
+#: The approved-edit reason on a PATCH body (spec 005 T022): request-only,
+#: never a column. Whitespace-only is as absent as no key -- the DATABASE
+#: refuses a blank reason under `allow_with_audit`, so the model does not.
+_Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)]
+
+
+#: The DELETE body of a reviewable dimension (spec 005 T022): `{reason}`,
+#: mandatory only when the row is `approved` (FR-010).
+class DeleteReason(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: _Reason | None = None
+
+
 #: Keys a body may name only to be refused with `read_only`.
 _SERVER_COLUMNS = frozenset(
     {"id", "tenant_id", "created_at", "updated_at", "archived_at"}
@@ -230,6 +244,13 @@ def _build_in(dim: Dimension, *, update: bool) -> type[BaseModel]:
     if dim.fx:
         # Request-only, never a column: handed to the 0055 trigger.
         fields["expected_base_currency"] = (Currency | None, None)
+    elif update:
+        # Request-only, never a column (spec 005 T022): the approved-edit
+        # reason, carried to `app.edit_approved_record`. Mandatory only
+        # where the tenant's policy makes it so -- `allow_with_audit` --
+        # which the database decides, so the model accepts any string and
+        # the function's own blank-refusal is the rule.
+        fields["reason"] = (_Reason | None, None)
     suffix = "Update" if update else "Create"
     return create_model(f"{dim.entity}{suffix}", __base__=base, **fields)
 

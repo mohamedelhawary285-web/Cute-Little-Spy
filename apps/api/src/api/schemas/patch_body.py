@@ -75,6 +75,7 @@ async def read_patch(
     model: type[M],
     *,
     read_only: frozenset[str] = frozenset(),
+    allow_empty: bool = False,
 ) -> M:
     """Parse the body as a JSON object and validate it against `model`.
 
@@ -82,8 +83,14 @@ async def read_patch(
     ignored, because a client that believes it changed a field it cannot change
     has been told something false. Every refusal is collected before raising,
     so one response names every bad field.
+
+    `allow_empty` (spec 005's DELETE body) treats a body-LESS request as
+    every field absent rather than `invalid_body`: the body is optional,
+    and an absent one is not malformed.
     """
     raw = await _bounded_body(request)
+    if allow_empty and not raw:
+        return model()
     try:
         data = json.loads(raw) if raw else None
     except (ValueError, UnicodeDecodeError):

@@ -270,14 +270,19 @@ async def test_a_suspended_tenant_cannot_be_patched(api, world, problem_json) ->
     [
         ("status", "suspended"),
         ("slug", "another-slug"),
-        ("auto_approve_enabled", True),
-        ("ai_confidence_threshold", 0.5),
-        ("auto_approve_dimensions", ["prices"]),
     ],
 )
 async def test_read_only_fields_are_refused(
     api, world, field, value, problem_json
 ) -> None:
+    """`status` and `slug` stay read-only BY DESIGN (FR-050).
+
+    The three auto-approval settings LEFT this set in spec 005 (T024): they
+    are accepted on the body now and written through
+    `app.set_auto_approval` -- Owner-only, audited as their own action.
+    `test_auto_approval_settings.py` holds their new contract, including
+    the Admin refusal and the validation rules.
+    """
     before = await _tenant_row(world)
     # Alongside a legitimate change: the whole request is refused, so the
     # legitimate part must not land either.

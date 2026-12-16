@@ -212,8 +212,18 @@ async def test_fx_write_without_a_base_clears_any_earlier_one() -> None:
 
 
 async def test_non_fx_write_ignores_an_expected_base() -> None:
-    conn = _Conn(row={})
+    """A non-FX write never touches the FX setting, whatever the caller named.
+
+    Since spec 005 T022 the write first reads the row's review_state to
+    decide the approved path, so a non-approved target is two statements:
+    the state read, then the ordinary delete -- and never `set_config`.
+    """
+    conn = _Conn(row={"review_state": "draft"})
     await MarketDataService(conn, TENANT).delete(
         DIMENSIONS["products"], uuid.uuid4(), expected_base_currency="SAR"
     )
-    assert len(conn.calls) == 1
+    assert len(conn.calls) == 2
+    assert all("set_config" not in q for q, _ in conn.calls)
+    assert conn.calls[0][0].startswith("select")
+    assert "review_state" in conn.calls[0][0]
+    assert conn.calls[1][0].startswith("delete from public.products")
