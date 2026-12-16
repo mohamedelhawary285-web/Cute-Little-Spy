@@ -18,6 +18,9 @@ export type PriceRow = {
   max: number | null
   index: number | null
   currency: string
+  /** ui-contract §6: the approved records behind this figure, already
+   * translated by the page (the component formats no plural itself). */
+  recordsText?: string | null
 }
 
 export type PriceFiguresLabels = {
@@ -92,7 +95,14 @@ export function PriceFigures({
             {ordered.map((row) => (
               <tr key={row.id} className="border-t">
                 <th scope="row" className="px-md py-sm text-start font-normal">
-                  {row.name}
+                  <span className="flex flex-col">
+                    <span>{row.name}</span>
+                    {row.recordsText ? (
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {row.recordsText}
+                      </span>
+                    ) : null}
+                  </span>
                 </th>
                 <td className="px-md py-sm text-end tabular-nums">
                   {row.min === null ? '—' : formatAmount(locale, row.min, row.currency)}

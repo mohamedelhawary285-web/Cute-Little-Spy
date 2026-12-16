@@ -188,6 +188,9 @@ PROBES: dict[str, Probe] = {
         ),
     ),
     "GET /locations/{location_id}": Probe(ids=(_r("GET", "/locations/{location}"),)),
+    # Region is probed on the dashboard: /analysis/comparison refuses an
+    # empty competitor set (422) before it ever looks at the region, so a
+    # region probe there would test the competitor gate instead.
     "GET /analysis/comparison": Probe(
         ids=(_r("GET", f"/analysis/comparison?{_AQ}&competitor_ids={{company}}"),)
     ),
@@ -441,6 +444,36 @@ async def test_cross_tenant(op: str, api, world, token_factory) -> None:
             f"  unknown: {blind.status_code} {blind.text}"
         )
         _assert_no_leak(cross, foreign, op)
+        if op in ANALYSIS_ROUTES:
+            # T056: a refused analysis request must not merely omit tenant-B
+            # ids -- it must carry no figure, no record count and no filter set
+            # at all. A 200 that echoed the requested filter set would already
+            # fail `_assert_no_leak`, but these keys are the named assertion.
+            assert cross.status_code in (403, 404), f"{op}: {cross.status_code}"
+            disclosed = sorted(set(DISCLOSURE_KEYS) & set(cross.json()))
+            assert not disclosed, f"{op}: refused but disclosed {disclosed}"
+
+
+ANALYSIS_ROUTES = {
+    "GET /analysis/comparison",
+    "GET /analysis/dashboard/executive",
+}
+DISCLOSURE_KEYS = ("figures", "record_counts", "filters", "snapshot", "state")
+
+
+@pytest.mark.parametrize("op", sorted(ANALYSIS_ROUTES))
+async def test_analysis_answer_carries_only_its_own_filter_set(
+    op: str, api, world, token_factory
+) -> None:
+    """The positive control for the no-disclosure assertion above: an
+    in-tenant analysis answer DOES echo a filter set, and it is tenant A's."""
+    a, b = world["a"], world["b"]
+    url = f"{op.split(' ', 1)[1]}?{_AQ}&competitor_ids={a['ids']['company']}"
+    h = _headers(token_factory, a["owner"], a["ids"]["tenant"])
+    r = await _send(api, ("GET", url, None), h)
+    assert r.status_code == 200, f"{op}: {r.status_code} {r.text}"
+    _assert_no_leak(r, set(b["ids"].values()), op)
+    assert r.json()["filters"]["competitor_ids"] == [a["ids"]["company"]]
 
 
 # ---------------------------------------------------------------------------

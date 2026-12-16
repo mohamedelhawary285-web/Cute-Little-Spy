@@ -220,7 +220,15 @@ async def test_an_unknown_view_kind_is_archived_not_retried(conn) -> None:
     # Archived, not left in the queue for a redelivery that would fail the
     # same way three times.
     assert await conn.fetchval("select count(*) from pgmq.q_analysis") == 0
-    assert await conn.fetchval("select count(*) from pgmq.a_analysis") == 1
+    # Scoped to THIS message: the archive is durable, so a committed
+    # dead-letter elsewhere (the API's failure tests leave two) must not make
+    # a terminal-state assertion read the whole table.
+    assert (
+        await conn.fetchval(
+            "select count(*) from pgmq.a_analysis where msg_id = $1", result.msg_id
+        )
+        == 1
+    )
 
 
 async def test_attempts_remaining_leaves_the_message_for_redelivery(conn) -> None:

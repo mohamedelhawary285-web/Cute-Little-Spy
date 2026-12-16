@@ -116,8 +116,11 @@ export function FeatureMatrix({
               >
                 <span className="flex items-baseline gap-xs">
                   {company.name}
+                  {/* Foreground on the tint, not primary on primary: the tint
+                      still carries the accent and the text keeps its WCAG AA
+                      contrast in both themes (axe measured 3.96:1 before). */}
                   {company.isOwn ? (
-                    <span className="rounded-sm bg-primary/15 px-xs text-xs text-primary">
+                    <span className="rounded-sm bg-primary/15 px-xs text-xs text-foreground">
                       {labels.ownCompany}
                     </span>
                   ) : null}

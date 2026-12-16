@@ -529,6 +529,10 @@ async def executive_dashboard(
         filters=snap.filters,
         record_counts=record_counts,
         unconvertible_prices=unconvertible,
+        # FR-028: a dead-lettered recompute is visible on the figure itself --
+        # the dashboard screen renders this beside the last good values, and
+        # `_served_freshness` reads the same field to suppress the spinner.
+        compute_error=snap.compute_error,
         figures=ExecutiveFigures(
             competitors_tracked=_kpi("competitors_tracked"),
             approved_records_added=_kpi("approved_records_added"),
