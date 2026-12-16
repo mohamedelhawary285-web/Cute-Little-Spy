@@ -406,7 +406,10 @@ def register_crud(
             }
             if dim.fx
             else {
-                **openapi_body(DeleteReason),
+                # Optional: a bodyless DELETE is conformant for the
+                # non-approved rows (spec 005 T022); the reason is demanded
+                # at runtime only when the target is `approved`.
+                **openapi_body(DeleteReason, required=False),
                 # spec 005 T022: an approved target answers the approved-path
                 # refusals too -- the reason rule (422 carries the
                 # ValidationProblem already) and the Owner/Admin gate (403).

@@ -150,7 +150,18 @@ class MarketDataService:
         return await self._repo(dim).get(entity_id)
 
     async def _state_of(self, dim: Dimension, entity_id: UUID) -> str | None:
-        """The row's current review_state, or the one refusal path."""
+        """The row's current review_state, or the one refusal path.
+
+        The read takes NO lock, and that is safe against a concurrent
+        approval by DESIGN: the ordinary write that follows it runs as a
+        client session, and `app.tg_reviewed_row_lock` (0045, which added
+        `approved` to the guarded states) refuses a client UPDATE or
+        DELETE of an approved row outright -- so a record that becomes
+        approved between this read and the write is refused with 42501
+        (`forbidden` 403) at the write itself, never modified through the
+        ordinary path. The database is the race's guard; this read only
+        chooses which controlled path to take.
+        """
         if dim.fx:
             return None
         return (await self._repo(dim).get(entity_id))["review_state"]

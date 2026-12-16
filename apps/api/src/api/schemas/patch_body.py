@@ -31,11 +31,17 @@ MAX_PATCH_BYTES = 16 * 1024
 M = TypeVar("M", bound=BaseModel)
 
 
-def openapi_body(model: type[BaseModel]) -> dict[str, Any]:
-    """`openapi_extra` publishing `model` as the operation's JSON request body."""
+def openapi_body(model: type[BaseModel], *, required: bool = True) -> dict[str, Any]:
+    """`openapi_extra` publishing `model` as the operation's JSON request body.
+
+    `required=False` (spec 005's reviewable-dimension DELETE): the body is
+    optional, so a bodyless request is conformant and the generated
+    client's body argument is optional -- the route still demands the
+    reason at runtime when the target row is `approved`.
+    """
     return {
         "requestBody": {
-            "required": True,
+            "required": required,
             "content": {"application/json": {"schema": model.model_json_schema()}},
         }
     }

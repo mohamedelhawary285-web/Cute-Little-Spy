@@ -217,6 +217,12 @@ async def test_non_fx_write_ignores_an_expected_base() -> None:
     Since spec 005 T022 the write first reads the row's review_state to
     decide the approved path, so a non-approved target is two statements:
     the state read, then the ordinary delete -- and never `set_config`.
+
+    The read takes no lock, and that is safe against a concurrent
+    approval by design (the CodeRabbit #2/#7 race): `tg_reviewed_row_lock`
+    (0045) refuses a client UPDATE or DELETE of an approved row, so a
+    record that becomes approved after this read is refused at the write
+    itself, never modified through the ordinary path.
     """
     conn = _Conn(row={"review_state": "draft"})
     await MarketDataService(conn, TENANT).delete(

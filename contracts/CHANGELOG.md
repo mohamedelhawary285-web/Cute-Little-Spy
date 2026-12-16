@@ -35,6 +35,25 @@ changes the decorator, `stable.txt`, `not_implemented.txt` or
 - `DELETE /{dimension}/{id}` gains the optional `{reason}` body
   (mandatory when the row is `approved`, FR-010) and the same two
   declared refusals; `fx-rates` keeps its header path unchanged.
+  **Review correction, 2026-12-16 (CodeRabbit #5/#8):** the snapshot
+  first published the DELETE body as `required: true` — an optional
+  `reason` property does not make an optional body, and the generated
+  client's DELETE type demanded `body`. The eleven reviewable DELETEs
+  now publish `requestBody.required: false` (the generator honours it:
+  `body?:`), and all three review operations declare their applicable
+  problem responses (403; 404 for the unknown/other-tenant id; the two
+  409s where the writer can return them).
+- `POST /reviews/{dimension}/{id}/transition` admits EVERY member role
+  (review correction, CodeRabbit #4): the matrix's resubmission arm
+  names the original SUBMITTER with no role qualifier, so a submitter
+  demoted to Viewer mid-correction-loop keeps that one arm; every other
+  arm refuses a Viewer in the SQL with the same `forbidden` 403.
+- `POST /reviews/bulk-approve` is bounded per request (review hardening,
+  CodeRabbit #6/#10): the candidate selection locks its rows (`FOR
+  UPDATE`) so a candidate cannot drop below the floor, or move state,
+  between selection and transition, and one request approves at most
+  200 candidates (the list cap) so its transaction stays inside the
+  request budget; the count at the ceiling tells the caller to repeat.
 - `PATCH /tenant` accepts the three auto-approval fields
   (`auto_approve_enabled`, `ai_confidence_threshold`,
   `auto_approve_dimensions`) — Owner-only, written through

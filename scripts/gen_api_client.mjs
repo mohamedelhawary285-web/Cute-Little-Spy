@@ -333,7 +333,13 @@ for (const operation of operations) {
   if (operation.requestBody) {
     const schema =
       operation.requestBody.content?.['application/json']?.schema ?? {type: 'object'}
-    lines.push(`    body: ${tsType(schema)}`)
+    // `requestBody.required` is part of the published contract: an
+    // optional body (spec 005's reviewable-dimension DELETE, where a
+    // bodyless request is conformant for non-approved rows) becomes an
+    // optional `body` member. The runtime path below already treats an
+    // absent body as absent; only the type disagreed.
+    const optional = operation.requestBody.required ? '' : '?'
+    lines.push(`    body${optional}: ${tsType(schema)}`)
   }
   lines.push(`    response: ${operation.response ? tsType(operation.response) : 'unknown'}`)
   lines.push(`    responseStatus: ${operation.responseStatus}`)

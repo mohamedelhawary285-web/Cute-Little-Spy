@@ -7,9 +7,12 @@ Three operations, all `draft` until their promotion review:
   `to_state` vocabulary, the reason a rejection or correction request
   must carry, the dimension being reviewable) and then hands the move to
   `app.transition_record`, which owns the matrix, the role gates and the
-  no-self-approval ban. The route's own role gate is the matrix's UNION
-  (Viewer appears in no cell; the database decides per pair), never a
-  per-transition list that could drift from the SQL.
+  no-self-approval ban. The route's own role gate admits EVERY member
+  role, and for one reason: the matrix's resubmission arm names the
+  ORIGINAL SUBMITTER with no role qualifier (data-model §7), so a
+  submitter demoted to Viewer mid-correction-loop keeps that one arm --
+  every other arm refuses a Viewer in the SQL, with the same
+  `forbidden` 403 the route gate would have answered.
 * `GET /reviews/queue` -- the reviewer-facing read surface over
   `v_review_queue`. **Path correction, 2026-12-15:** the contract table
   said `GET /reviews`, which is spec 004's frozen `reviews` DIMENSION
@@ -86,14 +89,32 @@ _Filter = Annotated[str | None, Query(max_length=64)]
 #: Admin, Owner; Viewer and Field Supervisor refused).
 QueueMember = Annotated[TenantContext, Depends(require_role(*REVIEWERS))]
 
-#: The transition route admits every member role the matrix names anywhere
-#: -- a Field Supervisor may submit, so the gate cannot be the reviewers'
-#: -- and the DATABASE decides per pair. An explicit list, never a
-#: threshold (FR-025).
+#: The transition route admits EVERY member role, and the database decides
+#: per pair. The matrix's role columns name owner/admin/analyst (plus the
+#: Field Supervisor on submitting), but its resubmission arm names the
+#: ORIGINAL SUBMITTER with no role qualifier (data-model §7; FR-004: "the
+#: original submitter, or any Analyst or Admin") -- a submitter demoted to
+#: Viewer mid-correction-loop keeps that one arm, exactly as
+#: `app.transition_record` implements it (`v_actor = v_submitter or
+#: has_role(reviewers)`). Gating the route to the union of the ROLE
+#: columns would have broken the submitter arm for exactly that person.
+#: Every other arm refuses a Viewer in the SQL (claim, decide, correct and
+#: submit all check roles there), with the same `forbidden` 403 the route
+#: gate would have answered -- so admitting the Viewer widens exactly one
+#: outcome, and it is the contract's own.
 MatrixMember = Annotated[
     TenantContext,
-    Depends(require_role("owner", "admin", "analyst", "field_supervisor")),
+    Depends(require_role("owner", "admin", "analyst", "field_supervisor", "viewer")),
 ]
+
+#: The ceiling on one bulk request: at most as many candidates as the
+#: list cap (200), each costing a claim plus an approval inside ONE
+#: request transaction. Unbounded, a tenant with a large AI backlog
+#: would drive a request past its own limits and roll back with nothing
+#: approved -- the bound keeps every request committable, and the count
+#: it returns tells the caller whether to call again (a count at the
+#: ceiling means the backlog may have more).
+BULK_MAX_PER_REQUEST = 200
 
 
 def _repo(request: Request, tenant: TenantContext) -> ReviewRepository:
@@ -117,11 +138,24 @@ def _map_review_refusals(
     raise exc
 
 
+#: The refusals each review operation can answer, published into the
+#: OpenAPI document by `contract.openapi_document` (the 422 every body
+#: validates against is published separately, as everywhere).
+_REVIEW_REFUSALS = {
+    "403": ["forbidden"],
+    "404": ["not_found"],
+    "409": ["invalid_transition", "self_approval_forbidden"],
+}
+
+
 @router.post(
     "/reviews/{dimension}/{id}/transition",
     summary="Move one record's review state",
     response_model=TransitionResult,
-    openapi_extra=openapi_body(TransitionBody),
+    openapi_extra={
+        **openapi_body(TransitionBody),
+        "x-problems": _REVIEW_REFUSALS,
+    },
 )
 @contract("draft")
 async def transition_record_route(
@@ -151,6 +185,22 @@ async def transition_record_route(
         )
 
     repo = _repo(request, tenant)
+    # The tenant-scoped visibility pre-read that keeps an other-tenant id
+    # byte-identical with an unknown one (see `require_visible`) -- for
+    # every role EXCEPT the Viewer. 0032 narrows a Viewer's base-table
+    # reads to approved rows, so for them this read would conflate
+    # "pending" with "not yours" and answer 404 for the one arm the
+    # matrix guarantees them (resubmitting their own correction, on a
+    # pending row). A Viewer therefore reaches the function directly:
+    # every arm they may not take is refused there with the same
+    # `forbidden` 403 this route would answer, and the one arm they may
+    # take is the contract's own. The asymmetry is recorded, not hidden:
+    # it takes a VIEWER-only membership to see the function's
+    # cross-tenant 403 where writers see the byte-identical 404, and
+    # closing it needs a pending-readable surface for submitters, which
+    # 0032's successor or spec 008 owns.
+    if tenant.role != "viewer":
+        await repo.require_visible(table, id)
     try:
         await repo.transition(table, id, body.to_state, body.reason)
     except Exception as exc:  # noqa: BLE001 -- narrowed below, re-raised
@@ -164,6 +214,7 @@ async def transition_record_route(
     "/reviews/queue",
     summary="The review queue",
     response_model=QueuePage,
+    openapi_extra={"x-problems": {"403": ["forbidden"]}},
 )
 @contract("draft")
 async def review_queue(
@@ -208,7 +259,16 @@ async def review_queue(
             floor = Decimal(confidence_min)
         except InvalidOperation:
             floor = None
-        if floor is None or not (Decimal(0) <= floor <= Decimal(1)):
+        # `Decimal()` happily parses NaN and the infinities, and comparing
+        # either raises InvalidOperation OUTSIDE this handler's try -- the
+        # `or` chain short-circuits on `is_finite()`, so the range
+        # comparison only ever sees a finite value. A non-finite floor is a
+        # bad VALUE, answered like any other.
+        if (
+            floor is None
+            or not floor.is_finite()
+            or not (Decimal(0) <= floor <= Decimal(1))
+        ):
             raise problem(
                 request,
                 "validation_failed",
@@ -271,10 +331,36 @@ def _queue_item(row: Any) -> dict[str, Any]:
     "/reviews/bulk-approve",
     summary="Bulk-approve AI records by confidence",
     response_model=BulkApproveResult,
-    openapi_extra=openapi_body(BulkApproveBody),
+    openapi_extra={
+        **openapi_body(BulkApproveBody),
+        "x-problems": _REVIEW_REFUSALS,
+    },
 )
 @contract("draft")
 async def bulk_approve(request: Request, tenant: QueueMember) -> dict[str, Any]:
+    """A loop over the single-record transition per candidate (R6), bounded.
+
+    **Fail-all, on the request transaction's own boundary:** any refusal or
+    miss below RAISES out of the handler, the app's 4xx handling turns it
+    into a refusal response INSIDE `call_next`, and the middleware rolls
+    the request transaction back on every 4xx -- so a candidate that
+    refuses after earlier candidates approved still leaves NOTHING
+    approved (proven by the poison test: the stranger's record is back at
+    `submitted` afterwards). No partial success can commit.
+
+    **Dormant until spec 006:** `tg_*_method_manual_only` (0015, BEFORE
+    INSERT OR UPDATE, no definer exemption) refuses any non-manual write,
+    and no supported path can create an AI row while it stands -- so on
+    today's schema this route answers `{"approved": 0}` and the tests
+    bracket the trigger like pgTAP 460 does. Dropping the guard (with the
+    tenant-matched `uploads` FK that makes `ai` provenance verifiable) is
+    spec 006's migration, and only then does a real backlog exist.
+
+    **Bounded per request:** the selection is capped at
+    `BULK_MAX_PER_REQUEST` (the list cap), so one request's transaction
+    stays inside the request budget whatever the backlog; a count at the
+    ceiling tells the caller to call again.
+    """
     body = await read_patch(request, BulkApproveBody)
     table = reviewable_table(body.dimension)
     if table is None:
@@ -286,8 +372,13 @@ async def bulk_approve(request: Request, tenant: QueueMember) -> dict[str, Any]:
     # The candidates: AI records at or above the floor, pending and
     # decidable. `table` is a registry value (never caller text), so the
     # repository's interpolation is over the same checked vocabulary every
-    # other SQL builder here uses.
-    candidates = await repo.bulk_candidates(table, body.confidence_min)
+    # other SQL builder here uses. The selection LOCKS the rows it reads
+    # (FOR UPDATE) so a candidate cannot have its confidence lowered below
+    # the floor, or its state moved, between the selection here and the
+    # transition below -- Read Committed alone would not guarantee that.
+    candidates = await repo.bulk_candidates(
+        table, body.confidence_min, limit=BULK_MAX_PER_REQUEST
+    )
 
     approved = 0
     for row in candidates:

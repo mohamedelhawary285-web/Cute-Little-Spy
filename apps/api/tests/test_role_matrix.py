@@ -113,11 +113,17 @@ OTHER_SPECS: dict[str, frozenset[str]] = {
     # spec 010 §6: Viewer and above, Field Supervisor excluded.
     "analysis": frozenset({"owner", "admin", "analyst", "viewer"}),
     # spec 005 http-api: the queue and bulk approval are the reviewers'
-    # (Viewer and Field Supervisor refused), and the transition route admits
-    # every role the matrix names anywhere -- the DATABASE decides per
-    # transition, so the route's gate is the union, never a per-pair list.
+    # (Viewer and Field Supervisor refused). The transition route admits
+    # EVERY member role -- the matrix's resubmission arm names the ORIGINAL
+    # SUBMITTER with no role qualifier, so a demoted submitter keeps that
+    # one arm -- and the DATABASE decides per arm: every legal arm a Viewer
+    # asks is refused there (403), and the only arm they can pass is the
+    # contract's own. The matrix test's probe (an unknown id) answers 404
+    # for every admitted role alike.
     "review_queue": frozenset({"owner", "admin", "analyst"}),
-    "review_transition": frozenset({"owner", "admin", "analyst", "field_supervisor"}),
+    "review_transition": frozenset(
+        {"owner", "admin", "analyst", "field_supervisor", "viewer"}
+    ),
 }
 
 UNGATED = {

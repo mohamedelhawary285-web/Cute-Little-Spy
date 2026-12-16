@@ -224,6 +224,12 @@ async def test_the_method_filter(api, queue_world):
         ({"dimension": "warp-drives"}, "dimension"),
         ({"dimension": "fx-rates"}, "dimension"),
         ({"confidence_min": "1.5"}, "confidence_min"),
+        # `Decimal()` parses both; comparing them would raise
+        # InvalidOperation outside the parse's try (CodeRabbit #1), so the
+        # route checks finiteness before the range.
+        ({"confidence_min": "NaN"}, "confidence_min"),
+        ({"confidence_min": "Infinity"}, "confidence_min"),
+        ({"confidence_min": "-Infinity"}, "confidence_min"),
         ({"method": "telepathy"}, "method"),
     ],
 )

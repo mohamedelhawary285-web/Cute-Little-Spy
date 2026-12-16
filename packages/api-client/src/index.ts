@@ -1410,7 +1410,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1423,7 +1423,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1449,7 +1449,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1462,7 +1462,7 @@ export interface Operations {
     pathParams: {
     "location_id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1475,7 +1475,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1488,7 +1488,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1501,7 +1501,7 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1514,7 +1514,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1537,7 +1537,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1550,7 +1550,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown
@@ -1563,7 +1563,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body: {
+    body?: {
   "reason"?: string | null
 }
     response: unknown

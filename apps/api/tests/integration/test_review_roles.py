@@ -87,23 +87,106 @@ async def _claimed(w) -> uuid.UUID:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    ("to", "body"),
-    [
-        ("submitted", {}),
-        ("under_review", {}),
-        ("approved", {}),
-        ("rejected", {"reason": "viewer tried"}),
-        ("correction_requested", {"reason": "viewer tried"}),
-    ],
-)
-async def test_a_viewer_is_refused_by_the_route_gate(
-    api, rev_world, problem_json, to, body
+#: Every LEGAL arm of the matrix, as a non-submitter Viewer would ask it:
+#: each is refused by the DATABASE's own role check (`forbidden` 403, the
+#: same answer the route gate would have given), while the illegal pairs
+#: keep their `invalid_transition` 409 for every role alike (T016's
+#: table-driven sweep holds that half).
+VIEWER_ARMS = [
+    ("draft", "submitted", {}),
+    ("submitted", "under_review", {}),
+    ("under_review", "correction_requested", {"reason": "a note"}),
+    ("under_review", "approved", {}),
+    ("under_review", "rejected", {"reason": "why not"}),
+    ("correction_requested", "resubmitted", {}),
+]
+
+
+async def _at(w, state: str) -> uuid.UUID:
+    """One `prices` record AT `state`, submitted by tenant A's analyst and
+    moved on by legitimate actors -- a record a non-submitter Viewer may
+    then ask about. A record born `draft` is never moved: its submitter is
+    nobody until the transition that submits it."""
+    op = w["op"]
+    row = await rv.insert_price(op, tenant=w["a"], product=w["refs"]["product"])
+    if state == "draft":
+        return row
+    as_analyst = await rv.user_conn(w["users"]["analyst"])
+    as_admin = await rv.user_conn(w["users"]["admin"])
+    try:
+        await rv.transition(as_analyst, "prices", row, "submitted")
+        if state in ("under_review", "correction_requested"):
+            await rv.transition(as_admin, "prices", row, "under_review")
+        if state == "correction_requested":
+            await rv.transition(
+                as_admin, "prices", row, "correction_requested", "recheck the amount"
+            )
+    finally:
+        await rv.close(as_analyst)
+        await rv.close(as_admin)
+    return row
+
+
+@pytest.mark.parametrize(("frm", "to", "body"), VIEWER_ARMS)
+async def test_a_viewer_is_refused_by_the_database_not_the_route(
+    api, rev_world, problem_json, frm, to, body
 ):
-    """Whatever the pair, a Viewer never reaches the database to ask it."""
+    """FR-004 traced end to end (the CodeRabbit #4 question): the route gate
+    admits EVERY member role -- the matrix's resubmission arm names the
+    ORIGINAL SUBMITTER with no role qualifier, so a demoted submitter keeps
+    that arm -- and the DATABASE refuses a Viewer on every legal arm here,
+    with the same `forbidden` 403 the route gate would have answered. The
+    state is unchanged after each refusal.
+    """
     w = rev_world
-    draft, _ = await _submitted_by_analyst(w)
-    r = await _post(api, w, "viewer", "prices", draft, {"to_state": to, **body})
+    row = await _at(w, frm)
+    r = await _post(api, w, "viewer", "prices", row, {"to_state": to, **body})
+    problem_json(r, 403, "forbidden")
+    assert await rv.state_of(w["op"], "prices", row) == frm
+
+
+async def test_a_submitter_demoted_to_viewer_keeps_the_resubmission_arm(
+    api, rev_world, problem_json
+):
+    """The matrix's submitter arm, role-agnostic BY DESIGN (data-model §7;
+    FR-004): the analyst submits, an admin requests a correction, the
+    analyst is demoted to Viewer -- and their resubmission still goes
+    through, because `app.transition_record` allows the original
+    submitter whatever their current role. Their attempt to then DECIDE
+    on the record is refused by the role check (the current role decides,
+    the spec's own edge-case rule) before the self-approval ban would
+    even be consulted -- a Viewer-resubmitter is no more a reviewer than
+    any other Viewer.
+    """
+    w = rev_world
+    row = await _claimed(w)
+    as_admin = await rv.user_conn(w["users"]["admin"])
+    try:
+        await rv.transition(
+            as_admin, "prices", row, "correction_requested", "recheck the amount"
+        )
+    finally:
+        await rv.close(as_admin)
+
+    # Demoted mid-correction-loop.
+    await w["op"].execute(
+        "update public.memberships set role = 'viewer'"
+        " where tenant_id = $1 and user_id = $2",
+        w["a"],
+        w["users"]["analyst"],
+    )
+    r = await _post(api, w, "analyst", "prices", row, {"to_state": "resubmitted"})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"review_state": "resubmitted"}
+
+    # The resubmitter's own decision attempt is refused -- and the CURRENT
+    # role decides which refusal speaks (the spec's own edge-case rule):
+    # the role check comes first in the function, so a Viewer-resubmitter
+    # is refused by it (`forbidden` 403) before the self-approval ban the
+    # same person would have drawn as an Analyst. Both refuse the same
+    # outcome; only the voice differs, and the voice belongs to the
+    # current role.
+    r = await _post(api, w, "analyst", "prices", row, {"to_state": "approved"})
     problem_json(r, 403, "forbidden")
 
 

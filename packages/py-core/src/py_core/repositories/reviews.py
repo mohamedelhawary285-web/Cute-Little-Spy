@@ -94,6 +94,31 @@ class ReviewRepository:
         self.conn = conn
         self.tenant_id = tenant_id
 
+    async def require_visible(self, entity_type: str, entity_id: UUID) -> None:
+        """Refuse an id the acting session cannot see, as the one 404.
+
+        The definer function reads the table as its owner, so a
+        cross-tenant id would reach its membership check and answer
+        `forbidden` (42501) -- distinguishable from the 404 an unknown id
+        answers, which the contract forbids ("unknown or other-tenant id,
+        byte-identical"). This read, under RLS on the caller's own
+        connection, makes both miss the same way spec 004's repositories
+        do. `entity_type` is a registry value, never caller text.
+
+        The route calls this for every role EXCEPT the Viewer (see the
+        transition route's comment): 0032 narrows a Viewer's base-table
+        reads to approved rows, so for them this read conflates "pending"
+        with "not yours" -- and the one arm a Viewer holds (resubmitting
+        their own correction) lives on pending rows.
+        """
+        visible = await self.conn.fetchval(
+            f"select 1 from public.{entity_type}" " where tenant_id = $1 and id = $2",
+            self.tenant_id,
+            entity_id,
+        )
+        if visible is None:
+            raise RecordNotFound(entity_type, entity_id, self.tenant_id, write=True)
+
     async def transition(
         self,
         entity_type: str,
@@ -103,27 +128,12 @@ class ReviewRepository:
     ) -> UUID:
         """Move one record; returns the new review entry's id.
 
-        The row is first proven to exist IN THE ACTING TENANT, under RLS on
-        this connection: the definer function reads the table as its owner,
-        so without this read a cross-tenant id would reach the function's
-        membership check and answer `forbidden` (42501) -- distinguishable
-        from the 404 an unknown id answers, which the contract forbids
-        ("unknown or other-tenant id, byte-identical"). The pre-read makes
-        both miss the same way spec 004's repositories do: no row visible
-        to this tenant is `RecordNotFound`, one body, one probe.
-
-        Raises whatever `translate_review_error` maps the function's
-        refusal to; a role refusal (42501) propagates as raised.
+        The CALLER decides whether `require_visible` runs first (the
+        transition route does, except for a Viewer); this method is the
+        definer call itself plus the refusal translation. Raises
+        whatever `translate_review_error` maps the function's refusal
+        to; a role refusal (42501) propagates as raised.
         """
-        # `entity_type` is a registry value (the route translated the slug
-        # through `reviewable_table`), never caller text.
-        visible = await self.conn.fetchval(
-            f"select 1 from public.{entity_type}" " where tenant_id = $1 and id = $2",
-            self.tenant_id,
-            entity_id,
-        )
-        if visible is None:
-            raise RecordNotFound(entity_type, entity_id, self.tenant_id, write=True)
         try:
             return await self.conn.fetchval(
                 "select app.transition_record($1, $2, $3::app.review_state, $4)",
@@ -191,10 +201,25 @@ class ReviewRepository:
             limit + 1,
         )
 
-    async def bulk_candidates(self, entity_type: str, confidence_min: Any) -> list[Any]:
+    async def bulk_candidates(
+        self, entity_type: str, confidence_min: Any, *, limit: int
+    ) -> list[Any]:
         """The ids and states a bulk approval may carry to `approved`: AI
         records at or above the floor, in a state the matrix can decide
-        from. Read on this connection, under RLS, in the caller's tenant."""
+        from. Read on this connection, under RLS, in the caller's tenant,
+        capped at `limit`.
+
+        **The rows are LOCKED (`for update`) from this read until the
+        request transaction ends.** The caller transitions each candidate
+        afterwards, and Read Committed alone would let another transaction
+        lower a candidate's confidence below the floor -- or move its
+        state -- between this selection and its transition, so the
+        approval would act on a version it never selected. The lock
+        closes that window: a concurrent writer of a candidate blocks
+        until the bulk request commits.
+        """
+        if not 1 <= limit <= 1000:
+            raise ValueError("limit must be 1..1000")
         return await self.conn.fetch(
             f"""
             select id, review_state::text as state
@@ -204,10 +229,11 @@ class ReviewRepository:
                and confidence >= $2::numeric
                and review_state = any($3::app.review_state[])
              order by created_at, id
+             limit $4
+               for update
             """,
             self.tenant_id,
             confidence_min,
-            list(
-                ("submitted", "under_review", "resubmitted"),
-            ),
+            ["submitted", "under_review", "resubmitted"],
+            limit,
         )

@@ -55,6 +55,34 @@ async def ai_rows_movable(op):
         )
 
 
+async def _ai_backlog(op, tenant, product, count: int) -> None:
+    """`count` AI prices above the floor, born `submitted`, in ONE
+    disable/enable bracket -- the seeding shape a backlog test needs (the
+    per-row helper would pay the two `ALTER`s once per row)."""
+    tx = op.transaction()
+    await tx.start()
+    try:
+        await op.execute(
+            "alter table public.prices disable trigger tg_prices_method_manual_only"
+        )
+        await op.executemany(
+            """
+            insert into public.prices (tenant_id, product_id, amount, currency,
+                                       effective_from, method, confidence,
+                                       review_state)
+            values ($1, $2, 10, 'SAR', '2026-12-01', 'ai', 0.90, 'submitted')
+            """,
+            [(tenant, product)] * count,
+        )
+        await op.execute(
+            "alter table public.prices enable trigger tg_prices_method_manual_only"
+        )
+    except Exception:
+        await tx.rollback()
+        raise
+    await tx.commit()
+
+
 @pytest.fixture
 async def api(jwks):
     async with md.client(jwks) as ac:
@@ -189,6 +217,45 @@ async def test_a_floor_outside_zero_to_one_is_422(api, bulk_world, problem_json,
     w = bulk_world
     r = await _bulk(api, w, body={"dimension": "prices", "confidence_min": floor})
     problem_json(r, 422, "validation_failed")
+
+
+async def test_one_request_is_bounded_and_repeated_calls_drain_the_backlog(
+    api, bulk_world
+):
+    """The CodeRabbit #10 bound, proven: one request approves at most
+    `BULK_MAX_PER_REQUEST` (the list cap), so its transaction stays inside
+    the request budget whatever the backlog -- a count AT the ceiling tells
+    the caller to call again, and the second call drains the rest."""
+    from api.routers.reviews import BULK_MAX_PER_REQUEST
+
+    w = bulk_world
+    op = w["op"]
+    backlog = BULK_MAX_PER_REQUEST + 5
+    await _ai_backlog(op, w["a"], w["refs"]["product"], backlog)
+
+    async with ai_rows_movable(op):
+        first = await _bulk(api, w)
+        assert first.status_code == 200, first.text
+        assert first.json() == {"approved": BULK_MAX_PER_REQUEST}
+
+        still_pending = await op.fetchval(
+            "select count(*) from public.prices"
+            " where tenant_id = $1 and method = 'ai'"
+            "   and review_state::text = 'submitted'",
+            w["a"],
+        )
+        assert still_pending == 5
+
+        second = await _bulk(api, w)
+        assert second.json() == {"approved": 5}
+
+    approved = await op.fetchval(
+        "select count(*) from public.prices"
+        " where tenant_id = $1 and method = 'ai'"
+        "   and review_state::text = 'approved'",
+        w["a"],
+    )
+    assert approved == backlog
 
 
 async def test_one_refusal_fails_the_whole_request_and_approves_nothing(

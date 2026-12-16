@@ -154,10 +154,16 @@ and the pgTAP suite is green.
       §7 matrix over the route, including the Field-Supervisor correction-only path. (Nemotron) —
       **Ticked 2026-12-16 on evidence:** every cell probed through the route (submit = the four
       write roles; claim/approve/reject/correction = the reviewers; resubmit = the original
-      submitter or a reviewer; the Viewer refused by the route gate); the Field-Supervisor
+      submitter or a reviewer; the Viewer refused by the DATABASE on every legal arm, same
+      `forbidden` 403 the route gate would have answered); the Field-Supervisor
       correction request pinned to TODAY's `forbidden` 403 with the spec-008 hand-off recorded in
-      the test's docstring; the current-role edge case (a demoted approver) proven. The route's
-      own gate is the matrix's union — the database decides per pair
+      the test's docstring; the current-role edge case (a demoted approver) proven; the
+      current-role edge case in the OTHER direction proven too (the CodeRabbit #4 trace): a
+      submitter demoted to Viewer mid-correction-loop KEEPS the matrix's role-agnostic
+      resubmission arm, because the route admits every member role and the SQL allows the
+      original submitter — their resubmitted record is then closed to them by the ban, as it is
+      to any resubmitter. The route's own gate admits all five roles — the database decides per
+      arm, which is the only shape under which the matrix's submitter arm is reachable at all
 
 ### Implementation
 
@@ -180,8 +186,10 @@ and the pgTAP suite is green.
       42501 propagates (→ `forbidden`)
 - [x] T020 [US1] `apps/api/src/api/routers/reviews.py`: `POST /reviews/{dimension}/{id}/transition`
       with the problem mapping of `contracts/http-api.md`; register the router. (Qwen Code) —
-      **Ticked 2026-12-16 on evidence:** route admits the matrix's union (owner, admin, analyst,
-      field_supervisor) and lets the database decide per pair; refuses the reason rules itself as
+      **Ticked 2026-12-16 on evidence:** route admits EVERY member role (the matrix's
+      resubmission arm names the ORIGINAL SUBMITTER with no role qualifier, so a demoted
+      submitter keeps it; every other arm refuses a Viewer in the SQL) and lets the database
+      decide per arm; refuses the reason rules itself as
       422 before any SQL; unknown dimension 404. Registered in `main.py` before the dimension
       routers so the literal `/reviews/queue` wins over `/reviews/{id}`. `@contract("draft")`,
       not in `stable.txt`
@@ -484,24 +492,32 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 
 ## Phase 8: Polish
 
-- [x] T028 [P] Walk `quickstart.md` V1–V7 against a fresh `pnpm db:reset` and record the results
-      — **Ticked 2026-12-16 on evidence, against the stack `pnpm db:verify` had just reset and
-      seeded:** a scripted session drove every V through the ROUTES (in-process app, a
-      tenant built for the walk, recorded per scenario):
-      **V1 PASS** — draft → submitted → under_review → approved, three transitions, three review
-      entries, three audit rows; **V2 PASS** — self-approval 409, draft approval 409, the
-      rejected record terminal (draft refused), and the Field-Supervisor correction request
-      refused today (spec 008 hand-off, as the route test pins); **V3 PASS** — the queue holds
-      pending only, the approved surface approved only; **V4 PASS** — two approved USD prices
-      either side of a 2026-12-01 rate change convert at 3.75 (November) and 4.00 (December);
-      **V5 PASS** — reopen leaves the approved surface at once and returns on another person's
-      re-approval; `allow_with_audit` keeps it contributing, refuses the Analyst, demands the
-      reason; **V6 PASS** — off by default, Admin refused, Owner sets it audited (the ELIGIBLE
-      auto-approval branch is spec 007's: `try_auto_approve`'s caller and its AI row do not
-      exist until the ingest path lands — T035's recorded answer, not a gap); **V7 PASS** — ten
-      AI records bulk-approved with per-record entries, the manual record untouched, the
-      Viewer refused the queue. The V1–V7 behaviours stay green as named tests in the six
-      pytest files; the walk script itself was throwaway and is not committed
+- [ ] T028 [P] Walk `quickstart.md` V1–V7 against a fresh `pnpm db:reset` and record the results
+      — **Walked 2026-12-16 against the stack `pnpm db:verify` had just reset and seeded**
+      (a scripted session through the ROUTES, in-process app, a tenant built for the walk),
+      **left UNTICKED because two scenarios are PARTIAL, per the CodeRabbit #12 review: a
+      recorded hand-off is not an unchanged quickstart scenario.** Per scenario:
+      **V1 PASS** — draft → submitted → under_review → approved, three transitions, three
+      review entries, three audit rows; **V2 PARTIAL** — the self-approval ban (first
+      submission), the draft approval refusal, the terminal rejected record, AND the full
+      reviewer correction loop (correction requested, the original submitter resubmits, the
+      resubmitter's own approval refused) all ran; the scenario's IN-SCOPE FIELD-SUPERVISOR
+      correction arm did NOT — it is refused today because `app.in_assigned_scope` is spec
+      008's (pinned by `test_review_roles.py`, which records the same hand-off); **V3 PASS** —
+      the queue holds pending only, the approved surface approved only; **V4 PASS** — two
+      approved USD prices either side of a 2026-12-01 rate change convert at 3.75 (November)
+      and 4.00 (December); **V5 PASS** — reopen leaves the approved surface at once and
+      returns on another person's re-approval; `allow_with_audit` keeps it contributing,
+      refuses the Analyst, demands the reason; **V6 PARTIAL** — off by default, the Admin
+      refused, the Owner's enabling audited — but the scenario's ELIGIBLE auto-approval (the
+      next AI record above the threshold approved automatically) did NOT run:
+      `app.try_auto_approve`'s caller and its AI row do not exist until spec 007's ingest
+      path (T035's recorded answer); **V7 PASS** — ten AI records bulk-approved with
+      per-record entries, the manual record untouched, the Viewer refused the queue.
+      What ran stays green as named tests in the six pytest files; the walk script itself
+      was throwaway and is not committed. T028 closes when spec 008 lands the in-scope
+      correction arm and spec 007 lands the eligible approval, both with their own walk
+      re-run
 - [x] T029 Run `npm run db:check` and `pnpm db:verify`; confirm the full pgTAP suite is green
       including the transition-matrix sweep's zero-invalid result — **Ticked 2026-12-14 on
       evidence:** `scripts/check_migrations.py --base origin/main` OK (48 migrations,

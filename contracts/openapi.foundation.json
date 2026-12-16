@@ -4473,7 +4473,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -5122,7 +5122,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -6340,7 +6340,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -7382,7 +7382,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -8220,7 +8220,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -9217,7 +9217,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -9842,7 +9842,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -10469,7 +10469,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -11378,7 +11378,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -11961,6 +11961,7 @@
     },
     "/reviews/bulk-approve": {
       "post": {
+        "description": "A loop over the single-record transition per candidate (R6), bounded.\n\n**Fail-all, on the request transaction's own boundary:** any refusal or\nmiss below RAISES out of the handler, the app's 4xx handling turns it\ninto a refusal response INSIDE `call_next`, and the middleware rolls\nthe request transaction back on every 4xx -- so a candidate that\nrefuses after earlier candidates approved still leaves NOTHING\napproved (proven by the poison test: the stranger's record is back at\n`submitted` afterwards). No partial success can commit.\n\n**Dormant until spec 006:** `tg_*_method_manual_only` (0015, BEFORE\nINSERT OR UPDATE, no definer exemption) refuses any non-manual write,\nand no supported path can create an AI row while it stands -- so on\ntoday's schema this route answers `{\"approved\": 0}` and the tests\nbracket the trigger like pgTAP 460 does. Dropping the guard (with the\ntenant-matched `uploads` FK that makes `ai` provenance verifiable) is\nspec 006's migration, and only then does a real backlog exist.\n\n**Bounded per request:** the selection is capped at\n`BULK_MAX_PER_REQUEST` (the list cap), so one request's transaction\nstays inside the request budget whatever the backlog; a count at the\nceiling tells the caller to call again.",
         "operationId": "bulk_approve_reviews_bulk_approve_post",
         "parameters": [
           {
@@ -12023,6 +12024,76 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "not_found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/invalid_transition",
+                            "/problems/self_approval_forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_transition, self_approval_forbidden"
           },
           "422": {
             "content": {
@@ -12166,6 +12237,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "forbidden"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -12273,6 +12367,76 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "not_found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/invalid_transition",
+                            "/problems/self_approval_forbidden"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invalid_transition, self_approval_forbidden"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -12341,7 +12505,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
@@ -12967,7 +13131,7 @@
               }
             }
           },
-          "required": true
+          "required": false
         },
         "responses": {
           "204": {
