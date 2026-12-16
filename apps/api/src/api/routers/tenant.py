@@ -8,9 +8,10 @@ Owner and Admin.
 
 * `status` and `slug` are read-only here BY DESIGN (FR-050): a body naming
   them is `validation_failed` 422 with an `errors` entry, never a silent
-  ignore. The auto-approval settings are refused the same way -- they move
-  only through spec 005's `app.set_auto_approval`, which audits them as their
-  own action.
+  ignore. The auto-approval settings (spec 005 T024) are accepted on the
+  body but written ONLY through `app.set_auto_approval` -- Owner-only,
+  audited as their own action -- and an Admin naming any of the three is
+  `forbidden` 403 while an Admin naming none keeps the ordinary path.
 * Every change writes exactly ONE `tenant.settings_changed` audit row, in the
   same transaction as the change (FR-039), carrying the changed fields only
   as `{"before": {...}, "after": {...}}`. A PATCH that changes nothing writes
@@ -31,7 +32,14 @@ from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
 from api.problems import problem
 from api.schemas.patch_body import openapi_body, read_patch
-from api.schemas.tenant import TENANT_READ_ONLY, TENANT_WRITABLE, TenantPatch
+from api.schemas.tenant import (
+    AUTO_APPROVAL_FIELDS,
+    TENANT_READ_ONLY,
+    TENANT_WRITABLE,
+    TenantPatch,
+)
+from api.security.security_events import note_refusal
+from py_core.domain.reviews import REVIEWABLE_DIMENSIONS
 
 router = APIRouter(tags=["tenant"])
 
@@ -143,5 +151,43 @@ async def update_tenant(
             "select audit.write($1, 'tenant.settings_changed', 'tenant', $1, $2::jsonb)",
             tenant.tenant_id,
             json.dumps(metadata),
+        )
+
+    # -- spec 005 T024: the auto-approval settings ------------------------
+    # Their own write path, never the column write above: the client grants
+    # on the three columns were revoked (0051), and `app.set_auto_approval`
+    # is Owner-only and audits the change as `tenant.auto_approval_changed`
+    # (FR-011). A body that names none of them never reaches this block, so
+    # an Admin's ordinary PATCH is unaffected.
+    auto = {
+        k: getattr(body, k) for k in AUTO_APPROVAL_FIELDS if k in body.model_fields_set
+    }
+    if auto:
+        if tenant.role != "owner":
+            # The route's role gate admits Admin for the settings it always
+            # had; these three are the Owner's alone. Recorded like every
+            # other role refusal.
+            note_refusal(request, "role_refused", target_tenant=tenant.tenant_id)
+            raise problem(request, "forbidden")
+        if "auto_approve_dimensions" in auto:
+            dims = auto["auto_approve_dimensions"]
+            unknown = sorted(set(dims) - set(REVIEWABLE_DIMENSIONS))
+            if unknown:
+                raise problem(
+                    request,
+                    "validation_failed",
+                    errors=[{"field": "auto_approve_dimensions", "code": "invalid"}],
+                )
+            # The API's slugs become the entity types the function and the
+            # column CHECK validate against.
+            auto["auto_approve_dimensions"] = [REVIEWABLE_DIMENSIONS[d] for d in dims]
+        # Absent keys travel as NULL, which the function reads as "leave
+        # unchanged" -- a partial change touches exactly what it named.
+        await conn.execute(
+            "select app.set_auto_approval($1, $2, $3, $4)",
+            tenant.tenant_id,
+            auto.get("auto_approve_enabled"),
+            auto.get("ai_confidence_threshold"),
+            auto.get("auto_approve_dimensions"),
         )
     return await _settings(request, tenant)

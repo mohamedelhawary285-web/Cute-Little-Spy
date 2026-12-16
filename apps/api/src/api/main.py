@@ -150,6 +150,7 @@ def create_app() -> FastAPI:
         members,
         records,
         regions,
+        reviews,
         tenant,
     )
 
@@ -163,6 +164,12 @@ def create_app() -> FastAPI:
     app.include_router(audit.router)
     app.include_router(invitations.router)
     app.include_router(analysis.router)
+    # spec 005: the review lifecycle. BEFORE market_data/companies/records,
+    # because its literal `/reviews/queue` path must win over the reviews
+    # DIMENSION's parameterised `/reviews/{id}` item route below it -- the
+    # two routers share the `/reviews` prefix by contract, and FastAPI
+    # resolves a literal against a parameter in registration order.
+    app.include_router(reviews.router)
     # Last of the four: its paths are concrete (/prices, /locations), so it
     # shadows nothing above it -- but order is the reason a literal
     # /{dimension} route was rejected, so the ordering stays deliberate.

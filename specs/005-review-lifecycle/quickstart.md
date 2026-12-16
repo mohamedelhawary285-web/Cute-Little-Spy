@@ -50,7 +50,9 @@ observation is still queued.
 ## V7 — The queue and bulk approval (US5 sc.1–3)
 
 Ten AI records above a floor and one field observation: bulk-approve by confidence → ten approvals,
-each with its own entries; the observation untouched. A Viewer on `GET /reviews` → `forbidden` 403.
+each with its own entries; the observation untouched. A Viewer on `GET /reviews/queue` → `forbidden` 403
+(the queue's path is `/reviews/queue`, not the contract table's original `GET /reviews` — that path is
+spec 004's frozen `reviews` dimension; correction recorded in `contracts/http-api.md`).
 
 ## Definition of Done
 

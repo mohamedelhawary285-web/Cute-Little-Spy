@@ -4,6 +4,68 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-15 — spec 005 Wave 3: the review-lifecycle surface, as `draft`
+
+- 3 new operations, all `x-contract-status: draft`. They stay `draft` (not
+  promoted to `stable.txt`) because promotion is a separate deliberate
+  review, and because two behaviours remain pinned to interim database
+  facts: the Field Supervisor's correction request is refused until spec
+  008 wires `app.in_assigned_scope`, and an AI record cannot move through
+  the lifecycle while `tg_*_method_manual_only` (0015) stands — spec 006
+  drops it when the tenant-matched `uploads` FK lands. The routes
+  themselves are exercised against the built schema end to end.
+  - `POST /reviews/{dimension}/{id}/transition` — the lifecycle writer's
+    face over `app.transition_record`; the record's new state in the
+    response.
+  - `GET /reviews/queue` — the queue over `v_review_queue`, with the
+    `state`/`dimension`/`confidence_min`/`method` filters.
+    **Path correction, recorded in `specs/005-review-lifecycle/contracts/
+    http-api.md`:** the contract table said `GET /reviews`, which is spec
+    004's frozen `reviews` DIMENSION (the product-review records list, in
+    this document and the generated client); the queue lives at
+    `/reviews/queue`, registered before the dimension item route so the
+    literal wins the parameterised path.
+  - `POST /reviews/bulk-approve` — a loop over the single-record
+    transition per candidate (research R6); fail-all on any refusal.
+- `PATCH /{dimension}/{id}` bodies of the reviewable dimensions gain the
+  optional request-only `reason` (the approved-edit reason, carried to
+  `app.edit_approved_record`; mandatory under `allow_with_audit`, which
+  the database decides) and the operation declares the approved-path
+  refusals: `forbidden` 403, `invalid_transition` 409.
+- `DELETE /{dimension}/{id}` gains the optional `{reason}` body
+  (mandatory when the row is `approved`, FR-010) and the same two
+  declared refusals; `fx-rates` keeps its header path unchanged.
+  **Review correction, 2026-12-16 (CodeRabbit #5/#8):** the snapshot
+  first published the DELETE body as `required: true` — an optional
+  `reason` property does not make an optional body, and the generated
+  client's DELETE type demanded `body`. The eleven reviewable DELETEs
+  now publish `requestBody.required: false` (the generator honours it:
+  `body?:`), and all three review operations declare their applicable
+  problem responses (403; 404 for the unknown/other-tenant id; the two
+  409s where the writer can return them).
+- `POST /reviews/{dimension}/{id}/transition` admits EVERY member role
+  (review correction, CodeRabbit #4): the matrix's resubmission arm
+  names the original SUBMITTER with no role qualifier, so a submitter
+  demoted to Viewer mid-correction-loop keeps that one arm; every other
+  arm refuses a Viewer in the SQL with the same `forbidden` 403.
+- `POST /reviews/bulk-approve` is bounded per request (review hardening,
+  CodeRabbit #6/#10): the candidate selection locks its rows (`FOR
+  UPDATE`) so a candidate cannot drop below the floor, or move state,
+  between selection and transition, and one request approves at most
+  200 candidates (the list cap) so its transaction stays inside the
+  request budget; the count at the ceiling tells the caller to repeat.
+- `PATCH /tenant` accepts the three auto-approval fields
+  (`auto_approve_enabled`, `ai_confidence_threshold`,
+  `auto_approve_dimensions`) — Owner-only, written through
+  `app.set_auto_approval` (0051), audited as `tenant.auto_approval_changed`.
+  The read model is unchanged.
+- No new problem slugs: `invalid_transition` and
+  `self_approval_forbidden` were reserved by spec 001 §4 and implemented
+  by this wave; the review call sites map `P0002` to the shared
+  `not_found` (NOT the global map's `invitation_invalid`) and `P0013` to
+  `validation_failed`, by SQLSTATE plus call site.
+- `packages/api-client` regenerated: 91 operations, 69 schemas.
+
 ## 2026-12-14 — spec 004 Wave 2: the market-data write surface, as `draft`
 
 - 56 new operations, all `x-contract-status: draft` (spec 004 http-api: "all routes start

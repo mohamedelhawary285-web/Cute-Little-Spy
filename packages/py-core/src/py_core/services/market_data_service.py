@@ -27,15 +27,42 @@ would otherwise inherit an earlier write's base.
 
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import date, datetime
+from decimal import Decimal
 from typing import Any, Mapping
 from uuid import UUID
+
+import asyncpg
 
 from py_core.domain.market_data import DEFAULT_METHOD, Dimension
 from py_core.repositories.base import Connection
 from py_core.repositories.market_data import repository_for
+from py_core.repositories.reviews import translate_review_error
 
 __all__ = ["MarketDataService"]
+
+
+def _jsonable(value: Any) -> Any:
+    """One change value as `app.edit_approved_record`'s JSON can carry it.
+
+    The function casts each value back with the column's own type
+    (0047), so what matters is the TEXT Postgres parses: decimals as
+    fixed-point strings (never a float), dates and timestamps as ISO, a
+    point as WKT -- `extensions.geography` parses `POINT(long lat)`.
+    """
+    if value is None or isinstance(value, (str, int, bool)):
+        return value
+    if isinstance(value, Decimal):
+        return format(value, "f")
+    if isinstance(value, (date, datetime)):
+        return value.isoformat()
+    if isinstance(value, UUID):
+        return str(value)
+    if isinstance(value, tuple):
+        lat, long = value
+        return f"POINT({float(long)} {float(lat)})"
+    raise ValueError(f"cannot carry {type(value).__name__} to an approved edit")
 
 
 class MarketDataService:
@@ -102,10 +129,69 @@ class MarketDataService:
         values: Mapping[str, Any],
         *,
         expected_base_currency: str | None = None,
+        reason: str | None = None,
     ) -> Any:
+        """Edit one record -- spec 004's path, or the controlled approved-edit
+        one when the target is `approved` (spec 005 T022, FR-009).
+
+        The branch is decided by a read of the row's CURRENT state: the
+        direct UPDATE would die on `tg_reviewed_row_lock` (0045) for an
+        approved row, and reading first keeps the refusal attributable to
+        the policy rather than to a trigger. A row that moves between the
+        read and the definer call answers what the contract names: the
+        function's "not approved anymore" is `invalid_transition` 409 (the
+        concurrent-reopen case).
+        """
         self._refuse_review_state(values)
         await self._expect_base(dim, expected_base_currency)
-        return await self._repo(dim).update(entity_id, values)
+        if dim.fx or await self._state_of(dim, entity_id) != "approved":
+            return await self._repo(dim).update(entity_id, values)
+        await self._edit_approved(dim, entity_id, values, reason)
+        return await self._repo(dim).get(entity_id)
+
+    async def _state_of(self, dim: Dimension, entity_id: UUID) -> str | None:
+        """The row's current review_state, or the one refusal path.
+
+        The read takes NO lock, and that is safe against a concurrent
+        approval by DESIGN: the ordinary write that follows it runs as a
+        client session, and `app.tg_reviewed_row_lock` (0045, which added
+        `approved` to the guarded states) refuses a client UPDATE or
+        DELETE of an approved row outright -- so a record that becomes
+        approved between this read and the write is refused with 42501
+        (`forbidden` 403) at the write itself, never modified through the
+        ordinary path. The database is the race's guard; this read only
+        chooses which controlled path to take.
+        """
+        if dim.fx:
+            return None
+        return (await self._repo(dim).get(entity_id))["review_state"]
+
+    async def _edit_approved(
+        self,
+        dim: Dimension,
+        entity_id: UUID,
+        values: Mapping[str, Any],
+        reason: str | None,
+    ) -> None:
+        """`app.edit_approved_record`: the tenant's policy decides what the
+        edit does; the version row, the review entry and the audit entry
+        are written by the function, in this transaction."""
+        changes = {col: _jsonable(value) for col, value in values.items()}
+        try:
+            await self.conn.execute(
+                "select app.edit_approved_record($1, $2, $3::jsonb, $4)",
+                dim.table,
+                entity_id,
+                json.dumps(changes),
+                reason,
+            )
+        except asyncpg.PostgresError as exc:
+            raise translate_review_error(
+                exc,
+                entity_type=dim.table,
+                entity_id=entity_id,
+                tenant_id=self.tenant_id,
+            ) from exc
 
     async def delete(
         self,
@@ -113,6 +199,27 @@ class MarketDataService:
         entity_id: UUID,
         *,
         expected_base_currency: str | None = None,
+        reason: str | None = None,
     ) -> None:
+        """Delete one record -- spec 004's path, or `app.delete_approved_record`
+        when the target is `approved` (spec 005 T022, FR-010: Owner/Admin and
+        a mandatory reason, decided by the function; the route refuses a
+        missing reason first so the answer is the API's own 422 shape)."""
         await self._expect_base(dim, expected_base_currency)
-        await self._repo(dim).delete(entity_id)
+        if dim.fx or await self._state_of(dim, entity_id) != "approved":
+            await self._repo(dim).delete(entity_id)
+            return
+        try:
+            await self.conn.execute(
+                "select app.delete_approved_record($1, $2, $3)",
+                dim.table,
+                entity_id,
+                reason,
+            )
+        except asyncpg.PostgresError as exc:
+            raise translate_review_error(
+                exc,
+                entity_type=dim.table,
+                entity_id=entity_id,
+                tenant_id=self.tenant_id,
+            ) from exc

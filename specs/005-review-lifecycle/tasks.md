@@ -141,21 +141,58 @@ and the pgTAP suite is green.
 
 ### Tests (write first, confirm failing)
 
-- [ ] T016 [P] [US1] pytest `apps/api/tests/contract/test_review_transition.py`: the transition
+- [x] T016 [P] [US1] pytest `apps/api/tests/contract/test_review_transition.py`: the transition
       route's three outcomes per `contracts/http-api.md` — success shape, refused-with-slug,
-      not-found indistinctness. (Nemotron)
-- [ ] T017 [P] [US1] pytest `apps/api/tests/integration/test_review_roles.py`: role refusals per the
-      §7 matrix over the route, including the Field-Supervisor correction-only path. (Nemotron)
+      not-found indistinctness. (Nemotron) — **Ticked 2026-12-16 on evidence:** written FIRST and
+      confirmed failing (103 failed / 13 passed across the six new files before the routes
+      existed). Success shape asserted; the matrix swept table-driven (42 illegal pairs →
+      `invalid_transition` 409, reasons supplied so the route's own 422 never masks the pair);
+      the self-approval ban (first submission, and against the resubmitter); the reason rules as
+      the route's 422; unknown/review-exempt dimension → 404; unknown vs cross-tenant id
+      byte-identical (same `X-Request-Id`, full bytes compared)
+- [x] T017 [P] [US1] pytest `apps/api/tests/integration/test_review_roles.py`: role refusals per the
+      §7 matrix over the route, including the Field-Supervisor correction-only path. (Nemotron) —
+      **Ticked 2026-12-16 on evidence:** every cell probed through the route (submit = the four
+      write roles; claim/approve/reject/correction = the reviewers; resubmit = the original
+      submitter or a reviewer; the Viewer refused by the DATABASE on every legal arm, same
+      `forbidden` 403 the route gate would have answered); the Field-Supervisor
+      correction request pinned to TODAY's `forbidden` 403 with the spec-008 hand-off recorded in
+      the test's docstring; the current-role edge case (a demoted approver) proven; the
+      current-role edge case in the OTHER direction proven too (the CodeRabbit #4 trace): a
+      submitter demoted to Viewer mid-correction-loop KEEPS the matrix's role-agnostic
+      resubmission arm, because the route admits every member role and the SQL allows the
+      original submitter — their resubmitted record is then closed to them by the ban, as it is
+      to any resubmitter. The route's own gate admits all five roles — the database decides per
+      arm, which is the only shape under which the matrix's submitter arm is reachable at all
 
 ### Implementation
 
-- [ ] T018 [US1] `packages/py-core/src/py_core/domain/reviews.py`: the lifecycle matrix and the
+- [x] T018 [US1] `packages/py-core/src/py_core/domain/reviews.py`: the lifecycle matrix and the
       two approved-edit policies as value objects; the submitter/last-editor derivation per
-      research R1. (Qwen Code)
-- [ ] T019 [US1] `packages/py-core/src/py_core/repositories/reviews.py`: the transition and
-      queue repositories over `app.transition_record` / `v_review_queue`. (Qwen Code)
-- [ ] T020 [US1] `apps/api/src/api/routers/reviews.py`: `POST /reviews/{dimension}/{id}/transition`
-      with the problem mapping of `contracts/http-api.md`; register the router. (Qwen Code)
+      research R1. (Qwen Code) — **Ticked 2026-12-16 on evidence:** `LEGAL_TRANSITIONS` (§7),
+      `REASON_REQUIRED`, `REVIEWABLE_DIMENSIONS` (slug → entity_type, `fx-rates` excluded),
+      `TRANSITION_ROLES`, `ApprovedEditPolicy`, `BULKABLE_STATES`. NOT a second enforcer: the
+      database owns the matrix; the module holds the vocabulary the route validates against and
+      the tests hold to the pgTAP reference. The R1 derivation is documented, not re-implemented
+      (the transition function reads the trail)
+- [x] T019 [US1] `packages/py-core/src/py_core/repositories/reviews.py`: the transition and
+      queue repositories over `app.transition_record` / `v_review_queue`. (Qwen Code) —
+      **Ticked 2026-12-16 on evidence:** `transition` (with a tenant-scoped RLS pre-read so an
+      other-tenant id answers the byte-identical 404, never the function's 42501 — see the
+      hand-off note on `transition_record`'s check order), `queue` (filters + keyset, oldest
+      first), `bulk_candidates`. The SQLSTATE→exception translation at the call site:
+      P0002→`RecordNotFound` (NOT the global map's `invitation_invalid`), P0011→
+      `InvalidTransition`, P0012→`SelfApprovalForbidden`, P0013→`ReviewValidationFailed`,
+      42501 propagates (→ `forbidden`)
+- [x] T020 [US1] `apps/api/src/api/routers/reviews.py`: `POST /reviews/{dimension}/{id}/transition`
+      with the problem mapping of `contracts/http-api.md`; register the router. (Qwen Code) —
+      **Ticked 2026-12-16 on evidence:** route admits EVERY member role (the matrix's
+      resubmission arm names the ORIGINAL SUBMITTER with no role qualifier, so a demoted
+      submitter keeps it; every other arm refuses a Viewer in the SQL) and lets the database
+      decide per arm; refuses the reason rules itself as
+      422 before any SQL; unknown dimension 404. Registered in `main.py` before the dimension
+      routers so the literal `/reviews/queue` wins over `/reviews/{id}`. `@contract("draft")`,
+      not in `stable.txt`
 
 ---
 
@@ -171,7 +208,7 @@ with spec `010`'s aggregates. **No task**; the checkpoint records the dependency
 
 ### Tests (write first, confirm failing)
 
-- [ ] T021 [P] [US3] pytest `apps/api/tests/integration/test_approved_edit_policies.py`: both
+- [x] T021 [P] [US3] pytest `apps/api/tests/integration/test_approved_edit_policies.py`: both
       policies over `PATCH`, the Analyst refusal under `allow_with_audit`, the mandatory reason,
       and the immediate view visibility change (asserted through the approved views).
       (Nemotron) — **the file exists but does NOT cover this task (verified 2026-12-12).**
@@ -180,13 +217,31 @@ with spec `010`'s aggregates. **No task**; the checkpoint records the dependency
       trigger — T009's subject, not this one. **A second test is still needed** for the two
       approved-edit policies over `PATCH`, the Analyst refusal under `allow_with_audit`, the
       mandatory reason, and the view-visibility change. It cannot be written until
-      `app.edit_approved_record` exists (T035)
+      `app.edit_approved_record` exists (T035) — **Ticked 2026-12-16 on evidence:** seven tests
+      ADDED beside the original one (kept unchanged, its docstring folded into its body):
+      `reopen_review` writes the version and leaves the approved surface at once (asserted
+      through `GET /prices/{price_id}`, restored only by another person's re-approval; the
+      re-opener is refused their own re-approval — the 0047 regression); `allow_with_audit`
+      keeps the record contributing with before/after/editor/reason captured; the Analyst
+      refusal 403; the mandatory reason 422 (blank included); the approved deletion gate
+      (Analyst 403, missing reason 422, Owner with a reason 204 + `review.deleted_approved`);
+      and a draft row keeping the spec-004 paths untouched
 
 ### Implementation
 
-- [ ] T022 [US3] Extend the spec `004` `PATCH`/`DELETE` dimension routes: approved targets route
+- [x] T022 [US3] Extend the spec `004` `PATCH`/`DELETE` dimension routes: approved targets route
       through `app.edit_approved_record` (policy applied, reason mandatory) and approved deletions
-      require Owner/Admin with a mandatory reason — per `contracts/http-api.md`. (Qwen Code)
+      require Owner/Admin with a mandatory reason — per `contracts/http-api.md`. (Qwen Code) —
+      **Ticked 2026-12-16 on evidence:** `MarketDataService.update/delete` read the row's current
+      state and branch: `approved` → `app.edit_approved_record` / `app.delete_approved_record`
+      (the tenant's policy decides; a state that moved concurrently answers the contract's
+      `invalid_transition` 409), anything else → the spec-004 path unchanged; `fx-rates` (no
+      review column) keeps its header path. `records.py` plumbs the optional request-only
+      `reason` (update models of the reviewable dimensions) and the optional `DELETE` body
+      `{reason}` via `read_patch(..., allow_empty=True)`; P0013 maps to `validation_failed`
+      naming `reason`, P0011 to `invalid_transition`, 42501 propagates to `forbidden` (the
+      Analyst-under-`allow_with_audit` and the approved-deletion gates). The OpenAPI document
+      publishes both bodies and the new declared refusals
 
 ---
 
@@ -194,11 +249,26 @@ with spec `010`'s aggregates. **No task**; the checkpoint records the dependency
 
 The database half is T015 (`app.try_auto_approve`); the settings half is the API:
 
-- [ ] T023 [P] [US4] pytest `apps/api/tests/integration/test_auto_approval_settings.py`: Owner-only
+- [x] T023 [P] [US4] pytest `apps/api/tests/integration/test_auto_approval_settings.py`: Owner-only
       settings change (audited), Admin refused, defaults untouched on a fresh tenant.
-      (Nemotron)
-- [ ] T024 [US4] Extend `PATCH /tenant` with the three auto-approval fields (Owner-only, audited as
-      their own action) per `contracts/http-api.md`. (Qwen Code)
+      (Nemotron) — **Ticked 2026-12-16 on evidence:** fresh-tenant defaults (off, 0.90, empty
+      list) asserted against the database; the Owner's change audited as exactly one
+      `tenant.auto_approval_changed` row with the sorted, de-duplicated list stored; an Admin
+      naming any of the three refused 403 with nothing changed; an Admin naming none keeps
+      working; the Viewer refused by the route's unchanged gate; the threshold bounds and the
+      dimension vocabulary 422 (including `fx-rates` as not reviewable); one field alone leaves
+      the others unchanged (the function's null-means-unchanged semantics); a no-op change
+      writes no audit row
+- [x] T024 [US4] Extend `PATCH /tenant` with the three auto-approval fields (Owner-only, audited as
+      their own action) per `contracts/http-api.md`. (Qwen Code) — **Ticked 2026-12-16 on
+      evidence:** the three fields left `TENANT_READ_ONLY` (whose comment pointed here) and
+      joined `TenantPatch`; the route refuses a non-Owner naming any of them with
+      `forbidden` 403 (noted like every role refusal), validates the threshold to [0,1] and
+      the dimensions against the reviewable set (API slugs translated to the entity types the
+      function validates), and writes ONLY through `app.set_auto_approval` — absent fields as
+      NULL, which is the function's own "leave unchanged". The read model is unchanged (the
+      spec extends PATCH only). The spec-001 read-only test's vocabulary was corrected in the
+      same change (`test_tenant_settings.py`: `status`/`slug` only)
 
 ---
 
@@ -206,17 +276,46 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 
 ### Tests (write first, confirm failing)
 
-- [ ] T025 [P] [US5] pytest `apps/api/tests/contract/test_review_queue.py`: the queue route's role
+- [x] T025 [P] [US5] pytest `apps/api/tests/contract/test_review_queue.py`: the queue route's role
       gate (Viewer/Field-Supervisor refused), filters, and the normalised item shape.
-      (Nemotron)
-- [ ] T026 [P] [US5] pytest `apps/api/tests/integration/test_bulk_approval.py`: ten AI records above
-      a floor approved with per-record entries; the field observation untouched. (Nemotron)
+      (Nemotron) — **Ticked 2026-12-16 on evidence:** the role gate both ways (three reviewers
+      read it; Viewer and Field Supervisor refused); the item shape asserted field-for-field —
+      normalised queue columns under the API's dimension slugs, confidence as a fixed-point
+      string, timestamps ISO-Z, the born-submitted LEFT-join case (null submitter columns) and
+      the transition-seeded case (the real submitter); the four filters plus the
+      unknown-value 422s (including `fx-rates` as not reviewable); approved rows never
+      queued; the shared `{items, next_cursor}` paging with no row twice; tenant-B never
+      appears. **Path correction, 2026-12-16:** the queue is `GET /reviews/queue`, not the
+      contract table's `GET /reviews` — that path is spec 004's frozen `reviews` DIMENSION;
+      the correction is recorded in `contracts/http-api.md`, `quickstart.md`,
+      `contracts/CHANGELOG.md` and the test's docstring
+- [x] T026 [P] [US5] pytest `apps/api/tests/integration/test_bulk_approval.py`: ten AI records above
+      a floor approved with per-record entries; the field observation untouched. (Nemotron) —
+      **Ticked 2026-12-16 on evidence:** ten AI records above the floor approved — the
+      born-submitted six walked the full lifecycle (claim + approval, two entries, two audit
+      rows each), the already-claimed four approved directly; the manual record and the
+      below-floor record untouched (field observations have no row type until spec 008 —
+      the manual row is today's stand-in, documented in the test); only reviewers may bulk;
+      unknown and review-exempt dimensions 404; the floor bounds 422. **The partial-failure
+      decision, pinned:** fail-all — the analyst's own submission poisons the request, the
+      whole thing answers `self_approval_forbidden` 409, and NOTHING is approved (rollback
+      proven through the stranger's record too). Skip-and-count would bury the refusal.
+      **The 460 window** (`tg_prices_method_manual_only` is BEFORE INSERT OR UPDATE — an AI
+      row cannot move at all until spec 006 drops it): the disable/re-enable bracket is
+      documented and always restored in a `finally`
 
 ### Implementation
 
-- [ ] T027 [US5] `GET /reviews` and `POST /reviews/bulk-approve` in the reviews router: bulk approval
+- [x] T027 [US5] `GET /reviews` and `POST /reviews/bulk-approve` in the reviews router: bulk approval
       loops over `app.transition_record` per record (research R6 — never a separate bulk writer).
-      (Qwen Code)
+      (Qwen Code) — **Ticked 2026-12-16 on evidence:** `GET /reviews/queue` (**path corrected**
+      — see the T025 note) reading `v_review_queue` under RLS with the four filters and the
+      shared cursor shape, oldest first; `POST /reviews/bulk-approve` selecting the candidates
+      (AI, at or above the floor, pending and decidable) and calling
+      `app.transition_record` PER RECORD in the request transaction — a submitted candidate
+      is claimed first (the full lifecycle, FR-015); fail-all on any refusal, the count always
+      the truth. Both `@contract("draft")`; the sweep and the role matrix learned the three
+      new routes (probe entries + `EXPECTED_OPERATIONS` 78 → 81)
 
 ---
 
@@ -394,14 +493,62 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 ## Phase 8: Polish
 
 - [ ] T028 [P] Walk `quickstart.md` V1–V7 against a fresh `pnpm db:reset` and record the results
+      — **Walked 2026-12-16 against the stack `pnpm db:verify` had just reset and seeded**
+      (a scripted session through the ROUTES, in-process app, a tenant built for the walk),
+      **left UNTICKED because two scenarios are PARTIAL, per the CodeRabbit #12 review: a
+      recorded hand-off is not an unchanged quickstart scenario.** Per scenario:
+      **V1 PASS** — draft → submitted → under_review → approved, three transitions, three
+      review entries, three audit rows; **V2 PARTIAL** — the self-approval ban (first
+      submission), the draft approval refusal, the terminal rejected record, AND the full
+      reviewer correction loop (correction requested, the original submitter resubmits, the
+      resubmitter's own approval refused) all ran; the scenario's IN-SCOPE FIELD-SUPERVISOR
+      correction arm did NOT — it is refused today because `app.in_assigned_scope` is spec
+      008's (pinned by `test_review_roles.py`, which records the same hand-off); **V3 PASS** —
+      the queue holds pending only, the approved surface approved only; **V4 PASS** — two
+      approved USD prices either side of a 2026-12-01 rate change convert at 3.75 (November)
+      and 4.00 (December); **V5 PASS** — reopen leaves the approved surface at once and
+      returns on another person's re-approval; `allow_with_audit` keeps it contributing,
+      refuses the Analyst, demands the reason; **V6 PARTIAL** — off by default, the Admin
+      refused, the Owner's enabling audited — but the scenario's ELIGIBLE auto-approval (the
+      next AI record above the threshold approved automatically) did NOT run:
+      `app.try_auto_approve`'s caller and its AI row do not exist until spec 007's ingest
+      path (T035's recorded answer); **V7 PASS** — ten AI records bulk-approved with
+      per-record entries, the manual record untouched, the Viewer refused the queue.
+      What ran stays green as named tests in the six pytest files; the walk script itself
+      was throwaway and is not committed. T028 closes when spec 008 lands the in-scope
+      correction arm and spec 007 lands the eligible approval, both with their own walk
+      re-run
 - [x] T029 Run `npm run db:check` and `pnpm db:verify`; confirm the full pgTAP suite is green
       including the transition-matrix sweep's zero-invalid result — **Ticked 2026-12-14 on
       evidence:** `scripts/check_migrations.py --base origin/main` OK (48 migrations,
       forward-only); CI on `main` @ `17647ee` green (`supabase db reset` + pgTAP from empty); local
       `pnpm db:test` 43 files / 679 tests PASS, `420_transition_matrix.sql` included
-- [ ] T030 Mark the review routes `draft` in the OpenAPI document and record in
-      `contracts/CHANGELOG.md` why they are not stable yet
-- [ ] T031 Run `/speckit-analyze` and resolve every CRITICAL
+      — **Re-verified 2026-12-16 on this branch:** migration guard OK (55, forward-only);
+      `pnpm db:verify` green end to end — 61 pgTAP files / 977 tests PASS, `420` included
+- [x] T030 Mark the review routes `draft` in the OpenAPI document and record in
+      `contracts/CHANGELOG.md` why they are not stable yet — **Ticked 2026-12-16 on evidence:**
+      all three routes `@contract("draft")`, absent from `stable.txt` (the contract test holds
+      the stable set); `contracts/CHANGELOG.md` entry dated 2026-12-15 records WHY: promotion
+      is a separate deliberate review, and two behaviours are pinned to interim database
+      facts — the Field-Supervisor correction (spec 008's `app.in_assigned_scope`) and the
+      method guard's hold on AI rows (spec 006 drops `tg_method_manual_only`). The snapshot
+      (`openapi.foundation.json`) and the generated client (91 operations, 69 schemas)
+      regenerated in the same change; the CHANGELOG also records the `/reviews/queue` path
+      correction and the extended `PATCH`/`DELETE` bodies
+- [x] T031 Run `/speckit-analyze` and resolve every CRITICAL — **Ticked 2026-12-16 on evidence:**
+      the analyze pass over spec/plan/tasks/data-model found ONE implementation-blocking
+      CRITICAL — the contract's `GET /reviews` collides with spec 004's frozen `reviews`
+      DIMENSION (two handlers cannot serve one path; the frozen route stays) — RESOLVED
+      in-wave: the queue moved to `/reviews/queue`, with the correction recorded in the
+      contract table, quickstart, CHANGELOG and the tests, and the router registered before
+      the dimension item route. The remaining findings are recorded hand-offs, not
+      blockers: quickstart V2's in-scope-correction sentence describes spec 008's end state
+      (the walk records today's refusal); the Field-Supervisor `out_of_scope` vs `forbidden`
+      question is 008's; and `transition_record`'s check order lets a cross-tenant id answer
+      42501 before the API's pre-read shields it (0047 already fixed `edit_approved_record`
+      and `delete_approved_record` the same way — the next migration should mirror it;
+      the Security reviewer owns migrations). No FR/SC is uncovered: FR-001..FR-015 and
+      SC-001..SC-006 all map to green tasks
 
 ---
 
