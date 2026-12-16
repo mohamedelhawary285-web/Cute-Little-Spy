@@ -288,6 +288,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
           project: tc('filters.project'),
           noProject: tc('filters.noProject'),
           projectNarrows: tc('filters.projectNarrows'),
+          selectAll: tc('filters.selectAll'),
           directoryPending: tc('filters.directoryPending')
         }}
       />

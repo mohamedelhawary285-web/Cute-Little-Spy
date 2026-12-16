@@ -82,6 +82,10 @@ export default async function ComparisonPage({
 
   let response: ComparisonResponse | null = null
   let loadError: string | null = null
+  // US9 sc.7: no competitor selected is a named empty state, not an error.
+  // The API refuses the empty set (comparison_no_competitors), so the route
+  // recognises that one answer instead of rendering it as a failure.
+  let noCompetitors = false
 
   if (!context) {
     return (
@@ -111,8 +115,12 @@ export default async function ComparisonPage({
       }
     })
   } catch (cause) {
-    const problem = cause instanceof ApiError ? cause.problem : null
-    loadError = problem?.detail ?? problem?.title ?? t('loadFailed')
+    if (cause instanceof ApiError && cause.slug === 'comparison_no_competitors') {
+      noCompetitors = true
+    } else {
+      const problem = cause instanceof ApiError ? cause.problem : null
+      loadError = problem?.detail ?? problem?.title ?? t('loadFailed')
+    }
   }
 
   const companies: MatrixCompany[] = (response?.figures?.companies ?? []).map((company) => ({
@@ -140,7 +148,8 @@ export default async function ComparisonPage({
       avg: price?.avg ?? null,
       max: price?.max ?? null,
       index: price?.index ?? null,
-      currency: price?.currency ?? ''
+      currency: price?.currency ?? '',
+      recordsText: price?.records != null ? t('prices.records', { count: price.records }) : null
     }
   })
 
@@ -217,7 +226,7 @@ export default async function ComparisonPage({
         <p className="text-sm text-destructive" role="alert">
           {t('loadFailed')} <span className="text-muted-foreground">{loadError}</span>
         </p>
-      ) : (
+      ) : noCompetitors ? null : (
         <SnapshotStateBanner
           state={bannerState}
           asOfText={computedAtText}
@@ -255,11 +264,14 @@ export default async function ComparisonPage({
           project: t('filters.project'),
           noProject: t('filters.noProject'),
           projectNarrows: t('filters.projectNarrows'),
+          selectAll: t('filters.selectAll'),
           directoryPending: t('filters.directoryPending')
         }}
       />
 
-      {loadError ? null : isComputing ? (
+      {noCompetitors ? (
+        <p className="text-sm text-muted-foreground">{t('selectCompetitors')}</p>
+      ) : loadError ? null : isComputing ? (
         <div className="flex flex-col gap-md" aria-hidden="true">
           <div className="h-40 animate-pulse rounded-lg border bg-card" />
           <div className="h-64 animate-pulse rounded-lg border bg-card" />

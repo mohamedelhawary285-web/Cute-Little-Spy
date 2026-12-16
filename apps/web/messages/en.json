@@ -25,9 +25,11 @@
     "computingTitle": "Working this out for the first time…",
     "computeError": "Recomputation failed: {error}. The last computed values are shown.",
     "noPriorFigure": "No figure for this question yet.",
+    "selectCompetitors": "Select at least one competitor to compare.",
     "filters": {
       "heading": "Filters",
       "competitors": "Competitors",
+      "selectAll": "Select all competitors",
       "competitorsMax": "At most {max} competitors — remove one first",
       "granularity": "Granularity",
       "month": "Month",
@@ -72,6 +74,7 @@
       "avg": "Average",
       "max": "Max",
       "index": "Index",
+      "records": "{count, plural, one {# approved record} other {# approved records}}",
       "unconvertible": "{count, plural, one {# price could not be converted and is excluded from every amount.} other {# prices could not be converted and are excluded from every amount.}}",
       "empty": "No approved prices in this period yet."
     },

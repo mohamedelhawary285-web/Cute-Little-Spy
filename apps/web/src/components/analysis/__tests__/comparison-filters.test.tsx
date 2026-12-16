@@ -32,7 +32,8 @@ const labels: FilterLabels = {
   quarter: 'Quarter',
   year: 'Year',
   periodStart: 'Period',
-  apply: 'Apply'
+  apply: 'Apply',
+  selectAll: 'Select all competitors'
 }
 
 const companies: FilterCompanyOption[] = Array.from({ length: 12 }, (_, index) => ({
@@ -42,10 +43,10 @@ const companies: FilterCompanyOption[] = Array.from({ length: 12 }, (_, index) =
   archived: false
 }))
 
-function renderFilters(selected: string[] = []) {
+function renderFilters(selected: string[] = [], list: FilterCompanyOption[] = companies) {
   render(
     <ComparisonFilters
-      companies={companies}
+      companies={list}
       values={{
         competitorIds: selected,
         granularity: 'month',
@@ -86,6 +87,48 @@ describe('the competitor ceiling', () => {
 
     expect(tenth.checked).toBe(true)
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('select-all caps at the ceiling, stays checked, and clears on the second activation', () => {
+    renderFilters()
+
+    const bulk = () =>
+      screen.getByRole('checkbox', { name: 'Select all competitors' }) as HTMLInputElement
+    const competitorBoxes = () =>
+      screen
+        .getAllByRole('checkbox')
+        .filter((box) => (box.getAttribute('value') ?? '').startsWith('company-'))
+    const checked = () => competitorBoxes().filter((box) => (box as HTMLInputElement).checked)
+
+    fireEvent.click(bulk())
+
+    // Twelve companies means eleven selectable competitors; the shortcut is
+    // capped exactly like an individual eleventh click, never truncated in
+    // silence -- and the box reflects the CAP it made, or it could never clear.
+    expect(checked()).toHaveLength(MAX_COMPETITORS)
+    expect(bulk().checked).toBe(true)
+    expect(screen.getByRole('alert').textContent).toContain(
+      `At most ${MAX_COMPETITORS} competitors`
+    )
+
+    fireEvent.click(bulk())
+    expect(checked()).toHaveLength(0)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('select-all selects and clears the whole set below the ceiling', () => {
+    renderFilters([], companies.slice(0, 4))
+
+    const bulk = () =>
+      screen.getByRole('checkbox', { name: 'Select all competitors' }) as HTMLInputElement
+    fireEvent.click(bulk())
+    expect(
+      screen.getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).checked)
+    ).toHaveLength(4) // the bulk box + three competitors
+    fireEvent.click(bulk())
+    expect(
+      screen.getAllByRole('checkbox').filter((box) => (box as HTMLInputElement).checked)
+    ).toHaveLength(0)
   })
 
   it('still allows removing a selection when the ceiling is reached', () => {

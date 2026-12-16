@@ -73,6 +73,10 @@ export type FilterLabels = {
   project?: string
   noProject?: string
   projectNarrows?: string
+  // One interaction for the whole competitor set (SC-009: a three-competitor
+  // comparison from the landing view in three interactions). Capped at the
+  // same ceiling as individual selection.
+  selectAll?: string
   // Shown INSTEAD of the checkbox list when no competitor option exists, so
   // the control says why it is empty rather than rendering a bare legend.
   directoryPending?: string
@@ -123,6 +127,22 @@ export function ComparisonFilters({
     setSelected(alreadySelected ? selected.filter((entry) => entry !== id) : [...selected, id])
   }
 
+  // The same capped set `toggleAll` can actually select: comparing against
+  // every option would leave the box unchecked at eleven companies (ten are
+  // selected), so a second activation could never clear the selection.
+  const capped = selectable.slice(0, MAX_COMPETITORS)
+  const allSelected = capped.length > 0 && capped.every((company) => selected.includes(company.id))
+
+  function toggleAll(event: ChangeEvent<HTMLInputElement>) {
+    if (!event.target.checked) {
+      setSelected([])
+      setCeiling(false)
+      return
+    }
+    setSelected(capped.map((company) => company.id))
+    setCeiling(selectable.length > MAX_COMPETITORS)
+  }
+
   function apply(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
@@ -158,6 +178,17 @@ export function ComparisonFilters({
 
       <fieldset className="flex flex-col gap-xs">
         <legend className="mb-xs text-xs text-muted-foreground">{labels.competitors}</legend>
+        {labels.selectAll && selectable.length > 1 ? (
+          <label className="flex items-center gap-xs text-sm">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={toggleAll}
+              className="size-4 accent-(--color-primary)"
+            />
+            <span>{labels.selectAll}</span>
+          </label>
+        ) : null}
         {selectable.length === 0 ? (
           // An empty option list is a STATE, not an absence. Rendering `null`
           // here left a legend with nothing under it: the reader cannot tell a

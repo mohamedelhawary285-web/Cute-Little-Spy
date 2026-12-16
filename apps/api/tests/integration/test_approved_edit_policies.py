@@ -270,6 +270,90 @@ async def test_a_draft_record_keeps_the_spec_004_paths(api, policy_world, proble
     assert r.status_code == 204, r.text
 
 
+# T057's analysis half (US11 sc.3-4): the two policies seen through the
+# FIGURES, not only through the approved market-data surface above.
+
+
+async def _comparison(api, w):
+    r = await api.get(
+        "/analysis/comparison",
+        headers=w["h"]["owner"],
+        params={
+            "competitor_ids": [str(w["refs"]["company"])],
+            "granularity": "month",
+            "period_start": "2026-12-01",
+        },
+    )
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def _publish(op, tenant, filters):
+    """The warm pass the worker would run: publishes the snapshot."""
+    await op.execute(
+        "select app.analysis_compute($1, 'comparison'::app.analysis_view_kind, $2::jsonb)",
+        tenant,
+        json.dumps(filters),
+    )
+
+
+@pytest.mark.parametrize(
+    ("policy", "role", "body", "records", "avg"),
+    [
+        ("reopen_review", "admin", {"amount": "11.0000"}, 0, None),
+        (
+            "allow_with_audit",
+            "owner",
+            {"amount": "12.0000", "reason": "verified"},
+            1,
+            12.0,
+        ),
+    ],
+)
+async def test_an_approved_edit_policy_seen_through_the_figure(
+    api, policy_world, policy, role, body, records, avg
+):
+    """US11 sc.3-4: the edit marks the figure stale and the stale answer keeps
+    the last good values; the next computation drops (reopen) or keeps
+    (allow-with-audit) the record."""
+    w = policy_world
+    tenant, price, company = w["a"], w["refs"]["price"], str(w["refs"]["company"])
+    await _policy(w["op"], tenant, policy)
+    cold = await _comparison(api, w)
+    await _publish(w["op"], tenant, cold["filters"])
+    published = await _comparison(api, w)
+    assert published["state"] == "fresh"
+    assert published["figures"]["prices"][company]["records"] == 1
+
+    r = await _patch(api, w, role, price, body)
+    assert r.status_code == 200, r.text
+    stale_at = await w["op"].fetchval(
+        "select stale_at from public.analysis_snapshots"
+        " where tenant_id = $1 and view_kind = 'comparison'"
+        " order by computed_at desc, id limit 1",
+        tenant,
+    )
+    assert stale_at is not None, "the edit must mark the figure stale"
+
+    served = await _comparison(api, w)
+    assert served["state"] == "stale"
+    assert served["stale_since"] is not None
+    assert served["computed_at"] == published["computed_at"], "the old as-of is kept"
+    assert (
+        served["figures"] == published["figures"]
+    ), "stale keeps the last good figures"
+
+    await _publish(w["op"], tenant, served["filters"])
+    final = await _comparison(api, w)
+    assert final["state"] == "fresh"
+    assert final["record_counts"]["prices"] == records
+    if records:
+        assert final["figures"]["prices"][company]["records"] == records
+        assert float(final["figures"]["prices"][company]["avg"]) == avg
+    else:
+        assert company not in final["figures"]["prices"]
+
+
 # ---------------------------------------------------------------------------
 # The original T057 test, unchanged (spec 010): the grant layer is the
 # reachable refusal for a client's review_state UPDATE, and the trigger's
