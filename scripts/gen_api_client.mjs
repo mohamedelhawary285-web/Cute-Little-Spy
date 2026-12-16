@@ -333,13 +333,14 @@ for (const operation of operations) {
   if (operation.requestBody) {
     const schema =
       operation.requestBody.content?.['application/json']?.schema ?? {type: 'object'}
-    // `requestBody.required` is part of the published contract: an
-    // optional body (spec 005's reviewable-dimension DELETE, where a
-    // bodyless request is conformant for non-approved rows) becomes an
-    // optional `body` member. The runtime path below already treats an
-    // absent body as absent; only the type disagreed.
-    const optional = operation.requestBody.required ? '' : '?'
-    lines.push(`    body${optional}: ${tsType(schema)}`)
+    // The body's TYPE is a required member of `Operations` even when the
+    // contract makes the body itself optional (spec 005's
+    // reviewable-dimension DELETE): a consumer can always extract it
+    // with `Operations[K] extends {body: infer B}` — an optional member
+    // breaks that match — and the caller's right to OMIT the body is
+    // expressed per operation in `OperationInit` below, through
+    // `OptionalBodyOperations`.
+    lines.push(`    body: ${tsType(schema)}`)
   }
   lines.push(`    response: ${operation.response ? tsType(operation.response) : 'unknown'}`)
   lines.push(`    responseStatus: ${operation.responseStatus}`)
@@ -348,6 +349,17 @@ for (const operation of operations) {
 lines.push('}')
 lines.push('')
 lines.push('export type OperationId = keyof Operations')
+lines.push('')
+// The operations whose contract makes the request body optional
+// (`requestBody.required` false). `OperationInit` relaxes `body` to an
+// optional member for exactly these; `Operations` itself keeps it required.
+const optionalBodyIds = operations
+  .filter((operation) => operation.requestBody && !operation.requestBody.required)
+  .map((operation) => `'${operation.operationId}'`)
+lines.push('/** Operations whose request body the contract marks optional. */')
+lines.push(
+  `export type OptionalBodyOperations = ${optionalBodyIds.length > 0 ? optionalBodyIds.join(' | ') : 'never'}`
+)
 lines.push('')
 lines.push(`/**
  * The request arguments of one operation, DERIVED from \`Operations[K]\` rather
@@ -358,11 +370,16 @@ lines.push(`/**
  * \`headers\` is the one field that is not the contract's alone: the declared
  * headers keep their types through the intersection, and any further header
  * (an Authorization bearer, a request id) is still accepted.
+ *
+ * \`body\` is optional here for the operations in \`OptionalBodyOperations\`
+ * and keeps its \`Operations\` modifier everywhere else.
  */`)
 lines.push(
   'export type OperationInit<K extends OperationId> = Omit<Operations[K],',
 )
-lines.push("  'method' | 'path' | 'contractStatus' | 'response' | 'responseStatus'> & {")
+lines.push("  'method' | 'path' | 'contractStatus' | 'response' | 'responseStatus'")
+lines.push("  | (K extends OptionalBodyOperations ? 'body' : never)> &")
+lines.push("  (K extends OptionalBodyOperations ? Partial<Pick<Operations[K], 'body' & keyof Operations[K]>> : unknown) & {")
 lines.push('  headers?: Record<string, string>')
 lines.push('}')
 lines.push('')

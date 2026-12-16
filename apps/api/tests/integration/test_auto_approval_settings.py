@@ -208,6 +208,31 @@ async def test_one_field_alone_leaves_the_others_unchanged(api, ten_world):
     assert (enabled, threshold, dims) == (True, Decimal("0.90"), [])
 
 
+async def test_falsy_values_reach_the_setter_rather_than_reading_as_omitted(
+    api, ten_world
+):
+    """Fields are picked by PRESENCE in the body, not truthiness: a
+    threshold of 0 and an emptied dimension list are real changes, and
+    must not fall into the function's null-means-unchanged arm."""
+    w = ten_world
+    r = await _patch(
+        api,
+        w,
+        "owner",
+        {"ai_confidence_threshold": "0.75", "auto_approve_dimensions": ["prices"]},
+    )
+    assert r.status_code == 200, r.text
+    r = await _patch(
+        api,
+        w,
+        "owner",
+        {"ai_confidence_threshold": "0", "auto_approve_dimensions": []},
+    )
+    assert r.status_code == 200, r.text
+    _, threshold, dims = await _settings(w)
+    assert (threshold, dims) == (Decimal("0"), [])
+
+
 async def test_disabling_is_the_same_audited_action(api, ten_world):
     """FR-011: enabling AND disabling are audited the same way; a call that
     changes nothing writes nothing."""

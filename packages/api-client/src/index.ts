@@ -1410,7 +1410,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1423,7 +1423,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1449,7 +1449,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1462,7 +1462,7 @@ export interface Operations {
     pathParams: {
     "location_id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1475,7 +1475,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1488,7 +1488,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1501,7 +1501,7 @@ export interface Operations {
     pathParams: {
     "price_id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1514,7 +1514,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1537,7 +1537,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1550,7 +1550,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -1563,7 +1563,7 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    body?: {
+    body: {
   "reason"?: string | null
 }
     response: unknown
@@ -2349,6 +2349,9 @@ export interface Operations {
 
 export type OperationId = keyof Operations
 
+/** Operations whose request body the contract marks optional. */
+export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_revenue_revenue__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
+
 /**
  * The request arguments of one operation, DERIVED from `Operations[K]` rather
  * than restated by hand. A query parameter the contract does not declare, or
@@ -2358,9 +2361,14 @@ export type OperationId = keyof Operations
  * `headers` is the one field that is not the contract's alone: the declared
  * headers keep their types through the intersection, and any further header
  * (an Authorization bearer, a request id) is still accepted.
+ *
+ * `body` is optional here for the operations in `OptionalBodyOperations`
+ * and keeps its `Operations` modifier everywhere else.
  */
 export type OperationInit<K extends OperationId> = Omit<Operations[K],
-  'method' | 'path' | 'contractStatus' | 'response' | 'responseStatus'> & {
+  'method' | 'path' | 'contractStatus' | 'response' | 'responseStatus'
+  | (K extends OptionalBodyOperations ? 'body' : never)> &
+  (K extends OptionalBodyOperations ? Partial<Pick<Operations[K], 'body' & keyof Operations[K]>> : unknown) & {
   headers?: Record<string, string>
 }
 
