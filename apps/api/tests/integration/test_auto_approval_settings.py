@@ -123,6 +123,31 @@ async def test_an_admin_sending_any_of_the_three_is_refused(
     assert await w["audit_rows"](w["a"], "tenant.auto_approval_changed") == []
 
 
+async def test_an_admin_refusal_rolls_back_the_ordinary_field_written_first(
+    api, ten_world, problem_json
+):
+    """The ordinary column write runs BEFORE the Owner check, in the same
+    request transaction. The 403 must undo it: every 4xx rolls the request
+    back, so the rename and its `tenant.settings_changed` row never land."""
+    w = ten_world
+    before = await w["op"].fetchval(
+        "select name from public.tenants where id = $1", w["a"]
+    )
+    r = await _patch(
+        api,
+        w,
+        "admin",
+        {"name": f"Renamed {uuid.uuid4().hex[:6]}", "auto_approve_enabled": True},
+    )
+    problem_json(r, 403, "forbidden")
+    after = await w["op"].fetchval(
+        "select name from public.tenants where id = $1", w["a"]
+    )
+    assert after == before
+    assert (await _settings(w))[0] is False
+    assert await w["audit_rows"](w["a"], "tenant.settings_changed") == []
+
+
 async def test_an_admin_sending_only_the_existing_fields_keeps_working(api, ten_world):
     """The contract's other arm: the PATCH route is still Owner+Admin for
     the settings it always had."""
