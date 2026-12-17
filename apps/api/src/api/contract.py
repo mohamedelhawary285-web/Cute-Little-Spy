@@ -16,6 +16,8 @@ from typing import Any, Callable, Literal
 from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
+from api.problems import PROBLEMS
+
 __all__ = [
     "CONTRACTS_DIR",
     "contract",
@@ -217,12 +219,11 @@ def _publish_route_rules(doc: dict[str, Any]) -> None:
             for status, slugs in sorted(problems.items()):
                 described = _problem_schema(slugs)
                 if status == "422":
-                    described = {
-                        "oneOf": [
-                            {"$ref": "#/components/schemas/ValidationProblem"},
-                            described,
-                        ]
-                    }
+                    # The unified 422 already admits every 422 slug of the
+                    # catalogue (see _publish_validation_problem); overwriting
+                    # it with a route-local oneOf would re-narrow it to a set
+                    # the route does not actually honour.
+                    continue
                 responses[status] = {
                     "description": ", ".join(slugs)
                     if status != "422"
@@ -259,17 +260,42 @@ _PROBLEM_SCHEMA: dict[str, Any] = {
 }
 
 
+#: Every catalogue slug whose status is 422 except `validation_failed`, which
+#: has its own richer schema. A 422 is one of these or the validation problem.
+_422_PROBLEM_SLUGS: list[str] = sorted(
+    slug
+    for slug, status in PROBLEMS.items()
+    if status == 422 and slug != "validation_failed"
+)
+
+
 def _publish_validation_problem(doc: dict[str, Any]) -> None:
-    """Every operation that validates input declares the 422 it really sends."""
+    """Every operation that validates input declares the 422 it really sends.
+
+    The body is `oneOf` the validation problem (field-level `errors`) or any
+    other 422 slug of the catalogue. The second branch is what was missing:
+    a route answering `cross_tenant_reference`, `analysis_period_invalid` or
+    `expected_base_currency_required` with 422 published only the validation
+    shape, so a schema-checking client (Schemathesis) rightly called it a
+    violation. The branches cannot both match: `validation_failed` is
+    excluded from the problem branch, and the validation branch requires
+    `errors`.
+    """
     schemas = doc.setdefault("components", {}).setdefault("schemas", {})
     schemas.pop("HTTPValidationError", None)
     schemas.pop("ValidationError", None)
     schemas["ValidationProblem"] = _PROBLEM_SCHEMA
+    schemas["Problem"] = _ANY_PROBLEM
     response = {
-        "description": "Validation failed",
+        "description": "Validation failed, or a named 422 problem",
         "content": {
             "application/problem+json": {
-                "schema": {"$ref": "#/components/schemas/ValidationProblem"}
+                "schema": {
+                    "oneOf": [
+                        {"$ref": "#/components/schemas/ValidationProblem"},
+                        _problem_schema(_422_PROBLEM_SLUGS),
+                    ]
+                }
             }
         },
     }

@@ -189,4 +189,4 @@ The quickest way to see US1, US2, US5 and US6 with your own eyes, after `pnpm db
       items (Pro plan, protection enabled, breached password refused on all three password-setting
       paths) tracked to Gate 3 / R1, where they are blocking**
 - [ ] `/speckit-analyze` reports zero CRITICAL issues; `/speckit-converge` shows no unbuilt work
-- [ ] E2E journeys for US1 – US6 carried forward into specs `002` and `003`, as listed in §3.4
+- [x] E2E journeys for US1 – US6 carried forward into specs `002` and `003`, as listed in §3.4

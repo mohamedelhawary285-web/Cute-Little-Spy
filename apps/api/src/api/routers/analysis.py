@@ -359,7 +359,7 @@ async def _serve(
 
 
 @router.get("/analysis/comparison", summary="Unified market comparison")
-@contract("draft")
+@contract("stable")
 async def comparison(
     request: Request,
     response: Response,
@@ -438,7 +438,7 @@ async def comparison(
     # client-drift job able to see it.
     response_model=ExecutiveResponse,
 )
-@contract("draft")
+@contract("stable")
 async def executive_dashboard(
     request: Request,
     response: Response,

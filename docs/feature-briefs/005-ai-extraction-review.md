@@ -41,3 +41,11 @@ human edits; review of a 10-record document takes under 2 minutes.
 - PDFs: send pages as text + page images for scanned/Arabic documents; chunk long documents.
 - Table `ai_usage` (tenant_id, job_id, model, input/output tokens, cost estimate).
 - Evaluation script runs the sample set in CI (nightly) and reports accuracy.
+
+## Carried obligations from specs 004/005/010
+
+Obligations this brief's spec (`007-ai-extraction`) inherits from earlier specs. Each is one item
+with its source; none is a requirement to implement in this brief.
+
+- **Provide the caller of `app.try_auto_approve` and the first real AI row** (spec 005 T035, `specs/005-review-lifecycle/tasks.md:389-394`; `supabase/tests/460_auto_approval.sql`).
+- **Re-run spec 005 quickstart V6**, which closes part of spec 005 T028 (`specs/005-review-lifecycle/quickstart.md:43-48`; spec 005 T028, `specs/005-review-lifecycle/tasks.md`).

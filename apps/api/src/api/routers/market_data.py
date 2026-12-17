@@ -121,7 +121,7 @@ def _state_arg(state: str) -> str | None:
 
 
 @router.get("/prices", summary="List approved prices")
-@contract("draft")
+@contract("stable")
 async def list_prices(
     request: Request,
     tenant: Annotated[TenantContext, _member()],
@@ -209,7 +209,7 @@ async def list_prices(
 
 
 @router.get("/prices/{price_id}", summary="Read one approved price")
-@contract("draft")
+@contract("stable")
 async def read_price(
     request: Request,
     price_id: UUID,
@@ -239,7 +239,7 @@ async def read_price(
 
 
 @router.get("/locations", summary="List approved locations")
-@contract("draft")
+@contract("stable")
 async def list_locations(
     request: Request,
     tenant: Annotated[TenantContext, _member()],
@@ -297,7 +297,7 @@ async def list_locations(
 
 
 @router.get("/locations/{location_id}", summary="Read one approved location")
-@contract("draft")
+@contract("stable")
 async def read_location(
     request: Request,
     location_id: UUID,

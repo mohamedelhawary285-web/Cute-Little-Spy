@@ -47,3 +47,71 @@ POST /invitations
 POST /invitations/{id}/resend
 DELETE /invitations/{id}
 POST /invitations/accept
+
+# 2.9 Analysis - spec 010 (promoted 2026-12-17, T091)
+GET /analysis/comparison
+GET /analysis/dashboard/executive
+
+# 2.10 Market data - spec 004 (promoted 2026-12-17, T035): twelve resources
+# (the eleven dimensions + companies) x five operations. The review-lifecycle
+# routes of spec 005 stay `draft` -- see contracts/CHANGELOG.md.
+GET /companies
+POST /companies
+GET /companies/{id}
+PATCH /companies/{id}
+DELETE /companies/{id}
+GET /features
+POST /features
+GET /features/{id}
+PATCH /features/{id}
+DELETE /features/{id}
+GET /fx-rates
+POST /fx-rates
+GET /fx-rates/{id}
+PATCH /fx-rates/{id}
+DELETE /fx-rates/{id}
+GET /headcount
+POST /headcount
+GET /headcount/{id}
+PATCH /headcount/{id}
+DELETE /headcount/{id}
+GET /locations
+POST /locations
+GET /locations/{location_id}
+PATCH /locations/{location_id}
+DELETE /locations/{location_id}
+GET /market-share
+POST /market-share
+GET /market-share/{id}
+PATCH /market-share/{id}
+DELETE /market-share/{id}
+GET /messaging
+POST /messaging
+GET /messaging/{id}
+PATCH /messaging/{id}
+DELETE /messaging/{id}
+GET /prices
+POST /prices
+GET /prices/{price_id}
+PATCH /prices/{price_id}
+DELETE /prices/{price_id}
+GET /products
+POST /products
+GET /products/{id}
+PATCH /products/{id}
+DELETE /products/{id}
+GET /revenue
+POST /revenue
+GET /revenue/{id}
+PATCH /revenue/{id}
+DELETE /revenue/{id}
+GET /reviews
+POST /reviews
+GET /reviews/{id}
+PATCH /reviews/{id}
+DELETE /reviews/{id}
+GET /store-images
+POST /store-images
+GET /store-images/{id}
+PATCH /store-images/{id}
+DELETE /store-images/{id}

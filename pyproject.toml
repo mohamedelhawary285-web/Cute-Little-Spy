@@ -34,7 +34,7 @@ package = false
 # developer had just formatted -- a gate that fails for a reason nobody changed.
 # Moving it is a deliberate commit that reformats the tree in the same change.
 [dependency-groups]
-dev = ["ruff==0.5.6"]
+dev = ["ruff==0.5.6", "pytest-cov"]
 
 # Only for a run that collects more than one member at once (e.g.
 # `uv run pytest apps/api apps/worker`, or an IDE runner started at the root):

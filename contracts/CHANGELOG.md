@@ -4,7 +4,36 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
-## 2026-12-15 — spec 005 Wave 3: the review-lifecycle surface, as `draft`
+## 2026-12-17 - Wave 5a contract freeze: market data and analysis promoted to `stable`
+
+- **62 operations promoted from `draft` to `stable`** in one deliberate
+  freeze (`stable.txt`, the operation decorators, the regenerated
+  `openapi.foundation.json` and `packages/api-client`):
+  - 60 market-data operations (spec 004 T035): `companies` and the eleven
+    dimensions, five operations each (list, read, create, update, delete),
+    including the pre-existing `/prices` and `/locations` reads that shared
+    their templates.
+  - `GET /analysis/comparison` and `GET /analysis/dashboard/executive`
+    (spec 010 T091), now that their tables and RLS exist and their pgTAP
+    files pass.
+- **The three review-lifecycle operations of spec 005 stay `draft`** --
+  `GET /reviews/queue`, `POST /reviews/bulk-approve` and
+  `POST /reviews/{dimension}/{id}/transition`. This is a decision, not an
+  omission: two behaviours are still pinned to interim facts owned by later
+  specs. The in-scope Field Supervisor correction needs spec 008's
+  `app.in_assigned_scope`, and an eligible AI auto-approval needs spec 007's
+  first AI row. Their carried obligations are recorded in the input briefs
+  (`docs/feature-briefs/005-ai-extraction-review.md` and
+  `011-field-operations.md`).
+- **The two reserved problem slugs are discharged.** `self_approval_forbidden`
+  and `invalid_transition` were reserved by spec 001 `http-api.md` §4 for spec
+  005; spec 005 implemented both, and they appear in the frozen document on
+  the operations that can return them. No new slug is introduced by this
+  freeze.
+- `contracts/not_implemented.txt` is unchanged: the only stable operations not
+  implemented are still the five invitation operations of spec 002.
+
+## 2026-12-15 - spec 005 Wave 3: the review-lifecycle surface, as `draft`
 
 - 3 new operations, all `x-contract-status: draft`. They stay `draft` (not
   promoted to `stable.txt`) because promotion is a separate deliberate

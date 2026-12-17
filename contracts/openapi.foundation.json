@@ -1060,6 +1060,7 @@
             "title": "Confidence"
           },
           "count": {
+            "maximum": 2147483647.0,
             "minimum": 0.0,
             "title": "Count",
             "type": "integer"
@@ -3545,18 +3546,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Unified market comparison",
         "tags": [
           "analysis"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/analysis/dashboard/executive": {
@@ -3671,18 +3703,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "The executive KPI set",
         "tags": [
           "analysis"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/assignments": {
@@ -3773,11 +3836,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List assignments",
@@ -3826,11 +3920,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Grant an assignment",
@@ -3875,11 +4000,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Revoke an assignment",
@@ -4059,11 +4215,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read the tenant's audit log",
@@ -4094,11 +4281,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Magic Link",
@@ -4129,11 +4347,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Password Reset",
@@ -4171,11 +4420,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Sign In",
@@ -4245,18 +4525,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List companies",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_company_companies_post",
@@ -4409,18 +4720,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of companies (always draft)",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/companies/{id}": {
@@ -4529,18 +4871,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of companies",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_company_companies__id__get",
@@ -4582,18 +4955,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of companies",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_company_companies__id__patch",
@@ -4810,18 +5214,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of companies",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/features": {
@@ -4918,18 +5353,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List features",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_feature_features_post",
@@ -5058,18 +5524,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of features (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/features/{id}": {
@@ -5178,18 +5675,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of features",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_feature_features__id__get",
@@ -5231,18 +5759,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of features",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_feature_features__id__patch",
@@ -5430,18 +5989,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of features",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/fx-rates": {
@@ -5521,18 +6111,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List fx-rates",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_fx_rate_fx_rates_post",
@@ -5701,7 +6322,18 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/expected_base_currency_required"
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
                               ]
                             }
                           }
@@ -5712,14 +6344,14 @@
                 }
               }
             },
-            "description": "Validation failed, or expected_base_currency_required"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of fx-rates (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/fx-rates/{id}": {
@@ -5802,7 +6434,18 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/expected_base_currency_required"
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
                               ]
                             }
                           }
@@ -5813,14 +6456,14 @@
                 }
               }
             },
-            "description": "Validation failed, or expected_base_currency_required"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of fx-rates",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_fx_rate_fx_rates__id__get",
@@ -5862,18 +6505,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of fx-rates",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_fx_rate_fx_rates__id__patch",
@@ -6049,7 +6723,18 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/expected_base_currency_required"
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
                               ]
                             }
                           }
@@ -6060,14 +6745,14 @@
                 }
               }
             },
-            "description": "Validation failed, or expected_base_currency_required"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of fx-rates",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/headcount": {
@@ -6147,18 +6832,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List headcount",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_headcount_headcount_post",
@@ -6210,6 +6926,7 @@
                     "title": "Confidence"
                   },
                   "count": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "title": "Count",
                     "type": "integer"
@@ -6276,18 +6993,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of headcount (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/headcount/{id}": {
@@ -6396,18 +7144,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of headcount",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_headcount_headcount__id__get",
@@ -6449,18 +7228,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of headcount",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_headcount_headcount__id__patch",
@@ -6517,6 +7327,7 @@
                     "title": "Confidence"
                   },
                   "count": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "title": "Count",
                     "type": "integer"
@@ -6636,18 +7447,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of headcount",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/healthz": {
@@ -6760,11 +7602,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           },
           "501": {
             "content": {
@@ -6819,11 +7692,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           },
           "501": {
             "content": {
@@ -6867,11 +7771,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           },
           "501": {
             "content": {
@@ -6921,11 +7856,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           },
           "501": {
             "content": {
@@ -6982,11 +7948,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           },
           "501": {
             "content": {
@@ -7087,18 +8084,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List approved locations",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_location_locations_post",
@@ -7318,18 +8346,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of locations (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/locations/{location_id}": {
@@ -7438,18 +8497,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of locations",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_location_locations__location_id__get",
@@ -7510,18 +8600,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one approved location",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_location_locations__location_id__patch",
@@ -7804,18 +8925,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of locations",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/market-share": {
@@ -7929,18 +9081,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List market-share",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_market_share_market_share_post",
@@ -8156,18 +9339,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of market-share (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/market-share/{id}": {
@@ -8276,18 +9490,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of market-share",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_market_share_market_share__id__get",
@@ -8329,18 +9574,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of market-share",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_market_share_market_share__id__patch",
@@ -8564,18 +9840,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of market-share",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/me": {
@@ -8669,11 +9976,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Update my profile",
@@ -8743,11 +10081,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List the tenant's members",
@@ -8791,11 +10160,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Transfer ownership to another member",
@@ -8835,15 +10235,69 @@
           "204": {
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "not_found"
+          },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Remove a member",
@@ -8898,15 +10352,69 @@
             },
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "not_found"
+          },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Change a member's role",
@@ -9010,18 +10518,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List messaging",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_messaging_messaging_post",
@@ -9153,18 +10692,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of messaging (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/messaging/{id}": {
@@ -9273,18 +10843,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of messaging",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_messaging_messaging__id__get",
@@ -9326,18 +10927,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of messaging",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_messaging_messaging__id__patch",
@@ -9527,18 +11159,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of messaging",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/prices": {
@@ -9635,18 +11298,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List approved prices",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_price_prices_post",
@@ -9778,18 +11472,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of prices (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/prices/{price_id}": {
@@ -9898,18 +11623,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of prices",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_price_prices__price_id__get",
@@ -9970,18 +11726,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one approved price",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_price_prices__price_id__patch",
@@ -10170,18 +11957,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of prices",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/products": {
@@ -10261,18 +12079,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List products",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_product_products_post",
@@ -10405,18 +12254,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of products (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/products/{id}": {
@@ -10525,18 +12405,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of products",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_product_products__id__get",
@@ -10578,18 +12489,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of products",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_product_products__id__patch",
@@ -10780,18 +12722,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of products",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/readyz": {
@@ -10898,11 +12871,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List the tenant's regions",
@@ -10951,11 +12955,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create a region",
@@ -10999,11 +13034,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete a region",
@@ -11062,11 +13128,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Rename or re-parent a region",
@@ -11170,18 +13267,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List revenue",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_revenue_revenue_post",
@@ -11314,18 +13442,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of revenue (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/revenue/{id}": {
@@ -11434,18 +13593,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of revenue",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_revenue_revenue__id__get",
@@ -11487,18 +13677,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of revenue",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_revenue_revenue__id__patch",
@@ -11688,18 +13909,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of revenue",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/reviews": {
@@ -11796,18 +14048,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List reviews",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_review_reviews_post",
@@ -11945,18 +14228,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of reviews (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/reviews/bulk-approve": {
@@ -12099,11 +14413,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Bulk-approve AI records by confidence",
@@ -12264,11 +14609,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "The review queue",
@@ -12441,11 +14817,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Move one record's review state",
@@ -12561,18 +14968,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of reviews",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_review_reviews__id__get",
@@ -12614,18 +15052,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of reviews",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_review_reviews__id__patch",
@@ -12822,18 +15291,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of reviews",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/store-images": {
@@ -12930,18 +15430,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "List store-images",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_store_image_store_images_post",
@@ -13067,18 +15598,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Create one of store-images (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/store-images/{id}": {
@@ -13187,18 +15749,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Delete one of store-images",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_store_image_store_images__id__get",
@@ -13240,18 +15833,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read one of store-images",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_store_image_store_images__id__patch",
@@ -13436,18 +16060,49 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Edit one of store-images",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/tenant": {
@@ -13483,11 +16138,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Read tenant settings",
@@ -13610,11 +16296,42 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/assignment_role_invalid",
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/comparison_no_competitors",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/cross_tenant_reference",
+                                "/problems/expected_base_currency_required",
+                                "/problems/market_share_subject_invalid",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/region_hierarchy_invalid",
+                                "/problems/review_state_not_writable"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or a named 422 problem"
           }
         },
         "summary": "Update tenant settings",

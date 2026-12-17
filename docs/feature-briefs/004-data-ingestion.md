@@ -40,3 +40,13 @@ User stories:
 - Worker parsers: polars or pandas + openpyxl (spreadsheets), PyMuPDF (PDF text/images), Pillow +
   EXIF (GPS). Arabic text encoding handled (UTF-8, Windows-1256 detection for CSV).
 - Nearest-branch match via PostGIS `ST_DWithin` (default 150 m).
+
+## Carried obligations from specs 004/005/010
+
+Obligations this brief's spec (`006-ingestion-and-mapping`) inherits from earlier specs. Each is
+one item with its source; none is a requirement to implement in this brief.
+
+- **Drop or relax `app.tg_method_manual_only` once `uploads` exists** (spec 004 T004/T023; `supabase/tests/295_market_data_provenance.sql`; `supabase/migrations/0015_market_data_enums.sql:31`).
+- **Add the `user_assignments` → `locations` composite FK and drop `CHECK (location_id IS NULL)`** (decision D40, `docs/open-items.md`; spec 004 T016).
+- **Replace the test-only trigger disable/re-enable bracket with real AI rows** (`apps/api/tests/integration/test_bulk_approval.py:48-78`; `supabase/tests/460_auto_approval.sql:29-31`).
+- **This is one of the two reasons spec 005's review routes stay `draft`** (spec 005 T030, `specs/005-review-lifecycle/tasks.md`).

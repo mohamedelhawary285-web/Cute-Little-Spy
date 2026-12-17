@@ -87,7 +87,13 @@ async def list_members(
     return MemberPage(items=[Member(**r) for r in items], next_cursor=next_cursor)
 
 
-@router.patch("/members/{user_id}", summary="Change a member's role")
+@router.patch(
+    "/members/{user_id}",
+    summary="Change a member's role",
+    # An id that is not a member of this tenant answers 404; the contract must
+    # say so rather than let the response go undocumented.
+    openapi_extra={"x-problems": {"404": ["not_found"]}},
+)
 @contract("stable")
 async def change_member_role(
     request: Request,
@@ -104,6 +110,7 @@ async def change_member_role(
     summary="Remove a member",
     status_code=204,
     response_class=Response,
+    openapi_extra={"x-problems": {"404": ["not_found"]}},
 )
 @contract("stable")
 async def remove_member(

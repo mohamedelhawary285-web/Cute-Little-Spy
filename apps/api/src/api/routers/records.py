@@ -243,7 +243,7 @@ def register_crud(
     added: list[str] = []
 
     def add(func: Any, route: str, method: str, **kw: Any) -> None:
-        contract("draft")(func)
+        contract("stable")(func)
         target.add_api_route(route, func, methods=[method], name=func.__name__, **kw)
         added.append(func.__name__)
 
