@@ -358,7 +358,22 @@ async def _serve(
     }
 
 
-@router.get("/analysis/comparison", summary="Unified market comparison")
+@router.get(
+    "/analysis/comparison",
+    summary="Unified market comparison",
+    # The named 422s this route answers besides `validation_failed`; the
+    # document publishes exactly these, never another route's.
+    openapi_extra={
+        "x-problems": {
+            "422": [
+                "analysis_granularity_invalid",
+                "analysis_period_invalid",
+                "comparison_too_many_competitors",
+                "comparison_no_competitors",
+            ]
+        }
+    },
+)
 @contract("stable")
 async def comparison(
     request: Request,
@@ -437,6 +452,15 @@ async def comparison(
     # different envelope -- with every gate still green and no type, test or
     # client-drift job able to see it.
     response_model=ExecutiveResponse,
+    openapi_extra={
+        "x-problems": {
+            "422": [
+                "analysis_granularity_invalid",
+                "analysis_period_invalid",
+                "comparison_too_many_competitors",
+            ]
+        }
+    },
 )
 @contract("stable")
 async def executive_dashboard(

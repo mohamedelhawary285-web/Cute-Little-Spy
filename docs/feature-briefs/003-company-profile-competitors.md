@@ -80,8 +80,10 @@ not-a-member one.
 
 The invitation lifecycle is carried in brief 002.
 
-**Precondition:** an existing account created by invitation; a wrong password; a magic-link
-request; a redirect target that is not on the published allow-list.
+**Precondition:** an existing account created by invitation that holds **two active
+memberships**, in two tenants whose seeded records are distinguishable (step 4 switches tenants
+and the visible data must change completely); a wrong password; a magic-link request; a redirect
+target that is not on the published allow-list.
 
 **Steps:**
 1. Sign in with a wrong password. Repeat with an address that has no account.
@@ -90,8 +92,9 @@ request; a redirect target that is not on the published allow-list.
 4. Sign in successfully, then switch tenants with the tenant switcher.
 5. Sign out.
 6. Attempt a sign-in that redirects to an unlisted destination.
-7. Make eleven wrong-password attempts for one address within the hour, then the same against an
-   address with no account.
+7. In a fresh throttle window (no earlier attempt against either address), make eleven
+   wrong-password attempts for one existing address, then eleven against an unknown address that
+   has also had none.
 
 **Expected outcome:** 2 is one identical message for both; 3 no longer signs anyone in; 4 changes
 the visible data completely; 6 is refused; 7's eleventh attempt is refused with the retry delay,

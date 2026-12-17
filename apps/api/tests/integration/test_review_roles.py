@@ -369,3 +369,32 @@ async def test_the_role_is_read_at_call_time(api, rev_world, problem_json):
         api, w, "analyst", "prices", submitted, {"to_state": "under_review"}
     )
     problem_json(r, 403, "forbidden")
+
+
+async def test_a_viewer_sees_the_same_404_for_a_cross_tenant_id(
+    api, rev_world, problem_json
+):
+    """The Viewer is the one role with no visibility pre-read, so this is the
+    only path that reaches `app.transition_record` with a foreign id. Since
+    0056 it answers P0002, mapped to the same 404 as an unminted uuid -- status,
+    content type and body bytes, under one X-Request-Id so `instance` matches.
+    """
+    w = rev_world
+    foreign = w["b_refs"]["company"]
+    headers = {**w["h"]["viewer"], "X-Request-Id": f"rv-viewer-{uuid.uuid4()}"}
+
+    async def send(entity_id) -> object:
+        return await api.post(
+            rv.path("companies", entity_id),
+            headers=headers,
+            json={"to_state": "submitted"},
+        )
+
+    cross, blind = await send(foreign), await send(uuid.uuid4())
+    problem_json(cross, 404, "not_found", must_not_contain=[str(w["b"]), str(foreign)])
+    assert (cross.status_code, cross.headers.get("content-type"), cross.content) == (
+        blind.status_code,
+        blind.headers.get("content-type"),
+        blind.content,
+    )
+    assert await rv.state_of(w["op"], "companies", foreign) == "approved"

@@ -84,16 +84,18 @@ with no assignment; data in a region outside the branch to be assigned.
 2. As the supervisor, list everything you can reach.
 3. As the Admin, try to assign scope at an individual store.
 4. As the Admin, withdraw the region assignment.
-5. As the supervisor, take the next action.
+5. As the supervisor, repeat step 2's branch-scoped listing in the same session.
 6. As the Admin, assign again, then change the supervisor's role to Viewer.
 7. Return them to Field Supervisor.
 8. As the Admin, set a region's parent to one of its own descendants; then create a ninth level.
 
 **Expected outcome:** step 2 lists the assigned region and everything beneath it, and nothing
 outside; step 3 is refused with the specific documented reason (store-level scope arrives with the
-store information in a later phase), not a generic failure; step 5 is refused on the very next
-action and the withdrawn assignment stays on record; step 6 withdraws every assignment with one
-audit row each; step 7 restores nothing; step 8 is refused for the cycle and then for the depth.
+store information in a later phase), not a generic failure; step 5 no longer returns the withdrawn
+branch's data -- the contract's answer for a Field Supervisor outside their assigned scope is
+`out_of_scope` 403 (spec 001 http-api §4), never a silent widening -- and the withdrawn assignment
+stays on record; step 6 withdraws every assignment with one audit row each; step 7 restores
+nothing; step 8 is refused for the cycle and then for the depth.
 
 **EN/AR:** runs twice, `en` (LTR) and `ar` (RTL); the `ar` run asserts `ar.json[key]` for each label
 and `dir="rtl"`, including the refusal reasons, which come from the translation files and not from
@@ -109,12 +111,13 @@ English server text.
 3. Promote the second member to Owner, then remove one of the two Owners.
 4. Transfer ownership to an Admin member.
 5. As the Company Admin, try to remove an Owner, then to change their role.
-6. With two Owners again, remove both from two sessions at the same moment.
+6. With two confirmed Owners again, open one Owner session for each; in each session remove the
+   signed-in Owner, both at the same moment.
 
 **Expected outcome:** 1 and 2 are refused with the last-Owner reason; 3 succeeds and one Owner
 remains; 4 succeeds with an Owner present at every instant (promote before demote); 5 is refused
-for both actions - Admins administer everyone except Owners; 6 leaves exactly one success and a
-tenant that still has an Owner.
+for both actions - Admins administer everyone except Owners; 6 leaves exactly one success and one
+last-Owner refusal, with exactly one Owner remaining (the concurrent pair never removes both).
 
 **EN/AR:** runs twice, `en` (LTR) and `ar` (RTL); the `ar` run asserts `ar.json[key]` for each label
 and `dir="rtl"`, and the last-Owner refusal is checked in Arabic, not as an English string.

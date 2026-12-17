@@ -32,6 +32,18 @@ changes the decorator, `stable.txt`, `not_implemented.txt` or
   freeze.
 - `contracts/not_implemented.txt` is unchanged: the only stable operations not
   implemented are still the five invitation operations of spec 002.
+- **422 bodies are published per operation**: the validation problem, or the
+  named 422 slugs that operation itself declares (`x-problems`). An operation
+  that cannot answer `expected_base_currency_required` no longer advertises it.
+- **The promotion gate, stated in full.** The constitution's rule is that a
+  route is `stable` once its tables and RLS exist, and both conditions hold
+  (the five analysis pgTAP files pass). The automated US9-US14 verification is
+  the wave-4 record: `uv run pytest apps/api` **1488 passed / 4 skipped** and
+  pgTAP **61 files / 977 tests** (`specs/010-comparison-and-dashboard/tasks.md`
+  T059's tick), plus the web e2e suite in both locales. **The manual V1-V15
+  walk (T095) is still open and is NOT part of this promotion gate**: it
+  verifies the whole spec's behaviour, not the frozen shapes of two read
+  operations.
 
 ## 2026-12-15 - spec 005 Wave 3: the review-lifecycle surface, as `draft`
 

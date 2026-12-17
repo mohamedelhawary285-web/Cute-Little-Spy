@@ -119,6 +119,11 @@ _FX_PROBLEMS = {
     "409": ["base_currency_moved"],
     "422": ["expected_base_currency_required"],
 }
+#: The named 422s EVERY market-data write can answer: a parent id from another
+#: tenant (the composite FKs) and a provenance method whose writer does not
+#: exist yet (0015's manual-only trigger). Declared per operation so the
+#: document never advertises another route's slug.
+_WRITE_422 = ["cross_tenant_reference", "provenance_method_not_yet_supported"]
 
 #: market-share: exactly one non-null subject (FR-009). Inside `allOf` so the
 #: generated client keeps the shared properties (a top-level `oneOf` becomes a
@@ -190,6 +195,10 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
     schema = extra["requestBody"]["content"]["application/json"]["schema"]
     properties = schema.get("properties", {})
     _tighten_decimals(properties)
+    # Per operation: only what THIS write can answer.
+    problems: dict[str, list[str]] = {"422": list(_WRITE_422)}
+    if dim.slug == "market-share":
+        problems["422"].append("market_share_subject_invalid")
     if dim.fx:
         schema["required"] = [*schema.get("required", []), "expected_base_currency"]
         # Non-null: a null expectation cannot authorize the write (0055).
@@ -198,7 +207,8 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
             "pattern": r"^[A-Z]{3}$",
             "description": "The base currency this rate was computed against.",
         }
-        extra["x-problems"] = _FX_PROBLEMS
+        problems["409"] = ["base_currency_moved"]
+        problems["422"].append("expected_base_currency_required")
     if dim.geo:
         schema.setdefault("allOf", []).append(_POINT)
         schema["description"] = (
@@ -218,7 +228,9 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         # approved-edit policies, so the edit can also answer the
         # Analyst-under-`allow_with_audit` refusal and the
         # concurrent-reopen 409.
-        extra["x-problems"] = {"403": ["forbidden"], "409": ["invalid_transition"]}
+        problems["403"] = ["forbidden"]
+        problems["409"] = ["invalid_transition"]
+    extra["x-problems"] = problems
     return extra
 
 
