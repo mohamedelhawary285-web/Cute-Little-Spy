@@ -267,7 +267,13 @@ async def update_region(
     return RegionOut(**_out(row))
 
 
-@router.delete("/regions/{id}", summary="Delete a region", status_code=204)
+@router.delete(
+    "/regions/{id}",
+    summary="Delete a region",
+    status_code=204,
+    # A region with children or assignments is a RESTRICT refusal.
+    openapi_extra={"x-problems": {"409": ["region_in_use"]}},
+)
 @contract("stable")
 async def delete_region(
     request: Request,

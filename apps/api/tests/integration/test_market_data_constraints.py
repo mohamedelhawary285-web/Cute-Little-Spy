@@ -18,8 +18,10 @@ Written first, against the contract; paths from `_market_data_fixtures.py`.
 
 from __future__ import annotations
 
+import json
 import uuid
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
 from _market_data_fixtures import (
@@ -44,6 +46,23 @@ async def api(jwks):
 async def md_world(token_factory):
     async with world(token_factory) as w:
         yield w
+
+
+CONTRACTS = Path(__file__).resolve().parents[4] / "contracts"
+
+
+def assert_published(method: str, path: str, status: int, slug: str) -> None:
+    """The operation's published response for `status` names `slug`.
+
+    The same schema-text check `test_market_data_crud.py` uses: the workspace
+    carries no standalone JSON-Schema validator, and the regression is that the
+    slug appeared nowhere in the document at all.
+    """
+    doc = json.loads((CONTRACTS / "openapi.foundation.json").read_text("utf-8"))
+    published = json.dumps(doc["paths"][path][method]["responses"][str(status)])
+    assert (
+        f"/problems/{slug}" in published
+    ), f"{method.upper()} {path} answers {slug} but its {status} does not publish it"
 
 
 # ---------------------------------------------------------------------------
@@ -155,12 +174,14 @@ async def test_a_second_own_company_is_refused(api, md_world, problem_json) -> N
         PATHS["companies"], headers=h, json=create_body("companies", {}, kind="own")
     )
     problem_json(r, 409, "own_company_exists")
+    assert_published("post", "/companies", 409, "own_company_exists")
     # "`kind` change own<->competitor audited; own-uniqueness still enforced"
     competitor = await create(api, w, "companies")
     r = await api.patch(
         f"{PATHS['companies']}/{competitor['id']}", headers=h, json={"kind": "own"}
     )
     problem_json(r, 409, "own_company_exists")
+    assert_published("patch", "/companies/{id}", 409, "own_company_exists")
     assert (
         await w["op"].fetchval(
             "select count(*) from public.companies where tenant_id = $1 and kind = 'own'",
@@ -180,6 +201,7 @@ async def test_a_company_with_products_cannot_be_deleted(
     await create(api, w, "products", **{"company_id": company["id"]})
     r = await api.delete(f"{PATHS['companies']}/{company['id']}", headers=h)
     problem_json(r, 409, "company_in_use")
+    assert_published("delete", "/companies/{id}", 409, "company_in_use")
     assert await w["op"].fetchval(
         "select exists (select 1 from public.companies where id = $1)",
         uuid.UUID(company["id"]),
@@ -202,6 +224,7 @@ async def test_a_duplicate_sku_is_refused(api, md_world, problem_json) -> None:
         PATHS["products"], headers=h, json=create_body("products", w["refs"], sku=sku)
     )
     problem_json(r, 409, "duplicate_sku")
+    assert_published("post", "/products", 409, "duplicate_sku")
     assert await w["count"]("products") == before
     # The key is (tenant_id, company_id, sku): another company may reuse it.
     other = await create(api, w, "companies")
@@ -220,6 +243,7 @@ async def test_a_duplicate_fx_rate_is_refused(api, md_world, problem_json) -> No
         409,
         "duplicate_fx_rate",
     )
+    assert_published("post", "/fx-rates", 409, "duplicate_fx_rate")
     assert await w["count"]("fx-rates") == before
 
 

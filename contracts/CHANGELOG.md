@@ -35,6 +35,11 @@ changes the decorator, `stable.txt`, `not_implemented.txt` or
 - **422 bodies are published per operation**: the validation problem, or the
   named 422 slugs that operation itself declares (`x-problems`). An operation
   that cannot answer `expected_base_currency_required` no longer advertises it.
+- **409 bodies declared per operation**: each write publishes the named 409s it
+  can answer (`own_company_exists`, `duplicate_sku`, `duplicate_fx_rate`,
+  `base_currency_moved`, `company_in_use`, `region_in_use`,
+  `invalid_transition`, and the mapper's generic `conflict`), merged with what
+  the operation already declared rather than overwriting it.
 - **The promotion gate, stated in full.** The constitution's rule is that a
   route is `stable` once its tables and RLS exist, and both conditions hold
   (the five analysis pgTAP files pass). The automated US9-US14 verification is

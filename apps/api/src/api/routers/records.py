@@ -203,6 +203,12 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         problems["422"].append("cross_tenant_reference")
     if dim.slug == "market-share":
         problems["422"].append("market_share_subject_invalid")
+    if dim.slug == "companies":
+        # companies_own_unique_per_tenant, on create or kind -> own.
+        problems["409"] = ["own_company_exists"]
+    if dim.slug == "products":
+        # products_*_sku_key.
+        problems["409"] = ["duplicate_sku"]
     if dim.fx:
         schema["required"] = [*schema.get("required", []), "expected_base_currency"]
         # Non-null: a null expectation cannot authorize the write (0055).
@@ -211,7 +217,9 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
             "pattern": r"^[A-Z]{3}$",
             "description": "The base currency this rate was computed against.",
         }
-        problems["409"] = ["base_currency_moved"]
+        # base_currency_moved (P0023) and the (tenant, currency, valid_from)
+        # unique key.
+        problems["409"] = ["base_currency_moved", "duplicate_fx_rate"]
         problems["422"].append("expected_base_currency_required")
     if dim.geo:
         schema.setdefault("allOf", []).append(_POINT)
@@ -233,7 +241,9 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         # Analyst-under-`allow_with_audit` refusal and the
         # concurrent-reopen 409.
         problems["403"] = ["forbidden"]
-        problems["409"] = ["invalid_transition"]
+        # Merged, not overwritten: a companies/products PATCH can answer its
+        # uniqueness 409 AND the approved-path invalid_transition.
+        problems.setdefault("409", []).append("invalid_transition")
     extra["x-problems"] = problems
     return extra
 
@@ -429,7 +439,16 @@ def register_crud(
                 # spec 005 T022: an approved target answers the approved-path
                 # refusals too -- the reason rule (422 carries the
                 # ValidationProblem already) and the Owner/Admin gate (403).
-                "x-problems": {"403": ["forbidden"], "409": ["invalid_transition"]},
+                # company_in_use is companies' RESTRICT parent; `conflict` is
+                # the mapper's fallback for any other blocked parent.
+                "x-problems": {
+                    "403": ["forbidden"],
+                    "409": [
+                        "invalid_transition",
+                        "conflict",
+                        *(["company_in_use"] if dim.slug == "companies" else []),
+                    ],
+                },
             }
         ),
     )
