@@ -18,8 +18,10 @@ ignored".
 
 from __future__ import annotations
 
+import json
 import uuid
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -37,6 +39,8 @@ from _market_data_fixtures import (
     patch_body,
     world,
 )
+
+CONTRACTS = Path(__file__).resolve().parents[4] / "contracts"
 
 #: C18: without `review_state` these two read `v_approved_*`, so an analyst's
 #: fresh draft is invisible there; the editing surface is `review_state=any`.
@@ -114,12 +118,18 @@ async def test_review_state_in_a_body_is_refused(
     w, h = md_world, md_world["h"]["analyst"]
     before = await w["count"](res)
     body = create_body(res, w["refs"], review_state=value)
-    problem_json(
-        await api.post(PATHS[res], headers=h, json=body),
-        422,
-        "review_state_not_writable",
-    )
+    r = await api.post(PATHS[res], headers=h, json=body)
+    problem_json(r, 422, "review_state_not_writable")
     assert await w["count"](res) == before
+
+    if res == "prices":
+        # The published 422 must admit the slug the route really answers.
+        # Before wave 5a it published only the validation shape, so this
+        # response matched neither branch. (The workspace has no standalone
+        # JSON-Schema validator; the schema text is the assertion.)
+        doc = json.loads((CONTRACTS / "openapi.foundation.json").read_text("utf-8"))
+        published = json.dumps(doc["paths"]["/prices"]["post"]["responses"]["422"])
+        assert "/problems/review_state_not_writable" in published
 
     # PATCH: "`review_state` not editable here (spec `005`)" -- same slug.
     row = await create(api, w, res)

@@ -119,11 +119,13 @@ _FX_PROBLEMS = {
     "409": ["base_currency_moved"],
     "422": ["expected_base_currency_required"],
 }
-#: The named 422s EVERY market-data write can answer: a parent id from another
-#: tenant (the composite FKs) and a provenance method whose writer does not
-#: exist yet (0015's manual-only trigger). Declared per operation so the
-#: document never advertises another route's slug.
-_WRITE_422 = ["cross_tenant_reference", "provenance_method_not_yet_supported"]
+#: The named 422s EVERY market-data write can answer: a body naming
+#: `review_state` (refused by `read_body` before validation) and a provenance
+#: method whose writer does not exist yet (0015's manual-only trigger).
+#: Declared per operation so the document never advertises another route's
+#: slug. `cross_tenant_reference` is added per dimension below -- `companies`
+#: has no composite FK to another tenant-owned table, so it cannot answer it.
+_WRITE_422 = ["review_state_not_writable", "provenance_method_not_yet_supported"]
 
 #: market-share: exactly one non-null subject (FR-009). Inside `allOf` so the
 #: generated client keeps the shared properties (a top-level `oneOf` becomes a
@@ -197,6 +199,8 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
     _tighten_decimals(properties)
     # Per operation: only what THIS write can answer.
     problems: dict[str, list[str]] = {"422": list(_WRITE_422)}
+    if dim.slug != "companies":
+        problems["422"].append("cross_tenant_reference")
     if dim.slug == "market-share":
         problems["422"].append("market_share_subject_invalid")
     if dim.fx:

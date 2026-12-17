@@ -4489,7 +4489,7 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
+                                "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported"
                               ]
                             }
@@ -4501,7 +4501,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported"
           }
         },
         "summary": "Create one of companies (always draft)",
@@ -4911,7 +4911,7 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
+                                "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported"
                               ]
                             }
@@ -4923,7 +4923,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported"
           }
         },
         "summary": "Edit one of companies",
@@ -5180,8 +5180,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -5192,7 +5193,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of features (always draft)",
@@ -5573,8 +5574,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -5585,7 +5587,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of features",
@@ -5852,8 +5854,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
+                                "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
                                 "/problems/expected_base_currency_required"
                               ]
                             }
@@ -5865,7 +5868,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported, expected_base_currency_required"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, expected_base_currency_required"
           }
         },
         "summary": "Create one of fx-rates (always draft)",
@@ -6202,8 +6205,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
+                                "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
                                 "/problems/expected_base_currency_required"
                               ]
                             }
@@ -6215,7 +6219,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported, expected_base_currency_required"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, expected_base_currency_required"
           }
         },
         "summary": "Edit one of fx-rates",
@@ -6445,8 +6449,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -6457,7 +6462,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of headcount (always draft)",
@@ -6827,8 +6832,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -6839,7 +6845,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of headcount",
@@ -7530,8 +7536,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -7542,7 +7549,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of locations (always draft)",
@@ -8037,8 +8044,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -8049,7 +8057,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of locations",
@@ -8410,8 +8418,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
+                                "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
                                 "/problems/market_share_subject_invalid"
                               ]
                             }
@@ -8423,7 +8432,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported, market_share_subject_invalid"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid"
           }
         },
         "summary": "Create one of market-share (always draft)",
@@ -8840,8 +8849,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
+                                "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
                                 "/problems/market_share_subject_invalid"
                               ]
                             }
@@ -8853,7 +8863,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported, market_share_subject_invalid"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid"
           }
         },
         "summary": "Edit one of market-share",
@@ -9497,8 +9507,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -9509,7 +9520,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of messaging (always draft)",
@@ -9892,8 +9903,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -9904,7 +9916,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of messaging",
@@ -10164,8 +10176,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -10176,7 +10189,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of prices (always draft)",
@@ -10577,8 +10590,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -10589,7 +10603,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of prices",
@@ -10833,8 +10847,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -10845,7 +10860,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of products (always draft)",
@@ -11229,8 +11244,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -11241,7 +11257,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of products",
@@ -11824,8 +11840,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -11836,7 +11853,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of revenue (always draft)",
@@ -12219,8 +12236,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -12231,7 +12249,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of revenue",
@@ -12497,8 +12515,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -12509,7 +12528,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of reviews (always draft)",
@@ -13395,8 +13414,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -13407,7 +13427,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of reviews",
@@ -13661,8 +13681,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -13673,7 +13694,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of store-images (always draft)",
@@ -14051,8 +14072,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/cross_tenant_reference",
-                                "/problems/provenance_method_not_yet_supported"
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
                               ]
                             }
                           }
@@ -14063,7 +14085,7 @@
                 }
               }
             },
-            "description": "Validation failed, or cross_tenant_reference, provenance_method_not_yet_supported"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of store-images",
