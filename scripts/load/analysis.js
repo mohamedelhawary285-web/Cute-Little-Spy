@@ -7,21 +7,28 @@
  * run without `worker.main.run` would measure stale re-reads:
  *
  *   pnpm run db:reset && pnpm run db:provision && pnpm run db:seed:scale
- *   uv run --package api python scripts/live_api_server.py      # staging tenant
+ *   LIVE_TENANT_SLUG=staging-scale \
+ *   LIVE_USER_EMAIL=staging-owner@staging.example \
+ *   LIVE_COMPETITORS='Staging Competitor 01,Staging Competitor 02,Staging Competitor 03,Staging Competitor 04,Staging Competitor 05,Staging Competitor 06,Staging Competitor 07,Staging Competitor 08,Staging Competitor 09,Staging Competitor 10,Staging Competitor 11,Staging Competitor 12,Staging Competitor 13,Staging Competitor 14,Staging Competitor 15,Staging Competitor 16,Staging Competitor 17,Staging Competitor 18,Staging Competitor 19,Staging Competitor 20' \
+ *     uv run --package api python scripts/live_api_server.py
  *   uv run --package worker worker                              # its own terminal
  *   k6 run -e HANDOFF_PATH=<handoff.json> -e API_BASE_URL=http://127.0.0.1:8000 \
  *          scripts/load/analysis.js
  *
  * Local GoTrue signs HS256 only and the API accepts RS256 only, so the
- * harness's minted token is the one credential that works. Pass all 20
- * competitors in LIVE_COMPETITORS: the cold scenario rotates through them.
+ * harness's minted token is the one credential that works. The 20 competitor
+ * names are the staging seed's (`Staging Competitor NN`); `live_api_server.py`
+ * splits LIVE_COMPETITORS on commas and strips each name, so the quoted list
+ * matches the seed exactly. The cold scenario rotates through them.
  *
  * Every success criterion is a k6 threshold, so a miss exits non-zero:
  *   SC-001  dashboard p95 < 2 s
  *   SC-002  six-company comparison p95 < 2 s
  *   SC-003  95% of repeat reads of an unchanged filter set < 1 s
- *   SC-013  first-time filter set p95 < 5 s AND no request over 5 s
- *           (past the bound the API answers `state: computing`, never holds)
+ *   SC-013  first-time filter set p95 < 5 s AND no request over 5 s, and every
+ *           first answer carries figures -- `computing` FAILS this run. The
+ *           bound's mechanics (a forced timeout, then a later read) are covered
+ *           by apps/api/tests/integration/test_inline_compute_timeout.py.
  * plus `checks: rate==1` and `http_req_failed: rate==0`, so a fast 401, a
  * transport failure or a wrong state cannot pass.
  */
@@ -124,13 +131,14 @@ function requireFresh(response, label) {
 function requireColdState(response, label) {
   check(response, {
     [`${label}: answers 200`]: (r) => r.status === 200,
-    [`${label}: stale keeps figures, or computing has none`]: (r) => {
+    // At the staging volume a first-time question must be COMPUTED, not merely
+    // registered: `computing` is a fast born-stale answer too, so accepting it
+    // would let a run with no figures at all pass SC-013. The forced-timeout
+    // behaviour is covered by test_inline_compute_timeout.py, not here.
+    [`${label}: figures present at scale volume`]: (r) => {
       if (r.status !== 200 || r.body == null) return false
       const state = r.json('state')
-      const figures = r.json('figures')
-      if (state === 'stale') return figures != null
-      if (state === 'computing') return figures == null
-      return false
+      return (state === 'stale' || state === 'fresh') && r.json('figures') != null
     }
   })
 }
@@ -229,8 +237,7 @@ export function cold(data) {
   if (response.status === 200 && response.body != null) {
     const state = response.json('state')
     const figures = response.json('figures')
-    const honest =
-      (state === 'stale' && figures != null) || (state === 'computing' && figures == null)
+    const honest = (state === 'stale' || state === 'fresh') && figures != null
     if (!honest) {
       console.log(
         `cold n=${n} state=${state} figures=${figures == null ? figures : 'object'} ` +
