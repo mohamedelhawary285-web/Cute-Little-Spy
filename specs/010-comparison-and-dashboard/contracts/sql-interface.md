@@ -23,7 +23,7 @@ alter table public.tenants add column timezone text not null default 'Asia/Riyad
 ```
 
 - Validated by `app.tg_tenants_timezone_valid()`, `BEFORE INSERT OR UPDATE`, against
-  `pg_catalog.pg_timezone_names`. Raises `P0020` / `tenant_timezone_invalid`. A `CHECK` cannot do
+  `pg_catalog.pg_timezone_names`. Raises `P0020`, which the API answers as `validation_failed` 422 with `errors: [{field: "timezone", code: "invalid"}]` (no dedicated slug; decision 2026-12-19). A `CHECK` cannot do
   this — it would need a subquery.
 - Added in a **new** migration. `0005_foundation_tenants.sql` is on `origin/main` and is not edited.
 - Joins the tenant-settings column grant beside `default_locale` and `base_currency`, so an Admin
@@ -269,7 +269,7 @@ not SQLSTATE alone.
 
 | SQLSTATE | Raised by / constraint | Problem slug | HTTP |
 |---|---|---|---|
-| `P0020` | `app.tg_tenants_timezone_valid()` | `tenant_timezone_invalid` | 422 |
+| `P0020` | `app.tg_tenants_timezone_valid()` | `validation_failed` *(existing slug, reused; `errors: [{field: "timezone", code: "invalid"}]`)* | 422 |
 | `P0021` | `app.analysis_*` on a non-active tenant | `tenant_suspended` *(existing slug, reused)* | 423 |
 | `P0022` | `app.analysis_period_bounds` on an unsupported granularity or a non-period-start date | `analysis_period_invalid` | 422 |
 | `42501` | `app.analysis_compute`'s caller guard (§5 rule 1) — an end user with no analysis role in `p_tenant_id` | `forbidden` *(existing slug, reused)* | 403 |

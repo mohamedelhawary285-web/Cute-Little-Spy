@@ -55,7 +55,7 @@ alter table public.tenants
 ```
 
 Validated by a `BEFORE INSERT OR UPDATE` trigger, `app.tg_tenants_timezone_valid()`, which raises
-`P0020` `tenant_timezone_invalid` unless the value appears in `pg_catalog.pg_timezone_names`. A
+`P0020` (answered by the API as `validation_failed` 422 with `errors: [{field: "timezone", code: "invalid"}]`) unless the value appears in `pg_catalog.pg_timezone_names`. A
 `CHECK` cannot do this: the test requires a subquery, which `CHECK` forbids (research R9).
 
 **Forward-only.** `public.tenants` was created by migration `0005`, which is on `origin/main`. That

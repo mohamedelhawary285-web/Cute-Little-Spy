@@ -48,7 +48,7 @@ select is((select timezone from public.tenants where id = :'acme'),
 select throws_ok(
   format($$update public.tenants set timezone = 'Mars/Olympus_Mons' where id = %L$$, :'acme'),
   'P0020'::char(5), NULL::text,
-  'a timezone absent from pg_timezone_names is refused P0020 (tenant_timezone_invalid)'::text);
+  'a timezone absent from pg_timezone_names is refused P0020 (the API answers validation_failed, field timezone)'::text);
 
 -- ---------------------------------------------------------------------------
 -- 3-6. the four-policy convention on both tables (house rule 5,

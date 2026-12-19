@@ -129,7 +129,7 @@ and the response is **not** truncated to ten.
 
 Each granularity resolves against `tenants.timezone`. A `period_start` that is not the first day of
 its period is refused with `analysis_period_invalid`. Set a tenant's timezone to an invalid value and
-confirm `tenant_timezone_invalid` 422. Confirm a period boundary resolves in the tenant's timezone,
+confirm `validation_failed` 422 with `errors: [{field: "timezone", code: "invalid"}]`. Confirm a period boundary resolves in the tenant's timezone,
 not UTC.
 
 ### V12 — Cold request and the inline bound (FR-030, SC-013)

@@ -146,7 +146,8 @@ The quickest way to see US1, US2, US5 and US6 with your own eyes, after `pnpm db
    tenant's status.
 3. **Omit the header** — `GET /members` without `X-Tenant-Id`. Expect **400
    `tenant_header_missing`**, never a default tenant.
-4. **Cross the boundary** — `GET /regions/{a-region-id-from-tenant-B}` with tenant A's header.
+4. **Cross the boundary** — `PATCH /regions/{a-region-id-from-tenant-B}` (any valid body, e.g.
+   `{"name_en": "probe"}`) with tenant A's header; there is no `GET /regions/{id}`.
    Expect **404 `not_found`**, and the same body as for a UUID that was never issued. Then, as a
    platform admin, read `security_events`: the refusal is there. Read tenant B's `GET /audit-log`:
    it is not.
