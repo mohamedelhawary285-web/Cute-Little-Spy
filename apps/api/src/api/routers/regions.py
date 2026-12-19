@@ -179,7 +179,11 @@ async def list_regions(
 
 
 @router.post(
-    "/regions", summary="Create a region", status_code=201, response_model=RegionOut
+    "/regions",
+    summary="Create a region",
+    status_code=201,
+    response_model=RegionOut,
+    openapi_extra={"x-problems": {"422": ["region_hierarchy_invalid"]}},
 )
 @contract("stable")
 async def create_region(
@@ -212,7 +216,11 @@ async def create_region(
     return _out(row)
 
 
-@router.patch("/regions/{id}", summary="Rename or re-parent a region")
+@router.patch(
+    "/regions/{id}",
+    summary="Rename or re-parent a region",
+    openapi_extra={"x-problems": {"422": ["region_hierarchy_invalid"]}},
+)
 @contract("stable")
 async def update_region(
     request: Request,
@@ -259,7 +267,13 @@ async def update_region(
     return RegionOut(**_out(row))
 
 
-@router.delete("/regions/{id}", summary="Delete a region", status_code=204)
+@router.delete(
+    "/regions/{id}",
+    summary="Delete a region",
+    status_code=204,
+    # A region with children or assignments is a RESTRICT refusal.
+    openapi_extra={"x-problems": {"409": ["region_in_use"]}},
+)
 @contract("stable")
 async def delete_region(
     request: Request,

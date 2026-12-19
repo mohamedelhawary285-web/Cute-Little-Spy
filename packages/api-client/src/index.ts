@@ -1160,7 +1160,7 @@ export interface Operations {
   comparison_analysis_comparison_get: {
     method: 'GET'
     path: '/analysis/comparison'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "competitor_ids"?: Array<string>
     "granularity": string
@@ -1183,7 +1183,7 @@ export interface Operations {
   create_company_companies_post: {
     method: 'POST'
     path: '/companies'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "confidence"?: number | string | null
   "country"?: string | null
@@ -1201,7 +1201,7 @@ export interface Operations {
   create_feature_features_post: {
     method: 'POST'
     path: '/features'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "confidence"?: number | string | null
   "description"?: string | null
@@ -1218,7 +1218,7 @@ export interface Operations {
   create_fx_rate_fx_rates_post: {
     method: 'POST'
     path: '/fx-rates'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "confidence"?: number | string | null
   "currency": string
@@ -1235,7 +1235,7 @@ export interface Operations {
   create_headcount_headcount_post: {
     method: 'POST'
     path: '/headcount'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "as_of": string
   "company_id": string
@@ -1259,7 +1259,7 @@ export interface Operations {
   create_location_locations_post: {
     method: 'POST'
     path: '/locations'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "address"?: string | null
   "company_id"?: string | null
@@ -1279,7 +1279,7 @@ export interface Operations {
   create_market_share_market_share_post: {
     method: 'POST'
     path: '/market-share'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
@@ -1297,7 +1297,7 @@ export interface Operations {
   create_messaging_messaging_post: {
     method: 'POST'
     path: '/messaging'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "channel": string
   "confidence"?: number | string | null
@@ -1314,7 +1314,7 @@ export interface Operations {
   create_price_prices_post: {
     method: 'POST'
     path: '/prices'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "amount": number | string
   "confidence"?: number | string | null
@@ -1331,7 +1331,7 @@ export interface Operations {
   create_product_products_post: {
     method: 'POST'
     path: '/products'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "category"?: string | null
   "company_id": string
@@ -1356,7 +1356,7 @@ export interface Operations {
   create_revenue_revenue_post: {
     method: 'POST'
     path: '/revenue'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "amount": number | string
   "confidence"?: number | string | null
@@ -1373,7 +1373,7 @@ export interface Operations {
   create_review_reviews_post: {
     method: 'POST'
     path: '/reviews'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "body"?: string | null
   "confidence"?: number | string | null
@@ -1390,7 +1390,7 @@ export interface Operations {
   create_store_image_store_images_post: {
     method: 'POST'
     path: '/store-images'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     body: {
   "alt_text"?: string | null
   "confidence"?: number | string | null
@@ -1406,7 +1406,7 @@ export interface Operations {
   delete_company_companies__id__delete: {
     method: 'DELETE'
     path: '/companies/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1419,7 +1419,7 @@ export interface Operations {
   delete_feature_features__id__delete: {
     method: 'DELETE'
     path: '/features/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1432,7 +1432,7 @@ export interface Operations {
   delete_fx_rate_fx_rates__id__delete: {
     method: 'DELETE'
     path: '/fx-rates/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1445,7 +1445,7 @@ export interface Operations {
   delete_headcount_headcount__id__delete: {
     method: 'DELETE'
     path: '/headcount/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1458,7 +1458,7 @@ export interface Operations {
   delete_location_locations__location_id__delete: {
     method: 'DELETE'
     path: '/locations/{location_id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "location_id": string
     }
@@ -1471,7 +1471,7 @@ export interface Operations {
   delete_market_share_market_share__id__delete: {
     method: 'DELETE'
     path: '/market-share/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1484,7 +1484,7 @@ export interface Operations {
   delete_messaging_messaging__id__delete: {
     method: 'DELETE'
     path: '/messaging/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1497,7 +1497,7 @@ export interface Operations {
   delete_price_prices__price_id__delete: {
     method: 'DELETE'
     path: '/prices/{price_id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "price_id": string
     }
@@ -1510,7 +1510,7 @@ export interface Operations {
   delete_product_products__id__delete: {
     method: 'DELETE'
     path: '/products/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1533,7 +1533,7 @@ export interface Operations {
   delete_revenue_revenue__id__delete: {
     method: 'DELETE'
     path: '/revenue/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1546,7 +1546,7 @@ export interface Operations {
   delete_review_reviews__id__delete: {
     method: 'DELETE'
     path: '/reviews/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1559,7 +1559,7 @@ export interface Operations {
   delete_store_image_store_images__id__delete: {
     method: 'DELETE'
     path: '/store-images/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1572,7 +1572,7 @@ export interface Operations {
   executive_dashboard_analysis_dashboard_executive_get: {
     method: 'GET'
     path: '/analysis/dashboard/executive'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "competitor_ids"?: Array<string>
     "granularity": string
@@ -1607,7 +1607,7 @@ export interface Operations {
   list_companies_companies_get: {
     method: 'GET'
     path: '/companies'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "cursor"?: string | null
     "limit"?: number
@@ -1618,7 +1618,7 @@ export interface Operations {
   list_features_features_get: {
     method: 'GET'
     path: '/features'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1631,7 +1631,7 @@ export interface Operations {
   list_fx_rates_fx_rates_get: {
     method: 'GET'
     path: '/fx-rates'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "currency"?: string | null
     "cursor"?: string | null
@@ -1643,7 +1643,7 @@ export interface Operations {
   list_headcount_headcount_get: {
     method: 'GET'
     path: '/headcount'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1667,7 +1667,7 @@ export interface Operations {
   list_locations_locations_get: {
     method: 'GET'
     path: '/locations'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "region_id"?: string | null
@@ -1679,7 +1679,7 @@ export interface Operations {
   list_market_share_market_share_get: {
     method: 'GET'
     path: '/market-share'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1704,7 +1704,7 @@ export interface Operations {
   list_messaging_messaging_get: {
     method: 'GET'
     path: '/messaging'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1717,7 +1717,7 @@ export interface Operations {
   list_prices_prices_get: {
     method: 'GET'
     path: '/prices'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "granularity"?: string
@@ -1730,7 +1730,7 @@ export interface Operations {
   list_products_products_get: {
     method: 'GET'
     path: '/products'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1754,7 +1754,7 @@ export interface Operations {
   list_revenue_revenue_get: {
     method: 'GET'
     path: '/revenue'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1767,7 +1767,7 @@ export interface Operations {
   list_reviews_reviews_get: {
     method: 'GET'
     path: '/reviews'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1780,7 +1780,7 @@ export interface Operations {
   list_store_images_store_images_get: {
     method: 'GET'
     path: '/store-images'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "company_id"?: string | null
     "cursor"?: string | null
@@ -1826,7 +1826,7 @@ export interface Operations {
   read_company_companies__id__get: {
     method: 'GET'
     path: '/companies/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1836,7 +1836,7 @@ export interface Operations {
   read_feature_features__id__get: {
     method: 'GET'
     path: '/features/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1846,7 +1846,7 @@ export interface Operations {
   read_fx_rate_fx_rates__id__get: {
     method: 'GET'
     path: '/fx-rates/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1856,7 +1856,7 @@ export interface Operations {
   read_headcount_headcount__id__get: {
     method: 'GET'
     path: '/headcount/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1866,7 +1866,7 @@ export interface Operations {
   read_location_locations__location_id__get: {
     method: 'GET'
     path: '/locations/{location_id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "review_state"?: string | null
     }
@@ -1879,7 +1879,7 @@ export interface Operations {
   read_market_share_market_share__id__get: {
     method: 'GET'
     path: '/market-share/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1896,7 +1896,7 @@ export interface Operations {
   read_messaging_messaging__id__get: {
     method: 'GET'
     path: '/messaging/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1906,7 +1906,7 @@ export interface Operations {
   read_price_prices__price_id__get: {
     method: 'GET'
     path: '/prices/{price_id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     query: {
     "review_state"?: string | null
     }
@@ -1919,7 +1919,7 @@ export interface Operations {
   read_product_products__id__get: {
     method: 'GET'
     path: '/products/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1929,7 +1929,7 @@ export interface Operations {
   read_revenue_revenue__id__get: {
     method: 'GET'
     path: '/revenue/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1939,7 +1939,7 @@ export interface Operations {
   read_review_reviews__id__get: {
     method: 'GET'
     path: '/reviews/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -1949,7 +1949,7 @@ export interface Operations {
   read_store_image_store_images__id__get: {
     method: 'GET'
     path: '/store-images/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2059,7 +2059,7 @@ export interface Operations {
   update_company_companies__id__patch: {
     method: 'PATCH'
     path: '/companies/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2081,7 +2081,7 @@ export interface Operations {
   update_feature_features__id__patch: {
     method: 'PATCH'
     path: '/features/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2101,7 +2101,7 @@ export interface Operations {
   update_fx_rate_fx_rates__id__patch: {
     method: 'PATCH'
     path: '/fx-rates/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2121,7 +2121,7 @@ export interface Operations {
   update_headcount_headcount__id__patch: {
     method: 'PATCH'
     path: '/headcount/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2140,7 +2140,7 @@ export interface Operations {
   update_location_locations__location_id__patch: {
     method: 'PATCH'
     path: '/locations/{location_id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "location_id": string
     }
@@ -2164,7 +2164,7 @@ export interface Operations {
   update_market_share_market_share__id__patch: {
     method: 'PATCH'
     path: '/market-share/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2199,7 +2199,7 @@ export interface Operations {
   update_messaging_messaging__id__patch: {
     method: 'PATCH'
     path: '/messaging/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2219,7 +2219,7 @@ export interface Operations {
   update_price_prices__price_id__patch: {
     method: 'PATCH'
     path: '/prices/{price_id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "price_id": string
     }
@@ -2239,7 +2239,7 @@ export interface Operations {
   update_product_products__id__patch: {
     method: 'PATCH'
     path: '/products/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2270,7 +2270,7 @@ export interface Operations {
   update_revenue_revenue__id__patch: {
     method: 'PATCH'
     path: '/revenue/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2290,7 +2290,7 @@ export interface Operations {
   update_review_reviews__id__patch: {
     method: 'PATCH'
     path: '/reviews/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }
@@ -2310,7 +2310,7 @@ export interface Operations {
   update_store_image_store_images__id__patch: {
     method: 'PATCH'
     path: '/store-images/{id}'
-    contractStatus: 'draft'
+    contractStatus: 'stable'
     pathParams: {
     "id": string
     }

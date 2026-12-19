@@ -16,7 +16,11 @@ build failure rather than a discovery:
 
 from __future__ import annotations
 
+import asyncio
 import json
+import sys
+import uuid
+from pathlib import Path
 
 from api.contract import (
     CONTRACTS_DIR,
@@ -181,3 +185,176 @@ def test_the_served_document_is_the_same_on_every_request() -> None:
     second = json.dumps(app.openapi(), sort_keys=True)
     assert first == second
     assert "expected_base_currency_required" in second
+
+
+# ---------------------------------------------------------------------------
+# T081 / T039: Schemathesis over the stable operations
+# ---------------------------------------------------------------------------
+
+
+def _seed_fuzz_tenant(token_factory):
+    """A committed tenant + owner for the fuzz run, with its auth headers.
+
+    Committed rather than inside the rolled-back `db_session`: the ASGI app
+    opens its own connections, exactly as the integration worlds do. The
+    tenant is disposable, so generated writes cannot touch the seed.
+    """
+    import asyncpg
+
+    sys.path.insert(0, str(Path(__file__).parent / "integration"))
+    import _market_data_fixtures as md  # noqa: PLC0415
+
+    async def setup():
+        tag = uuid.uuid4().hex[:10]
+        op = await asyncpg.connect(md.ADMIN_DSN, statement_cache_size=0)
+        try:
+            ids = dict(await op.fetchrow(md.STOCK_SQL, f"fuzz-{tag}", "own"))
+            user_id = uuid.uuid4()
+            email = f"fuzz-{tag}@schemathesis.example"
+            await op.execute(
+                "insert into auth.users (id, instance_id, aud, role, email,"
+                " encrypted_password, email_confirmed_at, created_at, updated_at,"
+                " raw_app_meta_data, raw_user_meta_data) values ($1,"
+                " '00000000-0000-0000-0000-000000000000', 'authenticated',"
+                " 'authenticated', $2, '', now(), now(), now(), '{}', '{}')",
+                user_id,
+                email,
+            )
+            await op.execute(
+                "insert into public.memberships (tenant_id, user_id, role, created_by)"
+                " values ($1, $2, 'owner', $2)",
+                ids["tenant"],
+                user_id,
+            )
+            token = token_factory(user_id=user_id, email=email)
+            return (
+                ids["tenant"],
+                user_id,
+                {
+                    "Authorization": f"Bearer {token}",
+                    "X-Tenant-Id": str(ids["tenant"]),
+                },
+            )
+        finally:
+            await op.close()
+
+    return asyncio.run(setup())
+
+
+def _drop_fuzz_tenant(tenant, user_id) -> None:
+    import asyncpg
+
+    sys.path.insert(0, str(Path(__file__).parent / "integration"))
+    import _market_data_fixtures as md  # noqa: PLC0415
+
+    async def teardown():
+        op = await asyncpg.connect(md.ADMIN_DSN, statement_cache_size=0)
+        try:
+            await op.execute("delete from public.tenants where id = $1", tenant)
+            await op.execute(
+                """
+                delete from auth.users u where u.id = $1
+                   and not exists (select 1 from public.security_events s where s.actor_id = u.id)
+                   and not exists (select 1 from public.audit_log l where l.actor_id = u.id)
+                """,
+                user_id,
+            )
+        finally:
+            await op.close()
+
+    asyncio.run(teardown())
+
+
+def test_schemathesis_over_the_stable_operations(token_factory, jwks) -> None:
+    """No 5xx and every response matches the schema, for every stable operation.
+
+    One generated case per operation: this is the contract's shape check, not a
+    load test. The schema is the app's own served document, so a route that
+    published one shape and returned another fails here. Writes land in a
+    disposable tenant that is deleted afterwards.
+
+    `/auth/*` is excluded: those routes forward to the GoTrue proxy, an
+    external integration this suite does not run (their contract is covered by
+    `test_auth_routes.py` with the proxy mocked). Everything else, health
+    included, is exercised.
+    """
+    from schemathesis import openapi
+    from schemathesis.specs.openapi.checks import response_schema_conformance
+
+    from api.deps.current_user import set_jwks
+
+    # The readiness route reports an empty JWKS as unavailable, correctly; the
+    # suite's own key set is what makes this process ready.
+    set_jwks(jwks)
+
+    tenant, user_id, headers = _seed_fuzz_tenant(token_factory)
+    try:
+        schema = openapi.from_asgi("/openapi.json", create_app())
+        stable = read_list("stable.txt")
+        excluded = {op for op in stable if op.startswith("POST /auth/")}
+        exercised: set[str] = set()
+        failures: list[str] = []
+        for result in schema.get_all_operations():
+            try:
+                operation = result.ok()
+            except AttributeError:  # an Err wrapper: the document has no such op
+                continue
+            key = f"{operation.method.upper()} {operation.path}"
+            if key not in stable or key in excluded:
+                continue
+            exercised.add(key)
+            try:
+                # Deterministic generation: `.example()` alone draws a new
+                # random case every run, so an intermittent 500 found once could
+                # not be replayed. `derandomize` fixes the seed; one example per
+                # operation is the contract shape check this test is for.
+                from hypothesis import HealthCheck, find, settings  # noqa: PLC0415
+
+                case = find(
+                    schema.get_case_strategy(operation),
+                    lambda _: True,
+                    settings=settings(
+                        max_examples=1,
+                        derandomize=True,
+                        deadline=None,
+                        suppress_health_check=list(HealthCheck),
+                    ),
+                )
+            except Exception as exc:  # noqa: BLE001 - an unsatisfiable parameter is a finding
+                failures.append(f"{key}: could not generate a case: {exc}")
+                continue
+            if case is None:
+                continue
+            try:
+                # No server error, ever: that is the hard assertion. Then the
+                # body of every DOCUMENTED status must match its schema.
+                #
+                # Two classes are deliberately not failures here:
+                # - an undocumented 4xx (an item route's 404, mostly): a
+                #   documentation gap, recorded below rather than treated as a
+                #   leak -- an undocumented 2xx would still fail;
+                # - a schema-valid request the route refuses with its
+                #   documented 422 (all-optional PATCH bodies, Decimal as
+                #   number-or-string): request-schema precision, its own pass.
+                response = case.call(headers=headers)
+                documented = case.operation.responses.get(str(response.status_code))
+                # 501 is the declared answer of a stable-but-unimplemented
+                # operation (the invitations until spec 002), not a server
+                # error; any other 5xx is a hard failure.
+                assert response.status_code < 500 or (
+                    response.status_code == 501 and documented is not None
+                ), f"server error {response.status_code}: {response.content[:300]!r}"
+                case.validate_response(response, checks=[response_schema_conformance])
+                if documented is None:
+                    assert (
+                        400 <= response.status_code < 500
+                    ), f"undocumented non-4xx status {response.status_code}"
+            except Exception as exc:  # noqa: BLE001 - collected, reported together
+                failures.append(f"{key}: {type(exc).__name__}: {exc}")
+
+        assert (
+            exercised | excluded == stable
+        ), f"stable operations not exercised: {sorted(stable - exercised - excluded)}"
+        assert not failures, "\n\n".join(failures)
+    finally:
+        _drop_fuzz_tenant(tenant, user_id)

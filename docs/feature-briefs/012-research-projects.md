@@ -41,3 +41,10 @@ by test; removing a project leaves its data intact.
   narrow a result the caller may already see.
 - R1 ships the schema, the API and a minimal list plus attach control; the project workspace page
   is R2.
+
+## Carried obligations from specs 004/005/010
+
+Obligations this brief's spec (`009-research-projects`) inherits from earlier specs. Each is one
+item with its source; none is a requirement to implement in this brief.
+
+- **`research_project_companies` unblocks spec 010 T070–T072, T074 and T075** (the four skipped tests in `apps/api`: `test_comparison_figures.py`, `test_cross_tenant_analysis.py`, `test_executive_dashboard.py`; `specs/010-comparison-and-dashboard/tasks.md:580-582,587-588`).

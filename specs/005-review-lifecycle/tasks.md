@@ -493,7 +493,11 @@ The database half is T015 (`app.try_auto_approve`); the settings half is the API
 ## Phase 8: Polish
 
 - [ ] T028 [P] Walk `quickstart.md` V1–V7 against a fresh `pnpm db:reset` and record the results
-      — **Walked 2026-12-16 against the stack `pnpm db:verify` had just reset and seeded**
+      — **BLOCKED on specs 007/008:** V2's in-scope Field-Supervisor correction arm needs spec
+      008's `app.in_assigned_scope`, and V6's eligible auto-approval needs spec 007's AI ingest
+      caller and its first real AI row; the carried-obligation entries are in
+      `docs/feature-briefs/011-field-operations.md` and
+      `docs/feature-briefs/005-ai-extraction-review.md`. **Walked 2026-12-16 against the stack `pnpm db:verify` had just reset and seeded**
       (a scripted session through the ROUTES, in-process app, a tenant built for the walk),
       **left UNTICKED because two scenarios are PARTIAL, per the CodeRabbit #12 review: a
       recorded hand-off is not an unchanged quickstart scenario.** Per scenario:

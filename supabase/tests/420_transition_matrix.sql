@@ -11,7 +11,7 @@
 -- every client write through. Assertion 2 is what fails if anyone restores it.
 
 begin;
-select plan(22);
+select plan(24);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: a reviewer who is not the submitter, a submitter, and a Viewer.
@@ -33,6 +33,14 @@ select tests.join(:'acme', :'fs',        'field_supervisor');
 insert into public.companies (tenant_id, kind, name, method)
   values (:'acme', 'own', 'Subject Co', 'manual');
 select id as co from public.companies where tenant_id = :'acme' \gset
+
+-- A second tenant with a record of its own, for the cross-tenant assertion at
+-- the end. Created HERE, while the session is still the migration role: after
+-- the first authenticate_as below, RLS would refuse the insert.
+select tests.create_tenant('tm-beta') as beta \gset
+insert into public.companies (tenant_id, kind, name, method)
+  values (:'beta', 'own', 'Beta Co', 'manual');
+select id as bco from public.companies where tenant_id = :'beta' \gset
 
 -- ---------------------------------------------------------------------------
 -- 1-2. the immutability guard (FR-002). A client session cannot move
@@ -162,6 +170,23 @@ select is((select count(*) from public.audit_log
             where entity_id = :'co' and action like 'review.%'),
           3::bigint,
           'and one audit row per accepted transition (FR-007)');
+
+-- ---------------------------------------------------------------------------
+-- 23-24. a cross-tenant id is answered exactly as an absent one (migration
+-- 0056). The tenant-B record exists, but this caller is not a member of B, so
+-- the answer must be P0002 with no tenant id in it -- not 42501, which named
+-- the foreign tenant and confirmed the id existed.
+-- ---------------------------------------------------------------------------
+select tests.authenticate_as('own@tm.example');
+select throws_ok(
+  format($$select app.transition_record('companies', %L, 'submitted')$$, :'bco'),
+  'P0002'::char(5), 'transition_record: no such record'::text,
+  'a cross-tenant id is no_data_found and names no tenant'::text);
+-- Back to the migration role to read tenant B's row: as A's owner, RLS would
+-- hide it and the assertion below would compare NULL with 'draft'.
+reset role;
+select is((select review_state::text from public.companies where id = :'bco'),
+          'draft', 'and tenant B''s record is untouched');
 
 select * from finish();
 rollback;

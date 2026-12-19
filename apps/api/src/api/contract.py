@@ -217,6 +217,8 @@ def _publish_route_rules(doc: dict[str, Any]) -> None:
             for status, slugs in sorted(problems.items()):
                 described = _problem_schema(slugs)
                 if status == "422":
+                    # Per operation, not catalogue-wide: the validation
+                    # problem, or one of the 422 slugs THIS route declares.
                     described = {
                         "oneOf": [
                             {"$ref": "#/components/schemas/ValidationProblem"},
@@ -260,7 +262,12 @@ _PROBLEM_SCHEMA: dict[str, Any] = {
 
 
 def _publish_validation_problem(doc: dict[str, Any]) -> None:
-    """Every operation that validates input declares the 422 it really sends."""
+    """Every operation that validates input declares the validation 422.
+
+    A route that can also answer a NAMED 422 slug adds it through
+    `x-problems` (``_publish_route_rules``); this is the base shape only, so
+    an operation that cannot answer one never advertises it.
+    """
     schemas = doc.setdefault("components", {}).setdefault("schemas", {})
     schemas.pop("HTTPValidationError", None)
     schemas.pop("ValidationError", None)

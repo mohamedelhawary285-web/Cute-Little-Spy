@@ -1060,6 +1060,7 @@
             "title": "Confidence"
           },
           "count": {
+            "maximum": 2147483647.0,
             "minimum": 0.0,
             "title": "Count",
             "type": "integer"
@@ -3545,18 +3546,41 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/comparison_too_many_competitors",
+                                "/problems/comparison_no_competitors"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or analysis_granularity_invalid, analysis_period_invalid, comparison_too_many_competitors, comparison_no_competitors"
           }
         },
         "summary": "Unified market comparison",
         "tags": [
           "analysis"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/analysis/dashboard/executive": {
@@ -3671,18 +3695,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/analysis_granularity_invalid",
+                                "/problems/analysis_period_invalid",
+                                "/problems/comparison_too_many_competitors"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or analysis_granularity_invalid, analysis_period_invalid, comparison_too_many_competitors"
           }
         },
         "summary": "The executive KPI set",
         "tags": [
           "analysis"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/assignments": {
@@ -3826,11 +3872,32 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/assignment_target_not_yet_supported",
+                                "/problems/assignment_role_invalid"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or assignment_target_not_yet_supported, assignment_role_invalid"
           }
         },
         "summary": "Grant an assignment",
@@ -4256,7 +4323,7 @@
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_company_companies_post",
@@ -4405,22 +4472,66 @@
             },
             "description": "Successful Response"
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/own_company_exists"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "own_company_exists"
+          },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported"
           }
         },
         "summary": "Create one of companies (always draft)",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/companies/{id}": {
@@ -4514,7 +4625,9 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict",
+                            "/problems/company_in_use"
                           ]
                         }
                       }
@@ -4523,7 +4636,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict, company_in_use"
           },
           "422": {
             "content": {
@@ -4540,7 +4653,7 @@
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_company_companies__id__get",
@@ -4593,7 +4706,7 @@
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_company_companies__id__patch",
@@ -4795,6 +4908,7 @@
                       "properties": {
                         "type": {
                           "enum": [
+                            "/problems/own_company_exists",
                             "/problems/invalid_transition"
                           ]
                         }
@@ -4804,24 +4918,45 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "own_company_exists, invalid_transition"
           },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported"
           }
         },
         "summary": "Edit one of companies",
         "tags": [
           "companies"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/features": {
@@ -4929,7 +5064,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_feature_features_post",
@@ -5058,18 +5193,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of features (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/features/{id}": {
@@ -5163,7 +5320,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -5172,7 +5330,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -5189,7 +5347,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_feature_features__id__get",
@@ -5242,7 +5400,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_feature_features__id__patch",
@@ -5430,18 +5588,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of features",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/fx-rates": {
@@ -5532,7 +5712,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_fx_rate_fx_rates_post",
@@ -5673,7 +5853,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/base_currency_moved"
+                            "/problems/base_currency_moved",
+                            "/problems/duplicate_fx_rate"
                           ]
                         }
                       }
@@ -5682,7 +5863,7 @@
                 }
               }
             },
-            "description": "base_currency_moved"
+            "description": "base_currency_moved, duplicate_fx_rate"
           },
           "422": {
             "content": {
@@ -5701,6 +5882,9 @@
                           "properties": {
                             "type": {
                               "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
                                 "/problems/expected_base_currency_required"
                               ]
                             }
@@ -5712,14 +5896,14 @@
                 }
               }
             },
-            "description": "Validation failed, or expected_base_currency_required"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, expected_base_currency_required"
           }
         },
         "summary": "Create one of fx-rates (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/fx-rates/{id}": {
@@ -5820,7 +6004,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_fx_rate_fx_rates__id__get",
@@ -5873,7 +6057,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_fx_rate_fx_rates__id__patch",
@@ -6021,7 +6205,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/base_currency_moved"
+                            "/problems/base_currency_moved",
+                            "/problems/duplicate_fx_rate"
                           ]
                         }
                       }
@@ -6030,7 +6215,7 @@
                 }
               }
             },
-            "description": "base_currency_moved"
+            "description": "base_currency_moved, duplicate_fx_rate"
           },
           "422": {
             "content": {
@@ -6049,6 +6234,9 @@
                           "properties": {
                             "type": {
                               "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
                                 "/problems/expected_base_currency_required"
                               ]
                             }
@@ -6060,14 +6248,14 @@
                 }
               }
             },
-            "description": "Validation failed, or expected_base_currency_required"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, expected_base_currency_required"
           }
         },
         "summary": "Edit one of fx-rates",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/headcount": {
@@ -6158,7 +6346,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_headcount_headcount_post",
@@ -6210,6 +6398,7 @@
                     "title": "Confidence"
                   },
                   "count": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "title": "Count",
                     "type": "integer"
@@ -6276,18 +6465,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of headcount (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/headcount/{id}": {
@@ -6381,7 +6592,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -6390,7 +6602,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -6407,7 +6619,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_headcount_headcount__id__get",
@@ -6460,7 +6672,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_headcount_headcount__id__patch",
@@ -6517,6 +6729,7 @@
                     "title": "Confidence"
                   },
                   "count": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "title": "Count",
                     "type": "integer"
@@ -6636,18 +6849,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of headcount",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/healthz": {
@@ -7098,7 +7333,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_location_locations_post",
@@ -7318,18 +7553,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of locations (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/locations/{location_id}": {
@@ -7423,7 +7680,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -7432,7 +7690,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -7449,7 +7707,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_location_locations__location_id__get",
@@ -7521,7 +7779,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_location_locations__location_id__patch",
@@ -7804,18 +8062,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of locations",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/market-share": {
@@ -7940,7 +8220,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_market_share_market_share_post",
@@ -8156,18 +8436,41 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
+                                "/problems/market_share_subject_invalid"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid"
           }
         },
         "summary": "Create one of market-share (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/market-share/{id}": {
@@ -8261,7 +8564,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -8270,7 +8574,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -8287,7 +8591,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_market_share_market_share__id__get",
@@ -8340,7 +8644,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_market_share_market_share__id__patch",
@@ -8564,18 +8868,41 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
+                                "/problems/market_share_subject_invalid"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid"
           }
         },
         "summary": "Edit one of market-share",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/me": {
@@ -8835,6 +9162,29 @@
           "204": {
             "description": "Successful Response"
           },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "not_found"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -8897,6 +9247,29 @@
               }
             },
             "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/not_found"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "not_found"
           },
           "422": {
             "content": {
@@ -9021,7 +9394,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_messaging_messaging_post",
@@ -9153,18 +9526,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of messaging (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/messaging/{id}": {
@@ -9258,7 +9653,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -9267,7 +9663,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -9284,7 +9680,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_messaging_messaging__id__get",
@@ -9337,7 +9733,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_messaging_messaging__id__patch",
@@ -9527,18 +9923,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of messaging",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/prices": {
@@ -9646,7 +10064,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_price_prices_post",
@@ -9778,18 +10196,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of prices (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/prices/{price_id}": {
@@ -9883,7 +10323,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -9892,7 +10333,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -9909,7 +10350,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_price_prices__price_id__get",
@@ -9981,7 +10422,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_price_prices__price_id__patch",
@@ -10170,18 +10611,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of prices",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/products": {
@@ -10272,7 +10735,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_product_products_post",
@@ -10401,22 +10864,67 @@
             },
             "description": "Successful Response"
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/duplicate_sku"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "duplicate_sku"
+          },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of products (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/products/{id}": {
@@ -10510,7 +11018,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -10519,7 +11028,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -10536,7 +11045,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_product_products__id__get",
@@ -10589,7 +11098,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_product_products__id__patch",
@@ -10765,6 +11274,7 @@
                       "properties": {
                         "type": {
                           "enum": [
+                            "/problems/duplicate_sku",
                             "/problems/invalid_transition"
                           ]
                         }
@@ -10774,24 +11284,46 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "duplicate_sku, invalid_transition"
           },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of products",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/readyz": {
@@ -10951,11 +11483,31 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/region_hierarchy_invalid"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or region_hierarchy_invalid"
           }
         },
         "summary": "Create a region",
@@ -10994,6 +11546,29 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/region_in_use"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "region_in_use"
           },
           "422": {
             "content": {
@@ -11062,11 +11637,31 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/region_hierarchy_invalid"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or region_hierarchy_invalid"
           }
         },
         "summary": "Rename or re-parent a region",
@@ -11181,7 +11776,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_revenue_revenue_post",
@@ -11314,18 +11909,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of revenue (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/revenue/{id}": {
@@ -11419,7 +12036,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -11428,7 +12046,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -11445,7 +12063,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_revenue_revenue__id__get",
@@ -11498,7 +12116,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_revenue_revenue__id__patch",
@@ -11688,18 +12306,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of revenue",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/reviews": {
@@ -11807,7 +12447,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_review_reviews_post",
@@ -11945,18 +12585,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of reviews (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/reviews/bulk-approve": {
@@ -12546,7 +13208,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -12555,7 +13218,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -12572,7 +13235,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_review_reviews__id__get",
@@ -12625,7 +13288,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_review_reviews__id__patch",
@@ -12822,18 +13485,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of reviews",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/store-images": {
@@ -12941,7 +13626,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "post": {
         "operationId": "create_store_image_store_images_post",
@@ -13067,18 +13752,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Create one of store-images (always draft)",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/store-images/{id}": {
@@ -13172,7 +13879,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/invalid_transition"
+                            "/problems/invalid_transition",
+                            "/problems/conflict"
                           ]
                         }
                       }
@@ -13181,7 +13889,7 @@
                 }
               }
             },
-            "description": "invalid_transition"
+            "description": "invalid_transition, conflict"
           },
           "422": {
             "content": {
@@ -13198,7 +13906,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "get": {
         "operationId": "read_store_image_store_images__id__get",
@@ -13251,7 +13959,7 @@
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       },
       "patch": {
         "operationId": "update_store_image_store_images__id__patch",
@@ -13436,18 +14144,40 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/review_state_not_writable",
+                                "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
         "summary": "Edit one of store-images",
         "tags": [
           "market-data"
         ],
-        "x-contract-status": "draft"
+        "x-contract-status": "stable"
       }
     },
     "/tenant": {

@@ -102,16 +102,18 @@ select is(auth.uid()::text, NULL,
 
 -- The illegal transition. Before the fix this answered P0011 from the
 -- MATRIX, which is how the caller read the record's review state; now it is
--- the membership refusal.
+-- the membership refusal -- and since 0056 that refusal is the ABSENT-row one
+-- (P0002), the same answer the 0047 edit path gives a no-identity session,
+-- naming neither the tenant nor the record.
 select throws_ok(
   format($$select app.transition_record('companies', %L, 'approved')$$, :'co_anon'),
-  '42501'::char(5), NULL::text,
+  'P0002'::char(5), 'transition_record: no such record'::text,
   'a client session with no identity is refused before the matrix');
 
 -- The legal transition: the whole path the fix used to wave through.
 select throws_ok(
   format($$select app.transition_record('companies', %L, 'submitted')$$, :'co_anon'),
-  '42501'::char(5), NULL::text,
+  'P0002'::char(5), 'transition_record: no such record'::text,
   'and cannot submit a record either');
 
 -- Back to the migration role to READ what happened. Under the client role

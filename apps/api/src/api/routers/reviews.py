@@ -191,14 +191,12 @@ async def transition_record_route(
     # reads to approved rows, so for them this read would conflate
     # "pending" with "not yours" and answer 404 for the one arm the
     # matrix guarantees them (resubmitting their own correction, on a
-    # pending row). A Viewer therefore reaches the function directly:
-    # every arm they may not take is refused there with the same
-    # `forbidden` 403 this route would answer, and the one arm they may
-    # take is the contract's own. The asymmetry is recorded, not hidden:
-    # it takes a VIEWER-only membership to see the function's
-    # cross-tenant 403 where writers see the byte-identical 404, and
-    # closing it needs a pending-readable surface for submitters, which
-    # 0032's successor or spec 008 owns.
+    # pending row). A Viewer therefore reaches the function directly.
+    # Since migration 0056 that is no longer a visible asymmetry:
+    # `app.transition_record` answers a foreign id with the same
+    # P0002 -> 404 as an absent one (before it raised 42501, which became a
+    # 403 naming the tenant). The only difference left is that the Viewer
+    # skips one query, not that they get a different answer.
     if tenant.role != "viewer":
         await repo.require_visible(table, id)
     try:

@@ -177,6 +177,11 @@ async def list_assignments(
     summary="Grant an assignment",
     status_code=201,
     response_model=AssignmentOut,
+    openapi_extra={
+        "x-problems": {
+            "422": ["assignment_target_not_yet_supported", "assignment_role_invalid"]
+        }
+    },
 )
 @contract("stable")
 async def create_assignment(

@@ -400,6 +400,11 @@ class ProblemException(HTTPException):
         }
         if self.errors is not None:
             doc["errors"] = self.errors
+        elif self.slug == "validation_failed":
+            # spec 001 http-api §4: `validation_failed` carries `errors[]`.
+            # An empty list is the honest "no field-level detail", never an
+            # absent key the published ValidationProblem does not allow.
+            doc["errors"] = []
         if self.reason is not None:
             doc["reason"] = self.reason
         return doc

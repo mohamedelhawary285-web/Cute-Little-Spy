@@ -153,7 +153,10 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
     },
     "headcount": {
         "company_id": (UUID, "req"),
-        "count": (Annotated[int, Field(ge=0)], "req"),
+        # Mirrors headcount.count: Postgres `integer`, CHECK (count >= 0). An
+        # unbounded schema let a generated 2**31 overflow the bind and answer
+        # 500 instead of the 422 the contract promises.
+        "count": (Annotated[int, Field(ge=0, le=2_147_483_647)], "req"),
         "as_of": (date, "req"),
     },
     "locations": {
