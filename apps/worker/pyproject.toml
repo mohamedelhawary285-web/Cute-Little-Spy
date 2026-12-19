@@ -1,16 +1,18 @@
-# Background worker. Scaffold placeholder (P0.1): this feature ships no
-# scheduled work, so the package stays empty until a later spec needs it. It is
-# declared now because `plan.md` names three deployables and a workspace member
-# that does not exist breaks `uv sync` for everyone.
+# Background worker. Consumes `q_analysis` through the long-running loop in
+# `worker/main.py` (spec 010 T097), one consumer per process; the retry contract
+# for a single message lives in `worker/jobs/compute_analysis.py`.
 
 [project]
 name = "worker"
 version = "0.0.0"
-description = "Background worker — no scheduled work in spec 001"
+description = "Background worker - the q_analysis consumer"
 requires-python = ">=3.14"
 dependencies = [
   "py-core",
 ]
+
+[project.scripts]
+worker = "worker.main:main"
 
 [build-system]
 requires = ["hatchling"]
