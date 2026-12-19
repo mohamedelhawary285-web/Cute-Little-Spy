@@ -634,6 +634,41 @@ async def test_cancelling_run_bounds_a_handler_whose_cleanup_hangs(monkeypatch):
     assert terminated, "a hung cleanup terminates the connection"
 
 
+@bounded(20)
+async def test_a_second_cancellation_still_completes_the_bounded_cleanup(monkeypatch):
+    """SIGTERM then Ctrl-C: the second cancel must not skip the reap.
+
+    Cancelling the task that waits does not cancel the task being waited on, so
+    the finally finishes the bounded cleanup before re-raising.
+    """
+    from worker import main as worker_main
+
+    monkeypatch.setattr("worker.main.CLOSE_TIMEOUT_S", 0.5)
+    monkeypatch.setattr("worker.main.SHUTDOWN_GRACE_S", 0.5)
+    terminated = _spy_terminate(monkeypatch)
+    started = asyncio.Event()
+    handlers = []
+
+    async def stuck(conn):
+        started.set()
+        handlers.append(asyncio.current_task())
+        await _stuck_cleanup(conn)
+
+    monkeypatch.setattr("worker.main.handle_once", stuck)
+    stop = asyncio.Event()
+    task = asyncio.create_task(worker_main.run(stop, dsn=ADMIN_DSN))
+    await asyncio.wait_for(started.wait(), 10)
+    stop.set()
+    await asyncio.sleep(0.1)  # inside the 0.5 s shutdown grace
+    began = time.monotonic()
+    task.cancel()  # the second signal
+    with pytest.raises(asyncio.CancelledError):
+        await asyncio.wait_for(task, 10)
+    assert time.monotonic() - began < 3
+    assert terminated, "the bounded cleanup ran despite the second cancel"
+    assert handlers and handlers[0].done(), "the handler task is finished, not pending"
+
+
 @bounded(120)
 async def test_a_statement_timeout_is_a_retry_and_the_loop_continues(
     world, monkeypatch

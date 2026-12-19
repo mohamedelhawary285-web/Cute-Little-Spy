@@ -112,6 +112,39 @@ async def _recover(conn: Any, stop: asyncio.Event, backoff: float) -> float:
     return min(backoff * 2, MAX_BACKOFF)
 
 
+async def _reap(task: asyncio.Future, stopping: asyncio.Future, conn: Any) -> None:
+    """End both children, bounded, whatever they are doing.
+
+    At worst about 2 x CLOSE_TIMEOUT_S. Cancelling a handler is not enough:
+    its compute runs in a transaction, so the cancellation cleanup is a
+    ROLLBACK round trip. If the server does not answer, terminate the
+    connection -- the transaction rolls back server-side and pgmq redelivers
+    the message after its visibility timeout (at-least-once), so nothing is
+    lost.
+    """
+    for pending in (task, stopping):
+        if not pending.done():
+            pending.cancel()
+
+    done, _ = await asyncio.wait({task}, timeout=CLOSE_TIMEOUT_S)
+    if task not in done:
+        conn.terminate()
+        # terminate() aborts the transport, but a handler's own cleanup (a
+        # sleep, a shielded await) is not tied to it: cancel again.
+        task.cancel()
+        done, _ = await asyncio.wait({task}, timeout=CLOSE_TIMEOUT_S)
+        if task not in done:
+            # Reachable only by a cancellation-resistant handler, NOT by
+            # handle_once: every await it makes is an asyncpg call, and once
+            # the transport is aborted each pending and later call fails at
+            # once (ConnectionDoesNotExistError). The real handler finishing
+            # is what test_stop_cancels_a_blocked_cycle_after_the_grace shows.
+            log.warning("worker: handler cleanup did not finish; abandoning it")
+    if task.done():
+        await asyncio.gather(task, return_exceptions=True)
+    await asyncio.gather(stopping, return_exceptions=True)
+
+
 async def _next_message(conn: Any, stop: asyncio.Event) -> Result | None:
     """`handle_once`, but a stop can end it after `SHUTDOWN_GRACE_S`.
 
@@ -136,36 +169,20 @@ async def _next_message(conn: Any, stop: asyncio.Event) -> Result | None:
         )
         return None
     finally:
-        # Both children, always: on the grace-expiry path `task` is still
-        # running, and if `run` itself is cancelled (the Ctrl-C path) it must
-        # not be left orphaned while the caller closes the connection under it.
-        for pending in (task, stopping):
-            if not pending.done():
-                pending.cancel()
-
-        # The cancellation cleanup is itself a server round trip (the compute's
-        # transaction has to ROLL BACK), so it is bounded, not trusted. If it
-        # does not finish, terminate: the server rolls the transaction back on
-        # its side, and pgmq redelivers the message after its visibility
-        # timeout (at-least-once), so nothing is lost.
-        done, _ = await asyncio.wait({task}, timeout=CLOSE_TIMEOUT_S)
-        if task not in done:
-            conn.terminate()
-            # terminate() aborts the transport, but a handler's own cleanup
-            # (a sleep, a shielded await) is not tied to it: cancel again.
-            task.cancel()
-            done, _ = await asyncio.wait({task}, timeout=CLOSE_TIMEOUT_S)
-            if task not in done:
-                log.warning("worker: handler cleanup did not finish; abandoning it")
-        if task.done():
-            await asyncio.gather(task, return_exceptions=True)
-        await asyncio.gather(stopping, return_exceptions=True)
-
-        # The awaits above can absorb nothing of an OUTER cancellation, but
-        # this task remembers it was cancelled: re-raise so the caller sees a
-        # cancellation, not a clean return.
+        # The cleanup is bounded but it runs in a finally, so a SECOND
+        # cancellation (SIGTERM then Ctrl-C) must not skip it: cancelling the
+        # task that is waiting does not cancel the task being waited on.
+        # Finish the bounded reap, then re-raise. The loop cannot spin: every
+        # iteration awaits the reaper, which is bounded by construction.
+        reaper = asyncio.ensure_future(_reap(task, stopping, conn))
+        cancelled = False
+        while not reaper.done():
+            try:
+                await asyncio.shield(reaper)
+            except asyncio.CancelledError:
+                cancelled = True  # finish the bounded cleanup first
         current = asyncio.current_task()
-        if current is not None and current.cancelling():
+        if cancelled or (current is not None and current.cancelling()):
             raise asyncio.CancelledError
 
 
