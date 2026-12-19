@@ -22,10 +22,12 @@
  *   SC-003  95% of repeat reads of an unchanged filter set < 1 s
  *   SC-013  first-time filter set p95 < 5 s AND no request over 5 s
  *           (past the bound the API answers `state: computing`, never holds)
- * plus `checks: rate==1`, so a fast 401 or a wrong state cannot pass.
+ * plus `checks: rate==1` and `http_req_failed: rate==0`, so a fast 401, a
+ * transport failure or a wrong state cannot pass.
  */
 
 import http from 'k6/http'
+import exec from 'k6/execution'
 import { check, fail, sleep } from 'k6'
 
 const HANDOFF_PATH = __ENV.HANDOFF_PATH
@@ -43,25 +45,6 @@ const headers = {
 }
 const competitorIds = handoff.competitors.map((c) => c.id)
 const fiveCompetitors = competitorIds.slice(0, 5)
-// The cold rotations must not collide with the warmed set (rotation 0) nor
-// with a previous run's cold sets, or the "first-time" question is a cache
-// hit. A per-run offset, overridable for reproducibility, keeps them disjoint:
-// warm = 0, cold = RUN+1..RUN+16, probe = RUN+100.
-const RUN = Number(__ENV.COLD_OFFSET || Date.now())
-
-function query(period, competitors) {
-  const parts = competitors.map((id) => `competitor_ids=${id}`)
-  parts.push('granularity=month', `period_start=${period}`)
-  return parts.join('&')
-}
-
-function dashboardUrl(competitors) {
-  return `${API}/analysis/dashboard/executive?${query(PERIOD, competitors)}`
-}
-
-function comparisonUrl(competitors) {
-  return `${API}/analysis/comparison?${query(PERIOD, competitors)}`
-}
 
 const BINOMIAL = new Map()
 function binomial(n, k) {
@@ -74,21 +57,24 @@ function binomial(n, k) {
   }
   return BINOMIAL.get(key)
 }
+const COMBINATIONS = binomial(competitorIds.length, 5)
+
+/** Rank 1..C(pool,5)-1: never 0, which is the warmed five-competitor set. */
+function coldRank(code) {
+  return 1 + (code % (COMBINATIONS - 1))
+}
 
 /**
  * The 5-competitor subset of rank `code`, inside the populated period.
  *
- * This is the EXACT unranking of a 5-combination of the pool (combinatorial
- * number system), so distinct ranks give distinct sets -- a plain rotation had
- * only `pool.length` sets, and a mixed-radix walk collided within one run. The
- * per-run offset therefore lands on a set no earlier run used, up to
- * C(pool,5) ranks. The period never changes, so the aggregate still reads real
- * Dec-2026 rows.
+ * Exact unranking of a 5-combination (combinatorial number system), so
+ * distinct ranks give distinct sets. The period never changes, so the
+ * aggregate still reads real Dec-2026 rows.
  */
 function subsetOf(code) {
   const size = competitorIds.length
   const k = 5
-  let rank = code % binomial(size, k)
+  let rank = coldRank(code)
   const picked = []
   let start = 0
   for (let i = 0; i < k; i++) {
@@ -105,15 +91,33 @@ function subsetOf(code) {
   return picked
 }
 
+function query(period, competitors) {
+  const parts = competitors.map((id) => `competitor_ids=${id}`)
+  parts.push('granularity=month', `period_start=${period}`)
+  return parts.join('&')
+}
+
+function dashboardUrl(competitors) {
+  return `${API}/analysis/dashboard/executive?${query(PERIOD, competitors)}`
+}
+
+function comparisonUrl(competitors) {
+  return `${API}/analysis/comparison?${query(PERIOD, competitors)}`
+}
+
 function read(url) {
   return http.get(url, { headers })
 }
 
+// Every check guards `status`/`body` before parsing: a transport failure must
+// be a FAILED CHECK, not an exception that aborts the iteration unrecorded.
 function requireFresh(response, label) {
   check(response, {
     [`${label}: answers 200`]: (r) => r.status === 200,
-    [`${label}: state is fresh`]: (r) => r.json('state') === 'fresh',
-    [`${label}: figures present`]: (r) => r.json('figures') != null
+    [`${label}: state is fresh`]: (r) =>
+      r.status === 200 && r.body != null && r.json('state') === 'fresh',
+    [`${label}: figures present`]: (r) =>
+      r.status === 200 && r.body != null && r.json('figures') != null
   })
 }
 
@@ -121,15 +125,20 @@ function requireColdState(response, label) {
   check(response, {
     [`${label}: answers 200`]: (r) => r.status === 200,
     [`${label}: stale keeps figures, or computing has none`]: (r) => {
+      if (r.status !== 200 || r.body == null) return false
       const state = r.json('state')
-      if (state === 'stale') return r.json('figures') != null
-      if (state === 'computing') return r.json('figures') == null
+      const figures = r.json('figures')
+      if (state === 'stale') return figures != null
+      if (state === 'computing') return figures == null
       return false
     }
   })
 }
 
 export const options = {
+  // setup warms two filter sets (polling up to 50 s each, shared deadline) and
+  // probes one cold question; k6's default 60 s is too tight for that.
+  setupTimeout: '180s',
   scenarios: {
     // SC-001: the dashboard, warm filter set, sustained readers.
     dashboard: { executor: 'constant-vus', vus: 2, duration: '15s', exec: 'dashboard' },
@@ -144,6 +153,7 @@ export const options = {
     // A failed check (401, 500, a stale figure where fresh is required)
     // fails the run even when every latency threshold passes.
     checks: ['rate==1'],
+    http_req_failed: ['rate==0'],
     'http_req_duration{scenario:dashboard}': ['p(95)<2000'],
     'http_req_duration{scenario:comparison}': ['p(95)<2000'],
     'http_req_duration{scenario:repeat}': ['p(95)<1000'],
@@ -152,15 +162,30 @@ export const options = {
 }
 
 export function setup() {
+  // ONE offset for the whole run. `__VU`/`__ITER` cannot supply it: init code
+  // runs once per VU, so each VU would get a different offset and their cold
+  // ranges could overlap. Returned as setup data, read by every cold iteration.
+  const offset = Number(__ENV.COLD_OFFSET || Date.now())
+
+  // The 16 cold iterations of this run, logged once: distinct and never rank 0
+  // (the warmed set) is what makes SC-013 a first-time measurement.
+  const ranks = Array.from({ length: 16 }, (_, i) => coldRank(offset + 1 + i))
+  console.log(`cold ranks: ${ranks.join(',')}`)
+  if (new Set(ranks).size !== ranks.length || ranks.includes(0)) {
+    fail(`cold ranks are not distinct and non-zero: ${ranks.join(',')}`)
+  }
+
   // Warm both filter sets and require them PUBLISHED, not just answered: the
   // worker does the publishing, and without it this fails instead of timing
-  // stale reads as if they were fresh ones.
+  // stale reads as if they were fresh ones. One shared deadline, well inside
+  // setupTimeout.
+  const deadline = Date.now() + 50_000
   for (const [label, url] of [
     ['dashboard', dashboardUrl(fiveCompetitors)],
     ['comparison', comparisonUrl(fiveCompetitors)]
   ]) {
     let last = 'no attempt'
-    for (let attempt = 0; attempt < 60; attempt++) {
+    while (Date.now() < deadline) {
       const response = read(url)
       if (response.status !== 200) {
         fail(`${label}: ${response.status} ${response.body?.slice(0, 200)}`)
@@ -174,12 +199,14 @@ export function setup() {
     }
   }
 
-  // And a cold question really is cold: a fresh answer would mean this
-  // rotation was already asked and SC-013 would be timing a cache hit.
-  const cold = read(comparisonUrl(subsetOf(RUN + 100)))
-  if (cold.json('state') === 'fresh') {
-    fail('the cold probe answered fresh: the rotation is not first-time')
+  // And a cold question really is cold: a fresh answer would mean this rank was
+  // already asked and SC-013 would be timing a cache hit.
+  const probe = read(comparisonUrl(subsetOf(offset + 100)))
+  if (probe.status === 200 && probe.body != null && probe.json('state') === 'fresh') {
+    fail('the cold probe answered fresh: the rank is not first-time')
   }
+
+  return { offset }
 }
 
 export function dashboard() {
@@ -194,19 +221,22 @@ export function repeat() {
   requireFresh(read(comparisonUrl(fiveCompetitors)), 'repeat')
 }
 
-export function cold() {
-  // Distinct per iteration: 2 VUs x 8 iterations = n 0..15.
-  const n = (__VU - 1) * 8 + __ITER
-  const response = read(comparisonUrl(subsetOf(RUN + 1 + n)))
-  const state = response.json('state')
-  const figures = response.json('figures')
-  const honest =
-    (state === 'stale' && figures != null) || (state === 'computing' && figures == null)
-  if (!honest) {
-    console.log(
-      `cold n=${n} state=${state} figures=${figures == null ? figures : 'object'} ` +
-        `body=${String(response.body).slice(0, 160)}`
-    )
+export function cold(data) {
+  // `iterationInTest` is unique across the scenario's VUs; __VU is global to
+  // the whole test (the cold VUs are not 1 and 2), so it cannot index these.
+  const n = exec.scenario.iterationInTest
+  const response = read(comparisonUrl(subsetOf(data.offset + 1 + n)))
+  if (response.status === 200 && response.body != null) {
+    const state = response.json('state')
+    const figures = response.json('figures')
+    const honest =
+      (state === 'stale' && figures != null) || (state === 'computing' && figures == null)
+    if (!honest) {
+      console.log(
+        `cold n=${n} state=${state} figures=${figures == null ? figures : 'object'} ` +
+          `body=${String(response.body).slice(0, 160)}`
+      )
+    }
   }
   requireColdState(response, 'cold')
 }
