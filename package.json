@@ -12,7 +12,7 @@
     "db:test": "supabase test db",
     "db:check": "python scripts/check_migrations.py",
     "db:provision": "node scripts/provision_api_user.mjs",
-    "db:seed:scale": "uv run python scripts/seed_scale.py",
+    "db:seed:scale": "uv run --package api python scripts/seed_scale.py",
     "db:verify": "pnpm run db:check && pnpm run db:reset && pnpm run db:provision && pnpm run db:test",
     "dev": "pnpm --filter @cute-little-spy/web dev",
     "build": "pnpm --filter @cute-little-spy/web build",

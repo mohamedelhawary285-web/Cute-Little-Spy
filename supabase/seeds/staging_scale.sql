@@ -76,11 +76,11 @@ begin
          'manual', 'approved'
     from generate_series(0, 20) g;
 
-  -- 10 products per company (210).
+  -- 20 products per company (420).
   insert into public.products (tenant_id, company_id, sku, name, category, method, review_state)
   select v_t, c.id, 'SSK-' || substr(c.id::text, 1, 8) || '-' || g,
          'Staging Product ' || g, 'widgets', 'manual', 'approved'
-    from public.companies c, generate_series(1, 10) g
+    from public.companies c, generate_series(1, 20) g
    where c.tenant_id = v_t;
 
   -- 20 features per product (4,200), with the three FR-003 states represented.
@@ -91,8 +91,9 @@ begin
     from public.products p, generate_series(1, 20) g
    where p.tenant_id = v_t;
 
-  -- Two currencies, all effective inside Dec 2026, so the period aggregate
-  -- really reads them: 2 x 80 dates x 210 products = 33,600 approved prices.
+  -- Two currencies, one price per DISTINCT day of Dec 2026 (31 days), so no
+  -- (product, currency, day) is duplicated and the period aggregate really
+  -- reads every row: 2 x 31 x 420 products = 26,040 approved prices.
   insert into public.fx_rates (tenant_id, currency, rate_to_base, valid_from, method)
   values (v_t, 'SAR', 1.0000, '2026-01-01', 'manual'),
          (v_t, 'USD', 3.7500, '2026-01-01', 'manual');
@@ -107,10 +108,10 @@ begin
   select v_t, p.id,
          round((10 + ((d * 37 + p.n) % 900))::numeric / 10, 4),
          cur,
-         date '2026-12-01' + (d % 28),
+         date '2026-12-01' + (d - 1),
          'manual', 'approved'
     from numbered p
-    cross join generate_series(1, 80) d
+    cross join generate_series(1, 31) d
     cross join (values ('SAR'), ('USD')) as c(cur);
 
   -- 24 monthly share periods per company (504).
