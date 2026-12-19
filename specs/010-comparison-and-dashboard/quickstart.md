@@ -12,21 +12,24 @@ in `tasks.md` and in the contracts; this file is the run-and-verify guide.
 | Docker running | the local Supabase stack |
 | Specs `004` and `005` implemented | the dimension tables and the `v_approved_*` views every aggregate reads |
 | Spec `009` implemented *(optional)* | only the research-project filter scenarios (V9) need it; everything else runs without it |
-| `apps/web` scaffold | only the screen scenarios (V12–V13) need it; it is a P0.1 deliverable and **not yet in the repository** |
+| `apps/web` (in the repository) | the screen scenarios need it: V13, and V14's Lighthouse figure |
 | A seed with two tenants | the isolation scenarios need a second tenant to fail against |
 
 ## Setup
 
 ```bash
-npm run db:start                 # local Supabase stack
-npm run db:check                 # forward-only migration guard — must be OK, not "could not check"
-npm run db:reset                 # apply every migration + seed
-npm run db:test                  # the whole pgTAP suite, this spec's five files included
-uv run pytest                    # API + worker gate
+pnpm run db:start                # local Supabase stack
+pnpm run db:check                # forward-only migration guard — must be OK, not "could not check"
+pnpm run db:reset                # apply every migration + seed
+pnpm run db:provision            # re-create api_user, which the reset drops
+pnpm run db:test                 # the whole pgTAP suite, this spec's five files included
+uv run pytest apps/api           # API gate -- scoped: bare `uv run pytest` fails to collect
+uv run pytest apps/worker        # worker gate
+pnpm test                        # apps/web unit tests
 ```
 
-The full gate for this spec is **both** `npm run db:verify` and `uv run pytest`, plus `pnpm test`
-once `apps/web` exists.
+The full gate for this spec is `pnpm run db:verify` (check + reset + provision + pgTAP), `uv run pytest`
+scoped to `apps/api` and `apps/worker`, and `pnpm test`. Constitution C14: pnpm only, never `npm`.
 
 ### Seed shape the scenarios assume
 
@@ -168,7 +171,7 @@ Per the constitution's Development Workflow, all of:
       `202_analysis_approved_only`, `203_analysis_reader_set`, `204_analysis_filter_hash`
 - [ ] `020_rls_coverage` still passes with both new tables present
 - [ ] The role matrix and the generated cross-tenant sweep pass over both new routes
-- [ ] `npm run db:verify` and `uv run pytest` both green; `pnpm test` green once `apps/web` exists
+- [ ] `pnpm run db:verify`, `uv run pytest apps/api`, `uv run pytest apps/worker` and `pnpm test` all green
 - [ ] k6 meets SC-001, SC-002, SC-003 and SC-013; Lighthouse meets LCP < 2.5 s
 - [ ] axe-core: WCAG 2.1 AA, zero serious, on both themes
 - [ ] Both operations promoted from `draft` to `stable` in the same pull request that freezes them
