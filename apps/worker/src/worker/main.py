@@ -29,7 +29,12 @@ from typing import Any
 
 import asyncpg
 
-from worker.jobs.compute_analysis import Outcome, handle_once
+from worker.jobs.compute_analysis import (
+    VISIBILITY_TIMEOUT,
+    Outcome,
+    Result,
+    handle_once,
+)
 
 __all__ = ["main", "run"]
 
@@ -44,15 +49,99 @@ MAX_BACKOFF = 30.0
 #: One "still alive" line a minute, never carrying a payload or a tenant name.
 HEARTBEAT_SECONDS = 60.0
 
+#: THE INVARIANT: `statement_timeout` is the server-side bound on one cycle and
+#: it MUST stay under `VISIBILITY_TIMEOUT` (120 s, compute_analysis). If a
+#: compute outlives its visibility, pgmq hands the same message to a second
+#: worker while the first is still running it -- two computes, one message. The
+#: client `command_timeout` sits just above the server bound as a backstop for a
+#: server that stops answering altogether.
+STATEMENT_TIMEOUT_MS = 90_000
+LOCK_TIMEOUT_MS = 10_000
+COMMAND_TIMEOUT_S = 95.0
+
+if STATEMENT_TIMEOUT_MS / 1000 >= VISIBILITY_TIMEOUT:
+    raise RuntimeError(
+        "statement_timeout must stay below pgmq's visibility timeout, or one "
+        "message is computed twice"
+    )
+
+#: On shutdown the in-flight cycle gets this long to finish before it is
+#: cancelled. A cancelled message is not lost: pgmq keeps it invisible only
+#: until its visibility timeout, then redelivers it (at-least-once).
+SHUTDOWN_GRACE_S = 30.0
+
+#: A close waits on the server; if the peer is gone, terminate instead.
+CLOSE_TIMEOUT_S = 5.0
+
 #: Connection-level failures, not SQL errors: a dropped socket, a killed
-#: backend, or Postgres not listening yet.
+#: backend, or Postgres restarting / refusing connections while it comes up.
 _CONNECTION_ERRORS: tuple[type[BaseException], ...] = (
     asyncpg.InterfaceError,
     asyncpg.exceptions.ConnectionDoesNotExistError,
     asyncpg.exceptions.ConnectionFailureError,
+    asyncpg.exceptions.CannotConnectNowError,  # 57P03: starting up / shutting down
+    asyncpg.exceptions.AdminShutdownError,  # 57P01: administrator command
+    asyncpg.exceptions.CrashShutdownError,  # 57P02
+    asyncpg.exceptions.TooManyConnectionsError,  # 53300
     OSError,
     ConnectionError,
 )
+
+
+async def _close(conn: Any) -> None:
+    """Close without trusting the peer to answer.
+
+    A graceful close waits on the server, so a dead or wedged connection would
+    hang both recovery and shutdown. After the deadline the connection is
+    terminated locally -- no server round trip.
+    """
+    if conn is None:
+        return
+    try:
+        await asyncio.wait_for(conn.close(), timeout=CLOSE_TIMEOUT_S)
+    except Exception:  # noqa: BLE001 - timeout or an already-broken socket
+        with contextlib.suppress(Exception):
+            conn.terminate()
+
+
+async def _recover(conn: Any, stop: asyncio.Event, backoff: float) -> float:
+    """Close, wait out the backoff (or a stop), and return the next backoff."""
+    await _close(conn)
+    with contextlib.suppress(asyncio.TimeoutError):
+        await asyncio.wait_for(stop.wait(), timeout=backoff)
+    return min(backoff * 2, MAX_BACKOFF)
+
+
+async def _next_message(conn: Any, stop: asyncio.Event) -> Result | None:
+    """`handle_once`, but a stop can end it after `SHUTDOWN_GRACE_S`.
+
+    A cycle that finishes inside the grace returns its `Result`. One still
+    running after it is cancelled and `None` is returned so the caller can
+    exit: the message stays invisible until its visibility timeout and is then
+    redelivered, so nothing is lost.
+    """
+    task = asyncio.ensure_future(handle_once(conn))
+    stopping = asyncio.ensure_future(stop.wait())
+    try:
+        done, _ = await asyncio.wait(
+            {task, stopping}, return_when=asyncio.FIRST_COMPLETED
+        )
+        if task not in done:
+            done, _ = await asyncio.wait({task}, timeout=SHUTDOWN_GRACE_S)
+        if task in done:
+            return task.result()
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+        log.info(
+            "worker: in-flight cycle cancelled after %ss; pgmq redelivers it",
+            SHUTDOWN_GRACE_S,
+        )
+        return None
+    finally:
+        stopping.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await stopping
 
 
 async def run(
@@ -62,8 +151,8 @@ async def run(
 
     Owns exactly one connection. An idle queue waits up to `idle_sleep` (waking
     early on `stop`); a backlog is drained without waiting; a lost connection
-    backs off and reconnects. Returns only on a stop, and closes its connection
-    before it does.
+    backs off until `MAX_BACKOFF` and is reconnected. Returns only on a stop,
+    and closes its connection before it does.
     """
     dsn = dsn or os.environ.get("SUPABASE_DB_URL", DEFAULT_DSN)
     loop = asyncio.get_running_loop()
@@ -75,11 +164,21 @@ async def run(
         while not stop.is_set():
             try:
                 if conn is None or conn.is_closed():
-                    conn = await asyncpg.connect(dsn, statement_cache_size=0)
+                    conn = await asyncpg.connect(
+                        dsn,
+                        statement_cache_size=0,
+                        command_timeout=COMMAND_TIMEOUT_S,
+                        server_settings={
+                            "statement_timeout": str(STATEMENT_TIMEOUT_MS),
+                            "lock_timeout": str(LOCK_TIMEOUT_MS),
+                        },
+                    )
                     backoff = INITIAL_BACKOFF
                     log.info("worker: connected to the database")
 
-                result = await handle_once(conn)
+                result = await _next_message(conn, stop)
+                if result is None:
+                    break  # cancelled on shutdown after the grace period
 
                 if result.outcome is Outcome.IDLE:
                     # Wake immediately on stop; otherwise this is the only
@@ -88,7 +187,7 @@ async def run(
                         await asyncio.wait_for(stop.wait(), timeout=idle_sleep)
                 else:
                     # A backlog drains at full speed: no sleep between
-                    # messages, which is also what the backlog test measures.
+                    # messages, which is what the backlog test measures.
                     log.info(
                         "worker: msg_id=%s outcome=%s",
                         result.msg_id,
@@ -107,16 +206,20 @@ async def run(
                     type(exc).__name__,
                     backoff,
                 )
-                if conn is not None:
-                    with contextlib.suppress(Exception):
-                        await conn.close()
+                backoff = await _recover(conn, stop, backoff)
                 conn = None
-                with contextlib.suppress(asyncio.TimeoutError):
-                    await asyncio.wait_for(stop.wait(), timeout=backoff)
-                backoff = min(backoff * 2, MAX_BACKOFF)
+            except Exception as exc:  # noqa: BLE001 - last resort: never die, never spin
+                # NOT BaseException: CancelledError and KeyboardInterrupt must
+                # still stop the loop. Anything else is logged by TYPE only.
+                log.warning(
+                    "worker: unexpected %s; reconnecting in %.1fs",
+                    type(exc).__name__,
+                    backoff,
+                )
+                backoff = await _recover(conn, stop, backoff)
+                conn = None
     finally:
-        if conn is not None and not conn.is_closed():
-            await conn.close()
+        await _close(conn)
 
 
 def _install_stop_handlers(stop: asyncio.Event) -> None:

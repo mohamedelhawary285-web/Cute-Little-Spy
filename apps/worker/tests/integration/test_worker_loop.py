@@ -1,6 +1,6 @@
 """The long-running consumer loop (spec 010 T097, FR-027 / SC-006).
 
-Written FIRST, against `worker.main.run` before it exists. The loop is what
+Written FIRST, against `worker.main.run` before it existed. The loop is what
 makes FR-027 true in a deployment: an approval enqueues a recompute in its own
 transaction, and something must CONSUME `q_analysis` unattended. Every test
 here drives `run()` as a task and asserts a database-observable outcome -- none
@@ -116,7 +116,7 @@ async def _loop(**kwargs):
         yield task
     finally:
         stop.set()
-        await asyncio.wait_for(task, 5)
+        await asyncio.wait_for(task, 10)
 
 
 async def _enqueue(op, tenant, filters, *, view="executive_dashboard", read_ct=None):
@@ -177,6 +177,30 @@ async def _wait_fresh(op, tenant, view, digest, *, after=None, timeout=60):
     await _wait_for(check, f"a fresh {view} snapshot", timeout)
 
 
+async def _archived(op, msg_id) -> bool:
+    return bool(
+        await op.fetchval(
+            "select count(*) from pgmq.a_analysis where msg_id = $1", msg_id
+        )
+    )
+
+
+def _recording_connect(monkeypatch):
+    """Patch the loop's connect to record every connection it opens."""
+    import asyncpg
+
+    opened = []
+    real_connect = asyncpg.connect
+
+    async def recording_connect(*args, **kwargs):
+        conn = await real_connect(*args, **kwargs)
+        opened.append(conn)
+        return conn
+
+    monkeypatch.setattr("worker.main.asyncpg.connect", recording_connect)
+    return opened
+
+
 @bounded(120)
 async def test_sc006_an_approval_reaches_the_figure_within_60s_through_the_loop(world):
     """The manual action T097 removes: approve, and the LOOP makes it fresh."""
@@ -214,8 +238,9 @@ async def test_sc006_an_approval_reaches_the_figure_within_60s_through_the_loop(
 
 @bounded(120)
 async def test_a_backlog_drains_without_idling_between_messages(world):
-    """Five messages with no idle window between them: a per-message sleep of
-    `idle_sleep` (5 s here) would not fit in the budget."""
+    """ONE deadline for all five: a loop that slept `idle_sleep` (10 s) between
+    messages could not finish in 8 s, however generous each individual wait is.
+    """
     op, tenant = world["op"], world["tenant"]
     await op.execute("select pgmq.purge_queue('analysis')")
     digests = []
@@ -223,9 +248,18 @@ async def test_a_backlog_drains_without_idling_between_messages(world):
         _, digest = await _enqueue(op, tenant, {**BASE_FILTERS, "period_start": month})
         digests.append(digest)
 
-    async with _loop(idle_sleep=5.0):
-        for digest in digests:
-            await _wait_fresh(op, tenant, "executive_dashboard", digest, timeout=20)
+    async with _loop(idle_sleep=10.0):
+
+        async def all_fresh() -> bool:
+            for digest in digests:
+                row = await _snapshot(op, tenant, "executive_dashboard", digest)
+                if row is None or row["stale_at"] is not None:
+                    return False
+            return True
+
+        started = time.monotonic()
+        await _wait_for(all_fresh, "five fresh snapshots", timeout=8)
+        assert time.monotonic() - started < 8
     assert await op.fetchval("select count(*) from pgmq.q_analysis") == 0
 
 
@@ -282,28 +316,10 @@ async def test_terminal_failures_do_not_stop_the_loop(world):
     )
 
 
-async def _archived(op, msg_id) -> bool:
-    return bool(
-        await op.fetchval(
-            "select count(*) from pgmq.a_analysis where msg_id = $1", msg_id
-        )
-    )
-
-
 @bounded(60)
 async def test_stop_ends_the_loop_and_closes_its_connection(world, monkeypatch):
     """Shutdown: `stop` ends `run` within idle_sleep + margin, connection closed."""
-    import asyncpg
-
-    opened = []
-    real_connect = asyncpg.connect
-
-    async def recording_connect(*args, **kwargs):
-        conn = await real_connect(*args, **kwargs)
-        opened.append(conn)
-        return conn
-
-    monkeypatch.setattr("worker.main.asyncpg.connect", recording_connect)
+    opened = _recording_connect(monkeypatch)
     from worker import main as worker_main
 
     stop = asyncio.Event()
@@ -321,15 +337,19 @@ async def _truthy(value) -> bool:
 
 @bounded(120)
 async def test_the_loop_reconnects_after_its_backend_is_terminated(world, monkeypatch):
-    """A killed backend is logged and reconnected, and work continues."""
+    """A killed backend is logged and reconnected, and work continues.
+
+    The pid is read client-side (`get_server_pid`) -- a query on the loop's own
+    connection would race the loop and could itself trigger a reconnect.
+    """
+    pids = []
     import asyncpg
 
-    opened = []
     real_connect = asyncpg.connect
 
     async def recording_connect(*args, **kwargs):
         conn = await real_connect(*args, **kwargs)
-        opened.append(conn)
+        pids.append(conn.get_server_pid())
         return conn
 
     monkeypatch.setattr("worker.main.asyncpg.connect", recording_connect)
@@ -337,10 +357,183 @@ async def test_the_loop_reconnects_after_its_backend_is_terminated(world, monkey
     await op.execute("select pgmq.purge_queue('analysis')")
 
     async with _loop():
-        await _wait_for(lambda: _truthy(opened), "the loop to connect", timeout=10)
-        pid = await opened[-1].fetchval("select pg_backend_pid()")
-        await op.execute("select pg_terminate_backend($1)", pid)
+        await _wait_for(lambda: _truthy(pids), "the loop to connect", timeout=10)
+        await op.execute("select pg_terminate_backend($1)", pids[0])
 
         _, digest = await _enqueue(op, tenant, NOVEMBER_FILTERS)
         await _wait_fresh(op, tenant, "executive_dashboard", digest, timeout=60)
-        assert len(opened) >= 2, "the loop reconnected instead of exiting"
+        assert len(pids) >= 2, "the loop reconnected instead of exiting"
+        assert pids[1] != pids[0], "the second connection is a new backend"
+
+
+@bounded(120)
+async def test_the_loop_reconnects_while_postgres_is_starting_up(world, monkeypatch):
+    """A refused connect (57P03) is a backoff, not an exit."""
+    from asyncpg.exceptions import CannotConnectNowError
+
+    import asyncpg
+
+    op, tenant = world["op"], world["tenant"]
+    await op.execute("select pgmq.purge_queue('analysis')")
+    _, digest = await _enqueue(op, tenant, BASE_FILTERS)
+
+    real_connect = asyncpg.connect
+    calls = {"n": 0}
+
+    async def starting_up(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] <= 2:
+            raise CannotConnectNowError("the database system is starting up")
+        return await real_connect(*args, **kwargs)
+
+    monkeypatch.setattr("worker.main.asyncpg.connect", starting_up)
+    monkeypatch.setattr("worker.main.INITIAL_BACKOFF", 0.05)
+
+    async with _loop():
+        await _wait_fresh(op, tenant, "executive_dashboard", digest, timeout=30)
+    assert calls["n"] >= 3
+
+
+@bounded(120)
+async def test_an_unexpected_error_does_not_stop_the_loop(world, monkeypatch):
+    """The last-resort handler: a non-connection error backs off and reconnects."""
+    from worker import main as worker_main
+
+    op, tenant = world["op"], world["tenant"]
+    await op.execute("select pgmq.purge_queue('analysis')")
+    _, digest = await _enqueue(op, tenant, BASE_FILTERS)
+
+    real_handle = worker_main.handle_once
+    calls = {"n": 0}
+
+    async def flaky(conn):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise ValueError("boom")
+        return await real_handle(conn)
+
+    monkeypatch.setattr("worker.main.handle_once", flaky)
+    monkeypatch.setattr("worker.main.INITIAL_BACKOFF", 0.05)
+
+    async with _loop():
+        await _wait_fresh(op, tenant, "executive_dashboard", digest, timeout=30)
+    assert calls["n"] >= 2
+
+
+async def test_the_timeouts_stay_inside_the_visibility_window():
+    """The invariant compute_analysis states but nothing enforced."""
+    from worker import main as worker_main
+    from worker.jobs.compute_analysis import VISIBILITY_TIMEOUT
+
+    assert worker_main.STATEMENT_TIMEOUT_MS / 1000 < VISIBILITY_TIMEOUT
+    assert worker_main.COMMAND_TIMEOUT_S > worker_main.STATEMENT_TIMEOUT_MS / 1000
+    assert worker_main.LOCK_TIMEOUT_MS < worker_main.STATEMENT_TIMEOUT_MS
+
+
+@bounded(60)
+async def test_stop_cancels_a_blocked_cycle_after_the_grace(world, monkeypatch):
+    """An in-flight cycle is not waited on forever: grace, then cancel.
+
+    The message is not lost -- pgmq redelivers it after its visibility timeout.
+    """
+    from worker import main as worker_main
+
+    op = world["op"]
+    await op.execute("select pgmq.purge_queue('analysis')")
+    await _enqueue(op, world["tenant"], BASE_FILTERS)
+    monkeypatch.setattr("worker.main.SHUTDOWN_GRACE_S", 0.5)
+
+    opened = _recording_connect(monkeypatch)
+    locker = await _connect()
+    tr = locker.transaction()
+    await tr.start()
+    await locker.execute("lock table pgmq.q_analysis in access exclusive mode")
+    stop = asyncio.Event()
+    task = asyncio.create_task(worker_main.run(stop, dsn=ADMIN_DSN, idle_sleep=0.1))
+    try:
+
+        async def blocked_on_lock() -> bool:
+            if not opened:
+                return False
+            return (
+                await op.fetchval(
+                    "select wait_event_type = 'Lock' from pg_stat_activity where pid = $1",
+                    opened[-1].get_server_pid(),
+                )
+                is True
+            )
+
+        await _wait_for(blocked_on_lock, "the loop to block on the lock", timeout=10)
+        started = time.monotonic()
+        stop.set()
+        await asyncio.wait_for(task, 10)
+        assert time.monotonic() - started < 0.5 + 3
+    finally:
+        if not task.done():
+            task.cancel()
+        await tr.rollback()
+        await locker.close()
+
+
+@bounded(120)
+async def test_a_statement_timeout_is_a_retry_and_the_loop_continues(
+    world, monkeypatch
+):
+    """A query cancelled by statement_timeout is an ordinary failed attempt:
+    handle_once answers RETRY, keeps the message, and the loop survives."""
+    op, tenant = world["op"], world["tenant"]
+    await op.execute("select pgmq.purge_queue('analysis')")
+    msg_id, digest = await _enqueue(op, tenant, BASE_FILTERS)
+    monkeypatch.setattr("worker.main.STATEMENT_TIMEOUT_MS", 300)
+
+    locker = await _connect()
+    tr = locker.transaction()
+    await tr.start()
+    # The compute reads prices; holding it makes the aggregate wait until the
+    # 300 ms statement timeout fires inside handle_once's savepoint.
+    await locker.execute("lock table public.prices in access exclusive mode")
+    stop = asyncio.Event()
+    from worker import main as worker_main
+
+    opened = _recording_connect(monkeypatch)
+    task = asyncio.create_task(worker_main.run(stop, dsn=ADMIN_DSN, idle_sleep=0.1))
+
+    async def backend_state(column: str, expected: str) -> bool:
+        if not opened:
+            return False
+        return (
+            await op.fetchval(
+                f"select {column} = $2 from pg_stat_activity where pid = $1",
+                opened[-1].get_server_pid(),
+                expected,
+            )
+            is True
+        )
+
+    try:
+        # Ordered, not timed: the compute first blocks on the lock, then the
+        # timeout ends the cycle and the loop goes back to idle. Only then is
+        # "it was a RETRY, not a dead-letter" a statement about the outcome.
+        await _wait_for(
+            lambda: backend_state("wait_event_type", "Lock"),
+            "the compute to block on the lock",
+            timeout=30,
+        )
+        await _wait_for(
+            lambda: backend_state("state", "idle"),
+            "the timed-out cycle to end",
+            timeout=30,
+        )
+        assert (
+            await op.fetchval(
+                "select read_ct from pgmq.q_analysis where msg_id = $1", msg_id
+            )
+            == 1
+        ), "the message was read once and kept for redelivery"
+        assert not task.done(), "the loop survives a timed-out compute"
+        assert await _snapshot(op, tenant, "executive_dashboard", digest) is None
+    finally:
+        stop.set()
+        await asyncio.wait_for(task, 10)
+        await tr.rollback()
+        await locker.close()
