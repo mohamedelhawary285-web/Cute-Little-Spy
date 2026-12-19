@@ -475,6 +475,165 @@ async def test_stop_cancels_a_blocked_cycle_after_the_grace(world, monkeypatch):
         await locker.close()
 
 
+@bounded(60)
+async def test_the_backoff_grows_and_resets_after_a_completed_cycle(world, monkeypatch):
+    """Repeated failures must reach the cap; one success resets the ladder.
+
+    The bug this pins: resetting the backoff at CONNECT makes every failure
+    reconnect and start again at 1 s, so the wait never grows.
+    """
+    from worker import main as worker_main
+
+    op = world["op"]
+    await op.execute("select pgmq.purge_queue('analysis')")
+    monkeypatch.setattr("worker.main.INITIAL_BACKOFF", 0.05)
+    monkeypatch.setattr("worker.main.MAX_BACKOFF", 0.4)
+
+    # Record the backoff ladder at its source. Patching asyncio.wait_for would
+    # record EVERY wait in the process -- including _close's 5 s deadline --
+    # and the assertion would be about the wrong number.
+    delays = []
+    real_recover = worker_main._recover
+
+    async def recording_recover(conn, stop, backoff):
+        delays.append(backoff)
+        return await real_recover(conn, stop, backoff)
+
+    monkeypatch.setattr("worker.main._recover", recording_recover)
+
+    real_handle = worker_main.handle_once
+    calls = {"n": 0}
+
+    async def flaky(conn):
+        calls["n"] += 1
+        if calls["n"] <= 5 or calls["n"] == 7:
+            raise RuntimeError("boom")
+        return await real_handle(conn)  # one completed cycle (IDLE here)
+
+    monkeypatch.setattr("worker.main.handle_once", flaky)
+
+    async def six_recoveries() -> bool:
+        return len(delays) >= 6
+
+    async with _loop(idle_sleep=0.01):
+        await _wait_for(six_recoveries, "six recoveries", timeout=30)
+
+    assert delays[:5] == pytest.approx([0.05, 0.1, 0.2, 0.4, 0.4], rel=0.25), delays
+    assert delays[5] == pytest.approx(
+        0.05, rel=0.3
+    ), "a failure after a completed cycle restarts at INITIAL_BACKOFF"
+
+
+@bounded(30)
+async def test_cancelling_run_cancels_its_in_flight_message(monkeypatch):
+    """Cancelling `run` (the Ctrl-C path) must cancel the handler it started.
+
+    An orphaned `handle_once` would keep running after `run`'s finally closes
+    the connection under it.
+    """
+    from worker import main as worker_main
+
+    started = asyncio.Event()
+    cancelled = asyncio.Event()
+
+    async def slow(conn):
+        started.set()
+        try:
+            await asyncio.sleep(60)
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+
+    monkeypatch.setattr("worker.main.handle_once", slow)
+    before = asyncio.all_tasks()
+    task = asyncio.create_task(worker_main.run(asyncio.Event(), dsn=ADMIN_DSN))
+    await asyncio.wait_for(started.wait(), 10)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    await asyncio.wait_for(cancelled.wait(), 5)
+    leftover = asyncio.all_tasks() - before - {asyncio.current_task()}
+    assert not leftover, f"orphaned tasks: {leftover}"
+
+
+async def _stuck_cleanup(conn):
+    """A handler whose cancellation cleanup never answers -- the ROLLBACK
+    round trip that asyncpg's transaction exit issues when the compute is
+    cancelled."""
+    try:
+        await asyncio.sleep(60)
+    except asyncio.CancelledError:
+        await asyncio.sleep(60)
+        raise
+
+
+def _spy_terminate(monkeypatch):
+    import asyncpg
+
+    terminated = []
+    real_terminate = asyncpg.Connection.terminate
+
+    def spy(self):
+        terminated.append(True)
+        return real_terminate(self)
+
+    monkeypatch.setattr(asyncpg.Connection, "terminate", spy)
+    return terminated
+
+
+@bounded(20)
+async def test_stop_bounds_a_handler_whose_cleanup_hangs(monkeypatch):
+    """Grace, then terminate: shutdown cannot wait on an unanswered ROLLBACK.
+
+    The terminated connection rolls back server-side and pgmq redelivers the
+    message, so the bounded wait loses no work.
+    """
+    from worker import main as worker_main
+
+    monkeypatch.setattr("worker.main.CLOSE_TIMEOUT_S", 0.5)
+    monkeypatch.setattr("worker.main.SHUTDOWN_GRACE_S", 0.5)
+    terminated = _spy_terminate(monkeypatch)
+    started = asyncio.Event()
+
+    async def stuck(conn):
+        started.set()
+        await _stuck_cleanup(conn)
+
+    monkeypatch.setattr("worker.main.handle_once", stuck)
+    stop = asyncio.Event()
+    task = asyncio.create_task(worker_main.run(stop, dsn=ADMIN_DSN))
+    await asyncio.wait_for(started.wait(), 10)
+    began = time.monotonic()
+    stop.set()
+    await asyncio.wait_for(task, 10)
+    assert time.monotonic() - began < 5
+    assert terminated, "a hung cleanup terminates the connection"
+
+
+@bounded(20)
+async def test_cancelling_run_bounds_a_handler_whose_cleanup_hangs(monkeypatch):
+    """The same bound on the Ctrl-C path, where `run` itself is cancelled."""
+    from worker import main as worker_main
+
+    monkeypatch.setattr("worker.main.CLOSE_TIMEOUT_S", 0.5)
+    terminated = _spy_terminate(monkeypatch)
+    started = asyncio.Event()
+
+    async def stuck(conn):
+        started.set()
+        await _stuck_cleanup(conn)
+
+    monkeypatch.setattr("worker.main.handle_once", stuck)
+    task = asyncio.create_task(worker_main.run(asyncio.Event(), dsn=ADMIN_DSN))
+    await asyncio.wait_for(started.wait(), 10)
+    began = time.monotonic()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert time.monotonic() - began < 5
+    assert terminated, "a hung cleanup terminates the connection"
+
+
 @bounded(120)
 async def test_a_statement_timeout_is_a_retry_and_the_loop_continues(
     world, monkeypatch
@@ -484,13 +643,16 @@ async def test_a_statement_timeout_is_a_retry_and_the_loop_continues(
     op, tenant = world["op"], world["tenant"]
     await op.execute("select pgmq.purge_queue('analysis')")
     msg_id, digest = await _enqueue(op, tenant, BASE_FILTERS)
-    monkeypatch.setattr("worker.main.STATEMENT_TIMEOUT_MS", 300)
+    # 2 s, not 300 ms: below LOCK_TIMEOUT (10 s), so the statement timeout
+    # still fires first, but the blocked window is long enough that a 0.2 s
+    # poll cannot miss it on a loaded runner.
+    monkeypatch.setattr("worker.main.STATEMENT_TIMEOUT_MS", 2000)
 
     locker = await _connect()
     tr = locker.transaction()
     await tr.start()
     # The compute reads prices; holding it makes the aggregate wait until the
-    # 300 ms statement timeout fires inside handle_once's savepoint.
+    # 2 s statement timeout fires inside handle_once's savepoint.
     await locker.execute("lock table public.prices in access exclusive mode")
     stop = asyncio.Event()
     from worker import main as worker_main
@@ -537,3 +699,6 @@ async def test_a_statement_timeout_is_a_retry_and_the_loop_continues(
         await asyncio.wait_for(task, 10)
         await tr.rollback()
         await locker.close()
+        # This message stays invisible for its visibility timeout; the next
+        # test purges anyway, but each test cleans up after itself.
+        await op.execute("select pgmq.purge_queue('analysis')")

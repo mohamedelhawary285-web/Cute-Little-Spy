@@ -130,18 +130,43 @@ async def _next_message(conn: Any, stop: asyncio.Event) -> Result | None:
             done, _ = await asyncio.wait({task}, timeout=SHUTDOWN_GRACE_S)
         if task in done:
             return task.result()
-        task.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await task
         log.info(
             "worker: in-flight cycle cancelled after %ss; pgmq redelivers it",
             SHUTDOWN_GRACE_S,
         )
         return None
     finally:
-        stopping.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await stopping
+        # Both children, always: on the grace-expiry path `task` is still
+        # running, and if `run` itself is cancelled (the Ctrl-C path) it must
+        # not be left orphaned while the caller closes the connection under it.
+        for pending in (task, stopping):
+            if not pending.done():
+                pending.cancel()
+
+        # The cancellation cleanup is itself a server round trip (the compute's
+        # transaction has to ROLL BACK), so it is bounded, not trusted. If it
+        # does not finish, terminate: the server rolls the transaction back on
+        # its side, and pgmq redelivers the message after its visibility
+        # timeout (at-least-once), so nothing is lost.
+        done, _ = await asyncio.wait({task}, timeout=CLOSE_TIMEOUT_S)
+        if task not in done:
+            conn.terminate()
+            # terminate() aborts the transport, but a handler's own cleanup
+            # (a sleep, a shielded await) is not tied to it: cancel again.
+            task.cancel()
+            done, _ = await asyncio.wait({task}, timeout=CLOSE_TIMEOUT_S)
+            if task not in done:
+                log.warning("worker: handler cleanup did not finish; abandoning it")
+        if task.done():
+            await asyncio.gather(task, return_exceptions=True)
+        await asyncio.gather(stopping, return_exceptions=True)
+
+        # The awaits above can absorb nothing of an OUTER cancellation, but
+        # this task remembers it was cancelled: re-raise so the caller sees a
+        # cancellation, not a clean return.
+        current = asyncio.current_task()
+        if current is not None and current.cancelling():
+            raise asyncio.CancelledError
 
 
 async def run(
@@ -173,12 +198,15 @@ async def run(
                             "lock_timeout": str(LOCK_TIMEOUT_MS),
                         },
                     )
-                    backoff = INITIAL_BACKOFF
                     log.info("worker: connected to the database")
 
                 result = await _next_message(conn, stop)
                 if result is None:
                     break  # cancelled on shutdown after the grace period
+                # Only a COMPLETED cycle resets the backoff. Resetting at
+                # connect would cap the wait at INITIAL_BACKOFF forever when
+                # every cycle fails: reconnect, fail, reconnect, fail.
+                backoff = INITIAL_BACKOFF
 
                 if result.outcome is Outcome.IDLE:
                     # Wake immediately on stop; otherwise this is the only
