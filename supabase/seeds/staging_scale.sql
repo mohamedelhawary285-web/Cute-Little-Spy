@@ -34,6 +34,28 @@ begin
   values ('Staging Scale Co', 'staging-scale', 'SA', 'SAR', 'en', 'active')
   returning id into v_t;
 
+  -- One owner account, so the live harness can mint an RS256 token for this
+  -- tenant (LIVE_TENANT_SLUG=staging-scale, LIVE_USER_EMAIL=staging-owner@...).
+  insert into auth.users (id, instance_id, aud, role, email, encrypted_password,
+                          email_confirmed_at, created_at, updated_at,
+                          raw_app_meta_data, raw_user_meta_data,
+                          confirmation_token, recovery_token, email_change,
+                          email_change_token_new, email_change_token_current,
+                          phone_change, phone_change_token, reauthentication_token)
+  values (gen_random_uuid(), '00000000-0000-0000-0000-000000000000',
+          'authenticated', 'authenticated', 'staging-owner@staging.example',
+          -- bcrypt('local-dev-password'), as seed.sql's accounts carry.
+          '$2a$10$7NqElsWiBpSDtZlpMiTLku7GwIoV4RPLF3J/HvrTjLdWX5UlI3SXy',
+          now(), now(), now(),
+          '{"provider":"email","providers":["email"]}'::jsonb,
+          '{"full_name":"Staging Owner"}'::jsonb,
+          '', '', '', '', '', '', '', '');
+
+  insert into public.memberships (tenant_id, user_id, role)
+  select v_t, u.id, 'owner'::app.member_role
+    from auth.users u
+   where u.email = 'staging-owner@staging.example';
+
   -- Regions: one root with seven children, so the presence figure has a tree
   -- to walk in both directions.
   insert into public.regions (tenant_id, name_en, name_ar, country)
