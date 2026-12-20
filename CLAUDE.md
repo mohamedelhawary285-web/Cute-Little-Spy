@@ -191,25 +191,28 @@ Any string works as a custom agent type.
 
 ```bash
 pnpm run db:verify      # database gate: check_migrations + db reset + provision api_user + pgTAP (needs Docker)
+uv run pytest apps/worker # worker gate — also scoped
 uv run pytest apps/api  # API gate — MUST be scoped. Bare `uv run pytest` gives 71 collection
                         # errors: the root pyproject has no [tool.pytest], and
                         # asyncio_mode="auto" lives in apps/api/pyproject.toml
-pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 37 files, 579 tests
+pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 61 files, 979 tests
 pnpm run db:check       # forward-only migration guard, no DB needed (exit 2 = could not check)
 pnpm run db:start       # local Supabase stack (required for reset/test)
 pnpm run db:provision   # re-create the api_user connection role (db reset drops it)
 ```
 
-The full gate is both: `pnpm run db:verify` **and** `uv run pytest apps/api` after any API change.
-There is no `pnpm build` or `pnpm test` — this repo is database-first.
+The full gate is both: `pnpm run db:verify` **and** `uv run pytest apps/api` after any API change
+(plus `uv run pytest apps/worker` after a worker change). `apps/web` exists, so `pnpm test` (vitest),
+`pnpm lint`, `pnpm typecheck` and `pnpm e2e` (Playwright, mock API on 4010) are real gates too, as is
+`pnpm gen:client` with no diff in `packages/api-client` (CI's client-drift job).
 
 `db:reset` recreates the cluster's roles, so it **drops `api_user`** — the role the API
 connects as. `db:verify` therefore re-provisions it (`db:provision`) after the reset; if you
 run `pnpm run db:reset` on its own, run `pnpm run db:provision` before the pytest gate or
 every test fails with `password authentication failed for user "api_user"`.
 
-As of 2026-12-11 the DB gate is **green** (579 pgTAP tests). `apps/api` is **88P/4S/0F** and
-`apps/worker` is **7P/0F** — the 4 skips are the spec-009 `research_project_companies` cases,
+As of 2026-12-20 the DB gate is **green** (61 files / 979 pgTAP tests). `apps/api` is **1510P/4S/0F**
+(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 35P, Playwright 48P/8S — the 4 API skips are the spec-009 `research_project_companies` cases,
 which skip until that table lands.
 
 ## Gotchas
