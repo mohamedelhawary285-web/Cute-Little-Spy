@@ -204,6 +204,23 @@ One call outside the approved list is recorded here, as it was reported to the p
 type event_trigger"); an event-trigger function cannot be invoked directly, so nothing ran. It does
 show the RPC path is reachable by `anon`.
 
+**A8 — SELECT-only SQL, each query approved by the product owner before it ran:**
+
+| # | Query (summary) | Result |
+|---|---|---|
+| 1 | Event triggers and their functions (`pg_event_trigger` ⋈ `pg_proc`) | `public.rls_auto_enable()` backs event trigger **`ensure_rls`** on `ddl_command_end`. The other six are the platform's own (`pgrst_ddl_watch`, `pgrst_drop_watch`, `issue_pg_cron_access`, `issue_pg_net_access`, `issue_pg_graphql_access`, `issue_graphql_placeholder`, all in `extensions`) |
+| 2 | `EXECUTE` grants on `rls_auto_enable` | `PUBLIC`, `postgres`, `anon`, `authenticated`, `service_role` |
+| 3 | `count(*)` from `auth.users` (count only) | **0** — the open sign-up has not been used |
+| 4 | Relations per non-system schema | `public` **0**; platform schemas only (auth 140, storage 37, realtime 13, vault 4, extensions 2) |
+
+**`rls_auto_enable()` is classified INFORMATIONAL.** It is the platform's project-level "enable RLS
+on new tables" option, not an object of this repository. Although `anon` and `authenticated` hold
+`EXECUTE`, it returns `event_trigger`, and Postgres refuses to call such a function directly (the
+`0A000` above), so no client role can invoke it on our tables. It runs only inside DDL, where it
+enables RLS on new `public` tables — which every migration here already does, and which
+`020_rls_coverage` requires. The two advisor WARNs are therefore accepted as informational. It will
+fire during the migration push; that is expected and harmless.
+
 **Not run, and why:**
 
 | Check | Reason |
@@ -215,8 +232,9 @@ show the RPC path is reachable by `anon`.
 | C7 `db reset --linked`, `test db --linked` | Declined by the PO for now |
 
 **What closes these**, in order: apply P0.5a in the dashboard (sign-ups off, exposed schemas none,
-password minimum 10 with character classes, the rest of `p0-auth-and-contract.md` §2); decide what
-`rls_auto_enable()` is and remove or revoke it; apply migrations `0001`+ to dev (C7, when approved);
+password minimum 10 with character classes, the rest of `p0-auth-and-contract.md` §2); apply migrations `0001`+ to dev with
+`supabase link` + `supabase db push` (non-destructive; the product owner enters the database password;
+`db reset --linked` and `test db --linked` stay declined);
 then re-run A2–A5, B1, B3 and C1–C3.
 
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
