@@ -237,6 +237,40 @@ password minimum 10 with character classes, the rest of `p0-auth-and-contract.md
 `db reset --linked` and `test db --linked` stay declined);
 then re-run A2–A5, B1, B3 and C1–C3.
 
+#### Hosted dev re-run — 21 Dec 2026, after the dashboard changes and the migration push
+
+Same project (LCCS), same rules: each call approved in advance, read-only except the three
+sign-up attempts approved as C1–C3, no ref, URL or key written here.
+
+**What changed in between (product owner):** the P0.5a dashboard settings were applied — password
+minimum **10** with letters and digits, email OTP / magic-link lifetime **3600 s**, JWT expiry 3600 s,
+refresh-token rotation on with a reuse interval, MFA off, auth rate limits lowered, Site URL and
+redirect URLs set, Data API disabled, and finally sign-up disabled. Leaked-password protection stays
+**off**: it is Pro-only and **not verifiable on Free** (A23 verifies it on production). Migrations
+were applied with `supabase link` + `supabase db push` — non-destructive, **no `--include-seed`**,
+no `db reset --linked`, no `test db --linked`. The push stopped at `0021`, and resumed from it once
+the product owner had confirmed that the role `search_path` in `pg_db_role_setting` includes
+`extensions` (see **A33**).
+
+| # | Check | Result | Status |
+|---|---|---|---|
+| A2 | Migration history | `0001`–`0056`, all 56, in order | ✅ |
+| A3 | Tables in `public`, `app`, `audit` | 29 tables in `public`, **every one `rls_enabled`**, 0 rows each | ✅ |
+| A4 | Security advisors | **0 ERROR**; 2 WARN, both `public.rls_auto_enable()` — informational, as classified above | ✅ SC-011 |
+| A5 | Performance advisors | **0 ERROR, 0 WARN**; INFO only: 16 unindexed foreign keys, 35 unused indexes (expected on an empty database) | ✅ |
+| C3 | Sign-up with a **9-character** letters-and-digits password, throwaway `example.com` address (sign-up still on) | HTTP 422 `weak_password`, "Password should be at least 10 characters.", reasons `[length]`; `auth.users` count **0** afterwards — no user, nothing to clean up | ✅ FR-017 (length) |
+| B1 | `GET /auth/v1/settings` | `disable_signup = true`, `anonymous_users = false`, `mailer_autoconfirm = false`, providers: `email` | ✅ |
+| B2 | JWKS | One key, `EC` P-256, `ES256`, `use = sig` | ✅ |
+| B3 | `GET /rest/v1/tenants` as `anon` | HTTP 401 `42501` "permission denied for schema public" — **no data path** for `anon` (the privilege baseline revokes schema usage). The answer still comes from PostgREST, so "exposed schemas: none" (D41) is **not** evidenced from outside: possibly propagation, re-check | ✅ FR-004 outcome · ⚠️ D41 setting |
+| C1 | Email sign-up, policy-valid password, throwaway address | HTTP 422 `signup_disabled`, "Signups not allowed for this instance"; no user | ✅ FR-014 / SC-005 |
+| C2 | Anonymous sign-in | HTTP 422 `anonymous_provider_disabled`; no user | ✅ FR-015 |
+| — | `auth.users` count after C1–C3 (count only) | **0** | ✅ clean |
+
+**Still open for Gate 0 on dev:** Resend SMTP and the three captured emails (A5, the product owner's);
+the magic-link expiry walk-through (the product owner's); the redirect allow-list read in the
+dashboard (recorded above as set, not independently evidenced); a recorded `db reset` and pgTAP on
+dev (C7, declined for now); the D41 exposed-schemas setting (B3 note).
+
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
