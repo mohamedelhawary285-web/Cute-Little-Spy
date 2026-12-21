@@ -15,8 +15,11 @@
  *   k6 run -e HANDOFF_PATH=<handoff.json> -e API_BASE_URL=http://127.0.0.1:8000 \
  *          scripts/load/analysis.js
  *
- * Local GoTrue signs HS256 only and the API accepts RS256 only, so the
- * harness's minted token is the one credential that works. The 20 competitor
+ * The token is the harness's own: `live_api_server.py` mints an RS256 token for
+ * the seeded owner and installs its key through `set_jwks`, so no password, GoTrue
+ * round trip or sign-in throttle sits in the measured path. (Real sign-in works
+ * too since `db36e54` -- local GoTrue signs ES256 and the API accepts it; see
+ * `pnpm e2e:prod` -- but it is not what this load run measures.) The 20 competitor
  * names are the staging seed's (`Staging Competitor NN`); `live_api_server.py`
  * splits LIVE_COMPETITORS on commas and strips each name, so the quoted list
  * matches the seed exactly. The cold scenario rotates through them.

@@ -56,7 +56,7 @@ export async function getServerApiContext(): Promise<ServerApiContext | null> {
   if (process.env.E2E_AUTH_BYPASS === '1' && process.env.NODE_ENV !== 'production') {
     return {
       // The token is OVERRIDABLE, because the literal below only satisfies
-      // the mock API. The real API verifies RS256 against the project JWKS
+      // the mock API. The real API verifies the signature (RS256 or ES256) against the project JWKS
       // (`current_user._verify`), so a hard-coded string can never
       // authenticate against it; the live harness sets `E2E_ACCESS_TOKEN` to
       // a short-lived token it minted for a seeded user. It is read behind

@@ -1,20 +1,22 @@
 """Live E2E API launcher: serves the real app with a JWKS the harness can trust.
 
-Why this exists rather than `uvicorn api.main:app`
---------------------------------------------------
-The app as shipped cannot authenticate a real caller. `create_app()` never
-installs a JWKS, and `api.deps.current_user._load_jwks` only ever reads a cache
-that the pytest fixtures populate (see `apps/api/tests/conftest.py::jwks`), so a
-normally-started server answers 401 to every token -- valid or not. On the other
-side, local Supabase can only sign HS256 (`supabase/config.toml`: asymmetric JWT
-signing keys are hosted-only) while the API accepts RS256 only, so no token the
-local stack issues would be accepted even if one were installed.
+Why this exists rather than `uvicorn api.main:create_app --factory`
+-------------------------------------------------------------------
+Not because the shipped app cannot authenticate: since `db36e54` (A29) a
+normally-started API fetches the project JWKS from `SUPABASE_URL` at startup
+(`current_user.ensure_jwks`) and accepts RS256 and ES256, and local GoTrue signs
+ES256 with a key its own `/auth/v1/.well-known/jwks.json` serves. That real path
+-- password sign-in through `POST /auth/sign-in`, the production web build, no
+injected keys -- is covered by `pnpm e2e:prod` (`scripts/prod_signin_e2e.mjs`).
+(An earlier version of this note said the app never installs a JWKS, that the
+API accepts RS256 only and that local Supabase signs HS256 only. All three
+predate `db36e54` and were wrong after it.)
 
-The harness therefore mints its own RS256 key pair, installs the public half
-into the running process, and signs one short-lived access token for a seeded
-user. Nothing here is a product feature: it is the test rig for the identity
-seam the product still needs (a startup JWKS source), and it lives outside the
-app package so the app's own modules stay untouched.
+This harness stays as a DETERMINISTIC rig for the load and live suites: it
+mints its own RS256 key pair, installs the public half through the `set_jwks`
+seam, and signs one short-lived token for any seeded user, with no password, no
+GoTrue round trip and no sign-in throttle in the measured path. Nothing here is a
+product feature, and it lives outside the app package.
 
 It also resolves the rows a live run must not hard-code. `db reset` regenerates
 every generated id, so the tenant, the analyst and the two competitors are read
