@@ -1,5 +1,12 @@
-import { expect, test, type Page } from '@playwright/test'
-import { createServerClient } from '@supabase/ssr'
+import { expect, test } from '@playwright/test'
+
+import {
+  expectDashboardTiles,
+  jwtHeader,
+  sessionCookies,
+  type Membership,
+  type Session
+} from './session'
 
 /**
  * Real sign-in against the production build (spec 010 T090, A29).
@@ -26,44 +33,6 @@ const PERIOD = process.env.E2E_PERIOD_START ?? '2026-12-01'
 const DASHBOARD = `/en/app?granularity=month&period_start=${PERIOD}`
 
 test.skip(!API || !SUPABASE_URL || !PUBLISHABLE_KEY, 'run through `pnpm e2e:prod`')
-
-type Session = { access_token: string; refresh_token: string }
-type Membership = { tenant_id: string; tenant_status: string }
-
-function jwtHeader(token: string): { alg?: string; kid?: string } {
-  const part = token.split('.')[0] ?? ''
-  return JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))
-}
-
-/** The cookies `setSession` writes, in `@supabase/ssr`'s own encoding. */
-async function sessionCookies(session: Session) {
-  const jar = new Map<string, { name: string; value: string }>()
-  const supabase = createServerClient(SUPABASE_URL, PUBLISHABLE_KEY, {
-    cookies: {
-      getAll: () => [...jar.values()],
-      setAll: (cookies) => {
-        for (const { name, value } of cookies) {
-          if (value) jar.set(name, { name, value })
-          else jar.delete(name)
-        }
-      }
-    }
-  })
-  const { error } = await supabase.auth.setSession(session)
-  if (error) throw error
-  return [...jar.values()]
-}
-
-/** A cold snapshot answers `computing` first; reload until the tiles render. */
-async function expectDashboardTiles(page: Page) {
-  const tile = page.getByText('Competitors tracked', { exact: true })
-  for (let attempt = 0; attempt < 10; attempt++) {
-    if (await tile.isVisible()) break
-    await page.waitForTimeout(1_000)
-    await page.reload()
-  }
-  await expect(tile).toBeVisible()
-}
 
 test('without a session the production build renders signed out (no bypass)', async ({ page }) => {
   await page.goto(DASHBOARD)
@@ -118,7 +87,10 @@ test('real Supabase sign-in reaches the authenticated dashboard', async ({
   expect(tenant, 'the seeded user has an active membership').toBeTruthy()
 
   await context.addCookies([
-    ...(await sessionCookies(session)).map((cookie) => ({ ...cookie, url: baseURL! })),
+    ...(await sessionCookies(SUPABASE_URL, PUBLISHABLE_KEY, session)).map((cookie) => ({
+      ...cookie,
+      url: baseURL!
+    })),
     { name: 'active-tenant', value: tenant!.tenant_id, url: baseURL! }
   ])
 

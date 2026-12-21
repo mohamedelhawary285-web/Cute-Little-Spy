@@ -23,6 +23,7 @@
     "e2e": "pnpm --filter @cute-little-spy/web e2e",
     "e2e:live": "node scripts/live_e2e.mjs",
     "e2e:prod": "node scripts/prod_signin_e2e.mjs",
+    "e2e:prod:lcp": "node scripts/prod_signin_e2e.mjs --lcp",
     "gen:tokens": "pnpm --filter @cute-little-spy/web gen:tokens",
     "gen:client": "node scripts/gen_api_client.mjs"
   },

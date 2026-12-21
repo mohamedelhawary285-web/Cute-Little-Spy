@@ -29,6 +29,13 @@
  * E2E_PROD_EMAIL / E2E_PROD_PASSWORD (default the seed's analyst@acme.example),
  * E2E_PERIOD_START, E2E_PROD_SKIP_BUILD=1 (reuse an existing `.next` build that
  * was built with the same Supabase URL). Extra CLI arguments go to Playwright.
+ *
+ * `--lcp` (`pnpm e2e:prod:lcp`) runs ONLY `e2e-prod/lcp.spec.ts`: the Lighthouse
+ * LCP of the signed-in dashboard on this same production build (T090). It is
+ * off by default because it fetches Lighthouse and takes minutes. It also starts
+ * the analysis worker (`uv run --package worker worker`, local database only),
+ * because without it a stale snapshot is never refreshed and the dashboard would
+ * be measured showing its "Recomputing" banner instead of its steady state.
  */
 
 import { execFileSync, spawn } from 'node:child_process'
@@ -44,6 +51,9 @@ const API_PORT = Number(apiUrl.port || 80)
 const WEB_PORT = 3200
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
+const LCP = process.argv.includes('--lcp')
+const passthrough = process.argv.slice(2).filter((arg) => arg !== '--lcp')
+
 const log = (message) => console.log(`[prod] ${message}`)
 const delay = (ms) => new Promise((done) => setTimeout(done, ms))
 const shell = process.platform === 'win32'
@@ -54,6 +64,7 @@ function childEnv(extra) {
   delete env.E2E_AUTH_BYPASS
   delete env.E2E_ACCESS_TOKEN
   delete env.E2E_LIVE_API
+  if (LCP) env.E2E_PROD_LIGHTHOUSE = '1'
   return env
 }
 
@@ -145,6 +156,10 @@ async function main() {
   }
 
   const supabase = supabaseConfig()
+  const dbUrl = process.env.SUPABASE_DB_URL
+  if (LCP && dbUrl && !LOOPBACK.has(new URL(dbUrl).hostname)) {
+    throw new Error('refusing SUPABASE_DB_URL: the worker for this run must use the local database')
+  }
   log(`local Supabase ${supabase.url}; API ${API_BASE}; web http://localhost:${WEB_PORT}`)
 
   const api = spawn(
@@ -164,7 +179,21 @@ async function main() {
       shell
     }
   )
-  const stopApi = () => killTree(api.pid)
+  // The worker is only for `--lcp`; it connects to the local database (its default
+  // DSN) and refuses to start against anything else.
+  const worker = LCP
+    ? spawn('uv', ['run', '--project', 'apps/worker', 'worker'], {
+        cwd: ROOT,
+        env: childEnv({}),
+        detached: process.platform !== 'win32',
+        stdio: ['ignore', 'inherit', 'inherit'],
+        shell
+      })
+    : null
+  const stopApi = () => {
+    killTree(api.pid)
+    killTree(worker?.pid)
+  }
   process.once('SIGINT', () => {
     stopApi()
     process.exit(130)
@@ -198,7 +227,9 @@ async function main() {
       'pnpm',
       [
         '--filter', '@cute-little-spy/web', 'exec', 'playwright', 'test',
-        '--config', 'playwright.prod.config.ts', ...process.argv.slice(2)
+        '--config', 'playwright.prod.config.ts',
+        ...(LCP ? ['e2e-prod/lcp.spec.ts'] : []),
+        ...passthrough
       ],
       webEnv,
       'Playwright'
