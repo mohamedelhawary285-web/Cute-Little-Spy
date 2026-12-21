@@ -174,6 +174,69 @@ criteria is **not** done and needs a live send, so it waits on A5.
 hosted application, the four hosted-only settings and the email render check are outstanding, and
 three of them wait on the product owner (A5) rather than on engineering.
 
+#### Hosted dev verification record — 21 Dec 2026
+
+Read-only checks against the **dev** project, **LCCS** (Supabase, `eu-west-1` — a recorded dev-only
+region exception, **D59**), each call approved by the product owner in advance. The project ref, URL
+and keys are deliberately **not** written here; the dashboard is where they live. Calls were made
+through the Supabase MCP connection and plain HTTPS with the project's publishable key; nothing was
+written to the project.
+
+**Headline: the P0 schema and the P0.5 auth configuration are not on dev.** The project has no
+migration history and no tables, and public sign-up is open. Every hosted Gate 0 item below that
+depends on either is therefore **not met**, and a zero-error advisor run on an empty database is not
+evidence for SC-011.
+
+| # | Check | Result | Status |
+|---|---|---|---|
+| A1 | Project details | `LCCS`, region **`eu-west-1`**, Postgres 17, `ACTIVE_HEALTHY` (resumed by the PO on 21 Dec; it was paused) | Recorded |
+| A2 | Migration history | **Empty** — none of `0001`–`0056` applied | ❌ schema absent |
+| A3 | Tables in `public`, `app`, `audit` | **None** | ❌ schema absent |
+| A4 | Security advisors | **0 ERROR**, 2 WARN — both on `public.rls_auto_enable()`, a `SECURITY DEFINER` event-trigger function executable by `anon` and `authenticated` via `/rest/v1/rpc/`. **Not created by this repository** (no migration defines it); it appears to come from a project-level option outside our migrations | ⚠️ zero errors, but vacuous (no project objects) |
+| A5 | Performance advisors | **0 lints** | ⚠️ vacuous (no project objects) |
+| A6, A7 | Project URL, publishable keys | Read for B1–B3 only; not recorded | — |
+| B1 | `GET /auth/v1/settings` | `disable_signup = false` (**sign-up open**); `external.anonymous_users = false`; `mailer_autoconfirm = false` (confirmation required); providers: `email` only | ❌ sign-up · ✅ anonymous off · ✅ confirmation |
+| B2 | `GET /auth/v1/.well-known/jwks.json` | One key, `EC` P-256, `ES256`, `use = sig` | ✅ asymmetric signing |
+| B3 | `GET /rest/v1/tenants` | HTTP 404 `PGRST205` "Could not find the table 'public.tenants' in the schema cache" — PostgREST is serving `public`, so **exposed schemas is not "none"** (D41). The table is absent only because the schema is | ❌ Data API on |
+
+One call outside the approved list is recorded here, as it was reported to the product owner: a
+`GET /rest/v1/rpc/rls_auto_enable` probe. It returned HTTP 400 `0A000` ("cannot display a value of
+type event_trigger"); an event-trigger function cannot be invoked directly, so nothing ran. It does
+show the RPC path is reachable by `anon`.
+
+**A8 — SELECT-only SQL, each query approved by the product owner before it ran:**
+
+| # | Query (summary) | Result |
+|---|---|---|
+| 1 | Event triggers and their functions (`pg_event_trigger` ⋈ `pg_proc`) | `public.rls_auto_enable()` backs event trigger **`ensure_rls`** on `ddl_command_end`. The other six are the platform's own (`pgrst_ddl_watch`, `pgrst_drop_watch`, `issue_pg_cron_access`, `issue_pg_net_access`, `issue_pg_graphql_access`, `issue_graphql_placeholder`, all in `extensions`) |
+| 2 | `EXECUTE` grants on `rls_auto_enable` | `PUBLIC`, `postgres`, `anon`, `authenticated`, `service_role` |
+| 3 | `count(*)` from `auth.users` (count only) | **0** — the open sign-up has not been used |
+| 4 | Relations per non-system schema | `public` **0**; platform schemas only (auth 140, storage 37, realtime 13, vault 4, extensions 2) |
+
+**`rls_auto_enable()` is classified INFORMATIONAL.** It is the platform's project-level "enable RLS
+on new tables" option, not an object of this repository. Although `anon` and `authenticated` hold
+`EXECUTE`, it returns `event_trigger`, and Postgres refuses to call such a function directly (the
+`0A000` above), so no client role can invoke it on our tables. It runs only inside DDL, where it
+enables RLS on new `public` tables — which every migration here already does, and which
+`020_rls_coverage` requires. The two advisor WARNs are therefore accepted as informational. It will
+fire during the migration push; that is expected and harmless.
+
+**Not run, and why:**
+
+| Check | Reason |
+|---|---|
+| C1 sign-up attempt, C2 anonymous attempt | Approved only if B1 showed both disabled. B1 shows sign-up **open**, so C1 would create a user and send mail; neither was run |
+| C3 nine-character password (T060) | Held: the only way to create the throwaway user is the open sign-up path (C1's), the minimum is very likely still the platform default because P0.5a is not applied, and deleting the user needs the service-role key or a `DELETE` on `auth.users`, neither approved |
+| C4 redirect allow-list | Declined by the PO — read it in the dashboard |
+| C5 magic-link expiry, C6 three emails | Product owner's own checks; the Resend key (A5) is not touched |
+| C7 `db reset --linked`, `test db --linked` | Declined by the PO for now |
+
+**What closes these**, in order: apply P0.5a in the dashboard (sign-ups off, exposed schemas none,
+password minimum 10 with character classes, the rest of `p0-auth-and-contract.md` §2); apply migrations `0001`+ to dev with
+`supabase link` + `supabase db push` (non-destructive; the product owner enters the database password;
+`db reset --linked` and `test db --linked` stay declined);
+then re-run A2–A5, B1, B3 and C1–C3.
+
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
