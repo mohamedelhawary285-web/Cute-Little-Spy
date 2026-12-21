@@ -58,6 +58,10 @@ without that action and what is blocked by it.
 - **Alternatives**: Use ECharts for R2 and keep Recharts in 010. Rejected: two libraries in one
   product. Migrating 010 to ECharts was also rejected, because it means rework of shipped,
   RTL-verified screens for no user gain.
+- **Resolution (2026-12-21, D58, ADR 0015)**: the product owner approved **Recharts for spec 015**,
+  as a second recorded exception on spec 010's terms, and closed C13. The project-wide part of this
+  recommendation was **not** adopted: `architecture/frontend.md` §1 keeps ECharts as the default.
+  The ⛔C13 tasks are unblocked.
 
 ## R4 — Custom date ranges are a fourth granularity, not a separate filter
 

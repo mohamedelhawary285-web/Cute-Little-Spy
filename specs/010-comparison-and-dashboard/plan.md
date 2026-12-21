@@ -94,7 +94,8 @@ heavier decision is deferred to the first spec needing what ECharts offers and R
 **T039 is unblocked.**
 
 Two limits travel with the exception: it is **local to spec 010** — a second spec wanting Recharts
-reopens C13 rather than widening it by precedent — and the RTL and theme wrappers are written
+reopens C13 rather than widening it by precedent (spec 015 did; the product owner extended the
+exception to it on 21 Dec, **D58**, ADR 0015) — and the RTL and theme wrappers are written
 **per library**, so do not build an abstraction spanning both. `recharts@3.11.3` declares
 `react@^19.0.0`, confirmed against `react@19.3.1` under **A24**; it also needs `react-is` at the
 matching major.
