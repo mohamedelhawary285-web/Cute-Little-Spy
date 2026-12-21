@@ -21,7 +21,7 @@ Tailwind CSS **v4** · shadcn/ui (Radix) · next-intl **v4.17.x** · TanStack Qu
 react-hook-form + zod (schemas generated from OpenAPI) · Apache ECharts · MapLibre GL ·
 `@supabase/ssr` for the cookie session.
 
-**Charting: ECharts is the default; spec 010 is a recorded exception (C13, resolved 11 Dec).**
+**Charting: ECharts is the default; specs 010 and 015 are recorded exceptions (C13, resolved 11 Dec; reopened and closed 21 Dec, D58).**
 Apache ECharts remains this document's default, and §3 and §3a build on it — RTL axis inversion in
 shared wrappers, theme-aware palettes from the token build. **`specs/010-comparison-and-dashboard`
 ships Recharts under its own R11**, an explicit, spec-local exception approved by the product owner
@@ -29,8 +29,12 @@ as option (c) of **C13**: Recharts was chosen there partly because SVG text inhe
 matters for Arabic. The heavier decision — whether ECharts becomes the single library — is deferred
 to the first spec that needs what ECharts offers and Recharts does not.
 
-Two consequences, so the exception stays an exception: a **second** spec wanting Recharts reopens
-C13 rather than quietly widening it, and the RTL and theme wrappers in §3/§3a are written **per
+**Spec 015 (R2 scope) also ships Recharts**, approved by the product owner on 21 Dec as **D58**
+(ADR 0015) after its research R3 reopened C13; it reuses spec 010's Recharts RTL and theme handling.
+No shipped spec uses ECharts yet — ADR 0015 records that gap for the next reopening.
+
+Two consequences, so the exception stays an exception: a **further** spec wanting Recharts reopens
+the question rather than quietly widening it, and the RTL and theme wrappers in §3/§3a are written **per
 library**, not once and shared. Do not build an abstraction over both.
 
 Versions are pinned **exactly** and re-asserted through the `overrides` setting in `pnpm-workspace.yaml`, with automated patch-only

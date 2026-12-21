@@ -57,8 +57,9 @@ Python 3.15 (3.14 floor) for `apps/api`, `apps/worker` and `packages/py-core`. T
 **Primary Dependencies**: Supabase Postgres 17 with PostGIS (KNN), `pgmq` and `pg_cron`; FastAPI,
 Pydantic v2, asyncpg; the provider adapter in `packages/py-core/llm/` (purpose `insight`); the P2.6
 evaluation harness. On the frontend: next-intl 4.17.x, Tailwind v4, shadcn/ui, and **MapLibre GL**
-with the RTL text plugin (R22). The **chart library is pending C13**: Recharts is recommended as
-the project default (R3), and chart tasks in S2–S4 are blocked until the product owner answers.
+with the RTL text plugin (R22). The **chart library is Recharts** (`recharts@3.11.3`): C13, reopened by R3, was closed
+on 21 Dec by **D58** (ADR 0015) — a second recorded exception, ECharts remaining the architecture
+default. Chart tasks in S2–S4 are unblocked.
 Versions are confirmed against the registry before the lockfile changes (A24).
 
 **Storage**: Supabase Postgres (`eu-central-1`). It gets two new tenant tables
@@ -186,7 +187,7 @@ implementation.
 
 | Item | Why needed | Handling / simpler alternative rejected because |
 |---|---|---|
-| **C13 reopened: chart library** (R3) | C13 confined Recharts to spec 010 and said a second spec wanting it reopens the conflict | It is raised as a product-owner decision with a recommendation: Recharts project-wide. Chart tasks in S2–S4 are blocked until it is answered; their database, API and worker work is not. Adding ECharts beside Recharts was rejected as two libraries with two RTL wrappers |
+| **C13 reopened: chart library** (R3) | C13 confined Recharts to spec 010 and said a second spec wanting it reopens the conflict | It is raised as a product-owner decision with a recommendation: Recharts project-wide. Chart tasks in S2–S4 are blocked until it is answered; their database, API and worker work is not. Adding ECharts beside Recharts was rejected as two libraries with two RTL wrappers **Resolved 21 Dec: D58, ADR 0015** — Recharts for spec 015 as a second exception; not project-wide |
 | **Insight select policy names four roles** (R9) | `app.is_member` admits Field Supervisors, and FR-009 excludes them | This is the same documented departure from house rule 5 as spec 010 R7. FastAPI-only enforcement was rejected because the database would then serve the row (Principle VI) |
 | **Platform tables without `tenant_id`** (`ai_config_versions`, `ai_eval_runs`) | Configuration and evaluation are platform-wide, with no tenant | They follow `platform_admins`: RLS on, deny-all policies, service role only, audited. A nullable `tenant_id` was rejected; Principle I forbids it (D37 reasoning) |
 | **Document conflicts the integration owner must fix** | `database.md` §6 lists four AI purposes against `ai.md`'s five (R18). `api-contracts.md` lists insight read at Analyst against the clarified Viewer (R20). `api-contracts.md` marks the R2 analysis routes `S` before their functions exist | Edits to `docs/architecture/**` are Claude Code's alone (Principle IX). They are made in the PR of the slice that relies on them (S9, S4, S2), not silently assumed |
