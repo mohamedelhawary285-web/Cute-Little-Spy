@@ -312,9 +312,18 @@ leave no visible session. To evidence it: repeat with a fresh link, wait more th
 record the full address-bar URL after the click (an expired link redirects with
 `error_code=otp_expired` in it), or wait until the dev host resolves.
 
+**Repeat walk-through (product owner, 22 Dec; times Asia/Riyadh, UTC+3), after re-pasting the
+`recovery` template:**
+
+| Item | Observed | Status |
+|---|---|---|
+| Test user | A second test user, created and confirmed 12:28 (auto-confirmed: **yes**, dashboard-created; no confirmation email sent); last signed in: **never**; **kept** on dev | ✅ — one test user now exists on dev |
+| Email 1 — magic link | Sent 12:28; received and captured, **English and Arabic** rendered | ✅ D42 |
+| Email 2 — password reset | Sent 12:29; received and captured, **English and Arabic** rendered | ✅ D42 — supersedes the failure above |
+| Magic-link expiry | Link from email 1 clicked at 13:42, **74 minutes** after sending; the browser landed on `https://dev.littlecutespy.app/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=` | ✅ FR-018 — Supabase refused the link as expired; the dev host still does not resolve, which does not affect the verdict carried in the URL |
+
 **Still open for Gate 0 on dev:** email 3, the invitation, which the API sends through the Resend
-API (spec 002) and not through Supabase — a separate step; the expiry walk-through and the
-bilingual reset email above; a
+API (spec 002) and not through Supabase — a separate step; a
 recorded `db reset` and pgTAP on dev (C7, declined for now).
 
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
