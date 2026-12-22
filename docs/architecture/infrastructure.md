@@ -65,6 +65,14 @@ feature branch ──PR──► main ──► dev (automatic)
   and production. No rebuild between environments.
 - Migrations are forward-only and applied in order dev → staging → prod by CI, never by hand and
   never in the dashboard. A migration that has not run on staging cannot run on production.
+- **Mandatory precondition on a fresh Supabase project (staging, production), before its first
+  `db push` (A33):** the `search_path` of the role that runs the push must include `extensions`,
+  because `0021` declares `geography(Point, 4326)` unqualified. Read
+  `pg_db_role_setting`; set `alter database postgres set search_path to "$user", public, extensions;`
+  and, if a role-level row for `postgres` exists without `extensions`, the same with
+  `alter role postgres`; confirm `show search_path` from a **new** session; only then push. Migration
+  `0057` then refuses a project where PostGIS or a PostGIS-typed column resolved outside
+  `extensions`. New migrations name PostGIS types and functions with the `extensions.` prefix.
 - Configuration differs only by environment variables and Supabase project, never by code branch.
 - Production deploys require a human approval in the GitHub Actions `production` environment.
 
