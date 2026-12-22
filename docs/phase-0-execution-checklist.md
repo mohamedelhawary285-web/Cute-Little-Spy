@@ -294,12 +294,27 @@ product owner's and is recorded as applied by them; the only call made from outs
 |---|---|---|---|
 | B3 | `GET /rest/v1/tenants?select=id&limit=1` with the publishable key, run once | HTTP **503** `{"code":"PGRST002","details":null,"hint":null,"message":"Could not query the database for the schema cache. Retrying."}` — PostgREST is up but serves no schema; **no data path**, `anon` cannot read `public` | ✅ D41 — accepted by the product owner as closing D41 for dev |
 
-**Not yet recorded:** the magic-link expiry walk-through (link 2 sent, clicked after more than
-60 minutes, the exact error), whether the test user was auto-confirmed, and whether it is kept or
-deleted — the product owner's answers were still placeholders on 22 Dec.
+**Test user and emails (product owner, 22 Dec; times Asia/Riyadh, UTC+3):**
+
+| Item | Observed | Status |
+|---|---|---|
+| Test user | Created and confirmed 10:45 (auto-confirmed: **yes**, created in the dashboard; no confirmation email sent); last signed in: **never**; **deleted** afterwards | ✅ clean |
+| Email 1 — magic link | Sent 11:02; received and captured, **English and Arabic** rendered | ✅ D42 |
+| Email 2 — password reset | Sent 11:07; received and captured, but **not rendered in English and Arabic** | ❌ D42 — the `recovery` template on dev is not the bilingual one, or did not save; re-paste and re-send |
+| Magic-link expiry | Link from email 1 clicked at 12:07, **65 minutes** after sending; the browser showed `DNS_PROBE_FINISHED_NXDOMAIN` for `dev.littlecutespy.app` | ⚠️ **not evidenced** — see below |
+
+The expiry click is **not proof of FR-018**. The error is the browser failing to resolve the dev host
+(no DNS record for `dev.littlecutespy.app` yet), which happens *after* Supabase has handled the link
+and redirected to the Site URL. Whatever Supabase decided — expired or not — was carried in the
+redirect URL and never shown. "Last signed in: never" is consistent with the link being refused but
+does not establish it, because a successful verification that could not land on the app would also
+leave no visible session. To evidence it: repeat with a fresh link, wait more than 60 minutes, and
+record the full address-bar URL after the click (an expired link redirects with
+`error_code=otp_expired` in it), or wait until the dev host resolves.
 
 **Still open for Gate 0 on dev:** email 3, the invitation, which the API sends through the Resend
-API (spec 002) and not through Supabase — a separate step; the expiry walk-through above; a
+API (spec 002) and not through Supabase — a separate step; the expiry walk-through and the
+bilingual reset email above; a
 recorded `db reset` and pgTAP on dev (C7, declined for now).
 
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
