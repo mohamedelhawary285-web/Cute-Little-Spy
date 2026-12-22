@@ -6,8 +6,8 @@ All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design t
 
 | Route (under `/[locale]/app`) | Story | Who |
 |---|---|---|
-| `/competitors/[id]/sales` | US1 | Every member |
-| `/competitors/[id]/campaigns` | US2 | Every member |
+| `/competitors/[id]/sales` | US1 | Analysis readers |
+| `/competitors/[id]/campaigns` | US2 | Analysis readers |
 | `/analysis/price-positioning`, `/analysis/market-share`, `/analysis/trends`, `/analysis/map` | US3 | Analysis readers |
 | `/analysis/positioning` | US6 | Analysis readers |
 | `/analysis/gaps` | US7 | Analysis readers |
@@ -23,6 +23,8 @@ All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design t
 3. A "Show as table" control gives the same values. It works by keyboard and is the default for screen readers.
 4. Missing data names what is missing and the action that supplies it.
 5. A Field Supervisor who opens the URL sees the standard refusal.
+6. With no competitor chosen, the view shows our own figures and says what is needed to compare.
+7. A figure in conflict shows "Conflict" and links to its records.
 
 ## 3. Per screen
 

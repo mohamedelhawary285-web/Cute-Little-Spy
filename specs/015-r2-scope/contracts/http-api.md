@@ -8,7 +8,7 @@ Every route needs `Authorization` and `X-Tenant-Id`. Errors are problem+json (sp
 
 | Operation | Roles |
 |---|---|
-| `GET /sales-estimates`, `/campaigns`, `/promotions` and `GET /{…}/{id}` | Every member; a Viewer sees approved rows only |
+| `GET /sales-estimates`, `/campaigns`, `/promotions` and `GET /{…}/{id}` | Analysis readers; a Viewer sees approved rows only. Field Supervisors are refused until their assigned areas can be enforced |
 | `POST`, `PATCH`, `DELETE` on the same | Owner, Admin, Analyst |
 
 They follow the shared record routes in `routers/records.py`: created as `draft`, cursor paging, `reason` for approved rows.
@@ -40,18 +40,22 @@ To let every figure open its records, these lists accept `approved_only=true`:
 
 | List | Added filters |
 |---|---|
-| `/prices` | `category_id`, `product_id`, `limit`, `cursor` |
-| `/locations` | `limit`, `cursor` |
-| `/revenue` | `basis`, `granularity` + `period_start` |
+| `/prices` | `category_id`, `uncategorised=true`, `product_id`, `in_force_on` (a date: each product's latest price in force then), `convertible=true`, `limit`, `cursor` |
+| `/locations` | `has_coordinates` (true or false), `limit`, `cursor` |
+| `/revenue` | `basis`, `level` (`company` or `product`), `convertible=true`, `granularity` + `period_start` |
 | `/market-share` | `category_id`, `overall=true`, `granularity` + `period_start` |
-| `/headcount` | `granularity` + `period_start` |
-| `/reviews` | `granularity` + `period_start` |
+| `/headcount` | `latest=true` (the newest `as_of` in the period; ties go to the newest record), `granularity` + `period_start` |
+| `/reviews` | `granularity` + `period_start` (by `reviewed_on`) |
 | `/products` | `category_id` |
 | `/features` | `name` |
 
 With `approved_only=true` the response adds `total`, the full matching count. `/prices` and `/locations` always return `total`.
 
+`convertible=true` keeps only records with a usable exchange rate. Figures in base currency put it in their `drill`, so the two counts agree.
+
 ## 4. Analysis views (US3, US6, US7)
+
+The branch map has three names: the view kind is `branch_map`, the API path is `/analysis/locations`, and the page is `/analysis/map`.
 
 | Operation | View |
 |---|---|
@@ -65,10 +69,18 @@ With `approved_only=true` the response adds `total`, the full matching count. `/
 Query parameters, states, envelope, caching and refusals are those of spec `010` `contracts/http-api.md` §2, §3, §6 and §7, with these differences:
 
 - `product_category_id` now filters, on these views and on the two existing ones. An id not in the tenant is `404 not_found`.
-- `/analysis/gaps` ignores `competitor_ids`; it always covers every tracked competitor. The other five need at least one.
+- `/analysis/gaps` ignores `competitor_ids`; it always covers every tracked competitor. The other five accept none, up to the spec `010` limit of ten. With none, they show our company only and every index is `null`.
 - For `trends`, `period_start` is the last period shown.
+- `project_id` is not accepted until spec `009` exists (T081).
 
 Every figure object carries `records` (count) and `drill` (`{path, query}`), which opens exactly those records.
+
+**Rules**
+
+- **Price groups:** by category, or by product when `product_category_id` is set. Products with no category form one group whose `id` is `null`.
+- **Share in `trends` and `positioning-map`:** the segment share when `product_category_id` is set, otherwise the overall share.
+- **Conflicts:** a share or revenue figure with conflicting records has `value: null` and `conflict: true`. Its `drill` opens those records.
+- **Gap items:** `drill` opens the evidence for every company: features with that name, products in the category, prices in force in the category, or branches in the region.
 
 ### Figures
 
@@ -92,22 +104,22 @@ Every figure object carries `records` (count) and `drill` (`{path, query}`), whi
       "price": [], "share": [], "headcount": [], "rating": [],
       "revenue": { "reported": [], "estimated": [], "observed": [] } } },
   "undated_reviews": 0, "unplaced_periods": 0, "unconvertible": 0 }
-// each point: { "value": 0, "records": 0, "drill": {}, "from_products": false } | null
+// each point: { "value": 0, "records": 0, "drill": {}, "from_products": false, "conflict": false } | null
 
 // locations
 { "branches": [ { "id": "…", "company_id": "…", "name": "…", "region_id": "…", "lat": 0, "lng": 0 } ],
   "nearest": { "<own_branch_id>": { "branch_id": "…", "company_id": "…", "metres": 0 } },
-  "unplaced": { "<company_id>": 0 }, "records": 0, "drill": {} }
+  "companies": { "<company_id>": { "records": 0, "drill": {}, "unplaced": 0, "unplaced_drill": {} } } }
 
 // positioning-map
 { "companies": { "<company_id>": {
       "price_index": {}, "feature_coverage": {}, "average_rating": {}, "branch_count": {},
       "market_share": {}, "headcount": {}, "revenue": { "basis": "reported|estimated" } } } }
-// each measure: { "value": 0, "records": 0, "drill": {} } | null
+// each measure: { "value": 0, "records": 0, "drill": {}, "conflict": false } | null
 
 // gaps
 { "confirmed": [ { "kind": "feature|segment|price_band|region", "id": "…", "name": "…",
-      "band": "budget|mid|premium", "absent": 0, "present": ["…"], "own_present": false, "drill": {} } ],
+      "band": "budget|mid|premium", "absent": 0, "present": ["…"], "own_present": false, "records": 0, "drill": {} } ],
   "needs_research": [ { "…": "as above", "unknown": ["<company_id>"] } ],
   "price_band_rule": { "budget_below_pct": 80, "premium_above_pct": 120 },
   "categories_without_bands": [ { "id": "…", "name": "…" } ], "tracked": 0 }

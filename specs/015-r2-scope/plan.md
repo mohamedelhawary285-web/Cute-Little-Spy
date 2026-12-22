@@ -38,7 +38,7 @@ No NEEDS CLARIFICATION items remain. Map library compatibility is proven by a ta
 |---|---|
 | I. Tenant isolation | New tables follow the house rules with four policies each. Aggregates run as the caller; `app.analysis_compute` keeps its guard |
 | II. Spec-driven | spec → plan → tasks, then `/speckit-analyze` before any code |
-| III. Test-first | Every story starts with failing tests. P1 stories get Playwright tests in both languages |
+| III. Test-first | Every story starts with failing tests. P1 stories get Playwright tests in both languages. Interactive components get Vitest tests, and `py-core` domain and service changes get unit tests |
 | IV. Bilingual and RTL | `contracts/ui-contract.md` §4 |
 | V. Provenance and review | New records enter review as drafts and carry provenance. Views read `v_approved_*` only |
 | VI. Security | Three-layer authorization on every route. The map makes no third-party requests |
@@ -58,6 +58,10 @@ No NEEDS CLARIFICATION items remain. Map library compatibility is proven by a ta
 | US8 Report builder | Deferred: needs `012` |
 | US11 AI tuning | Deferred: needs `007` and `013` |
 | US10 Scheduled reports | Not planned unless A11 approves it |
+
+### Accepting P1 before `006` and `012`
+
+US1, US2 and US3 can be accepted without file import (part of FR-012) and without CSV and XLSX export (FR-011). T076 and T077 stay open, and **R2 itself is not complete until both are done**. The project filter waits for spec `009` in the same way (T081).
 
 ### Deferred stories
 

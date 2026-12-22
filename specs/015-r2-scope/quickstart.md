@@ -42,7 +42,10 @@ pnpm gen:client             # must leave no diff in packages/api-client
 | V14 | Edit a submitted record, then try to approve it as the same user | Refused; the edit is in the history |
 | V15 | Transfer ownership, twice at the same time | One succeeds; there is always an Owner |
 | V16 | Open every analysis route as a Field Supervisor | 403 each time |
-| V17 | Repeat the screens in Arabic and in the light theme | Correct direction, no clipped text |
+| V17 | Open each analysis view with no competitor chosen | Our own figures, no index, and a note saying what is needed |
+| V18 | Approve two company-level revenues for one period and basis | Conflict shown, neither value chosen |
+| V19 | As a Field Supervisor, open a sales or campaigns page | Refused |
+| V20 | Repeat the screens in Arabic and in the light theme | Correct direction, no clipped text |
 
 ## Performance
 

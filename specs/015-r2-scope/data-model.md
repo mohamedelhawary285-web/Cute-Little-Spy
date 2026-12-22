@@ -8,7 +8,7 @@ Covers the stories that can be built now: US1, US2, US3, US6, US7 and US9. The e
 
 Every new tenant table follows spec `001` data-model §1: `tenant_id` not null and immutable, `unique (tenant_id, id)`, composite foreign keys that include `tenant_id`, four RLS policies, explicit grants, `created_at` and `updated_at`.
 
-Every **reviewable** table also carries the provenance block of spec `004` §2 (`review_state`, `method`, `confidence`, `source_upload_id`, `source_locator` with its five CHECKs) and these existing guards: `tg_method_manual_only`, `tg_market_data_audit`, `tg_review_state_immutable`, `tg_reviewed_row_lock`. Its select policy is the approved-only-for-Viewers policy of migration `0032`.
+Every **reviewable** table also carries the provenance block of spec `004` §2 (`review_state`, `method`, `confidence`, `source_upload_id`, `source_locator` with its five CHECKs) and these existing guards: `tg_method_manual_only`, `tg_market_data_audit`, `tg_review_state_immutable`, `tg_reviewed_row_lock`. Its select policy is the approved-only-for-Viewers policy of migration `0032`. On the three new reviewable tables it also refuses Field Supervisors.
 
 ## 2. Types
 
@@ -139,9 +139,10 @@ All are `security_invoker`.
 | Unknown remainder | 100% minus approved shares, not below 0. Omitted when there is a conflict |
 | Share conflict | More than one approved row for a company, segment and period, or a segment total above 100% |
 | Largest segment (dashboard) | The segment with our highest approved share in the period. Ties go to the name in alphabetical order. Falls back to the overall share |
-| Company revenue | Research R3 |
+| Share in trends and on the positioning map | Segment share when a category is chosen, otherwise overall share. No value when there is a share conflict |
+| Company revenue | Research R3. No value when two or more company-level rows share a company, period and basis |
 | Trend: price | Average base-currency price starting in the period |
-| Trend: headcount | Latest `as_of` in the period |
+| Trend: headcount | Latest `as_of` in the period; ties go to the newest record |
 | Trend: rating | Average `rating` with `reviewed_on` in the period |
 | Feature coverage | Features held ÷ features with a known answer for that company |
 | Branch count | Approved locations in the region and its descendants |

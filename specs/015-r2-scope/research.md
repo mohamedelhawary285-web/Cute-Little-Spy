@@ -82,7 +82,7 @@ For one company, period and basis, a company-level row is the figure. Without on
 | `@protomaps/basemaps` | 5.7.2 | BSD-3-Clause |
 | `@mapbox/mapbox-gl-rtl-text` | 1.0.0 | BSD-2-Clause |
 
-The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The Arabic text plugin, fonts and icons are served from our own origin too. The map shows OpenStreetMap attribution. Compatibility of these versions with each other and with MapLibre 6 is not yet proven; T050 proves it before any screen depends on it.
+The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The Arabic text plugin, fonts and icons are served from `apps/web/public/map/`. The address of the map file is the `NEXT_PUBLIC_MAP_TILES_URL` setting, one per environment. The map shows OpenStreetMap attribution. Compatibility of these versions with each other and with MapLibre 6 is not yet proven; T050 proves it before any screen depends on it.
 
 **Rationale**: No outside service learns which areas a customer views.
 

@@ -1,10 +1,10 @@
 # Feature Specification: R2 Scope — MVP Completion
 
-**Feature Branch**: `015-r2-scope`
+**Feature Branch**: `015-r2-scope` (documents drafted on `docs-015-r2-scope-replan`)
 
 **Created**: 2026-12-22
 
-**Status**: Draft
+**Status**: Approved by the product owner on 2026-12-22
 
 **Input**: User description: "Same R2 scope, fresh": the Phase 4 / R2 MVP Complete list in `docs/roadmap.md` §2 and `docs/implementation-plan.md` §5 (P4), with functional detail from feature briefs FB-006, FB-012 and FB-014.
 
@@ -17,6 +17,7 @@
 - Q: Does an item appear in the gap list when some competitors' status is unknown? → A: **Not as a confirmed gap.** Confirmed gaps need every tracked competitor's status known. Possible gaps with unknowns go in a separate "needs research" list.
 - Q: Which revenue value does the positioning map plot when a company has both reported and estimated figures? → A: **Reported if there is one, otherwise estimated,** with the point labelled as estimated.
 - Q: What does a report do with a saved insight whose source records have changed or lost approval? → A: **It leaves the insight out and says why.** The insight stays readable in the app, marked as based on changed data.
+- Q: May Field Supervisors read sales estimates, campaigns and promotions? → A: **No, until their assigned areas can be enforced.** Their existing access to revenue records through the API does not change. *(Decided after `/speckit-analyze`.)*
 
 ### Carried forward from Session 2026-12-14
 
@@ -39,7 +40,7 @@ This spec replaces an earlier 015 draft. These four product-owner decisions were
 | **Confirmed gap** | An item where every tracked competitor's status is known and at most one is present |
 | **Needs research** | An item where at most one tracked competitor is known to be present and at least one is unknown |
 | **Period** | One whole calendar month, quarter or year in the tenant's timezone, as in spec `010` FR-002a |
-| **Filter set** | Competitors, period, region, product category and, optionally, a research project |
+| **Filter set** | Competitors, period, region, product category and, once spec `009` exists, optionally a research project |
 | **Insight** | A saved SWOT or set of recommendations drafted by AI from approved facts |
 
 ## User Scenarios & Testing *(mandatory)*
@@ -261,7 +262,7 @@ The Platform Super Admin compares cost, speed, failures and quality per AI purpo
 
 - **FR-001**: The system MUST derive every figure, insight, report and export from approved, non-archived data only.
 - **FR-002**: The system MUST NOT disclose any data, count or file belonging to another tenant.
-- **FR-003**: The system MUST apply the permission matrix in `docs/architecture/roles-and-permissions.md`, and MUST refuse Field Supervisors any tenant-wide aggregate or insight.
+- **FR-003**: The system MUST apply the permission matrix in `docs/architecture/roles-and-permissions.md`, and MUST refuse Field Supervisors any tenant-wide aggregate or insight, and any sales estimate, campaign or promotion.
 - **FR-004**: Every new kind of record MUST enter review on creation, carry its source, and be subject to the ban on self-approval.
 - **FR-005**: Every analytical view MUST show its filter set, the time its figures were computed and the number of approved records behind each figure.
 - **FR-006**: Users MUST be able to open the records behind any figure, and the number returned MUST equal the number stated.
