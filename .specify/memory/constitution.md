@@ -1,4 +1,15 @@
 <!--
+Sync Impact Report — 2.0.0 (approved 2026-12-22; in force when its pull request merges)
+- Version change: 1.5.0 → 2.0.0 (MAJOR: Principle IX is redefined. Database and authorization code
+  may now be drafted by the implementer model, and that model may run in the cloud)
+- Modified: Principle IX; the "Coding assistants" row
+- Unchanged: Claude Code's accountability, the `/sparc:reviewer` gate, pgTAP authorship, and every
+  other principle
+- Removed: the three named local models, one owner per layer, and the two-strike rule
+- Decisions: **D60**, **D61**, superseding D23 and D44. ADR **0017**
+- Updated with it: `docs/ai-dev-workflow.md` v3.0, `docs/open-items.md`, `docs/project-plan.md`,
+  `docs/roadmap.md`. Not edited: `docs/implementation-plan.md` (approved baseline)
+
 Sync Impact Report — 1.5.0 (2026-12-11)
 - Version change: 1.4.0 → 1.5.0 (MINOR: the "Next.js upgrade trigger" subsection is replaced by
   "Next.js upgrade cadence", a standing rule where there was a one-shot condition, and the
@@ -264,31 +275,31 @@ company to define its market position.
 
 ### IX. Accountable AI-Assisted Implementation
 
-- Code may be written by any assistant, but accountability does not transfer, and it does not
-  divide: however many implementers exist, the engineer assistant (Claude Code) MUST review every
-  change against its spec before it is proposed for merge, and no change reaches `main` without
-  green CI. Adding implementers increases throughput, never the number of accountable authors.
-- The following MUST be authored by the engineer assistant and MUST NOT be delegated to a local
-  or smaller model: database migrations, RLS policies and security-definer functions, the
-  authentication, authorization and scope layers, the review-transition function, the LLM adapter
-  and prompts, secret handling, payment or billing logic, CI/CD configuration, and **the pgTAP
-  suite** — which is tests by file type but the proof of tenant isolation by purpose.
-- Implementation is delegated to **three local models**, each owning exactly one stack layer:
-  Python and the API, the Next.js frontend, and tests with fixtures and documentation (D44).
-  **One writer per layer**, each in its own worktree with an explicit file scope. Shared
-  manifests, `supabase/**`, `.github/**` and `docs/architecture/**` have no implementer owner: the
-  engineer assistant is the integration owner and the only writer there.
+- Code may be written by any assistant, but accountability does not transfer: the engineer
+  assistant (Claude Code) MUST review every change against its spec before it is proposed for
+  merge, and no change reaches `main` without green CI.
+- An **implementer model**, chosen by the product owner for each task, writes the code (**D60**).
+  It MAY draft migrations, RLS policies, security-definer functions, and role and tenant checks,
+  under the conditions below.
+- The following MUST be authored by the engineer assistant and MUST NOT be delegated: **the pgTAP
+  suite**, which is tests by file type but the proof of tenant isolation by purpose;
+  authentication and session handling; the review-transition function; the LLM adapter and
+  prompts; secret handling; payment or billing logic; and CI/CD configuration. Shared manifests,
+  lockfiles, `.github/**`, `docs/architecture/**` and `docs/decisions/**` also have the engineer
+  assistant as their only writer.
+- For database and authorization code, the engineer assistant MUST write a failing test before the
+  code is drafted. The implementer MUST NOT edit `supabase/tests/**`.
 - Delegated work MUST be specified first: the task, the files it may touch, the interface already
-  decided, and the tests that prove it. For security-relevant paths, tests are written and failing
-  before the implementation is delegated.
+  decided, and the tests that prove it. There is one writer at a time in a worktree.
 - Every delegated change MUST pass **`/sparc:reviewer`** and then the engineer assistant's own
   review against the spec, in that order, before a pull request is opened (D45). Neither review
-  may be skipped because the other ran. A change that fails review twice MUST be written by the
-  engineer assistant instead.
-- Implementers MUST run locally unless a decision record says otherwise, so that project code and
-  the product owner's sample data do not leave the machine.
-- The division of labour, the per-layer file scopes and the setup are recorded in
-  `docs/ai-dev-workflow.md`.
+  may be skipped because the other ran. The engineer assistant fixes the defects it finds and MUST
+  run the affected tests again. Database and authorization changes MUST be reviewed line by line,
+  and the pull request MUST list each fix made to them.
+- The implementer MAY run in the cloud (**D61**). Project code, specs and generated test data may be
+  sent to its provider. Customer or personal data, the product owner's sample files, exports from
+  a hosted database, `.env` files and secrets MUST NOT be made available to it.
+- The division of labour and the setup are recorded in `docs/ai-dev-workflow.md`.
 
 ### X. Scope and Approval Integrity
 
@@ -324,7 +335,7 @@ company to define its market position.
 | Node and package manager | Node.js **22 LTS** (Next.js 16's floor is 20.9; 22 satisfies it). **pnpm workspaces**, with pnpm pinned exactly via the `packageManager` field — **pnpm@12.29.0** — and **`pnpm-lock.yaml`** as the only JavaScript lockfile. `package-lock.json` MUST NOT exist: conflict **C14** resolved 2026-12-11 by adopting pnpm as this table already required, after the repository was found running npm with no pnpm lockfile and no `packageManager` field. Note for **D55**: pnpm 12 no longer reads the `pnpm` field in `package.json`, so dependency `overrides` live in `pnpm-workspace.yaml` |
 | Domain | `littlecutespy.app` — production on the apex, `dev.` and `staging.` subdomains; HTTPS only (the `.app` TLD is HSTS-preloaded) |
 | Email | Supabase Auth through Resend SMTP plus the Resend API from the backend, sender `no-reply@littlecutespy.app`. A free-webmail sender (gmail.com) MUST NOT be used; Gmail is only for account ownership and test inboxes |
-| Coding assistants | Claude Code as project manager, engineer and reviewer. Three **local** implementers, one per stack layer: **Qwen Code** (Python and the API), **GLM-5.3** (Next.js frontend), **Nemotron 3.5 Super VL** (tests, fixtures, documentation, and RTL screenshot checks). `/sparc:reviewer` is the first review pass on every delegated diff. All within the limits of Principle IX |
+| Coding assistants | Claude Code as project manager, engineer, reviewer and author of the pgTAP suite. One **implementer model**, chosen by the product owner for each task and run in OpenCode, writes the code (**D60**, **D61**, ADR 0017). `/sparc:reviewer` is the first review pass on every delegated diff. All within the limits of Principle IX |
 
 **Next.js upgrade cadence.** The project MUST build on a Next.js line that Vercel supports —
 **Active LTS** by default, **Maintenance LTS** only while an upgrade is in flight. An unsupported
@@ -390,8 +401,10 @@ docs/           plan, architecture, roadmap, traceability, decision records
   PATCH for wording) and records a decision in `docs/decisions/`.
 - Every `/speckit-analyze` run checks plans and tasks against these principles.
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-30 | **Constitution first ratified**: 2026-11-30 |
+**Version**: 2.0.0 | **Ratified**: 2026-11-30 | **Constitution first ratified**: 2026-11-30 |
 **1.4.0 ratified**: 2026-12-02 by the product owner (conflict C7; 1.3.0 skipped, never published) |
 **1.5.0 in force from**: 2026-12-11 — the product owner's Next.js 16 instruction of that date
 (**D54**, **D55**, ADR 0012, superseding D2) |
-**Last Amended**: 2026-12-11
+**2.0.0 approved**: 2026-12-22 by the product owner — **D60**, **D61**, ADR 0017; in force when its
+pull request merges |
+**Last Amended**: 2026-12-22

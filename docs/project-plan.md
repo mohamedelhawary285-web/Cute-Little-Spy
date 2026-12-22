@@ -64,21 +64,18 @@ the 42 working days to R1 are unchanged and no testing was shortened (`implement
 |---|---|
 | Product owner | Priorities, approvals, sample data, domain/Resend/Supabase account actions, pilot customers |
 | Project manager + engineer (Claude Code) | Plan, constitution, architecture, spec inputs, database and RLS, security, CI/CD, the accountable review of every delegated change, risks, weekly status |
-| Qwen Code (local) | **Python and the API layer**: endpoint bodies behind an existing router and schema, domain and repository code |
-| GLM-5.3 (local) | **Next.js frontend layer**: components from approved designs, forms, tables, translations |
-| Nemotron 3.5 Super VL (local) | **Tests, fixtures and documentation**: test bodies against a committed plan, factories, seeds, RTL screenshot checks |
+| Implementer model (chosen per task, D60) | Migrations, API, worker and frontend code, and all tests except pgTAP |
 | `/sparc:reviewer` | Mandatory first review pass on every delegated diff, before Claude Code's own review |
 | Claude Design | Design system and all screens (EN/AR), PDF report layout |
 
-No implementer touches migrations, RLS, security-definer functions, auth, scope, the review
-transition, prompts, secrets, CI/CD or pgTAP. One writer per layer, each in its own worktree —
-`docs/ai-dev-workflow.md` §2, §3, §5.
+The implementer never writes pgTAP, sign-in code, the review transition, prompts, secrets or CI/CD.
+Claude Code reviews and fixes everything it writes — `docs/ai-dev-workflow.md` §2, §3, §4.
 
 ## Documents
 
 | File | Purpose |
 |---|---|
-| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec — ratified at 1.4.0 on 2 Dec under C7, then amended for the Next.js upgrade cadence) |
+| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec; **v2.0.0** approved 22 Dec, ADR 0017) |
 | `docs/phase-0-readiness-report.md` | **Start here.** The readiness audit and the Go/No-Go position |
 | `docs/phase-0-product-owner-approvals.md` | **Your decisions**, with recommendations and consequences |
 | `docs/phase-0-execution-checklist.md` | Every P0 task in order, with acceptance criteria |
@@ -90,7 +87,7 @@ transition, prompts, secrets, CI/CD or pgTAP. One writer per layer, each in its 
 | `docs/traceability.md` | Requirement → database → API → frontend → tests → acceptance → tier |
 | `docs/architecture/` | Multi-tenancy, roles, database, backend, API contracts, frontend, AI, data lifecycle, invitations, security, infrastructure |
 | `docs/decisions/` | ADR 0001 – 0011 |
-| `docs/ai-dev-workflow.md` | How Claude Code and the three local implementers divide the work |
+| `docs/ai-dev-workflow.md` | How Claude Code and the implementer model divide the work |
 | `docs/feature-briefs/` | Functional requirements FB-001 – FB-014 |
 
 ## What the product owner approved — Wed 2 Dec 2026
@@ -118,7 +115,7 @@ light token sets in A8).
 | **A17** branch protection on `main` | Gate 0 criterion X-i; needs GitHub-settings authorisation and the P0.2 workflow |
 | **C8** the design-deliverable split | **Adopted with the baseline but not closed.** Its timetable is still answerable |
 | **A22** Saudi holiday calendar and Ramadan hours | **P4 and R2 only**, not R1. Due Thu 14 Jan 2027 |
-| **A3, A14, A15, A16** | Pro plan for staging; `gh` CLI; local implementer setup and the VRAM question — none blocks P0 |
+| **A3, A14, A15, A16** | Pro plan for staging; `gh` CLI; local implementer setup and the VRAM question (both close with D60/D61) — none blocks P0 |
 
 **C3, C4 and C5** are adopted with the baseline and not closed; each keeps its row in
 `docs/open-items.md` §3 and may be amended.
