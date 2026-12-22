@@ -32,7 +32,7 @@ No NEEDS CLARIFICATION items remain. Map library compatibility is proven by a ta
 
 ## Constitution Check
 
-*Checked before research and again after design. Result: pass once T080 amends Principle IX; two items in Complexity Tracking.*
+*Checked before research and again after design. Result: pass; one item in Complexity Tracking.*
 
 | Principle | How the design meets it |
 |---|---|
@@ -44,7 +44,7 @@ No NEEDS CLARIFICATION items remain. Map library compatibility is proven by a ta
 | VI. Security | Three-layer authorization on every route. The map makes no third-party requests |
 | VII. Simplicity | No new service or queue. The hosted map file needs a decision record |
 | VIII. Observable | Snapshots keep the existing states, retries and error display |
-| IX. Accountability | **Needs an amendment (T080).** The implementer model drafts all code, including migrations and policies. Claude Code writes pgTAP and reviews and fixes every change. No database work starts before the amendment merges |
+| IX. Accountability | Constitution 2.0.0 (T080, merged 2026-12-22). The implementer model drafts all code, including migrations and policies. Claude Code writes pgTAP and reviews and fixes every change. |
 | X. Approval integrity | Draft edits are recorded, so the ban on approving a record you last edited is enforced for them too |
 
 ## Story Status
@@ -143,4 +143,3 @@ Numbers are the next free ones on 2026-12-22. If another branch merges first, re
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
 | A storage location for the map file (Principle VII) | The branch map needs a background map without telling an outside service where customers look | A hosted tile service was declined by the product owner; a map with no background makes locations hard to read |
-| Database code drafted by the implementer model (Principle IX) | Product owner's decision of 2026-12-22 | Claude Code writing all database code was declined. Safeguards: pgTAP written first by Claude Code, line-by-line review, and no database task before T080 |

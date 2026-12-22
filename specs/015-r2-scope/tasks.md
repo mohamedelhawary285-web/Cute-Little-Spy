@@ -18,7 +18,7 @@
 
 **The implementer model writes the code. Claude Code reviews and fixes it.** The product owner decided this on 2026-12-22 and chooses the model for each task. A **role** is the agent file whose job rules the writer reads before starting.
 
-> **T080 must be merged before T009.** Constitution Principle IX still says only Claude Code may write database and authorization code. T080 changes that rule. It blocks T009–T012, T016, T025, T026, T036, T044, T055, T060 and T067.
+> **T080 is done.** Constitution 2.0.0 lets the implementer model draft database and authorization code. Each such task still needs a failing test from Claude Code first.
 
 ### Who writes what
 
@@ -100,7 +100,7 @@ The repository rule wins:
 - [ ] T001 Run `pnpm run db:check` (exit 2 is not a pass) and confirm `0058` is still the next free number; if not, renumber the Migration Sequence in `specs/015-r2-scope/plan.md`
 - [ ] T002 [P] Record the 2026-12-22 product-owner decisions (segment is a product category, price-band rule, self-hosted map, existing revenue is estimated, Field Supervisors cannot read sales estimates, campaigns or promotions) with new decision IDs in `docs/open-items.md`, and update action A28 to point to this spec
 - [ ] T003 [P] Update the old task references (T001, T026, T027, T051, T061) in `docs/decisions/0015-recharts-for-spec-015.md` to this file's chart tasks T046 and T056
-- [ ] T080 Amend Principle IX in `.specify/memory/constitution.md`, with a version bump and a decision record in `docs/decisions/0017-implementer-drafts-database-code.md`: the implementer model may draft database and authorization code; Claude Code still writes pgTAP and reviews and fixes every change; the model may run in the cloud with limits on data. Update `docs/ai-dev-workflow.md` and actions A7, A15 and A16 in `docs/open-items.md` to match. Drafted 2026-12-22. Needs the product owner's approval and a pull request. **Blocks T009**
+- [x] T080 Amend Principle IX in `.specify/memory/constitution.md`, with a version bump and a decision record in `docs/decisions/0017-implementer-drafts-database-code.md`: the implementer model may draft database and authorization code; Claude Code still writes pgTAP and reviews and fixes every change; the model may run in the cloud with limits on data. Update `docs/ai-dev-workflow.md` and actions A7, A15 and A16 in `docs/open-items.md` to match. Done 2026-12-22: PR #22, merged as `bced25b`
 
 ---
 

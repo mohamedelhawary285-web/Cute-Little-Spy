@@ -1,6 +1,6 @@
 # SQL Interface Contract: R2 Scope
 
-All functions set `search_path = ''`, have `PUBLIC` execute revoked, and use schema-qualified names. Drafted by the implementer model once T080 merges; reviewed and fixed by Claude Code, which also writes the pgTAP tests.
+All functions set `search_path = ''`, have `PUBLIC` execute revoked, and use schema-qualified names. Drafted by the implementer model; reviewed and fixed by Claude Code, which also writes the pgTAP tests.
 
 ## 1. Functions
 
