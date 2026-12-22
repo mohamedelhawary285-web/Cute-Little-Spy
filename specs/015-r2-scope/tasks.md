@@ -24,8 +24,8 @@
 
 | Who | Writes |
 |---|---|
-| **Implementer model** (chosen per task, run in OpenCode) | Migrations, policies, API code, contracts, screens, and the pytest, Vitest and Playwright tests |
-| **Claude Code** | The pgTAP tests in `supabase/tests/**`, before the SQL exists; task files; decision records; `docs/architecture/**`; package manifests, lockfiles and `next.config.mjs`; and fixes to any implementer work |
+| **Implementer model** (chosen per task, run in OpenCode) | Migrations, policies, API code, contracts, screens, and all other pytest, Vitest and Playwright tests |
+| **Claude Code** | The pgTAP tests in `supabase/tests/**`, before the SQL exists; **every test of a role or tenant check**, in the API and on pages, before the check exists; task files; decision records; `docs/architecture/**`; package manifests, lockfiles and `next.config.mjs`; and fixes to any implementer work |
 
 The model may run in the **cloud** (D61). It must never receive customer data, sample files, exports from a hosted database, `.env` files or secrets. Record the model used in each task file.
 
@@ -58,6 +58,8 @@ The model may run in the **cloud** (D61). It must never receive customer data, s
 
 1. **Task file first.** Claude Code writes `specs/015-r2-scope/tasks/<ID>.md` with the goal, files, interface and test.
 2. **Tests first.** The test exists and fails before the code is written. Claude Code checks the implementer's tests before the code starts, so one model cannot repeat its own mistake in both.
+   - **Role and tenant tests are Claude Code's** (constitution Principle IX): who is allowed or refused, and ids from another tenant. This covers API routes and the role refusal on each new page. When a task mixes these with other tests, Claude Code writes its part first and the implementer adds the rest.
+   - The implementer never edits those tests. If one looks wrong, it reports it.
 3. **The implementer never edits `supabase/tests/**`.** If a pgTAP test looks wrong, it reports it.
 4. **One writer at a time** in a worktree. Run tasks one after another; Claude Code starts fixing only after the implementer has stopped.
 5. **Review, then fix.** Every change passes `/sparc:reviewer`, then Claude Code checks it against the spec. Claude Code fixes what it finds and runs the tests again. Database changes also get the `reviewer` role.
@@ -113,7 +115,8 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T004–T006 pgTAP | Claude Code | `system-design`, `senior-database-engineer` |
-| T007, T008, tests in T014, T018 and T019 | Implementer model | `senior-qa-automation-engineer` |
+| T007 | Claude Code | `senior-qa-automation-engineer` |
+| T008, tests in T014, T018 and T019 | Implementer model | `senior-qa-automation-engineer` |
 | T009–T012 migrations | Implementer model | `system-design`, `senior-database-engineer`, then `reviewer` |
 | T013, T016, T020 | Implementer model | `senior-api-engineer` |
 | T014 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
@@ -161,7 +164,8 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T021, T022 pgTAP | Claude Code | `system-design`, `senior-database-engineer` |
-| T023, T024, tests in T027 and T030 | Implementer model | `senior-qa-automation-engineer` |
+| Role and tenant tests in T023 and T024 | Claude Code | `senior-qa-automation-engineer` |
+| T023, T024, tests in T027, T030 and T031 | Implementer model (the rest) | `senior-qa-automation-engineer` |
 | T025, T026 migrations | Implementer model | `system-design`, `senior-database-engineer`, then `reviewer` |
 | T027 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
 | T028 | Implementer model | `senior-backend-developer` |
@@ -177,7 +181,7 @@ The repository rule wins:
 - [ ] T021 [P] [US1] pgTAP in `supabase/tests/520_revenue_company_basis.sql`: company-level rows, wrong product and company pair refused, existing rows become `estimated`, backfill leaves row count, `review_state` and `updated_at` unchanged, conversion at the period's last day, archived companies excluded
 - [ ] T022 [P] [US1] pgTAP in `supabase/tests/525_sales_estimates.sql`: every constraint of `data-model.md` §5, isolation, Field Supervisor sees no rows, and each registration point of `contracts/sql-interface.md` §5
 - [ ] T023 [P] [US1] Integration tests in `apps/api/tests/integration/test_sales_records.py`: role matrix including Field Supervisor 403 (V19), draft on creation, self-approval refused, filters, `POST /revenue` without `basis` still works, V4
-- [ ] T024 [P] [US1] Playwright tests in both languages in `apps/web/e2e/sales.spec.ts` for US1 scenarios 1–4, with fixtures in `apps/web/e2e/mock-api.mjs`
+- [ ] T024 [P] [US1] Playwright tests in both languages in `apps/web/e2e/sales.spec.ts` for US1 scenarios 1–4, with fixtures in `apps/web/e2e/mock-api.mjs`, including a refused Field Supervisor
 
 ### Implementation
 
@@ -187,7 +191,7 @@ The repository rule wins:
 - [ ] T028 [US1] Add base amounts and the not-converted count to the approved revenue and sales lists, and the `basis`, `level`, `convertible` and period filters to `/revenue`, in `packages/py-core/src/py_core/repositories/market_data.py`
 - [ ] T029 [US1] Regenerate `contracts/openapi.foundation.json` and the client, and add an entry to `contracts/CHANGELOG.md`
 - [ ] T030 [P] [US1] Build the add and edit form in `apps/web/src/components/records/sales-form.tsx` with a Vitest test in `apps/web/src/components/records/__tests__/sales-form.test.tsx`
-- [ ] T031 [US1] Build the company header with switcher and tabs in `apps/web/app/[locale]/app/competitors/[id]/layout.tsx`
+- [ ] T031 [US1] Build the company header with switcher and tabs in `apps/web/app/[locale]/app/competitors/[id]/layout.tsx`; Vitest test first in `apps/web/src/components/records/__tests__/company-header.test.tsx` for `apps/web/src/components/records/company-header.tsx`
 - [ ] T032 [US1] Build the sales page per `contracts/ui-contract.md` §3 in `apps/web/app/[locale]/app/competitors/[id]/sales/page.tsx`, with strings in both message files
 
 **Checkpoint**: V3 and V4 work. US1 can be shown on its own.
@@ -205,7 +209,8 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T033 pgTAP | Claude Code | `system-design`, `senior-database-engineer` |
-| T034, T035, tests in T037 and T039 | Implementer model | `senior-qa-automation-engineer` |
+| Role and tenant tests in T034 and T035 | Claude Code | `senior-qa-automation-engineer` |
+| T034, T035, tests in T037 and T039 | Implementer model (the rest) | `senior-qa-automation-engineer` |
 | T036 migration | Implementer model | `system-design`, `senior-database-engineer`, then `reviewer` |
 | T037 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
 | T038 | Implementer model | `senior-api-engineer` |
@@ -217,7 +222,7 @@ The repository rule wins:
 
 - [ ] T033 [P] [US2] pgTAP in `supabase/tests/530_campaigns_promotions.sql`: every constraint of `data-model.md` §6 and §7, cross-company references refused, referenced product or campaign not deletable, tenant deletion still works, Field Supervisor sees no rows, registration points
 - [ ] T034 [P] [US2] Integration tests in `apps/api/tests/integration/test_campaign_records.py`: role matrix including Field Supervisor 403 (V19), overlap filter including open-ended dates, V5, V6
-- [ ] T035 [P] [US2] Playwright tests in both languages in `apps/web/e2e/campaigns.spec.ts` for US2 scenarios 1–4
+- [ ] T035 [P] [US2] Playwright tests in both languages in `apps/web/e2e/campaigns.spec.ts` for US2 scenarios 1–4, including a refused Field Supervisor
 
 ### Implementation
 
@@ -242,7 +247,8 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T041 pgTAP | Claude Code | `senior-database-engineer` (PostGIS distances) |
-| T042, T043, tests in T046 and T052, V11 check in T053 | Implementer model | `senior-qa-automation-engineer` |
+| Role and tenant tests in T042 and T043 | Claude Code | `senior-qa-automation-engineer` |
+| T042, T043, tests in T046, T047 and T052, V11 check in T053 | Implementer model (the rest) | `senior-qa-automation-engineer` |
 | T044 migration | Implementer model | `senior-database-engineer`, then `reviewer` |
 | T045 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
 | T046–T048 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
@@ -268,7 +274,7 @@ The repository rule wins:
 ### Charts
 
 - [ ] T046 [P] [US3] Build `apps/web/src/components/analysis/price-range-chart.tsx`, `share-chart.tsx` and `trend-chart.tsx` in the same folder, with the direction and theme handling of `price-index-chart.tsx`, plus a shared `data-table-toggle.tsx`; Vitest tests in `apps/web/src/components/analysis/__tests__/r2-charts.test.tsx`
-- [ ] T047 [US3] Build the shared tabs and filters in `apps/web/app/[locale]/app/analysis/layout.tsx`, and link to it from `apps/web/app/[locale]/app/page.tsx`
+- [ ] T047 [US3] Build the shared tabs and filters in `apps/web/app/[locale]/app/analysis/layout.tsx`, and link to it from `apps/web/app/[locale]/app/page.tsx`; Vitest test first in `apps/web/src/components/analysis/__tests__/analysis-tabs.test.tsx` for `apps/web/src/components/analysis/analysis-tabs.tsx`
 - [ ] T048 [US3] Build the pages `apps/web/app/[locale]/app/analysis/price-positioning/page.tsx`, `market-share/page.tsx` and `trends/page.tsx` in the same folder, with strings in both message files
 
 ### Map
@@ -294,15 +300,16 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T054 pgTAP | Claude Code | `senior-database-engineer` |
-| T055 | Implementer model: SQL, then tests, then model and route, then contract | `senior-database-engineer`, `senior-api-engineer`, `senior-qa-automation-engineer`, `senior-backend-developer` |
-| T056, T057 | Implementer model | `senior-qa-automation-engineer`, `senior-frontend-developer` |
+| T055 | Claude Code: role and tenant tests. Then Implementer model: SQL, other tests, model and route, contract | `senior-database-engineer`, `senior-api-engineer`, `senior-qa-automation-engineer`, `senior-backend-developer` |
+| Role test in T057 | Claude Code | `senior-qa-automation-engineer` |
+| T056, T057 | Implementer model (the rest) | `senior-qa-automation-engineer`, `senior-frontend-developer` |
 
 **Skills**: `speckit-implement` to write; `browser` to review T057.
 
 - [ ] T054 [P] [US6] pgTAP in `supabase/tests/550_analysis_positioning.sql`: seven measures equal their source views, missing measures are null, reported before estimated, observed never used, segment or overall share by filter, conflicts give no value
-- [ ] T055 [US6] Create `supabase/migrations/0066_analysis_positioning.sql` with `app.analysis_positioning_map` and its dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_positioning.py`; regenerate the contract and client
+- [ ] T055 [US6] Create `supabase/migrations/0066_analysis_positioning.sql` with `app.analysis_positioning_map` and its dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_positioning.py`; regenerate the contract and client. Tests cover every role and ids from another tenant
 - [ ] T056 [P] [US6] Build `apps/web/src/components/analysis/positioning-chart.tsx` with axis pickers that cannot choose the same measure twice; Vitest tests in `apps/web/src/components/analysis/__tests__/positioning-chart.test.tsx`
-- [ ] T057 [US6] Build `apps/web/app/[locale]/app/analysis/positioning/page.tsx` with the list of companies not plotted, strings in both message files, and Playwright tests for US6 scenarios 1–4 in `apps/web/e2e/analysis-positioning.spec.ts`
+- [ ] T057 [US6] Build `apps/web/app/[locale]/app/analysis/positioning/page.tsx` with the list of companies not plotted, strings in both message files, and Playwright tests for US6 scenarios 1–4 in `apps/web/e2e/analysis-positioning.spec.ts`, including a refused Field Supervisor
 
 **Checkpoint**: V12 works.
 
@@ -320,7 +327,8 @@ The repository rule wins:
 |---|---|---|
 | T058 pgTAP | Claude Code | `senior-database-engineer` |
 | T060 migration | Implementer model | `senior-database-engineer`, then `reviewer` |
-| T059, tests in T064 and T065 | Implementer model | `senior-qa-automation-engineer` |
+| Role and tenant tests in T059 and T065 | Claude Code | `senior-qa-automation-engineer` |
+| T059, tests in T064 and T065 | Implementer model (the rest) | `senior-qa-automation-engineer` |
 | T061 | Implementer model (pytest), Claude Code (pgTAP) | `senior-qa-automation-engineer` |
 | T062 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
 | T063, T064 page, T065 strings | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
@@ -336,7 +344,7 @@ The repository rule wins:
 - [ ] T062 [US9] Add `packages/py-core/src/py_core/repositories/history.py`, `apps/api/src/api/schemas/history.py` and `apps/api/src/api/routers/history.py` per `contracts/http-api.md` §5; register the router in `apps/api/src/api/main.py`; regenerate the contract and client
 - [ ] T063 [US9] Build `apps/web/app/[locale]/app/records/[dimension]/[id]/history/page.tsx`, with links to it from the sales and campaigns pages
 - [ ] T064 [US9] Build `apps/web/app/[locale]/app/admin/ownership/page.tsx` and `apps/web/src/components/admin/ownership-form.tsx` with the confirmation step (Vitest tests first in `apps/web/src/components/admin/__tests__/ownership-form.test.tsx`), using the existing `POST /members/transfer-ownership`; extend `apps/api/tests/integration/test_ownership.py` with two simultaneous transfers (V15)
-- [ ] T065 [US9] Add strings in both message files and Playwright tests for US9 scenarios 1–3 in `apps/web/e2e/accountability.spec.ts`
+- [ ] T065 [US9] Add strings in both message files and Playwright tests for US9 scenarios 1–3 in `apps/web/e2e/accountability.spec.ts`, including a Viewer refused the history page and an Admin refused the ownership page
 
 **Checkpoint**: V14 and V15 work. Monthly usage (scenario 4) stays blocked on spec `013`.
 
@@ -353,14 +361,15 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T066 pgTAP | Claude Code | `senior-database-engineer` |
-| T067 | Implementer model: SQL, then tests, then model and route, then contract | `senior-database-engineer`, `senior-api-engineer`, `senior-qa-automation-engineer`, `senior-backend-developer` |
-| T068 | Implementer model | `senior-qa-automation-engineer`, `senior-frontend-developer` |
+| T067 | Claude Code: role and tenant tests. Then Implementer model: SQL, other tests, model and route, contract | `senior-database-engineer`, `senior-api-engineer`, `senior-qa-automation-engineer`, `senior-backend-developer` |
+| Role test in T068 | Claude Code | `senior-qa-automation-engineer` |
+| T068 | Implementer model (the rest) | `senior-qa-automation-engineer`, `senior-frontend-developer` |
 
 **Skills**: `speckit-implement` to write; `browser` to review T068.
 
 - [ ] T066 [P] [US7] pgTAP in `supabase/tests/570_analysis_gaps.sql`: all four kinds and statuses of `data-model.md` §11, band edges at exactly 80% and 120%, ranking, no bands with one priced company, archived competitor excluded, a change to any competitor marks the snapshot stale
-- [ ] T067 [US7] Create `supabase/migrations/0068_analysis_gaps.sql` with `app.analysis_gaps`, tenant-wide dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_gaps.py`, including every `records` value equal to its `drill` total; regenerate the contract and client
-- [ ] T068 [US7] Build `apps/web/app/[locale]/app/analysis/gaps/page.tsx` and `apps/web/src/components/analysis/gap-list.tsx` with both lists, the band rule and unknown competitors, strings in both message files, Vitest tests first in `apps/web/src/components/analysis/__tests__/gap-list.test.tsx`, and Playwright tests for US7 scenarios 1–5 in `apps/web/e2e/analysis-gaps.spec.ts`
+- [ ] T067 [US7] Create `supabase/migrations/0068_analysis_gaps.sql` with `app.analysis_gaps`, tenant-wide dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_gaps.py`, including every `records` value equal to its `drill` total; regenerate the contract and client. Tests cover every role and ids from another tenant
+- [ ] T068 [US7] Build `apps/web/app/[locale]/app/analysis/gaps/page.tsx` and `apps/web/src/components/analysis/gap-list.tsx` with both lists, the band rule and unknown competitors, strings in both message files, Vitest tests first in `apps/web/src/components/analysis/__tests__/gap-list.test.tsx`, and Playwright tests for US7 scenarios 1–5 in `apps/web/e2e/analysis-gaps.spec.ts`, including a refused Field Supervisor
 
 **Checkpoint**: V13 works.
 
@@ -373,7 +382,8 @@ The repository rule wins:
 | Tasks | Written by | Role |
 |---|---|---|
 | T069 | Implementer model (scripts), then Claude Code (timings, slow queries) | `senior-qa-automation-engineer`, `senior-database-engineer` |
-| T070, T071 | Implementer model | `senior-qa-automation-engineer` |
+| T070 | Claude Code | `senior-qa-automation-engineer` |
+| T071 | Implementer model | `senior-qa-automation-engineer` |
 | T072 | Claude Code | `system-design` |
 | T073 | Implementer model | `senior-api-engineer` |
 | T074 | Claude Code | `.claude/agents/testing/production-validator` as a read-only check. Use `pnpm`, not its `npm` commands |

@@ -61,4 +61,4 @@ Triggers raise `23514` with the constraint name set, so the API's existing const
 
 ## 5. Registration of a new reviewable table
 
-All of these are required, and a pgTAP test checks each: the `app.reviewable_dimension` value, the four guards, the `0032` select policy, an approved view, a `v_review_queue` branch and column grants that omit `review_state`.
+All of these are required, and a pgTAP test checks each: the `app.reviewable_dimension` value, the four guards, the `0032` select policy (which on `sales_estimates`, `campaigns` and `promotions` must also refuse Field Supervisors), an approved view, a `v_review_queue` branch and column grants that omit `review_state`.
