@@ -4,7 +4,7 @@
 -- locations.geom). PostGIS lands in migration 0021 with the table.
 
 begin;
-select plan(11);
+select plan(13);
 
 select tests.create_user('own@mdl.example')  as owner \gset
 select tests.create_user('rival@mdl.example') as rival \gset
@@ -106,6 +106,20 @@ select tests.authenticate_as('own@mdl.example');
 select is((select name from public.locations where tenant_id = :'acme'),
           'Riyadh Store',
           'and the location is unchanged');
+
+-- ---------------------------------------------------------------------------
+-- 12-13. A33: PostGIS lives in `extensions`, and geom resolves there
+-- ---------------------------------------------------------------------------
+select is((select n.nspname::text from pg_extension e
+             join pg_namespace n on n.oid = e.extnamespace
+            where e.extname = 'postgis'),
+          'extensions',
+          'postgis is installed in the extensions schema (A33)');
+select is((select a.atttypid::regtype::text from pg_attribute a
+            where a.attrelid = 'public.locations'::regclass and a.attname = 'geom'
+              and a.atttypid = 'extensions.geography'::regtype),
+          (select 'extensions.geography'::regtype::text),
+          'locations.geom is extensions.geography (A33)');
 
 select * from finish();
 rollback;
