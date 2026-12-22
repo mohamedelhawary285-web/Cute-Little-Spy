@@ -271,6 +271,61 @@ the magic-link expiry walk-through (the product owner's); the redirect allow-lis
 dashboard (recorded above as set, not independently evidenced); a recorded `db reset` and pgTAP on
 dev (C7, declined for now); the D41 exposed-schemas setting (B3 note).
 
+#### Hosted dev SMTP, templates and D41 — 22 Dec 2026
+
+Same project (LCCS), same rules; no ref, URL or key written here. The dashboard work below is the
+product owner's and is recorded as applied by them; the only call made from outside was one B3.
+
+**Applied by the product owner:**
+
+- Resend domain `littlecutespy.app` verified (SPF, DKIM, DMARC); a dev API key created and entered
+  in the dashboard only — not shared, not recorded (A5).
+- Custom SMTP on: `smtp.resend.com`, port 465, user `resend`; sender `no-reply@littlecutespy.app`
+  (D4, matching `supabase/config.toml`), sender name `Cute Little Co Spy AI`.
+- The four auth templates pasted from `supabase/templates/` (`magic-link`, `confirmation`,
+  `recovery`, `email-change`) with the bilingual subjects copied from the local files (D42).
+- Site URL set to the dev host; redirect URLs are exactly the four `/auth/callback` URLs of
+  `config.toml` (localhost, dev, staging, production), no wildcards; screenshot taken.
+- Data API disabled / exposed schemas: none (D41).
+- One test user created on the product owner's own inbox; magic link 1 and a password-reset email
+  received and captured (emails 1 and 2, held by the product owner).
+
+| # | Check | Result | Status |
+|---|---|---|---|
+| B3 | `GET /rest/v1/tenants?select=id&limit=1` with the publishable key, run once | HTTP **503** `{"code":"PGRST002","details":null,"hint":null,"message":"Could not query the database for the schema cache. Retrying."}` — PostgREST is up but serves no schema; **no data path**, `anon` cannot read `public` | ✅ D41 — accepted by the product owner as closing D41 for dev |
+
+**Test user and emails (product owner, 22 Dec; times Asia/Riyadh, UTC+3):**
+
+| Item | Observed | Status |
+|---|---|---|
+| Test user | Created and confirmed 10:45 (auto-confirmed: **yes**, created in the dashboard; no confirmation email sent); last signed in: **never**; **deleted** afterwards | ✅ clean |
+| Email 1 — magic link | Sent 11:02; received and captured, **English and Arabic** rendered | ✅ D42 |
+| Email 2 — password reset | Sent 11:07; received and captured, but **not rendered in English and Arabic** | ❌ D42 — the `recovery` template on dev is not the bilingual one, or did not save; re-paste and re-send |
+| Magic-link expiry | Link from email 1 clicked at 12:07, **65 minutes** after sending; the browser showed `DNS_PROBE_FINISHED_NXDOMAIN` for `dev.littlecutespy.app` | ⚠️ **not evidenced** — see below |
+
+The expiry click is **not proof of FR-018**. The error is the browser failing to resolve the dev host
+(no DNS record for `dev.littlecutespy.app` yet), which happens *after* Supabase has handled the link
+and redirected to the Site URL. Whatever Supabase decided — expired or not — was carried in the
+redirect URL and never shown. "Last signed in: never" is consistent with the link being refused but
+does not establish it, because a successful verification that could not land on the app would also
+leave no visible session. To evidence it: repeat with a fresh link, wait more than 60 minutes, and
+record the full address-bar URL after the click (an expired link redirects with
+`error_code=otp_expired` in it), or wait until the dev host resolves.
+
+**Repeat walk-through (product owner, 22 Dec; times Asia/Riyadh, UTC+3), after re-pasting the
+`recovery` template:**
+
+| Item | Observed | Status |
+|---|---|---|
+| Test user | A second test user, created and confirmed 12:28 (auto-confirmed: **yes**, dashboard-created; no confirmation email sent); last signed in: **never**; **kept** on dev | ✅ — one test user now exists on dev |
+| Email 1 — magic link | Sent 12:28; received and captured, **English and Arabic** rendered | ✅ D42 |
+| Email 2 — password reset | Sent 12:29; received and captured, **English and Arabic** rendered | ✅ D42 — supersedes the failure above |
+| Magic-link expiry | Link from email 1 clicked at 13:42, **74 minutes** after sending; the browser landed on `https://dev.littlecutespy.app/#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired&sb=` | ✅ FR-018 — Supabase refused the link as expired; the dev host still does not resolve, which does not affect the verdict carried in the URL |
+
+**Still open for Gate 0 on dev:** email 3, the invitation, which the API sends through the Resend
+API (spec 002) and not through Supabase — a separate step; a
+recorded `db reset` and pgTAP on dev (C7, declined for now).
+
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
