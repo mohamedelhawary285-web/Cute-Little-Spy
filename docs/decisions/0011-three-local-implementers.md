@@ -1,6 +1,6 @@
 # 0011 — Three local implementers, split by stack layer
 
-**Status:** **Accepted** · **Date:** 2026-12-02 · **Decisions:** D44, D45 · Extends D23
+**Status:** **Superseded by ADR 0017** (D45's review gate stays) · **Date:** 2026-12-02 · **Decisions:** D44, D45 · Extends D23
 **In force from 2026-12-02**: plan v2.3 approved (**A6**) and constitution **1.4.0 ratified**
 (**C7**), which is the document that states Principle IX's three-implementer model and the
 `/sparc:reviewer` gate. Delegation still does not begin until **P1**, and **A15** must complete

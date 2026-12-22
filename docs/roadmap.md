@@ -213,16 +213,15 @@ scheduled reports decision recorded.
 
 | Track | Owner (accountable) | Implementer | Starts | Depends on | Rule |
 |---|---|---|---|---|---|
-| **A — Database and contracts** | Claude Code | **none** — Principle IX | **P0 day 1** | nothing | Leads every phase. A table is not "done" until RLS and its tests exist |
-| **B — Backend** | Claude Code | **Qwen Code** (Python/API layer) | **P0 day 2** | A's tables for the slice | Claude Code writes auth, tenancy, scope, the transition function and the LLM adapter; Qwen Code writes endpoint bodies behind an existing router and schema. An endpoint is marked `stable` only when its contract will not change |
-| **C — Frontend design system and shell** | Claude Design → Claude Code | **GLM-5.3** (frontend layer) | **P0 day 2** | design tokens only | **No API dependency.** Components are built against fixtures and the OpenAPI mock, so this track never waits on B |
-| **D — Integration** | Claude Code | **GLM-5.3**, data access by Claude Code | **P1 day 1 (Sun 20 Dec)** | endpoints marked `stable` | May integrate **only** against `stable` endpoints. Integrating against a `draft` contract is the thing this rule exists to prevent |
-| **E — CI and test automation** | Claude Code | **Nemotron 3.5 Super VL** (test bodies, fixtures, seeds); CI config and pgTAP never delegated | **P0 day 1** | nothing | Continuous; every gate's evidence is produced by CI, not by hand |
+| **A — Database and contracts** | Claude Code | **Implementer model**; pgTAP by Claude Code | **P0 day 1** | nothing | Leads every phase. A table is not "done" until RLS and its tests exist |
+| **B — Backend** | Claude Code | **Implementer model** | **P0 day 2** | A's tables for the slice | Claude Code writes sign-in, the transition function and the LLM adapter; the implementer writes the rest. An endpoint is marked `stable` only when its contract will not change |
+| **C — Frontend design system and shell** | Claude Design → Claude Code | **Implementer model** | **P0 day 2** | design tokens only | **No API dependency.** Components are built against fixtures and the OpenAPI mock, so this track never waits on B |
+| **D — Integration** | Claude Code | **Implementer model** | **P1 day 1 (Sun 20 Dec)** | endpoints marked `stable` | May integrate **only** against `stable` endpoints. Integrating against a `draft` contract is the thing this rule exists to prevent |
+| **E — CI and test automation** | Claude Code | **Implementer model** (test bodies, fixtures, seeds); CI config and pgTAP never delegated | **P0 day 1** | nothing | Continuous; every gate's evidence is produced by CI, not by hand |
 
-One writer per layer, each in its own worktree; file scopes and the never-delegated list are in
-`ai-dev-workflow.md` §2 and §3. Delegation is **sequential by default** — three local models cannot
-be resident on one GPU at once (risk R13, action A16) — so a track running "in parallel" means its
-tasks are queued, not that three models write simultaneously.
+One writer at a time in a worktree; file scopes and the never-delegated list are in
+`ai-dev-workflow.md` §2 and §3. A track running "in parallel" means its tasks are queued: review by
+Claude Code sets the pace (risk R14).
 
 The database stays the foundation: Track C can run ahead on appearance and interaction, but no
 screen is wired to live data until its contract is frozen, and no contract is frozen before the
