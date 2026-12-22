@@ -271,6 +271,37 @@ the magic-link expiry walk-through (the product owner's); the redirect allow-lis
 dashboard (recorded above as set, not independently evidenced); a recorded `db reset` and pgTAP on
 dev (C7, declined for now); the D41 exposed-schemas setting (B3 note).
 
+#### Hosted dev SMTP, templates and D41 — 22 Dec 2026
+
+Same project (LCCS), same rules; no ref, URL or key written here. The dashboard work below is the
+product owner's and is recorded as applied by them; the only call made from outside was one B3.
+
+**Applied by the product owner:**
+
+- Resend domain `littlecutespy.app` verified (SPF, DKIM, DMARC); a dev API key created and entered
+  in the dashboard only — not shared, not recorded (A5).
+- Custom SMTP on: `smtp.resend.com`, port 465, user `resend`; sender `no-reply@littlecutespy.app`
+  (D4, matching `supabase/config.toml`), sender name `Cute Little Co Spy AI`.
+- The four auth templates pasted from `supabase/templates/` (`magic-link`, `confirmation`,
+  `recovery`, `email-change`) with the bilingual subjects copied from the local files (D42).
+- Site URL set to the dev host; redirect URLs are exactly the four `/auth/callback` URLs of
+  `config.toml` (localhost, dev, staging, production), no wildcards; screenshot taken.
+- Data API disabled / exposed schemas: none (D41).
+- One test user created on the product owner's own inbox; magic link 1 and a password-reset email
+  received and captured (emails 1 and 2, held by the product owner).
+
+| # | Check | Result | Status |
+|---|---|---|---|
+| B3 | `GET /rest/v1/tenants?select=id&limit=1` with the publishable key, run once | HTTP **503** `{"code":"PGRST002","details":null,"hint":null,"message":"Could not query the database for the schema cache. Retrying."}` — PostgREST is up but serves no schema; **no data path**, `anon` cannot read `public` | ✅ D41 — accepted by the product owner as closing D41 for dev |
+
+**Not yet recorded:** the magic-link expiry walk-through (link 2 sent, clicked after more than
+60 minutes, the exact error), whether the test user was auto-confirmed, and whether it is kept or
+deleted — the product owner's answers were still placeholders on 22 Dec.
+
+**Still open for Gate 0 on dev:** email 3, the invitation, which the API sends through the Resend
+API (spec 002) and not through Supabase — a separate step; the expiry walk-through above; a
+recorded `db reset` and pgTAP on dev (C7, declined for now).
+
 ### 2.7 P0.6 — OpenAPI skeleton and the frozen contract
 
 | ID | Description | Owner | Dependencies | Deliverable | Acceptance criteria | Verification | PO? |
