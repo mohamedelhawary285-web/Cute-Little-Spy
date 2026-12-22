@@ -1,129 +1,144 @@
-# HTTP API — 015 R2 Scope
+# HTTP API Contract: R2 Scope
 
-Roles: **O** Owner · **A** Admin · **An** Analyst · **FS** Field Supervisor · **V** Viewer ·
-**PSA** Platform Super Admin. "Analysis roles" means O, A, An and V; **FS is refused with 403**
-(FR-009, research R16). All tenant routes require `X-Tenant-Id`, validated against `memberships`.
+Every route needs `Authorization` and `X-Tenant-Id`. Errors are problem+json (spec `001` §4). New operations start as `draft` and become `stable` under the rule in `contracts/README.md`.
 
-## Shared analysis query parameters (S2)
+"Analysis readers" means Owner, Admin, Analyst and Viewer. A Field Supervisor gets `403 role_not_permitted`.
 
-`granularity` (`month|quarter|year|custom`) · `period_start` · `period_end` (required iff
-`custom`) · `competitor_ids` (repeatable, ≤ 10, as spec 010) · `region_id` · `category` ·
-`project_id`. They are canonicalised into the filter set of `data-model.md` §3.
+## 1. Records (US1, US2)
 
-**Response envelope** (shared with spec 010): `{ data, as_of, state: "fresh"|"recomputing"|"computing", sources_href }`.
-`computing` means no snapshot exists yet and the inline five-second bound was exceeded, so the
-client polls the same URL. `sources_href` is the drill-through to the records (FR-006).
+| Operation | Roles |
+|---|---|
+| `GET /sales-estimates`, `/campaigns`, `/promotions` and `GET /{…}/{id}` | Every member; a Viewer sees approved rows only |
+| `POST`, `PATCH`, `DELETE` on the same | Owner, Admin, Analyst |
 
-Added error: `422 invalid_period` for an empty range, or an end before the start (spec Edge Cases).
+They follow the shared record routes in `routers/records.py`: created as `draft`, cursor paging, `reason` for approved rows.
 
-## S2 — Analytical dashboards
+**Filters**
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /analysis/price-positioning?group_by=product\|category` | min, avg, max, price index (FR-012) | analysis | D→S |
-| `GET /analysis/market-share` | share by segment × period (FR-013) | analysis | D→S |
-| `GET /analysis/trends?metric=revenue\|headcount\|rating\|price` (repeatable) | trend series (FR-013) | analysis | D→S |
-| `GET /analysis/locations` | clustered branch points + `nearest_competitor_m` for our branches (FR-014) | analysis | D→S |
-| `GET /analysis/locations/cluster/{cluster_id}` | members of one cluster | analysis | D→S |
+| List | Filters |
+|---|---|
+| `/sales-estimates` | `company_id`, `product_id`, `location_id`, `basis`, `granularity` + `period_start` |
+| `/campaigns` | `company_id`, `granularity` + `period_start` (overlap) |
+| `/promotions` | `company_id`, `campaign_id`, `product_id`, `granularity` + `period_start` (overlap) |
 
-`api-contracts.md` already lists these four paths as `S`. They are treated as **draft until this
-slice's functions and pgTAP are green**, which is the correction spec 010 applied to its own routes.
+**Changes to existing records** (all additive)
 
-## S3 — Positioning map and gaps
+| Dimension | Change |
+|---|---|
+| `revenue` | `company_id`, `basis`; `product_id` optional; one of `company_id` and `product_id` required |
+| `market-share` | `category` in requests (text, resolved to a category); `category_id` and `category` in responses |
+| `reviews` | `reviewed_on` |
+| `products` | `category_id` in responses, read-only |
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /analysis/positioning-map?x=<metric>&y=<metric>` | points and not-plotted list (FR-018, FR-019) | analysis | D→S |
-| `GET /analysis/gaps?type=feature\|segment\|price_band\|region` (optional, repeatable) | ranked gaps with rank basis (FR-020, FR-021) | analysis | D→S |
+## 2. Categories
 
-Added errors: `422 same_axis` when `x = y`, and `422 unknown_metric`.
+`GET /product-categories` returns `{items: [{id, name}], next_cursor}` for every member. Viewers see categories used by approved products.
 
-## S4 — AI insights
+## 3. Drill-through lists
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `POST /insights/swot` · `POST /insights/recommendations` | body: filter set + optional `supersedes_id`; returns `202` with the insight in `queued` | O A An | D→S |
-| `GET /insights?kind=&project_id=` | latest version per lineage | O A An **V** | D→S |
-| `GET /insights/{id}` | content (edited if present, else AI), `is_ai_generated: true`, `is_human_edited`, `prompt_version`, items with citations, and a per-item `stale_source` flag (FR-026) | O A An **V** | D→S |
-| `GET /insights/{id}/versions` | lineage, newest first | O A An V | D→S |
-| `PATCH /insights/{id}` | body: `edited_content` (same keys as the AI content) | O A An | D→S |
-| `POST /insights/{id}/retry` | re-queue a `failed` insight | O A An | D→S |
+To let every figure open its records, these lists accept `approved_only=true`:
 
-Added errors:
-- `409 ai_external_disabled`, `409 ai_cap_reached`, `409 ai_purpose_disabled` (FR-027). The
-  message names the reason. There is never a silent downgrade.
-- `409 insight_not_ready` on PATCH before `ready`.
-- `422 edit_keys_mismatch` when the edit adds or drops item keys, which would orphan citations.
+| List | Added filters |
+|---|---|
+| `/prices` | `category_id`, `product_id`, `limit`, `cursor` |
+| `/locations` | `limit`, `cursor` |
+| `/revenue` | `basis`, `granularity` + `period_start` |
+| `/market-share` | `category_id`, `overall=true`, `granularity` + `period_start` |
+| `/headcount` | `granularity` + `period_start` |
+| `/reviews` | `granularity` + `period_start` |
+| `/products` | `category_id` |
+| `/features` | `name` |
 
-**Change to `api-contracts.md`**: reading an insight goes from min role Analyst to **Viewer**
-(Clarifications, 2026-12-14). This is an integration-owner edit, made in S4's PR.
+With `approved_only=true` the response adds `total`, the full matching count. `/prices` and `/locations` always return `total`.
 
-## S5 — Sales, revenue, campaigns, promotions
+## 4. Analysis views (US3, US6, US7)
 
-No new route for the tabs. They use the R1 dimension routes `/revenue`, `/sales-estimates`,
-`/campaigns`, `/promotions` and `/messaging` with `?company_id=` (research R10).
+| Operation | View |
+|---|---|
+| `GET /analysis/price-positioning` | `price_positioning` |
+| `GET /analysis/market-share` | `market_share` |
+| `GET /analysis/trends` | `trends` |
+| `GET /analysis/locations` | `branch_map` |
+| `GET /analysis/positioning-map` | `positioning_map` |
+| `GET /analysis/gaps` | `gaps` |
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /analysis/promotion-overlap?from=&to=&group_by=product\|category` | approved promotions active in range (FR-031) | analysis | D→S |
+Query parameters, states, envelope, caching and refusals are those of spec `010` `contracts/http-api.md` §2, §3, §6 and §7, with these differences:
 
-## S6 — Research project workspace
+- `product_category_id` now filters, on these views and on the two existing ones. An id not in the tenant is `404 not_found`.
+- `/analysis/gaps` ignores `competitor_ids`; it always covers every tracked competitor. The other five need at least one.
+- For `trends`, `period_start` is the last period shown.
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /projects/{id}/contents` | attached items **visible to the caller**, grouped by kind; counts = rows returned (R11) | all six tenant roles incl. FS (scope-filtered) | D→S |
-| `GET /projects/{id}/members` · `POST` · `DELETE /{user_id}` | body `{user_id, project_role}` (FR-033) | O A (write), all (read) | D→S |
-| `POST /projects/{id}/archive` · `POST /projects/{id}/restore` | FR-035 | O A An | archive S (R1), restore **new** D→S |
+Every figure object carries `records` (count) and `drill` (`{path, query}`), which opens exactly those records.
 
-Added error: `422 not_a_member`. A project member must be a current tenant member.
+### Figures
 
-## S7 — Report builder
+```jsonc
+// price-positioning
+{ "groups": [ { "kind": "category|product", "id": "…", "name": "…",
+    "companies": { "<company_id>": { "min": 0, "avg": 0, "max": 0, "index": 100, "records": 0, "drill": {} } } } ],
+  "currency": "SAR", "unconvertible": 0 }
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /reports/sections` | the closed section registry with its options schema (R12) | O A An V | D→S |
-| `POST /reports` · `PATCH /reports/{id}` · `DELETE /reports/{id}` | `kind: "custom"`, `params.sections` ordered (FR-036) | O A An | S (R1) — body widened |
-| `POST /exports` with `{report_id, format: "pdf", locale}` | regenerate from current approved data (FR-037) | O A An **V** | S (R1) |
+// market-share
+{ "segments": [ { "category_id": "…", "name": "…",
+    "companies": { "<company_id>": { "share_pct": 0, "records": 1, "drill": {} } },
+    "unknown_pct": 0, "conflict": null } ],
+  "overall": { "companies": {}, "unknown_pct": 0, "conflict": null },
+  "unplaced_periods": 0 }
+// conflict: null | "duplicate" | "over_100"
 
-Added errors: `422 unknown_section` and `422 empty_sections`.
+// trends — 36 periods, oldest first; a missing value is null, never 0
+{ "periods": ["2024-01"],
+  "series": { "<company_id>": {
+      "price": [], "share": [], "headcount": [], "rating": [],
+      "revenue": { "reported": [], "estimated": [], "observed": [] } } },
+  "undated_reviews": 0, "unplaced_periods": 0, "unconvertible": 0 }
+// each point: { "value": 0, "records": 0, "drill": {}, "from_products": false } | null
 
-## S8 — Record history, ownership transfer, monthly usage
+// locations
+{ "branches": [ { "id": "…", "company_id": "…", "name": "…", "region_id": "…", "lat": 0, "lng": 0 } ],
+  "nearest": { "<own_branch_id>": { "branch_id": "…", "company_id": "…", "metres": 0 } },
+  "unplaced": { "<company_id>": 0 }, "records": 0, "drill": {} }
 
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /{dimension}/{id}/history` | timeline of data changes and review transitions with field diffs (FR-040) | O A An | D→S |
-| `POST /members/transfer-ownership` | spec 001 FR-029; UI only in R2 | O | S (R1) |
-| `GET /usage/monthly?from=YYYY-MM&to=YYYY-MM` | per month: uploads, storage, records, exports, AI tokens and cost by purpose × provider (FR-042) | O A | **new** D→S |
+// positioning-map
+{ "companies": { "<company_id>": {
+      "price_index": {}, "feature_coverage": {}, "average_rating": {}, "branch_count": {},
+      "market_share": {}, "headcount": {}, "revenue": { "basis": "reported|estimated" } } } }
+// each measure: { "value": 0, "records": 0, "drill": {} } | null
 
-Added error on transfer: `409 ownership_changed`, when a concurrent transfer won the lock (research
-R15).
+// gaps
+{ "confirmed": [ { "kind": "feature|segment|price_band|region", "id": "…", "name": "…",
+      "band": "budget|mid|premium", "absent": 0, "present": ["…"], "own_present": false, "drill": {} } ],
+  "needs_research": [ { "…": "as above", "unknown": ["<company_id>"] } ],
+  "price_band_rule": { "budget_below_pct": 80, "premium_above_pct": 120 },
+  "categories_without_bands": [ { "id": "…", "name": "…" } ], "tracked": 0 }
+```
 
-## S9 — AI tuning and usage detail (platform)
+### Executive dashboard
 
-All are under `/platform/*`, need a `platform_admins` row, use the service role, and write one
-`platform_audit_log` row per call. Tenant `PATCH /ai/config` is **unchanged** (FR-046).
+`own_share_largest_segment` returns the segment's name in `segment`. When it falls back to the overall share, `segment` is `null` and `overall` is `true`.
 
-| Method & path | Purpose | Stab. |
+## 5. History and ownership (US9)
+
+| Operation | Roles |
+|---|---|
+| `GET /{dimension}/{id}/history` for every reviewable dimension, companies included | Owner, Admin, Analyst |
+| `POST /members/transfer-ownership` (exists, unchanged) | Owner |
+
+```jsonc
+{ "items": [ { "at": "…", "kind": "edit|review", "actor": { "id": "…", "name": "…" },
+    "version_no": 2, "changes": { "amount": { "before": 10, "after": 12 } },
+    "from_state": "submitted", "to_state": "approved", "reason": "…" } ],
+  "next_cursor": null, "draft_edits_since": "…" }
+```
+
+Newest first. `actor` is `null` for the system. Names are read from profiles at request time, so an erased person shows as erased. `draft_edits_since` is when draft edits started being recorded. A record in another tenant is `404`.
+
+## 6. New problem slugs
+
+| Slug | Status | When |
 |---|---|---|
-| `GET /platform/ai-usage?month=&tenant_id=&purpose=&provider=` | tokens, cost, latency p50/p95, failure rate, fallback rate (FR-043) | D→S |
-| `GET /platform/ai-config/versions` · `GET /platform/ai-config/versions/{id}` | version history | D→S |
-| `POST /platform/ai-config/versions` | create a `proposed` version from a full config body | D→S |
-| `POST /platform/ai-config/versions/{id}/trial` | enqueue `ai_eval_trial` per purpose; `202` | D→S |
-| `GET /platform/ai-config/versions/{id}/trials` | score, cost, latency vs the active version | D→S |
-| `POST /platform/ai-config/versions/{id}/apply` | make active; takes effect without a deploy (FR-045) | D→S |
-| `POST /platform/ai-config/versions/{id}/revert` | apply a copy of version `{id}` | D→S |
-
-**Retry (Principle VIII)**: a failed trial is retried by POSTing `/trial` again for the same
-version. The screen shows the error and a Retry button that does this. Trial cost is recorded in
-`ai_eval_runs.cost_usd` only, never in `ai_usage` (research R18).
-
-Added errors: `409 not_proposed` on applying a non-proposed version, and
-`422 provider_not_configured` when the config names a provider with no credential set.
-
-## S10 — Scheduled reports (only if A11 = R2)
-
-| Method & path | Purpose | Roles | Stab. |
-|---|---|---|---|
-| `GET /report-schedules` · `POST` · `PATCH /{id}` · `DELETE /{id}` | body `{report_id, recurrence, recipient_user_ids[]}` (FR-048) | O A An | not in OpenAPI unless A11 = R2 |
-
-Added error: `422 recipient_not_member`.
+| `period_label_invalid` | 422 | `period` is not a period label |
+| `date_range_invalid` | 422 | `ends_on` is before `starts_on`; names both fields |
+| `company_mismatch` | 422 | A product, branch or campaign belongs to another company |
+| `sales_detail_required` | 422 | A sales estimate names no product, branch or units |
+| `category_requires_company` | 422 | A segment share has a subject other than a company |
