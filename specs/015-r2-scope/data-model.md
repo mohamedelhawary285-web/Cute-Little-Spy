@@ -30,6 +30,7 @@ Every **reviewable** table also carries the provenance block of spec `004` §2 (
 
 - Rows are written only by the trigger in §4 and by `app.resolve_product_category`, which market share uses. Clients can select, not write.
 - A Viewer sees a category only if an approved product or an approved market share record uses it.
+- The list returns only categories used by at least one product or market share record the caller can read. Unused categories stay stored but hidden.
 
 ## 4. Changes to existing entities
 

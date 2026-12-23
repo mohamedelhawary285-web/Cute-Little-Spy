@@ -19,6 +19,10 @@
 - Q: What does a report do with a saved insight whose source records have changed or lost approval? → A: **It leaves the insight out and says why.** The insight stays readable in the app, marked as based on changed data.
 - Q: May Field Supervisors read sales estimates, campaigns and promotions? → A: **No, until their assigned areas can be enforced.** Their existing access to revenue records through the API does not change. *(Decided after `/speckit-analyze`.)*
 
+### Session 2026-12-23
+
+- Q: What does revenue show when a product category is chosen? → A: **Only that category's product figures.** Company totals are not used, because they belong to no category. With no matching figures, no value is shown.
+
 ### Carried forward from Session 2026-12-14
 
 This spec replaces an earlier 015 draft. These four product-owner decisions were recorded there and still stand.
@@ -278,6 +282,7 @@ The Platform Super Admin compares cost, speed, failures and quality per AI purpo
 - **FR-013**: Each record MUST state its period, value and currency and whether it is reported, estimated or observed. It MAY name a product, a branch and a unit count.
 - **FR-014**: The system MUST present reported, estimated and observed values separately and MUST NOT sum across them.
 - **FR-015**: The system MUST show amounts in the tenant's base currency at the rate for the record's own date, keep the original amount visible, and count records it could not convert.
+- **FR-060**: When a product category is chosen, revenue figures MUST count only product-level records in that category, and MUST NOT use company-level totals.
 
 #### Campaigns and promotions (US2)
 
