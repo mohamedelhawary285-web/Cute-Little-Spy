@@ -27,6 +27,7 @@ The history route works for every reviewable dimension. Only the sales and campa
 5. A Field Supervisor who opens the URL sees the standard refusal.
 6. With no competitor chosen, the view shows our own figures and says what is needed to compare.
 7. A figure in conflict shows "Conflict" and links to its records.
+8. When a category is chosen, headcount and branch figures say that they are not filtered by it.
 
 ## 3. Per screen
 

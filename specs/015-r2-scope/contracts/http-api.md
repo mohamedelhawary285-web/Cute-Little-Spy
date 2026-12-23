@@ -32,7 +32,7 @@ They follow the shared record routes in `routers/records.py`: created as `draft`
 
 ## 2. Categories
 
-`GET /product-categories` returns `{items: [{id, name}], next_cursor}` for every member. Viewers see categories used by an approved product or an approved market share record.
+`GET /product-categories` returns `{items: [{id, name}], next_cursor}` for every member. Viewers see categories used by an approved product or an approved market share record. The list returns only categories used by at least one product or market share record the caller can read. Unused categories stay stored but hidden.
 
 ## 3. Drill-through lists
 
@@ -80,6 +80,7 @@ Every figure object carries `records` (count) and `drill` (`{path, query}`), whi
 - **Price groups:** by category, or by product when `product_category_id` is set. Products with no category form one group whose `id` is `null`.
 - **Share in `trends` and `positioning-map`:** the segment share when `product_category_id` is set, otherwise the overall share.
 - **Revenue in `trends` and `positioning-map`:** when `product_category_id` is set, only product rows in that category count. A company-level row has no category and is never used.
+- **Figures without a category:** headcount, branch counts and the branch map ignore `product_category_id`. The screen says so when a category is chosen.
 - **Conflicts in `trends` and `positioning-map`:** a share or revenue figure with conflicting records has `value: null` and `conflict: true`. Its `drill` opens those records.
 - **Conflicts in `market-share`:** `conflict` is set on the segment, or on `overall`, and `unknown_pct` is `null`. For `duplicate`, `share_pct` is `null` for each company with more than one record. For `over_100`, every `share_pct` stays as recorded and is not rescaled. If both apply, `conflict` is `duplicate`.
 - **Gap items:** `drill` opens the evidence for every company: features with that name, products in the category, prices in force in the category, or branches in the region.
