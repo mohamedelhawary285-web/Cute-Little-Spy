@@ -140,7 +140,7 @@ All are `security_invoker`.
 | Share conflict | More than one approved row for a company, segment and period, or a segment total above 100% |
 | Largest segment (dashboard) | The segment with our highest approved share in the period. Ties go to the name in alphabetical order. Falls back to the overall share |
 | Share in trends and on the positioning map | Segment share when a category is chosen, otherwise overall share. No value when there is a share conflict |
-| Company revenue | Research R3. When a category is chosen, only product rows in that category count. No value when two or more company-level rows share a company, period and basis |
+| Company revenue | Research R3. With no category chosen, there is no value when two or more company-level rows share a company, period and basis. When a category is chosen, only product rows in that category count, so company-level rows and their conflicts are ignored |
 | Trend: price | Average base-currency price starting in the period |
 | Trend: headcount | Latest `as_of` in the period; ties go to the newest record |
 | Trend: rating | Average `rating` with `reviewed_on` in the period |
