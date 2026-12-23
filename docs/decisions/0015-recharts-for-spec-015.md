@@ -6,6 +6,9 @@
 Taken by the product owner on 2026-12-21: *"approve Recharts for spec 015 as well, consistent with
 spec 010's local exception. Record it as a decision/ADR and close C13."*
 
+Note, 2026-12-23: spec 015 was rewritten on 2026-12-22. "R3" and "S2–S5" in this record refer to
+the earlier draft. The chart decision is now research R10.
+
 ## Context
 
 C13 was resolved on 11 Dec as option (c): Recharts is an explicit **spec-010-local** exception under
@@ -13,7 +16,7 @@ spec 010's R11, Apache ECharts stays the architecture default in `frontend.md` �
 spec wanting Recharts reopens C13 rather than quietly widening it". Spec 015 (R2 scope) needs line,
 area and scatter charts for S2–S5, so its research R3 reopened C13 as the rule required, recommending
 that Recharts become the **project** library and that `frontend.md` §1 change from ECharts to Recharts.
-Until answered, every task marked ⛔C13 in spec 015 (T026, T027, T051, T061) was blocked.
+Until answered, every task marked ⛔C13 in spec 015 (T026, T027, T051 and T061 in the earlier draft; now T046 and T056) was blocked.
 
 ## Decision
 
@@ -34,7 +37,7 @@ Until answered, every task marked ⛔C13 in spec 015 (T026, T027, T051, T061) wa
   thing the next reopening should settle: the third spec that wants charts either adopts ECharts
   (and pays for a second library) or prompts the project-wide decision R3 recommended. Recorded here
   so the gap between the architecture text and the code is visible rather than discovered.
-- Spec 015 T001 ("record C13 as an open decision") is satisfied by recording it as **decided**.
+- Spec 015's chart work (`specs/015-r2-scope/tasks.md` T046 and T056) is unblocked by recording C13 as **decided**.
 
 ## Alternatives considered
 

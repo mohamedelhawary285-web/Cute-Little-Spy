@@ -405,7 +405,7 @@ The Platform Super Admin compares cost, speed, failures and quality per AI purpo
 - R1 work planned as specs `006`, `007`, `009`, `011`, `012` and `013`, which have no spec folder yet. US4 needs the AI foundation of `007`, US5 needs `009`, US8 needs `012`, and US11 needs `007` and `013`.
 - Sales estimates, campaigns and promotions were planned to have storage in R1 but have none today. US1 and US2 therefore include it.
 - Ownership transfer (US9) already has a working service operation from spec `001`. US9 adds the screen, the confirmation and any part of FR-051 and FR-052 it does not yet meet.
-- Decision D58 / ADR 0015 already settles the charting approach for this spec. Its references to numbered tasks point to the earlier draft and need updating once new tasks exist.
+- Decision D58 / ADR 0015 already settles the charting approach for this spec. Its task references were updated on 2026-12-23 (T003).
 - Decision A11 (scheduled reports), due Thursday 21 January 2027.
 
 ### Out of Scope

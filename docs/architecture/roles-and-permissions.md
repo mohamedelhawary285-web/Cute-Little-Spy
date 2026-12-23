@@ -43,6 +43,7 @@ assigned scope · `own` only rows the user created
 | **Approval and rejection** | — | A | A | A | — | — |
 | **Correction requests** | — | C R | C R | C R | C (in scope), respond on own | R |
 | **Research projects** | — | R C U D | R C U D | R C U D | R S | R |
+| **Sales estimates, campaigns and promotions** | — | R C U D | R C U D | R C U D | — | R |
 | **Reports** | — | R C U D | R C U D | R C U D | R S | R, export |
 | **Member management** | users across tenants (disable, resend invite) | R C U D + transfer ownership | R C U D (not Owners) | R | — | — |
 | **Platform administration** | full | — | — | — | — | — |
@@ -136,7 +137,7 @@ directly with a token whose role or scope should fail, and separately exercises 
 
 ## 5. Required tests
 
-- Matrix-driven: for each of the 6 roles × 11 areas, an API test asserting allowed operations
+- Matrix-driven: for each of the 6 roles × 12 areas, an API test asserting allowed operations
   succeed and disallowed ones return 403.
 - Self-approval attempt by each of Owner, Admin, Analyst → 409 and no state change.
 - Field Supervisor: submit in scope succeeds; submit out of scope fails; read out of scope returns
