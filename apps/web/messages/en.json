@@ -108,6 +108,7 @@
       "featuresLeading": "Features where we lead",
       "featuresLagging": "Features where we lag",
       "ownShareLargestSegment": "Largest share",
+      "ownShareOverall": "Overall share",
       "ownVsCompetitorLocations": "Our locations vs competitors",
       "reviewQueue": "Review queue",
       "dataFreshness": "Data freshness"

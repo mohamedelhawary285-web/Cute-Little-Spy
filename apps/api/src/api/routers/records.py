@@ -63,7 +63,16 @@ _FILTER_TYPES: dict[str, Any] = {
     "product_id": Annotated[UUID | None, Query()],
     "region_id": Annotated[UUID | None, Query()],
     "currency": Annotated[str | None, Query(pattern=r"^[A-Z]{3}$")],
+    # spec 015's foundational filters (contracts/http-api.md §3)
+    "category_id": Annotated[UUID | None, Query()],
+    "name": Annotated[str | None, Query(max_length=200)],
+    "overall": Annotated[bool | None, Query()],
+    "latest": Annotated[bool | None, Query()],
 }
+
+#: Boolean filters that are a predicate only when TRUE: `overall=false` must
+#: mean "no filter", not "rows that are a segment".
+_FLAGS = ("overall", "latest")
 
 router = APIRouter(tags=["market-data"])
 
@@ -203,6 +212,11 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         problems["422"].append("cross_tenant_reference")
     if dim.slug == "market-share":
         problems["422"].append("market_share_subject_invalid")
+        # 0061's category check (a segment needs a company subject).
+        problems["422"].append("category_requires_company")
+    if dim.slug in ("market-share", "revenue"):
+        # 0060's period-label trigger is attached to both tables.
+        problems["422"].append("period_label_invalid")
     if dim.slug == "companies":
         # companies_own_unique_per_tenant, on create or kind -> own.
         problems["409"] = ["own_company_exists"]
@@ -281,18 +295,33 @@ def register_crud(
         async def list_rows(
             request: Request,
             tenant: Member,
+            approved_only: Annotated[bool, Query()] = False,
             cursor: Cursor = None,
             limit: Limit = DEFAULT_LIMIT,
             **filters: Any,
         ) -> dict[str, Any]:
+            # A flag that is false is no filter at all (see _FLAGS).
+            for flag in _FLAGS:
+                if flag in filters and not filters[flag]:
+                    filters[flag] = None
             after = decode_cursor(request, cursor) if cursor is not None else None
             rows = await service(request, tenant).page(
-                dim, filters, after=after, limit=limit
+                dim, filters, after=after, limit=limit, approved_only=approved_only
             )
             items, next_cursor = page_of(
                 rows, limit, key=lambda r: r["created_at"], row_id=lambda r: r["id"]
             )
-            return {"items": [out(dim, r) for r in items], "next_cursor": next_cursor}
+            body: dict[str, Any] = {
+                "items": [out(dim, r) for r in items],
+                "next_cursor": next_cursor,
+            }
+            if approved_only:
+                # contract §3: with approved_only=true the response adds
+                # `total`, the full matching count -- the page is a window.
+                body["total"] = await service(request, tenant).count(
+                    dim, filters, approved_only=True
+                )
+            return body
 
         # Exactly the dimension's T042 parameters, and no other.
         _declare(list_rows, {f: _FILTER_TYPES[f] for f in dim.filters})

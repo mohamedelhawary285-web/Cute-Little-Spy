@@ -18,6 +18,9 @@ export type DashboardValueKpi = {
 export type DashboardShareKpi = {
   value: number | null
   segment: string | null
+  /** True when no segment share exists and the figure is the overall share
+   * (data-model §10) -- the tile must label it as such. */
+  overall?: boolean
   period?: DashboardPeriod
   link?: string
 }

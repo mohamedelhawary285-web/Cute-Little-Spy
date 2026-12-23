@@ -110,6 +110,8 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "sku": (Text, "req"),
         "name": (Text, "req"),
         "category": (Text, "null"),
+        # Server-managed: set by the category trigger, returned, never sent.
+        "category_id": (UUID, "null"),
     },
     "features": {
         "product_id": (UUID, "req"),
@@ -129,6 +131,10 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "subject_company_id": (UUID, "null"),
         "subject_product_id": (UUID, "null"),
         "subject_region_id": (UUID, "null"),
+        # Request key `category` (text) is resolved by the service; the id is
+        # server-managed; both are returned.
+        "category": (Text, "null"),
+        "category_id": (UUID, "null"),
     },
     "revenue": {
         "product_id": (UUID, "req"),
@@ -238,6 +244,9 @@ def _build_in(dim: Dimension, *, update: bool) -> type[BaseModel]:
         name: _field(tp, kind, update=update)
         for name, (tp, kind) in spec.items()
         if not (update and name in dim.create_only)
+        # Server-managed columns are real, returned columns a client body may
+        # never name -- the trigger or the service is their only writer.
+        and name not in dim.server_managed
     }
     base: type[BaseModel] = _Body
     if dim.geo:
@@ -276,7 +285,9 @@ def _build_out(dim: Dimension) -> type[BaseModel]:
         fields["lat"] = (float | None, ...)
         fields["long"] = (float | None, ...)
     for name in dim.read_only:
-        fields[name] = (str | None, ...)
+        # setdefault: a read-only name that also has an entry in _FIELDS keeps
+        # its real type (a market share's category_id is a UUID, not a string).
+        fields.setdefault(name, (str | None, ...))
     fields.update(
         review_state=(str, ...),
         method=(str, ...),
@@ -289,6 +300,20 @@ def _build_out(dim: Dimension) -> type[BaseModel]:
     return create_model(dim.entity, **fields)
 
 
+class MarketPage(BaseModel):
+    """A list page, with spec 015 T018's opt-in `total`.
+
+    `total` is present only when the caller asked `approved_only=true`
+    (contracts/http-api.md §3) -- a page is a window on the full matching set,
+    and the count is what lets a drill-through agree with its figure.
+    `exclude_if` omits it when absent rather than sending null, so a client
+    never has to tell "no total" from "total unknown". `next_cursor` stays
+    REQUIRED and nullable: null means the last page (spec 001 §1).
+    """
+
+    total: int | None = Field(default=None, exclude_if=lambda v: v is None)
+
+
 class DimensionModels:
     """The four published models of one dimension."""
 
@@ -299,6 +324,7 @@ class DimensionModels:
         self.out = _build_out(dim)
         self.page = create_model(
             f"{dim.entity}Page",
+            __base__=MarketPage,
             items=(list[self.out], ...),  # type: ignore[name-defined]
             # Required and nullable (http-api §1: present on every page, null
             # on the last), as the foundation `Page` declares it.
@@ -309,6 +335,18 @@ class DimensionModels:
 MODELS: dict[str, DimensionModels] = {
     d.slug: DimensionModels(d) for d in (COMPANIES, *DIMENSIONS.values())
 }
+
+
+class ProductCategory(BaseModel):
+    """One row of `GET /product-categories` (contracts/http-api.md §2)."""
+
+    id: UUID
+    name: str
+
+
+class ProductCategoryPage(BaseModel):
+    items: list[ProductCategory]
+    next_cursor: str | None
 
 
 def out(dim: Dimension, row: Any) -> dict[str, Any]:

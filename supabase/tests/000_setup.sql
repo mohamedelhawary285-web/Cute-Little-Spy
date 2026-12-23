@@ -287,8 +287,12 @@ begin
 
   insert into public.companies (tenant_id, kind, name, country, method)
     values (p_tenant, 'competitor', 'Populated Co', 'SA', 'manual') returning id into v_co;
-  insert into public.products (tenant_id, company_id, sku, name, method)
-    values (p_tenant, v_co, 'POP-1', 'Populated', 'manual') returning id into v_prod;
+  -- A category, so product_categories (0059) also holds a real row for the
+  -- tenant: the trigger creates it from this text. Without it the coverage
+  -- assertion in 030_isolation fails for a table the sweep does know.
+  insert into public.products (tenant_id, company_id, sku, name, category, method)
+    values (p_tenant, v_co, 'POP-1', 'Populated', 'Populated category', 'manual')
+    returning id into v_prod;
   insert into public.features (tenant_id, product_id, name, method)
     values (p_tenant, v_prod, 'Populated feature', 'manual');
   insert into public.prices (tenant_id, product_id, amount, currency, effective_from, method)

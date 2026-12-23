@@ -4,12 +4,14 @@ import { ActiveFilters } from '@/components/analysis/active-filters'
 import {
   ComparisonFilters,
   type FilterCompanyOption,
+  type FilterSelectOption,
   type FilterValues,
   type Granularity
 } from '@/components/analysis/comparison-filters'
 import { KpiTile } from '@/components/analysis/kpi-tile'
 import { SnapshotStateBanner, type SnapshotBannerState } from '@/components/analysis/snapshot-state'
 import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
+import { loadAllCategories } from '@/lib/analysis/categories'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import {
@@ -108,12 +110,17 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   }
 
   let comparisonCompanies: FilterCompanyOption[] = []
+  // spec 015 T019: the category control's options come from
+  // GET /product-categories, every page of it; a failed fetch leaves the list
+  // empty rather than failing the screen.
+  let categories: FilterSelectOption[] = []
   try {
     const client = createApiClient({
       baseUrl: process.env.API_BASE_URL ?? 'http://localhost:8000',
       getAccessToken: context.getAccessToken,
       getTenantId: context.getTenantId
     })
+    categories = await loadAllCategories(client)
     const [rawDashboard, rawComparison] = await Promise.all([
       client.call('executive_dashboard_analysis_dashboard_executive_get', {
         query: {
@@ -270,6 +277,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
 
       <ComparisonFilters
         companies={companies}
+        categories={categories}
         values={filters}
         labels={{
           heading: tc('filters.heading'),
@@ -378,7 +386,10 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
             openLabel={t('openTile')}
             period={periodText}
             asOf={computedAtText}
-            note={figures?.own_share_largest_segment?.segment ?? null}
+            note={
+              figures?.own_share_largest_segment?.segment ??
+              (figures?.own_share_largest_segment?.overall ? t('tiles.ownShareOverall') : null)
+            }
           />
           <KpiTile
             label={t('tiles.ownVsCompetitorLocations')}

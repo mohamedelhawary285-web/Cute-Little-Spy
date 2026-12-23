@@ -69,7 +69,7 @@ ADMIN_DSN = os.environ.get(
 #: merge, `create_app()` has only 22 and this test fails by design.
 #: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
 #: `POST /reviews/{dimension}/{id}/transition`.
-EXPECTED_OPERATIONS = 81
+EXPECTED_OPERATIONS = 82
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -188,6 +188,8 @@ PROBES: dict[str, Probe] = {
         ),
     ),
     "GET /locations/{location_id}": Probe(ids=(_r("GET", "/locations/{location}"),)),
+    # spec 015: a read of the tenant's in-use product categories.
+    "GET /product-categories": Probe(plain=_r("GET", "/product-categories")),
     # Region is probed on the dashboard: /analysis/comparison refuses an
     # empty competitor set (422) before it ever looks at the region, so a
     # region probe there would test the competitor gate instead.
@@ -493,7 +495,12 @@ _TENANT_ROWS = (
     "select id::text from public.tenants where id = $1"
     + "".join(
         f" union all select id::text from public.{t} where tenant_id = $1"
-        for t in ("regions", "user_assignments", *md.TABLES.values())
+        for t in (
+            "regions",
+            "user_assignments",
+            "product_categories",
+            *md.TABLES.values(),
+        )
     )
     + " union all select user_id::text from public.memberships where tenant_id = $1"
 )

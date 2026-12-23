@@ -98,6 +98,16 @@ class Dimension:
     `authenticated` UPDATE grant omits. `read_only` are returned but never
     written by a client. `filters` are the list parameters http-api.md's
     T042 table names for this dimension, and nothing else.
+
+    Two R2 additions, both about the *client body* rather than the table:
+
+    `request_only` are body keys that are never columns: they are accepted,
+    handed to a service rule, and dropped before any SQL (`category` on a
+    market share is resolved to `category_id` by `app.resolve_product_category`).
+
+    `server_managed` are columns that exist in the table and the response but
+    that no client body may name: the database trigger or the service is their
+    only writer (`products.category_id`, `market_share.category_id`).
     """
 
     slug: str
@@ -110,15 +120,31 @@ class Dimension:
     decimals: tuple[str, ...] = ()
     geo: bool = False
     fx: bool = False
+    request_only: tuple[str, ...] = ()
+    server_managed: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        for name in (self.table, *self.fields, *self.read_only, *self.filters):
+        for name in (
+            self.table,
+            *self.fields,
+            *self.read_only,
+            *self.filters,
+            *self.request_only,
+            *self.server_managed,
+        ):
             if not _IDENT.fullmatch(name):
                 raise ValueError(f"{self.slug}: {name!r} is not a plain identifier")
         if "review_state" in self.fields or "review_state" in self.create_only:
             raise ValueError(f"{self.slug}: review_state is never client-writable")
         if not set(self.create_only) <= set(self.fields):
             raise ValueError(f"{self.slug}: create_only must be a subset of fields")
+        if not set(self.server_managed) <= set(self.fields):
+            raise ValueError(f"{self.slug}: server_managed must be a subset of fields")
+        if set(self.request_only) & set(self.fields):
+            raise ValueError(
+                f"{self.slug}: {sorted(set(self.request_only) & set(self.fields))} "
+                "cannot be both request-only and a column"
+            )
 
     @property
     def writable(self) -> tuple[str, ...]:
@@ -155,9 +181,12 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 slug="products",
                 table="products",
                 entity="Product",
-                fields=("company_id", "sku", "name", "category"),
+                fields=("company_id", "sku", "name", "category", "category_id"),
                 create_only=("company_id",),
-                filters=("company_id",),
+                # Set by app.tg_product_category_sync from the category text;
+                # never named by a client body (data-model §4).
+                server_managed=("category_id",),
+                filters=("company_id", "category_id"),
             ),
             Dimension(
                 slug="features",
@@ -165,7 +194,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 entity="Feature",
                 fields=("product_id", "name", "description", "holds"),
                 create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                filters=(*_PRODUCT_CHILD_FILTERS, "category_id", "name"),
             ),
             Dimension(
                 slug="prices",
@@ -185,8 +214,21 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                     "subject_company_id",
                     "subject_product_id",
                     "subject_region_id",
+                    "category_id",
                 ),
-                filters=("company_id", "product_id", "region_id"),
+                # `category` is a request key only: the service resolves it to
+                # category_id, and the response reads the name back through a
+                # scalar subquery (data-model §4).
+                request_only=("category",),
+                read_only=("category",),
+                server_managed=("category_id",),
+                filters=(
+                    "company_id",
+                    "product_id",
+                    "region_id",
+                    "category_id",
+                    "overall",
+                ),
                 decimals=("value",),
             ),
             Dimension(
@@ -204,7 +246,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 entity="Review",
                 fields=("product_id", "rating", "title", "body"),
                 create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                filters=(*_PRODUCT_CHILD_FILTERS, "category_id"),
             ),
             Dimension(
                 slug="messaging",
@@ -220,7 +262,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 entity="Headcount",
                 fields=("company_id", "count", "as_of"),
                 create_only=("company_id",),
-                filters=("company_id",),
+                filters=("company_id", "latest"),
             ),
             Dimension(
                 slug="locations",

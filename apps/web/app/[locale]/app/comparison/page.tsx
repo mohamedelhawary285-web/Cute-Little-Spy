@@ -5,6 +5,7 @@ import { ActiveFilters } from '@/components/analysis/active-filters'
 import {
   ComparisonFilters,
   type FilterCompanyOption,
+  type FilterSelectOption,
   type FilterValues,
   type Granularity
 } from '@/components/analysis/comparison-filters'
@@ -19,6 +20,7 @@ import { PriceIndexChart, type IndexDatum } from '@/components/analysis/price-in
 import { SnapshotStateBanner, type SnapshotBannerState } from '@/components/analysis/snapshot-state'
 import { directionFor } from '@/i18n/direction'
 import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
+import { loadAllCategories } from '@/lib/analysis/categories'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { getServerApiContext } from '@/lib/auth/server'
@@ -82,6 +84,11 @@ export default async function ComparisonPage({
 
   let response: ComparisonResponse | null = null
   let loadError: string | null = null
+  // spec 015 T019: the category control lists the tenant's used categories,
+  // served live by GET /product-categories, every page of it. A failed fetch
+  // leaves the list empty -- the control still renders with its "all
+  // categories" option -- rather than failing the whole screen.
+  let categories: FilterSelectOption[] = []
   // US9 sc.7: no competitor selected is a named empty state, not an error.
   // The API refuses the empty set (comparison_no_competitors), so the route
   // recognises that one answer instead of rendering it as a failure.
@@ -103,6 +110,12 @@ export default async function ComparisonPage({
       getAccessToken: context.getAccessToken,
       getTenantId: context.getTenantId
     })
+
+    try {
+      categories = await loadAllCategories(client)
+    } catch {
+      // Empty list, not a failed page: see the declaration above.
+    }
 
     response = await client.call('comparison_analysis_comparison_get', {
       query: {
@@ -246,6 +259,7 @@ export default async function ComparisonPage({
 
       <ComparisonFilters
         companies={filterOptions}
+        categories={categories}
         values={filters}
         labels={{
           heading: t('filters.heading'),

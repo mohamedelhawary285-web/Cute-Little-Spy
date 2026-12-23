@@ -8,7 +8,7 @@ description = "HTTP API — authentication, tenancy, roles and scope"
 requires-python = ">=3.14"
 dependencies = [
   "fastapi",
-  "pydantic>=2",
+  "pydantic>=2.12",
   "sqlalchemy>=2",
   "asyncpg",
   "pyjwt[crypto]",

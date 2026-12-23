@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Generic, TypeVar
 from uuid import UUID
 
@@ -53,7 +53,10 @@ class Page(BaseModel, Generic[T]):
 
 
 def _plain(value: Any) -> Any:
-    if isinstance(value, datetime):
+    # date before datetime is not needed: datetime is a date, and isoformat is
+    # the same call -- but a bare date (a price's effective_from) is not a
+    # datetime and json cannot encode it at all.
+    if isinstance(value, (datetime, date)):
         return value.isoformat()
     if isinstance(value, UUID):
         return str(value)

@@ -77,6 +77,7 @@ export type Company = {
 export type CompanyPage = {
   "items": Array<Company>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type CompanyRef = {
@@ -151,6 +152,7 @@ export type Feature = {
 export type FeaturePage = {
   "items": Array<Feature>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type FeatureRow = {
@@ -176,6 +178,7 @@ export type FxRate = {
 export type FxRatePage = {
   "items": Array<FxRate>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type Headcount = {
@@ -195,6 +198,7 @@ export type Headcount = {
 export type HeadcountPage = {
   "items": Array<Headcount>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type Invitation = {
@@ -275,6 +279,8 @@ export type MagicLinkRequest = {
 }
 
 export type MarketShare = {
+  "category": string | null
+  "category_id": string | null
   "confidence": string | null
   "created_at": string
   "id": string
@@ -298,6 +304,7 @@ export type MarketShareFigure = {
 export type MarketSharePage = {
   "items": Array<MarketShare>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type Member = {
@@ -332,6 +339,7 @@ export type Messaging = {
 export type MessagingPage = {
   "items": Array<Messaging>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type OwnershipTransfer = {
@@ -390,6 +398,7 @@ export type Problem = {
 
 export type Product = {
   "category": string | null
+  "category_id": string | null
   "company_id": string
   "confidence": string | null
   "created_at": string
@@ -403,9 +412,20 @@ export type Product = {
   "updated_at": string
 }
 
+export type ProductCategory = {
+  "id": string
+  "name": string
+}
+
+export type ProductCategoryPage = {
+  "items": Array<ProductCategory>
+  "next_cursor": string | null
+}
+
 export type ProductPage = {
   "items": Array<Product>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type QueueItem = {
@@ -473,6 +493,7 @@ export type Revenue = {
 export type RevenuePage = {
   "items": Array<Revenue>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type Review = {
@@ -493,6 +514,7 @@ export type Review = {
 export type ReviewPage = {
   "items": Array<Review>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type ReviewQueueItem = {
@@ -518,6 +540,7 @@ export type SessionUser = {
 
 export type ShareKpiItem = {
   "link"?: string | null
+  "overall"?: boolean
   "period"?: KpiPeriod | null
   "segment"?: string | null
   "value"?: number | number | null
@@ -547,6 +570,7 @@ export type StoreImage = {
 export type StoreImagePage = {
   "items": Array<StoreImage>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type TransitionResult = {
@@ -633,7 +657,8 @@ export const companySchema = z.object({
 
 export const companyPageSchema = z.object({
   items: z.array(companySchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const companyRefSchema = z.object({
@@ -722,6 +747,7 @@ export const reviewQueueItemSchema = z.object({
 
 export const shareKpiItemSchema = z.object({
   link: z.union([z.string(), z.null()]).optional(),
+  overall: z.boolean().optional(),
   period: z.union([kpiPeriodSchema, z.null()]).optional(),
   segment: z.union([z.string(), z.null()]).optional(),
   value: z.union([z.number(), z.number().int(), z.null()]).optional()
@@ -767,7 +793,8 @@ export const featureSchema = z.object({
 
 export const featurePageSchema = z.object({
   items: z.array(featureSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const fxRateSchema = z.object({
@@ -786,7 +813,8 @@ export const fxRateSchema = z.object({
 
 export const fxRatePageSchema = z.object({
   items: z.array(fxRateSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const headcountSchema = z.object({
@@ -805,7 +833,8 @@ export const headcountSchema = z.object({
 
 export const headcountPageSchema = z.object({
   items: z.array(headcountSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const memberRoleSchema = z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
@@ -876,6 +905,8 @@ export const magicLinkRequestSchema = z.object({
 })
 
 export const marketShareSchema = z.object({
+  category: z.union([z.string(), z.null()]),
+  category_id: z.union([z.string().uuid(), z.null()]),
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
   id: z.string().uuid(),
@@ -893,7 +924,8 @@ export const marketShareSchema = z.object({
 
 export const marketSharePageSchema = z.object({
   items: z.array(marketShareSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const memberSchema = z.object({
@@ -925,7 +957,8 @@ export const messagingSchema = z.object({
 
 export const messagingPageSchema = z.object({
   items: z.array(messagingSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const ownershipTransferSchema = z.object({
@@ -961,6 +994,7 @@ export const problemSchema = z.object({
 
 export const productSchema = z.object({
   category: z.union([z.string(), z.null()]),
+  category_id: z.union([z.string().uuid(), z.null()]),
   company_id: z.string().uuid(),
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
@@ -974,9 +1008,20 @@ export const productSchema = z.object({
   updated_at: z.string()
 })
 
+export const productCategorySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string()
+})
+
+export const productCategoryPageSchema = z.object({
+  items: z.array(productCategorySchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
 export const productPageSchema = z.object({
   items: z.array(productSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const queueItemSchema = z.object({
@@ -1043,7 +1088,8 @@ export const revenueSchema = z.object({
 
 export const revenuePageSchema = z.object({
   items: z.array(revenueSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const reviewSchema = z.object({
@@ -1063,7 +1109,8 @@ export const reviewSchema = z.object({
 
 export const reviewPageSchema = z.object({
   items: z.array(reviewSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const roleChangeSchema = z.object({
@@ -1103,7 +1150,8 @@ export const storeImageSchema = z.object({
 
 export const storeImagePageSchema = z.object({
   items: z.array(storeImageSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const transitionResultSchema = z.object({
@@ -1281,6 +1329,7 @@ export interface Operations {
     path: '/market-share'
     contractStatus: 'stable'
     body: {
+  "category"?: string | null
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "period": string
@@ -1609,6 +1658,7 @@ export interface Operations {
     path: '/companies'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "cursor"?: string | null
     "limit"?: number
     }
@@ -1620,9 +1670,12 @@ export interface Operations {
     path: '/features'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
+    "name"?: string | null
     "product_id"?: string | null
     }
     response: FeaturePage
@@ -1633,6 +1686,7 @@ export interface Operations {
     path: '/fx-rates'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "currency"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1645,8 +1699,10 @@ export interface Operations {
     path: '/headcount'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
+    "latest"?: boolean | null
     "limit"?: number
     }
     response: HeadcountPage
@@ -1669,7 +1725,11 @@ export interface Operations {
     path: '/locations'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean | null
     "company_id"?: string | null
+    "cursor"?: string | null
+    "has_coordinates"?: boolean | null
+    "limit"?: number
     "region_id"?: string | null
     "review_state"?: string | null
     }
@@ -1681,9 +1741,12 @@ export interface Operations {
     path: '/market-share'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
+    "overall"?: boolean | null
     "product_id"?: string | null
     "region_id"?: string | null
     }
@@ -1706,6 +1769,7 @@ export interface Operations {
     path: '/messaging'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1719,12 +1783,31 @@ export interface Operations {
     path: '/prices'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean | null
+    "category_id"?: string | null
     "company_id"?: string | null
+    "convertible"?: boolean | null
+    "cursor"?: string | null
     "granularity"?: string
+    "in_force_on"?: string | null
+    "limit"?: number
     "period_start"?: string | null
+    "product_id"?: string | null
     "review_state"?: string | null
+    "uncategorised"?: boolean | null
     }
     response: Record<string, unknown>
+    responseStatus: 200
+  }
+  list_product_categories_product_categories_get: {
+    method: 'GET'
+    path: '/product-categories'
+    contractStatus: 'stable'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    response: ProductCategoryPage
     responseStatus: 200
   }
   list_products_products_get: {
@@ -1732,6 +1815,8 @@ export interface Operations {
     path: '/products'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1756,6 +1841,7 @@ export interface Operations {
     path: '/revenue'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1769,6 +1855,8 @@ export interface Operations {
     path: '/reviews'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1782,6 +1870,7 @@ export interface Operations {
     path: '/store-images'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -2169,6 +2258,7 @@ export interface Operations {
     "id": string
     }
     body: {
+  "category"?: string | null
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "period"?: string
@@ -2418,6 +2508,7 @@ export const operationPaths = {
   list_members_members_get: {method: 'GET', path: '/members'},
   list_messaging_messaging_get: {method: 'GET', path: '/messaging'},
   list_prices_prices_get: {method: 'GET', path: '/prices'},
+  list_product_categories_product_categories_get: {method: 'GET', path: '/product-categories'},
   list_products_products_get: {method: 'GET', path: '/products'},
   list_regions_regions_get: {method: 'GET', path: '/regions'},
   list_revenue_revenue_get: {method: 'GET', path: '/revenue'},

@@ -66,6 +66,12 @@ PROBLEMS: dict[str, int] = {
     "analysis_period_invalid": 422,
     "role_not_permitted": 403,
     "not_a_member": 403,
+    # spec 015 -- the R2 foundation (contracts/sql-interface.md §4)
+    "period_label_invalid": 422,
+    "date_range_invalid": 422,
+    "company_mismatch": 422,
+    "sales_detail_required": 422,
+    "category_requires_company": 422,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by
@@ -136,6 +142,11 @@ def _slug_for_23503(constraint: str, operation: str) -> str:
     if constraint == _REGION_PARENT_FK:
         # The parent is not a region of the acting tenant (spec 001 §5).
         return "region_hierarchy_invalid"  # reason: cross_tenant_parent
+    # spec 015: a product, branch or campaign that belongs to another company
+    # (contracts/sql-interface.md §4 names `*_same_company_*` for both 23503 and
+    # 23514 -- the FK and the CHECK forms of the same rule).
+    if "_same_company_" in constraint:
+        return "company_mismatch"
     # Any other composite child->parent FK crossed tenants on INSERT/UPDATE.
     return "cross_tenant_reference"
 
@@ -168,6 +179,19 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
     if slug:
         return slug
     if sqlstate == "23514":
+        # spec 015 -- contracts/sql-interface.md §4. The category check is
+        # tested before the generic `market_share_*_subject_chk` rule below,
+        # which it would otherwise match.
+        if constraint.endswith("_period_label_chk"):
+            return "period_label_invalid"
+        if constraint.endswith("_dates_chk"):
+            return "date_range_invalid"
+        if "_same_company_" in constraint:
+            return "company_mismatch"
+        if constraint == "sales_estimates_detail_chk":
+            return "sales_detail_required"
+        if constraint == "market_share_category_subject_chk":
+            return "category_requires_company"
         if constraint.startswith("market_share_") and constraint.endswith(
             "_subject_chk"
         ):
@@ -217,6 +241,12 @@ TITLES: dict[str, str] = {
     "analysis_period_invalid": "Period start invalid",
     "role_not_permitted": "Role not permitted",
     "not_a_member": "Not a member of that tenant",
+    # spec 015
+    "period_label_invalid": "Period label invalid",
+    "date_range_invalid": "Date range invalid",
+    "company_mismatch": "Company mismatch",
+    "sales_detail_required": "Sales detail required",
+    "category_requires_company": "Category requires a company",
 }
 
 
@@ -270,6 +300,11 @@ DETAILS: dict[str, dict[str, str]] = {
         "analysis_period_invalid": "That period start is not valid.",
         "role_not_permitted": "Your role cannot view this.",
         "not_a_member": "You do not have access to this workspace.",
+        "period_label_invalid": "That period is not valid. Use YYYY, YYYY-Qn or YYYY-MM.",
+        "date_range_invalid": "The end date is before the start date.",
+        "company_mismatch": "That record belongs to another company.",
+        "sales_detail_required": "A sales estimate needs a product, a branch or units.",
+        "category_requires_company": "A segment share must name a company.",
     },
     "ar": {
         "unauthenticated": "سجّل الدخول للمتابعة.",
@@ -310,6 +345,11 @@ DETAILS: dict[str, dict[str, str]] = {
         "analysis_period_invalid": "بداية الفترة هذه غير صالحة.",
         "role_not_permitted": "لا يسمح دورك بعرض هذا.",
         "not_a_member": "ليست لديك صلاحية الوصول إلى مساحة العمل هذه.",
+        "period_label_invalid": "هذه الفترة غير صالحة. استخدم YYYY أو YYYY-Qn أو YYYY-MM.",
+        "date_range_invalid": "تاريخ النهاية قبل تاريخ البداية.",
+        "company_mismatch": "هذا السجل ينتمي إلى شركة أخرى.",
+        "sales_detail_required": "يحتاج تقدير المبيعات إلى منتج أو فرع أو عدد وحدات.",
+        "category_requires_company": "يجب أن تحدد حصة القطاع شركةً.",
     },
 }
 

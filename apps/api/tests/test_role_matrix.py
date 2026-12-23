@@ -311,6 +311,13 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
             {"to_state": "under_review"},
         ),
     ),
+    # spec 015: the category read surface -- market-data read roles (all five).
+    "GET /product-categories": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", "/product-categories", None),
+    ),
 }
 # Spec 004: every market-data operation (`md.operations()`), the four spec-010
 # reads (`GET /prices`, `/prices/{price_id}`, `/locations`,

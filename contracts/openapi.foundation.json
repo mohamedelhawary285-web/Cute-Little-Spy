@@ -437,6 +437,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -871,6 +882,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -1027,6 +1049,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -1145,6 +1178,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -1677,6 +1721,31 @@
       },
       "MarketShare": {
         "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
           "confidence": {
             "anyOf": [
               {
@@ -1786,6 +1855,8 @@
           "subject_company_id",
           "subject_product_id",
           "subject_region_id",
+          "category",
+          "category_id",
           "review_state",
           "method",
           "confidence",
@@ -1841,6 +1912,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -2057,6 +2139,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -2379,6 +2472,18 @@
             ],
             "title": "Category"
           },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
           "company_id": {
             "format": "uuid",
             "title": "Company Id",
@@ -2458,6 +2563,7 @@
           "sku",
           "name",
           "category",
+          "category_id",
           "review_state",
           "method",
           "confidence",
@@ -2467,6 +2573,54 @@
           "updated_at"
         ],
         "title": "Product",
+        "type": "object"
+      },
+      "ProductCategory": {
+        "description": "One row of `GET /product-categories` (contracts/http-api.md \u00a72).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ProductCategory",
+        "type": "object"
+      },
+      "ProductCategoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCategory"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ProductCategoryPage",
         "type": "object"
       },
       "ProductPage": {
@@ -2488,6 +2642,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -2908,6 +3073,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -3047,6 +3223,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -3144,7 +3331,7 @@
       },
       "ShareKpiItem": {
         "additionalProperties": false,
-        "description": "KPI item 6 \u2014 our share in the largest segment with an approved share.\n\nThe segment is named beside the number because a share percentage without\nits segment is unreadable: 30% of *what* is the figure (FR-016 item 6).\n`None` means no segment had an approved share, which is the same *no\napproved data* case `value: None` reports.",
+        "description": "KPI item 6 \u2014 our share in the largest segment with an approved share.\n\nThe segment is named beside the number because a share percentage without\nits segment is unreadable: 30% of *what* is the figure (FR-016 item 6).\n`None` means no segment had an approved share, which is the same *no\napproved data* case `value: None` reports.\n\n`overall` is true when no segment share exists and the figure falls back to\nthe company's overall share (data-model \u00a710): the label beside it must then\nsay so, or a segment-less percentage would claim a scope it does not have.",
         "properties": {
           "link": {
             "anyOf": [
@@ -3156,6 +3343,11 @@
               }
             ],
             "title": "Link"
+          },
+          "overall": {
+            "default": false,
+            "title": "Overall",
+            "type": "boolean"
           },
           "period": {
             "anyOf": [
@@ -3349,6 +3541,17 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
@@ -4258,6 +4461,16 @@
         "parameters": [
           {
             "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -4965,6 +5178,16 @@
         "parameters": [
           {
             "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -5024,6 +5247,40 @@
                 }
               ],
               "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Name"
             }
           },
           {
@@ -5628,6 +5885,16 @@
       "get": {
         "operationId": "list_fx_rates_fx_rates_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",
@@ -6264,6 +6531,16 @@
         "parameters": [
           {
             "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -6306,6 +6583,22 @@
                 }
               ],
               "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "latest",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Latest"
             }
           },
           {
@@ -7239,7 +7532,7 @@
     },
     "/locations": {
       "get": {
-        "description": "Approved locations -- the rows behind `figures.presence[id].locations`.\n\nWith `review_state` (C18): the base `locations` table under RLS, same\ncompany and region-plus-descendants predicates, full row shape.\n\n`region_id` expands to the region AND its descendants, matching the\naggregate term for term. No period predicate: the presence count applies\nnone, so accepting one here would return fewer rows than the figure counted.",
+        "description": "Approved locations -- the rows behind `figures.presence[id].locations`.\n\nWith `review_state` (C18): the base `locations` table under RLS, same\ncompany and region-plus-descendants predicates, full row shape.\n\n`region_id` expands to the region AND its descendants, matching the\naggregate term for term. No period predicate: the presence count applies\nnone, so accepting one here would return fewer rows than the figure counted.\n\n`limit`/`cursor` page the list while `total` stays the full count (research\nR15, A30), sorted by `(name, id)`. `has_coordinates` is the branch map's\ndrill-through filter: true keeps placed branches, false the unplaced ones.",
         "operationId": "list_locations_locations_get",
         "parameters": [
           {
@@ -7278,6 +7571,38 @@
           },
           {
             "in": "query",
+            "name": "has_coordinates",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Has Coordinates"
+            }
+          },
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Approved Only"
+            }
+          },
+          {
+            "in": "query",
             "name": "review_state",
             "required": false,
             "schema": {
@@ -7291,6 +7616,35 @@
                 }
               ],
               "title": "Review State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           },
           {
@@ -8104,6 +8458,16 @@
         "parameters": [
           {
             "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -8180,6 +8544,39 @@
                 }
               ],
               "title": "Region Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overall",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Overall"
             }
           },
           {
@@ -8300,6 +8697,19 @@
                   }
                 ],
                 "properties": {
+                  "category": {
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Category"
+                  },
                   "confidence": {
                     "anyOf": [
                       {
@@ -8452,7 +8862,9 @@
                                 "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
                                 "/problems/cross_tenant_reference",
-                                "/problems/market_share_subject_invalid"
+                                "/problems/market_share_subject_invalid",
+                                "/problems/category_requires_company",
+                                "/problems/period_label_invalid"
                               ]
                             }
                           }
@@ -8463,7 +8875,7 @@
                 }
               }
             },
-            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid, category_requires_company, period_label_invalid"
           }
         },
         "summary": "Create one of market-share (always draft)",
@@ -8678,6 +9090,19 @@
                 "additionalProperties": false,
                 "description": "Exactly one subject must be set on the row AFTER the patch (market_share_subject_invalid otherwise).",
                 "properties": {
+                  "category": {
+                    "anyOf": [
+                      {
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Category"
+                  },
                   "confidence": {
                     "anyOf": [
                       {
@@ -8884,7 +9309,9 @@
                                 "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
                                 "/problems/cross_tenant_reference",
-                                "/problems/market_share_subject_invalid"
+                                "/problems/market_share_subject_invalid",
+                                "/problems/category_requires_company",
+                                "/problems/period_label_invalid"
                               ]
                             }
                           }
@@ -8895,7 +9322,7 @@
                 }
               }
             },
-            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid, category_requires_company, period_label_invalid"
           }
         },
         "summary": "Edit one of market-share",
@@ -9293,6 +9720,16 @@
       "get": {
         "operationId": "list_messaging_messaging_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",
@@ -9961,7 +10398,7 @@
     },
     "/prices": {
       "get": {
-        "description": "Approved, convertible prices -- the rows behind `figures.prices[id].records`.\n\nWith `review_state` (C18) this is the editing surface instead: the base\n`prices` table under RLS, every state the caller may see (`any`) or one,\nunder the SAME company and period predicates, each row in the full\ncreate/edit shape.\n\nThe source is `v_prices_base_currency`, which is built FROM\n`v_approved_prices` and drops an approved price having no FX rate at its own\neffective date. That is deliberate and is what makes the identity exact: the\nfigure counts the same view, so a price this route omits is a price the\nfigure did not count either (it is reported separately as\n`unconvertible_prices`).",
+        "description": "Approved, convertible prices -- the rows behind `figures.prices[id].records`.\n\nWith `review_state` (C18) this is the editing surface instead: the base\n`prices` table under RLS, every state the caller may see (`any`) or one,\nunder the SAME company/period/segment predicates, each row in the full\ncreate/edit shape.\n\n`limit` and `cursor` page the list (research R15, closing A30) while\n`total` stays the FULL matching count: a page is a window, never a smaller\nlist. The sort key is `(effective_from desc, id)`, so the cursor carries a\ndate and an id.\n\nThe extra filters are the drill-through's (contracts/http-api.md \u00a73):\n`product_id` and `category_id` narrow by the product,\n`uncategorised=true` keeps products with no category, `in_force_on`\nkeeps each product's LATEST price in force on that date and then\n`convertible=true` keeps only those with a usable rate -- so a newest\nprice with no rate leaves its product absent, never an older one.\n`approved_only` is accepted on both surfaces and keeps only rows the\napproved views expose: the price in `v_approved_prices` and its product in\n`v_approved_products`, both read under the caller's RLS (so a Viewer's\ncheck sees only what the Viewer may see); the approved surface is already\napproved.\n\nThe approved source is `v_prices_base_currency`, built FROM\n`v_approved_prices`, which drops an approved price having no FX rate at its\nown effective date -- deliberately, and it is what makes the identity with\nthe figure exact (unconvertible rows are reported separately). The\n`in_force_on` pick is made among `v_approved_prices` before that\nconversion, so an unconvertible latest price drops the product.",
         "operationId": "list_prices_prices_get",
         "parameters": [
           {
@@ -9979,6 +10416,105 @@
                 }
               ],
               "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "product_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Product Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "uncategorised",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Uncategorised"
+            }
+          },
+          {
+            "in": "query",
+            "name": "in_force_on",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "In Force On"
+            }
+          },
+          {
+            "in": "query",
+            "name": "convertible",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Convertible"
+            }
+          },
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Approved Only"
             }
           },
           {
@@ -10022,6 +10558,35 @@
                 }
               ],
               "title": "Review State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           },
           {
@@ -10647,10 +11212,94 @@
         "x-contract-status": "stable"
       }
     },
+    "/product-categories": {
+      "get": {
+        "operationId": "list_product_categories_product_categories_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": true,
+            "schema": {
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCategoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List product categories",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
     "/products": {
       "get": {
         "operationId": "list_products_products_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",
@@ -10695,6 +11344,23 @@
                 }
               ],
               "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
             }
           },
           {
@@ -11677,6 +12343,16 @@
         "parameters": [
           {
             "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "cursor",
             "required": false,
             "schema": {
@@ -11924,7 +12600,8 @@
                               "enum": [
                                 "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
-                                "/problems/cross_tenant_reference"
+                                "/problems/cross_tenant_reference",
+                                "/problems/period_label_invalid"
                               ]
                             }
                           }
@@ -11935,7 +12612,7 @@
                 }
               }
             },
-            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, period_label_invalid"
           }
         },
         "summary": "Create one of revenue (always draft)",
@@ -12321,7 +12998,8 @@
                               "enum": [
                                 "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
-                                "/problems/cross_tenant_reference"
+                                "/problems/cross_tenant_reference",
+                                "/problems/period_label_invalid"
                               ]
                             }
                           }
@@ -12332,7 +13010,7 @@
                 }
               }
             },
-            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, period_label_invalid"
           }
         },
         "summary": "Edit one of revenue",
@@ -12346,6 +13024,16 @@
       "get": {
         "operationId": "list_reviews_reviews_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",
@@ -12407,6 +13095,23 @@
                 }
               ],
               "title": "Company Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
             }
           },
           {
@@ -13525,6 +14230,16 @@
       "get": {
         "operationId": "list_store_images_store_images_get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "approved_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Approved Only",
+              "type": "boolean"
+            }
+          },
           {
             "in": "query",
             "name": "cursor",

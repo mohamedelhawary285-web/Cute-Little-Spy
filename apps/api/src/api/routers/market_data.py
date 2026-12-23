@@ -58,6 +58,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
+from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.problems import problem
 from api.schemas.market_data import out
 from py_core.domain.market_data import REVIEW_STATES, Dimension, by_slug
@@ -126,23 +127,48 @@ async def list_prices(
     request: Request,
     tenant: Annotated[TenantContext, _member()],
     company_id: Annotated[UUID | None, Query()] = None,
+    product_id: Annotated[UUID | None, Query()] = None,
+    category_id: Annotated[UUID | None, Query()] = None,
+    uncategorised: Annotated[bool | None, Query()] = None,
+    in_force_on: Annotated[date | None, Query()] = None,
+    convertible: Annotated[bool | None, Query()] = None,
+    approved_only: Annotated[bool | None, Query()] = None,
     period_start: Annotated[str | None, Query()] = None,
     granularity: Annotated[str, Query()] = "month",
     review_state: ReviewStateParam = None,
+    cursor: Cursor = None,
+    limit: Limit = DEFAULT_LIMIT,
 ) -> dict[str, Any]:
     """Approved, convertible prices -- the rows behind `figures.prices[id].records`.
 
     With `review_state` (C18) this is the editing surface instead: the base
     `prices` table under RLS, every state the caller may see (`any`) or one,
-    under the SAME company and period predicates, each row in the full
+    under the SAME company/period/segment predicates, each row in the full
     create/edit shape.
 
-    The source is `v_prices_base_currency`, which is built FROM
-    `v_approved_prices` and drops an approved price having no FX rate at its own
-    effective date. That is deliberate and is what makes the identity exact: the
-    figure counts the same view, so a price this route omits is a price the
-    figure did not count either (it is reported separately as
-    `unconvertible_prices`).
+    `limit` and `cursor` page the list (research R15, closing A30) while
+    `total` stays the FULL matching count: a page is a window, never a smaller
+    list. The sort key is `(effective_from desc, id)`, so the cursor carries a
+    date and an id.
+
+    The extra filters are the drill-through's (contracts/http-api.md §3):
+    `product_id` and `category_id` narrow by the product,
+    `uncategorised=true` keeps products with no category, `in_force_on`
+    keeps each product's LATEST price in force on that date and then
+    `convertible=true` keeps only those with a usable rate -- so a newest
+    price with no rate leaves its product absent, never an older one.
+    `approved_only` is accepted on both surfaces and keeps only rows the
+    approved views expose: the price in `v_approved_prices` and its product in
+    `v_approved_products`, both read under the caller's RLS (so a Viewer's
+    check sees only what the Viewer may see); the approved surface is already
+    approved.
+
+    The approved source is `v_prices_base_currency`, built FROM
+    `v_approved_prices`, which drops an approved price having no FX rate at its
+    own effective date -- deliberately, and it is what makes the identity with
+    the figure exact (unconvertible rows are reported separately). The
+    `in_force_on` pick is made among `v_approved_prices` before that
+    conversion, so an unconvertible latest price drops the product.
     """
     if granularity not in _GRANULARITIES:
         raise problem(request, "validation_failed")
@@ -165,47 +191,139 @@ async def list_prices(
             start,
         )
 
+    after = (
+        decode_cursor(request, cursor, key=date.fromisoformat, row_id=UUID)
+        if cursor is not None
+        else None
+    )
+
     if state is not None:
+        where = """
+               pr.tenant_id = $1
+           and ($2::uuid is null or p.company_id = $2)
+           and ($3::uuid is null or pr.product_id = $3)
+           and ($4::uuid is null or p.category_id = $4)
+           and ($5::tstzrange is null
+                or (pr.effective_from::timestamp at time zone 'UTC') <@ $5)
+           and ($6::app.review_state is null or pr.review_state = $6)
+           and ($7::boolean is not true
+                or (pr.id in (select ap.id from public.v_approved_prices ap
+                               where ap.tenant_id = $1)
+                    and p.id in (select ap.id from public.v_approved_products ap
+                                  where ap.tenant_id = $1)))
+           and ($8::boolean is not true or p.category_id is null)
+           and ($9::date is null or pr.id in (
+                 select distinct on (p2.id) pr2.id
+                   from public.prices pr2
+                   join public.products p2
+                     on p2.tenant_id = pr2.tenant_id and p2.id = pr2.product_id
+                  where pr2.tenant_id = $1 and pr2.effective_from <= $9
+                    and ($6::app.review_state is null
+                         or pr2.review_state = $6)
+                    and ($7::boolean is not true
+                         or (pr2.id in (select ap.id from public.v_approved_prices ap
+                                         where ap.tenant_id = $1)
+                             and p2.id in (select ap.id from public.v_approved_products ap
+                                            where ap.tenant_id = $1)))
+                  order by p2.id, pr2.effective_from desc, pr2.id))
+           and ($10::boolean is not true or exists (
+                 select 1 from public.fx_rates f
+                  where f.tenant_id = pr.tenant_id and f.currency = pr.currency
+                    and f.valid_from <= pr.effective_from))
+        """
+        source = """from public.prices pr
+                    join public.products p
+                      on p.tenant_id = pr.tenant_id and p.id = pr.product_id"""
+        base_args = [
+            tenant.tenant_id,
+            company_id,
+            product_id,
+            category_id,
+            bounds,
+            _state_arg(state),
+            approved_only,
+            uncategorised,
+            in_force_on,
+            convertible,
+        ]
+        total = await request.state.db.fetchval(
+            f"select count(*) {source} where {where}", *base_args
+        )
         rows = await request.state.db.fetch(
             f"""
             select {select_list(_PRICES, "pr")}
-              from public.prices pr
-             where pr.tenant_id = $1
-               and ($2::uuid is null or pr.product_id in (
-                     select p.id from public.products p
-                      where p.tenant_id = $1 and p.company_id = $2))
-               and ($3::tstzrange is null
-                    or (pr.effective_from::timestamp at time zone 'UTC') <@ $3)
-               and ($4::app.review_state is null or pr.review_state = $4)
+              {source}
+             where {where}
+               and ($11::date is null or pr.effective_from < $11
+                    or (pr.effective_from = $11 and pr.id > $12::uuid))
              order by pr.effective_from desc, pr.id
+             limit $13
             """,
+            *base_args,
+            after[0] if after else None,
+            after[1] if after else None,
+            limit + 1,
+        )
+    else:
+        where = """
+               bc.tenant_id = $1
+           and ($2::uuid is null or p.company_id = $2)
+           and ($3::uuid is null or bc.product_id = $3)
+           and ($4::uuid is null or p.category_id = $4)
+           and ($5::tstzrange is null
+                or (bc.effective_from::timestamp at time zone 'UTC') <@ $5)
+           and ($6::boolean is not true or p.category_id is null)
+           and ($7::date is null or bc.id in (
+                 select distinct on (p2.id) ap2.id
+                   from public.v_approved_prices ap2
+                   join public.v_approved_products p2
+                     on p2.tenant_id = ap2.tenant_id and p2.id = ap2.product_id
+                  where ap2.tenant_id = $1 and ap2.effective_from <= $7
+                  order by p2.id, ap2.effective_from desc, ap2.id))
+        """
+        source = """from public.v_prices_base_currency bc
+                    join public.v_approved_products p
+                      on p.tenant_id = bc.tenant_id and p.id = bc.product_id"""
+        base_args = [
             tenant.tenant_id,
             company_id,
+            product_id,
+            category_id,
             bounds,
-            _state_arg(state),
+            uncategorised,
+            in_force_on,
+        ]
+        total = await request.state.db.fetchval(
+            f"select count(*) {source} where {where}", *base_args
         )
-        items = [out(_PRICES, r) for r in rows]
-        return {"items": items, "total": len(items)}
+        rows = await request.state.db.fetch(
+            f"""
+            select bc.id, bc.product_id, p.company_id, bc.amount, bc.currency,
+                   bc.base_amount, bc.effective_from
+              {source}
+             where {where}
+               and ($8::date is null or bc.effective_from < $8
+                    or (bc.effective_from = $8 and bc.id > $9::uuid))
+             order by bc.effective_from desc, bc.id
+             limit $10
+            """,
+            *base_args,
+            after[0] if after else None,
+            after[1] if after else None,
+            limit + 1,
+        )
 
-    rows = await request.state.db.fetch(
-        """
-        select bc.id, bc.product_id, p.company_id, bc.amount, bc.currency,
-               bc.base_amount, bc.effective_from
-          from public.v_prices_base_currency bc
-          join public.v_approved_products p
-            on p.tenant_id = bc.tenant_id and p.id = bc.product_id
-         where bc.tenant_id = $1
-           and ($2::uuid is null or p.company_id = $2)
-           and ($3::tstzrange is null
-                or (bc.effective_from::timestamp at time zone 'UTC') <@ $3)
-         order by bc.effective_from desc, bc.id
-        """,
-        tenant.tenant_id,
-        company_id,
-        bounds,
-    )
-    items = [dict(r) for r in rows]
-    return {"items": items, "total": len(items)}
+    if state is not None:
+        items = [out(_PRICES, r) for r in rows]
+        _, next_cursor = page_of(
+            items, limit, key=lambda r: r["effective_from"], row_id=lambda r: r["id"]
+        )
+    else:
+        items = [dict(r) for r in rows]
+        _, next_cursor = page_of(
+            items, limit, key=lambda r: r["effective_from"], row_id=lambda r: r["id"]
+        )
+    return {"items": items[:limit], "next_cursor": next_cursor, "total": total}
 
 
 @router.get("/prices/{price_id}", summary="Read one approved price")
@@ -245,7 +363,11 @@ async def list_locations(
     tenant: Annotated[TenantContext, _member()],
     company_id: Annotated[UUID | None, Query()] = None,
     region_id: Annotated[UUID | None, Query()] = None,
+    has_coordinates: Annotated[bool | None, Query()] = None,
+    approved_only: Annotated[bool | None, Query()] = None,
     review_state: ReviewStateParam = None,
+    cursor: Cursor = None,
+    limit: Limit = DEFAULT_LIMIT,
 ) -> dict[str, Any]:
     """Approved locations -- the rows behind `figures.presence[id].locations`.
 
@@ -255,45 +377,69 @@ async def list_locations(
     `region_id` expands to the region AND its descendants, matching the
     aggregate term for term. No period predicate: the presence count applies
     none, so accepting one here would return fewer rows than the figure counted.
+
+    `limit`/`cursor` page the list while `total` stays the full count (research
+    R15, A30), sorted by `(name, id)`. `has_coordinates` is the branch map's
+    drill-through filter: true keeps placed branches, false the unplaced ones.
     """
     state = _editing_state(request, review_state)
+    after = (
+        decode_cursor(request, cursor, key=str, row_id=UUID)
+        if cursor is not None
+        else None
+    )
+
+    where = """
+           l.tenant_id = $1
+       and ($2::uuid is null or l.company_id = $2)
+       and ($3::uuid is null
+            or l.region_id = $3
+            or l.region_id in (select app.region_descendants($1, $3)))
+       and ($4::boolean is null or (l.geom is not null) = $4)
+    """
+    # Without `review_state` this is the approved surface, exactly as before:
+    # v_approved_locations, never the base table. The state clauses and the
+    # base table belong to C18's editing surface only.
+    source = "public.locations" if state is not None else "public.v_approved_locations"
     if state is not None:
-        rows = await request.state.db.fetch(
-            f"""
-            select {select_list(_LOCATIONS, "l")}
-              from public.locations l
-             where l.tenant_id = $1
-               and ($2::uuid is null or l.company_id = $2)
-               and ($3::uuid is null
-                    or l.region_id = $3
-                    or l.region_id in (select app.region_descendants($1, $3)))
-               and ($4::app.review_state is null or l.review_state = $4)
-             order by l.name, l.id
-            """,
+        where += """
+       and ($5::app.review_state is null or l.review_state = $5)
+       and ($6::boolean is not true or l.review_state = 'approved')
+        """
+        base_args = [
             tenant.tenant_id,
             company_id,
             region_id,
+            has_coordinates,
             _state_arg(state),
-        )
-        items = [out(_LOCATIONS, r) for r in rows]
-        return {"items": items, "total": len(items)}
-    rows = await request.state.db.fetch(
-        """
-        select l.id, l.company_id, l.region_id, l.name, l.address, l.country
-          from public.v_approved_locations l
-         where l.tenant_id = $1
-           and ($2::uuid is null or l.company_id = $2)
-           and ($3::uuid is null
-                or l.region_id = $3
-                or l.region_id in (select app.region_descendants($1, $3)))
-         order by l.name, l.id
-        """,
-        tenant.tenant_id,
-        company_id,
-        region_id,
+            approved_only,
+        ]
+    else:
+        base_args = [tenant.tenant_id, company_id, region_id, has_coordinates]
+
+    total = await request.state.db.fetchval(
+        f"select count(*) from {source} l where {where}", *base_args
     )
-    items = [dict(r) for r in rows]
-    return {"items": items, "total": len(items)}
+    n = len(base_args) + 1
+    rows = await request.state.db.fetch(
+        f"""
+        select {select_list(_LOCATIONS, "l")}
+          from {source} l
+         where {where}
+           and (${n}::text is null or (l.name, l.id) > (${n}::text, ${n + 1}::uuid))
+         order by l.name, l.id
+         limit ${n + 2}
+        """,
+        *base_args,
+        after[0] if after else None,
+        after[1] if after else None,
+        limit + 1,
+    )
+    items = [out(_LOCATIONS, r) for r in rows]
+    page_items, next_cursor = page_of(
+        items, limit, key=lambda r: r["name"], row_id=lambda r: r["id"]
+    )
+    return {"items": page_items, "next_cursor": next_cursor, "total": total}
 
 
 @router.get("/locations/{location_id}", summary="Read one approved location")

@@ -47,3 +47,23 @@ def test_region_errors_carry_their_reason() -> None:
     assert reason_for_sqlstate("P0007") == "depth_exceeded"
     assert map_sqlstate("42501") == "forbidden"
     assert map_sqlstate("P0020") == "validation_failed"
+
+
+@pytest.mark.parametrize(
+    ("sqlstate", "constraint", "slug"),
+    [
+        # spec 015, contracts/sql-interface.md §4
+        ("23514", "market_share_period_label_chk", "period_label_invalid"),
+        ("23514", "revenue_period_label_chk", "period_label_invalid"),
+        ("23514", "campaigns_dates_chk", "date_range_invalid"),
+        ("23514", "promotions_same_company_product_fk", "company_mismatch"),
+        ("23503", "promotions_same_company_campaign_fk", "company_mismatch"),
+        ("23514", "sales_estimates_detail_chk", "sales_detail_required"),
+        ("23514", "market_share_category_subject_chk", "category_requires_company"),
+        # The category check is more specific than the generic subject one,
+        # which keeps its own mapping.
+        ("23514", "market_share_subject_chk", "market_share_subject_invalid"),
+    ],
+)
+def test_015_constraint_names(sqlstate, constraint, slug) -> None:
+    assert map_sqlstate(sqlstate, constraint, "INSERT") == slug

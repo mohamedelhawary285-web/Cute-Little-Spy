@@ -4,6 +4,38 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-23 - spec 015 foundational contract change (T020)
+
+- **One new operation, promoted to `stable` in the same change:
+  `GET /product-categories`** (spec 015 T015), returning
+  `{items: [{id, name}], next_cursor}`. It is stable because its table, RLS
+  and tests exist: `product_categories` lands in migration `0059`, its Viewer
+  rule in `0061`, and `apps/api/tests/integration/test_product_categories.py`
+  plus `supabase/tests/500_product_categories.sql` pass.
+- **Additive query parameters on existing stable operations** (all optional):
+  `GET /prices` and `GET /locations` now return at most 50 rows by default
+  (maximum 200); clients follow `next_cursor` for the rest, and `total` is the
+  full count. The other operations keep their behaviour.
+  - every generic dimension list gains `approved_only` (with `total` in the
+    response when true); `products` gains `category_id`; `features` gains
+    `category_id` and `name`; `reviews` gains `category_id`; `market-share`
+    gains `category_id` and `overall`; `headcount` gains `latest`.
+  - `GET /prices` gains `product_id`, `category_id`, `uncategorised`,
+    `in_force_on`, `convertible`, `approved_only`, `limit` and `cursor`, and
+    always returns `total` beside the page (research R15, closing A30).
+  - `GET /locations` gains `has_coordinates`, `approved_only`, `limit` and
+    `cursor`, and always returns `total` beside the page.
+- **Additive body/response fields**: `market-share` accepts `category` (text)
+  and returns `category` and `category_id`; `products` returns `category_id`
+  (read-only, set by the category trigger).
+- **New component schemas** `ProductCategory` and `ProductCategoryPage`; the
+  eleven dimension page models gain an optional `total` (omitted unless
+  `approved_only=true`).
+- **New problem slugs**, all 422: `period_label_invalid`, `date_range_invalid`,
+  `company_mismatch`, `sales_detail_required`, `category_requires_company`
+  (contracts/sql-interface.md §4).
+- No operation was removed, retyped incompatibly or demoted.
+
 ## 2026-12-17 - Wave 5a contract freeze: market data and analysis promoted to `stable`
 
 - **62 operations promoted from `draft` to `stable`** in one deliberate

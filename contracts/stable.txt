@@ -115,3 +115,6 @@ POST /store-images
 GET /store-images/{id}
 PATCH /store-images/{id}
 DELETE /store-images/{id}
+
+# 2.11 Product categories - spec 015 (promoted 2026-12-23, T020)
+GET /product-categories

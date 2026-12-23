@@ -160,7 +160,12 @@ function dashboardBody(url, mode) {
     },
     features_leading: { value: 2, link: '/app/comparison' },
     features_lagging: { value: 1, link: '/app/comparison' },
-    own_share_largest_segment: { value: 0.27, segment: 'Premium', link: '/app/comparison' },
+    own_share_largest_segment: {
+      value: 0.27,
+      segment: 'Premium',
+      overall: false,
+      link: '/app/comparison'
+    },
     own_vs_competitor_locations: { own: 8, competitors: 43, link: '/app/comparison' },
     review_queue: { href: '/app/review', count: null },
     data_freshness: {
@@ -240,6 +245,17 @@ const server = http.createServer((req, res) => {
       )
     }
     return send(res, 200, comparisonBody(url, mode))
+  }
+
+  // spec 015: the category control's live options.
+  if (url.pathname === '/product-categories') {
+    return send(res, 200, {
+      items: [
+        { id: '0c5f0a4e-0000-4000-8000-000000000001', name: 'Premium' },
+        { id: '0c5f0a4e-0000-4000-8000-000000000002', name: 'Snacks' }
+      ],
+      next_cursor: null
+    })
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

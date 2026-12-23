@@ -142,6 +142,7 @@ def create_app() -> FastAPI:
         assignments,
         audit,
         auth,
+        categories,
         companies,
         health,
         invitations,
@@ -174,6 +175,9 @@ def create_app() -> FastAPI:
     # shadows nothing above it -- but order is the reason a literal
     # /{dimension} route was rejected, so the ordering stays deliberate.
     app.include_router(market_data.router)
+    # spec 015: the category read surface. A concrete path, like the
+    # dimensions above, so it shadows nothing.
+    app.include_router(categories.router)
     # spec 004 writes, and the nine other dimensions' reads: concrete paths
     # too, one per dimension. /prices and /locations writes are registered
     # here while their GETs stay in market_data above -- one handler per
