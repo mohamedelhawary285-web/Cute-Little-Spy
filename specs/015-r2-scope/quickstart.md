@@ -5,9 +5,9 @@ Run from the repository root with Docker running. Contracts: [http-api](./contra
 ## Setup
 
 ```bash
+pnpm install                # also installs the Supabase CLI
 pnpm run db:start
 pnpm run db:verify          # guard, reset, api_user, pgTAP
-pnpm install
 ```
 
 `db:reset` on its own drops `api_user`; follow it with `pnpm run db:provision`.

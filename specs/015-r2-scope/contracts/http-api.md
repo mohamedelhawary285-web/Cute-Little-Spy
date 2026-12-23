@@ -32,7 +32,7 @@ They follow the shared record routes in `routers/records.py`: created as `draft`
 
 ## 2. Categories
 
-`GET /product-categories` returns `{items: [{id, name}], next_cursor}` for every member. Viewers see categories used by approved products.
+`GET /product-categories` returns `{items: [{id, name}], next_cursor}` for every member. Viewers see categories used by an approved product or an approved market share record.
 
 ## 3. Drill-through lists
 
@@ -42,12 +42,12 @@ To let every figure open its records, these lists accept `approved_only=true`:
 |---|---|
 | `/prices` | `category_id`, `uncategorised=true`, `product_id`, `in_force_on` (a date: each product's latest price in force then), `convertible=true`, `limit`, `cursor` |
 | `/locations` | `has_coordinates` (true or false), `limit`, `cursor` |
-| `/revenue` | `basis`, `level` (`company` or `product`), `convertible=true`, `granularity` + `period_start` |
+| `/revenue` | `category_id` (by the record's product), `basis`, `level` (`company` or `product`), `convertible=true`, `granularity` + `period_start` |
 | `/market-share` | `category_id`, `overall=true`, `granularity` + `period_start` |
 | `/headcount` | `latest=true` (the newest `as_of` in the period; ties go to the newest record), `granularity` + `period_start` |
-| `/reviews` | `granularity` + `period_start` (by `reviewed_on`) |
+| `/reviews` | `category_id`, `granularity` + `period_start` (by `reviewed_on`) |
 | `/products` | `category_id` |
-| `/features` | `name` |
+| `/features` | `category_id`, `name` |
 
 With `approved_only=true` the response adds `total`, the full matching count. `/prices` and `/locations` always return `total`.
 
@@ -79,7 +79,9 @@ Every figure object carries `records` (count) and `drill` (`{path, query}`), whi
 
 - **Price groups:** by category, or by product when `product_category_id` is set. Products with no category form one group whose `id` is `null`.
 - **Share in `trends` and `positioning-map`:** the segment share when `product_category_id` is set, otherwise the overall share.
-- **Conflicts:** a share or revenue figure with conflicting records has `value: null` and `conflict: true`. Its `drill` opens those records.
+- **Revenue in `trends` and `positioning-map`:** when `product_category_id` is set, only product rows in that category count. A company-level row has no category and is never used.
+- **Conflicts in `trends` and `positioning-map`:** a share or revenue figure with conflicting records has `value: null` and `conflict: true`. Its `drill` opens those records.
+- **Conflicts in `market-share`:** `conflict` is set on the segment, or on `overall`, and `unknown_pct` is `null`. For `duplicate`, `share_pct` is `null` for each company with more than one record. For `over_100`, every `share_pct` stays as recorded and is not rescaled. If both apply, `conflict` is `duplicate`.
 - **Gap items:** `drill` opens the evidence for every company: features with that name, products in the category, prices in force in the category, or branches in the region.
 
 ### Figures

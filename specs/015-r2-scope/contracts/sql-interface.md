@@ -29,7 +29,7 @@ All functions set `search_path = ''`, have `PUBLIC` execute revoked, and use sch
 | `app.analysis_dep_pairs` | Dependencies per view (§3) |
 | `app.analysis_compute` | Dispatches the new views. Guard, registration order and `stale_gen` test unchanged |
 
-Every aggregate must refuse a tenant that is not active with `P0021`, as the existing two do. The new aggregates accept an empty `competitor_ids` and then cover our company only.
+Every aggregate must refuse a tenant that is not active with `P0021`, as the existing two do. The new aggregates accept an empty `competitor_ids` and then cover our company only, except `app.analysis_gaps`, which ignores `competitor_ids` and always covers every tracked competitor.
 
 `0061` changes what `app.analysis_comparison` and `app.analysis_executive` return. It therefore deletes every saved `comparison` and `executive_dashboard` snapshot, as `0048` did, so no old figure is served as fresh. They are recomputed on the next request.
 

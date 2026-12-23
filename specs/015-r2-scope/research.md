@@ -24,6 +24,8 @@
 
 For one company, period and basis, a company-level row is the figure. Without one, the figure is the sum of its product rows and says so. Two or more company-level rows are a conflict, shown and not resolved.
 
+When a category is chosen, only product rows in that category count. A company-level row has no category, so using it would credit the whole company's revenue to one category. Without matching product rows there is no value.
+
 **Rationale**: Today revenue must name a product, so a published company total cannot be stored. An optional `basis` keeps `POST /revenue` compatible.
 
 **Alternatives considered**: Defaulting to `reported` would present unverified values as published.

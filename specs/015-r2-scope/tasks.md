@@ -130,7 +130,7 @@ The repository rule wins:
 
 - [ ] T004 [P] pgTAP in `supabase/tests/500_product_categories.sql`: spelling variants share one category (V1), backfill, no client writes, tenant isolation, a Viewer does not see a category used only by unapproved products
 - [ ] T005 [P] pgTAP in `supabase/tests/505_period_labels.sql`: valid and invalid labels, unchanged old values still move through review, `app.period_label_range` results
-- [ ] T006 [P] pgTAP in `supabase/tests/510_market_share_segment.sql`: category only with a company subject, overall and segment shares never mix, category filter narrows prices, features and products in the comparison, largest segment and its fallback
+- [ ] T006 [P] pgTAP in `supabase/tests/510_market_share_segment.sql`: category only with a company subject, overall and segment shares never mix, category filter narrows prices, features and products in the comparison, largest segment and its fallback, a Viewer sees a category used only by an approved share but not one used only by an unapproved share
 - [ ] T007 [P] Integration tests in `apps/api/tests/integration/test_product_categories.py`: list by role, unknown or foreign `product_category_id` is 404 on both existing analysis routes, a share created with `category` text resolves to the category
 - [ ] T008 [P] Integration tests in `apps/api/tests/integration/test_drillthrough_paging.py`: `/prices` and `/locations` page without gaps or repeats, and `total` stays the full count
 
@@ -139,7 +139,7 @@ The repository rule wins:
 - [ ] T009 Create `supabase/migrations/0058_r2_enum_values.sql` with the types and values of `data-model.md` §2, except the `app.reviewable_dimension` additions
 - [ ] T010 Create `supabase/migrations/0059_product_categories.sql`: the table with `data-model.md` `ProductCategory.name` and `ProductCategory.match_key`, `products.category_id` per `data-model.md` `Product.category_id`, `app.category_key`, `app.tg_product_category_sync`, `app.resolve_product_category`, the backfill and the policies
 - [ ] T011 Create `supabase/migrations/0060_period_labels.sql`: `app.period_label_range`, `app.tg_period_label_valid`, attached to `market_share` and `revenue` per `data-model.md` `MarketShare.period` and `data-model.md` `Revenue.period`
-- [ ] T012 Create `supabase/migrations/0061_market_share_segment.sql`: the column of `data-model.md` `MarketShare.category_id`, and replacements of `app.analysis_comparison` and `app.analysis_executive` per `contracts/sql-interface.md` §2. Delete the saved `comparison` and `executive_dashboard` snapshots in the same file. Before review, prove it once on a local database that already holds such snapshots: apply `0061` with `supabase migration up` and confirm that none remain
+- [ ] T012 Create `supabase/migrations/0061_market_share_segment.sql`: the column of `data-model.md` `MarketShare.category_id`, and replacements of `app.analysis_comparison` and `app.analysis_executive` per `contracts/sql-interface.md` §2. Extend the Viewer rule on `product_categories` to approved shares (`data-model.md` §3). Delete the saved `comparison` and `executive_dashboard` snapshots in the same file. Before review, prove it once on a local database that already holds such snapshots: apply `0061` with `supabase migration up` and confirm that none remain
 - [ ] T013 Map the new constraint names to the slugs of `contracts/http-api.md` §6 in `apps/api/src/api/problems.py`
 - [ ] T014 Add `category_id` and `category` to products and market share in `packages/py-core/src/py_core/domain/market_data.py`, `packages/py-core/src/py_core/services/market_data_service.py` and `apps/api/src/api/schemas/market_data.py`; unit tests first in `apps/api/tests/unit/test_market_data_core.py`
 - [ ] T015 [P] Add `GET /product-categories` in `apps/api/src/api/routers/categories.py` and register it in `apps/api/src/api/main.py`
@@ -180,7 +180,7 @@ The repository rule wins:
 
 - [ ] T021 [P] [US1] pgTAP in `supabase/tests/520_revenue_company_basis.sql`: company-level rows, wrong product and company pair refused, existing rows become `estimated`, backfill leaves row count, `review_state` and `updated_at` unchanged, conversion at the period's last day, archived companies excluded
 - [ ] T022 [P] [US1] pgTAP in `supabase/tests/525_sales_estimates.sql`: every constraint of `data-model.md` §5, isolation, Field Supervisor sees no rows, and each registration point of `contracts/sql-interface.md` §5
-- [ ] T023 [P] [US1] Integration tests in `apps/api/tests/integration/test_sales_records.py`: role matrix including Field Supervisor 403 (V19), draft on creation, self-approval refused, filters, `POST /revenue` without `basis` still works, V4
+- [ ] T023 [P] [US1] Integration tests in `apps/api/tests/integration/test_sales_records.py`: role matrix including Field Supervisor 403 (V19), draft on creation, self-approval refused, filters, `/revenue` filtered by company returns both company-level and product rows, `POST /revenue` without `basis` still works, V4
 - [ ] T024 [P] [US1] Playwright tests in both languages in `apps/web/e2e/sales.spec.ts` for US1 scenarios 1–4, with fixtures in `apps/web/e2e/mock-api.mjs`, including a refused Field Supervisor
 
 ### Implementation
@@ -188,7 +188,7 @@ The repository rule wins:
 - [ ] T025 [US1] Create `supabase/migrations/0062_revenue_company_basis.sql` with `data-model.md` `Revenue.company_id`, `data-model.md` `Revenue.product_id` and `data-model.md` `Revenue.basis`; `app.tg_revenue_company`; the new `v_approved_revenue` and `v_revenue_base_currency`. Disable user triggers only for the backfill, in the same transaction
 - [ ] T026 [US1] Create `supabase/migrations/0063_sales_estimates.sql` with `data-model.md` `SalesEstimate.company_id`, `data-model.md` `SalesEstimate.product_id`, `data-model.md` `SalesEstimate.location_id`, `data-model.md` `SalesEstimate.period`, `data-model.md` `SalesEstimate.value`, `data-model.md` `SalesEstimate.currency`, `data-model.md` `SalesEstimate.units` and `data-model.md` `SalesEstimate.basis`; the same-company keys on `products` and `locations`; both views; and full review registration
 - [ ] T027 [US1] Update revenue and register `sales-estimates` in `packages/py-core/src/py_core/domain/market_data.py`, `packages/py-core/src/py_core/domain/reviews.py` and `apps/api/src/api/schemas/market_data.py`; unit tests first in `apps/api/tests/unit/test_market_data_core.py`
-- [ ] T028 [US1] Add base amounts and the not-converted count to the approved revenue and sales lists, and the `basis`, `level`, `convertible` and period filters to `/revenue`, in `packages/py-core/src/py_core/repositories/market_data.py`
+- [ ] T028 [US1] Add base amounts and the not-converted count to the approved revenue and sales lists, and the `category_id`, `basis`, `level`, `convertible` and period filters to `/revenue`. Change its `company_id` filter to use `revenue.company_id`; today it goes through the product and would miss company-level rows. All in `packages/py-core/src/py_core/repositories/market_data.py`
 - [ ] T029 [US1] Regenerate `contracts/openapi.foundation.json` and the client, and add an entry to `contracts/CHANGELOG.md`
 - [ ] T030 [P] [US1] Build the add and edit form in `apps/web/src/components/records/sales-form.tsx` with a Vitest test in `apps/web/src/components/records/__tests__/sales-form.test.tsx`
 - [ ] T031 [US1] Build the company header with switcher and tabs in `apps/web/app/[locale]/app/competitors/[id]/layout.tsx`; Vitest test first in `apps/web/src/components/records/__tests__/company-header.test.tsx` for `apps/web/src/components/records/company-header.tsx`
@@ -262,14 +262,14 @@ The repository rule wins:
 
 ### Tests
 
-- [ ] T041 [P] [US3] pgTAP in `supabase/tests/540_analysis_views_r2.sql`: figures against hand-computed values, approved-only for every state, both share conflicts, missing trend periods are null, undated reviews and unplaced periods counted, nearest branch, segment or overall share by filter, revenue conflicts (V18), no competitors (V17), suspended tenant refused, new triggers mark the right snapshots stale and leave others fresh
-- [ ] T042 [P] [US3] Integration tests in `apps/api/tests/integration/test_analysis_views_r2.py`: role matrix including Field Supervisor 403, cross-tenant ids, all three snapshot states, no competitors (V17), and every `records` value equal to the `total` its `drill` returns
+- [ ] T041 [P] [US3] pgTAP in `supabase/tests/540_analysis_views_r2.sql`: figures against hand-computed values, approved-only for every state, both share conflicts, missing trend periods are null, undated reviews and unplaced periods counted, nearest branch, segment or overall share by filter, revenue conflicts (V18), category-filtered revenue uses only that category's product rows, no competitors (V17), suspended tenant refused, new triggers mark the right snapshots stale and leave others fresh
+- [ ] T042 [P] [US3] Integration tests in `apps/api/tests/integration/test_analysis_views_r2.py`: role matrix including Field Supervisor 403, cross-tenant ids, all three snapshot states, no competitors (V17), a review created with `reviewed_on` returns it, and every `records` value equal to the `total` its `drill` returns
 - [ ] T043 [P] [US3] Playwright tests in both languages in `apps/web/e2e/analysis-views.spec.ts` for US3 scenarios 1–7
 
 ### Backend
 
 - [ ] T044 [US3] Create `supabase/migrations/0065_analysis_views_r2.sql`: `data-model.md` `Review.reviewed_on`; the price-positioning, market-share, trends and branch-map aggregates; and the new `app.analysis_dep_pairs`, `app.analysis_compute` and invalidation triggers per `contracts/sql-interface.md` §1–§3
-- [ ] T045 [US3] Add the view kinds in `packages/py-core/src/py_core/repositories/analysis.py`, `reviewed_on` and its period filter in `packages/py-core/src/py_core/domain/market_data.py`, the response models in `apps/api/src/api/schemas/analysis.py` and the four routes in `apps/api/src/api/routers/analysis.py`; then regenerate `contracts/openapi.foundation.json` and the client
+- [ ] T045 [US3] Add the view kinds in `packages/py-core/src/py_core/repositories/analysis.py`, `reviewed_on` and its period filter in `packages/py-core/src/py_core/domain/market_data.py`, `reviewed_on` in the review request and response models in `apps/api/src/api/schemas/market_data.py`, the response models in `apps/api/src/api/schemas/analysis.py` and the four routes in `apps/api/src/api/routers/analysis.py`; then regenerate `contracts/openapi.foundation.json` and the client
 
 ### Charts
 
@@ -306,7 +306,7 @@ The repository rule wins:
 
 **Skills**: `speckit-implement` to write; `browser` to review T057.
 
-- [ ] T054 [P] [US6] pgTAP in `supabase/tests/550_analysis_positioning.sql`: seven measures equal their source views, missing measures are null, reported before estimated, observed never used, segment or overall share by filter, conflicts give no value
+- [ ] T054 [P] [US6] pgTAP in `supabase/tests/550_analysis_positioning.sql`: seven measures equal their source views, missing measures are null, reported before estimated, observed never used, segment or overall share by filter, category-filtered revenue uses only that category's product rows, conflicts give no value
 - [ ] T055 [US6] Create `supabase/migrations/0066_analysis_positioning.sql` with `app.analysis_positioning_map` and its dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_positioning.py`; regenerate the contract and client. Tests cover every role and ids from another tenant
 - [ ] T056 [P] [US6] Build `apps/web/src/components/analysis/positioning-chart.tsx` with axis pickers that cannot choose the same measure twice; Vitest tests in `apps/web/src/components/analysis/__tests__/positioning-chart.test.tsx`
 - [ ] T057 [US6] Build `apps/web/app/[locale]/app/analysis/positioning/page.tsx` with the list of companies not plotted, strings in both message files, and Playwright tests for US6 scenarios 1–4 in `apps/web/e2e/analysis-positioning.spec.ts`, including a refused Field Supervisor
