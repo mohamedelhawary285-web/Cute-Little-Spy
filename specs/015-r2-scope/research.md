@@ -98,7 +98,7 @@ The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt 
 
 ## R13 — History of drafts
 
-**Decision**: A trigger writes a `record_history` version when a user edits a record that is not approved. The approved-edit functions keep writing their own version, and the trigger skips them through `app.review_write_intent()`.
+**Decision**: A trigger writes a `record_history` version when a user edits a record that is not approved. The approved-edit functions keep writing their own version, and the trigger skips them through `app.review_write_intent()`. `record_history.reason` is required and a draft edit has no reason, so the trigger stores the fixed text `Draft edit`.
 
 **Consequence that changes behaviour**: `app.transition_record` reads the last editor from `record_history`. After this change, someone who edits a pending record can no longer approve it. That is what Constitution X requires ("submitted or last edited"); today the edit is not recorded, so it is not enforced. Edits made before this change cannot be recovered, and the screen says so.
 

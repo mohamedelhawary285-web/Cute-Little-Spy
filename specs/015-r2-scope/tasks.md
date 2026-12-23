@@ -137,7 +137,7 @@ The repository rule wins:
 ### Implementation
 
 - [ ] T009 Create `supabase/migrations/0058_r2_enum_values.sql` with the types and values of `data-model.md` §2, except the `app.reviewable_dimension` additions
-- [ ] T010 Create `supabase/migrations/0059_product_categories.sql`: the table with `data-model.md` `ProductCategory.name` and `ProductCategory.match_key`, `products.category_id` per `data-model.md` `Product.category_id`, `app.category_key`, `app.tg_product_category_sync`, `app.resolve_product_category`, the backfill and the policies
+- [ ] T010 Create `supabase/migrations/0059_product_categories.sql`: the table with `data-model.md` `ProductCategory.name` and `ProductCategory.match_key`, `products.category_id` per `data-model.md` `Product.category_id`, `app.category_key`, `app.tg_product_category_sync`, `app.resolve_product_category`, the backfill and the policies. For the backfill only, disable `tg_products_updated_at` and `tg_products_audit` in the same transaction, and prove that row count, `review_state` and `updated_at` do not change
 - [ ] T011 Create `supabase/migrations/0060_period_labels.sql`: `app.period_label_range`, `app.tg_period_label_valid`, attached to `market_share` and `revenue` per `data-model.md` `MarketShare.period` and `data-model.md` `Revenue.period`
 - [ ] T012 Create `supabase/migrations/0061_market_share_segment.sql`: the column of `data-model.md` `MarketShare.category_id`, and replacements of `app.analysis_comparison` and `app.analysis_executive` per `contracts/sql-interface.md` §2. Extend the Viewer rule on `product_categories` to approved shares (`data-model.md` §3). Delete the saved `comparison` and `executive_dashboard` snapshots in the same file. Before review, prove it once on a local database that already holds such snapshots: apply `0061` with `supabase migration up` and confirm that none remain
 - [ ] T013 Map the new constraint names to the slugs of `contracts/http-api.md` §6 in `apps/api/src/api/problems.py`
@@ -185,7 +185,7 @@ The repository rule wins:
 
 ### Implementation
 
-- [ ] T025 [US1] Create `supabase/migrations/0062_revenue_company_basis.sql` with `data-model.md` `Revenue.company_id`, `data-model.md` `Revenue.product_id` and `data-model.md` `Revenue.basis`; `app.tg_revenue_company`; the new `v_approved_revenue` and `v_revenue_base_currency`. Disable user triggers only for the backfill, in the same transaction
+- [ ] T025 [US1] Create `supabase/migrations/0062_revenue_company_basis.sql` with `data-model.md` `Revenue.company_id`, `data-model.md` `Revenue.product_id` and `data-model.md` `Revenue.basis`; `app.tg_revenue_company`; the new `v_approved_revenue` and `v_revenue_base_currency`. For the backfill only, disable `tg_revenue_updated_at` and `tg_revenue_audit`, in the same transaction
 - [ ] T026 [US1] Create `supabase/migrations/0063_sales_estimates.sql` with `data-model.md` `SalesEstimate.company_id`, `data-model.md` `SalesEstimate.product_id`, `data-model.md` `SalesEstimate.location_id`, `data-model.md` `SalesEstimate.period`, `data-model.md` `SalesEstimate.value`, `data-model.md` `SalesEstimate.currency`, `data-model.md` `SalesEstimate.units` and `data-model.md` `SalesEstimate.basis`; the same-company keys on `products` and `locations`; both views; and full review registration
 - [ ] T027 [US1] Update revenue and register `sales-estimates` in `packages/py-core/src/py_core/domain/market_data.py`, `packages/py-core/src/py_core/domain/reviews.py` and `apps/api/src/api/schemas/market_data.py`; unit tests first in `apps/api/tests/unit/test_market_data_core.py`
 - [ ] T028 [US1] Add base amounts and the not-converted count to the approved revenue and sales lists, and the `category_id`, `basis`, `level`, `convertible` and period filters to `/revenue`. Change its `company_id` filter to use `revenue.company_id`; today it goes through the product and would miss company-level rows. All in `packages/py-core/src/py_core/repositories/market_data.py`
@@ -337,12 +337,12 @@ The repository rule wins:
 
 **Take most care with T060**: it changes who may approve a record. Run the built-in `/security-review` on it.
 
-- [ ] T058 [P] [US9] pgTAP in `supabase/tests/560_draft_edit_history.sql`: a draft edit writes one version, an approved edit still writes exactly one, version numbers stay in sequence, the last editor of a pending record cannot approve it (V14), no client can change history
+- [ ] T058 [P] [US9] pgTAP in `supabase/tests/560_draft_edit_history.sql`: a draft edit writes one version with the fixed reason of research R13, an approved edit still writes exactly one, version numbers stay in sequence, the last editor of a pending record cannot approve it (V14), no client can change history
 - [ ] T059 [P] [US9] Integration tests in `apps/api/tests/integration/test_record_history.py`: role matrix, order, field changes, foreign record 404, erased person shown as erased
 - [ ] T060 [US9] Create `supabase/migrations/0067_draft_edit_history.sql` with `app.tg_draft_edit_history` on every reviewable table
 - [ ] T061 [US9] Fix any existing test that approves as the last editor of a pending record, in `apps/api/tests/integration/` and `supabase/tests/`, by using a second reviewer and never by weakening the assertion
 - [ ] T062 [US9] Add `packages/py-core/src/py_core/repositories/history.py`, `apps/api/src/api/schemas/history.py` and `apps/api/src/api/routers/history.py` per `contracts/http-api.md` §5; register the router in `apps/api/src/api/main.py`; regenerate the contract and client
-- [ ] T063 [US9] Build `apps/web/app/[locale]/app/records/[dimension]/[id]/history/page.tsx`, with links to it from the sales and campaigns pages
+- [ ] T063 [US9] Build `apps/web/app/[locale]/app/records/[dimension]/[id]/history/page.tsx`, with links to it from the sales and campaigns pages. The route works for every reviewable dimension; other record types have no page to link from yet
 - [ ] T064 [US9] Build `apps/web/app/[locale]/app/admin/ownership/page.tsx` and `apps/web/src/components/admin/ownership-form.tsx` with the confirmation step (Vitest tests first in `apps/web/src/components/admin/__tests__/ownership-form.test.tsx`), using the existing `POST /members/transfer-ownership`; extend `apps/api/tests/integration/test_ownership.py` with two simultaneous transfers (V15)
 - [ ] T065 [US9] Add strings in both message files and Playwright tests for US9 scenarios 1–3 in `apps/web/e2e/accountability.spec.ts`, including a Viewer refused the history page and an Admin refused the ownership page
 

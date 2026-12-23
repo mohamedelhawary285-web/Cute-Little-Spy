@@ -16,6 +16,8 @@ All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design t
 
 `[id]` accepts our own company as well as a competitor. The analysis routes share a layout with tabs that keep the current filters, and the landing page links to it, so any view is at most three interactions away (SC-010).
 
+The history route works for every reviewable dimension. Only the sales and campaigns pages link to it now, because products, prices and the other record types have no page yet. A spec that adds one must link to its history.
+
 ## 2. Every analysis view
 
 1. Filters, active filters and the snapshot banner reuse the spec `010` components. The category control lists `GET /product-categories`.

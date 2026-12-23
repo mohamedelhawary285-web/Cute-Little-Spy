@@ -133,7 +133,7 @@ Numbers are the next free ones on 2026-12-22. If another branch merges first, re
 
 | Risk | Response |
 |---|---|
-| The `0062` backfill updates approved rows | Disable user triggers inside that transaction only, and test that row counts, states and `updated_at` are unchanged |
+| The `0059` and `0062` backfills update approved rows | Disable only the `updated_at` and audit triggers of that table, inside that transaction, and test that row counts, states and `updated_at` are unchanged |
 | Six more views raise recompute load after each approval | Measure with the scale seed; the queue already removes duplicates |
 | 36-period trends are slow | One grouped scan per measure; measured before the screen is built |
 | R1 is due on 4 February with six specs unwritten | Those specs come first; only the foundation here (including A30) helps R1 |
