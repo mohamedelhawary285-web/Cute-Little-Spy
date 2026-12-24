@@ -208,7 +208,7 @@ Numbers used by the earlier version are not reused for another meaning. Those no
 
 ### Parked stories
 
-Not part of R2. Bringing one back needs a product-owner decision; the old text is at `88758e1`.
+Not part of R2. The product owner approved this list on 24 December 2026. Bringing one back needs a product-owner decision; the old text is at `88758e1`.
 
 | Story | Parked because |
 |---|---|
@@ -225,7 +225,7 @@ Not part of R2. Bringing one back needs a product-owner decision; the old text i
 | US10 Scheduled reports | Depends on the report builder |
 | US11 AI tuning | Depends on AI insights |
 
-**Not parked:** A36 must be done before the pilot. Without it, the last person to edit a pending record can also approve it.
+**Not parked:** A36 must be done before the pilot (T123). Without it, the last person to edit a pending record can also approve it.
 
 ### Out of Scope
 

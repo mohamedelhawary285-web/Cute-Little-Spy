@@ -50,7 +50,7 @@ Only `FCF9F5`, `5C505D`, `D8CBCB` and `2B2B2B`. Dark is the default (D47).
 | 5C505D on 2B2B2B | 1.86 | Dividers and surfaces only |
 | D8CBCB on FCF9F5 | 1.50 | Dividers and surfaces only |
 
-Sizes: 44, 28, 20, 16, 14 and 12 px. One family, Readex Pro, for both languages: line height 1.55 in English and 1.8 in Arabic.
+Sizes: 44, 28, 20, 16, 14 and 12 px. Latin letters and all numbers are Open Sans (product owner, 24 December 2026). Open Sans has no Arabic letters, so Arabic falls through to Noto Sans Arabic in the same font stack. Line height is 1.55 in English and 1.8 in Arabic. Weights: 400 for text, 600 for names and headings, 300 only for the dashboard sentence and large figures.
 
 Layout, from the canvas "Competitor pages design" (waiting for T093):
 

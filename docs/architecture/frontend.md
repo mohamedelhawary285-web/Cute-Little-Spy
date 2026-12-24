@@ -113,8 +113,8 @@ them does not build, or builds and misbehaves — so they are review items on ev
 
 ## 3. Internationalisation and RTL
 
-- `/[locale]` segment with `en` and `ar`; `dir` set on `<html>`; Arabic (IBM Plex Sans Arabic) and
-  Latin faces from the design system.
+- `/[locale]` segment with `en` and `ar`; `dir` set on `<html>`; Latin (Open Sans) and
+  Arabic (Noto Sans Arabic) faces from the design system, from spec 015 T094.
 - CSS **logical properties only** (`ms-*`, `me-*`, `start`, `end`). A physical `left`/`right` in a
   component is a review failure.
 - Numbers, currencies and dates go through locale-aware helpers; Arabic-Indic digits follow the

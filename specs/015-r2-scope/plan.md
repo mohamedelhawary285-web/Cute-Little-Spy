@@ -37,7 +37,7 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 | VII. Simplicity | No new service or queue. Pages read live data, with no new snapshot view |
 | VIII. Observable | Uploads log their outcome without file contents |
 | IX. Accountability | The implementer model drafts code. Claude Code writes pgTAP and role tests first, then reviews and fixes |
-| X. Approval integrity | Unchanged. The gap where a draft's last editor may approve it (research R13) stays open as A36, because its story is parked |
+| X. Approval integrity | Unchanged. The gap where a draft's last editor may approve it (research R13) is closed by T123 (A36) before the pilot; its history page stays parked |
 
 ## Story Status
 

@@ -45,6 +45,8 @@ PostGIS nearest-neighbour search on the existing `locations_geom_gix` index, in 
 
 Someone who edits a pending record can still approve it, because `app.transition_record` reads the last editor from `record_history` and draft edits are not written there. Constitution X forbids this. The fix belonged to the parked US9 and is now action **A36**, so parking the screens does not hide it.
 
+**Design (task T123)**: a trigger writes a `record_history` version, with the fixed reason `Draft edit`, when a user edits a record that is not approved. The approved-edit functions keep writing their own version, and the trigger skips them through `app.review_write_intent()`. `app.transition_record` then sees the last editor and refuses. Edits made before the change cannot be recovered.
+
 ## R14 — Import and export
 
 | Needed by | Missing today | Owner |

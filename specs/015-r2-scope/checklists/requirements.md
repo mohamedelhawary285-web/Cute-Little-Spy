@@ -32,4 +32,4 @@
 ## Notes
 
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
-- Open for the product owner: the design (T093) and the parked list. D70 and A35 were decided on 24 December 2026.
+- Open for the product owner: the design (T093). D70, A35 and the parked list were decided on 24 December 2026.

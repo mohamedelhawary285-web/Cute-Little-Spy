@@ -175,7 +175,7 @@ The repository rule wins:
 - [ ] T089 Remove the leftovers of sales and of the parked views from Phase 2. Edit in place, because `0058` to `0061` were never pushed: in `supabase/migrations/0058_r2_enum_values.sql` drop `app.figure_basis`, the six view-kind values and the three dimension values; in `0060_period_labels.sql` drop the trigger on `revenue`; in `0061_market_share_segment.sql` drop the parked views from `app.analysis_dep_pairs` and `app.analysis_compute`. Remove `sales_detail_required` from `apps/api/src/api/problems.py` and `apps/api/tests/unit/test_sqlstate_mapping.py`. Claude Code first updates `supabase/tests/505_period_labels.sql` and `510_market_share_segment.sql`. Done when `git grep -i "sales_\|figure_basis"` finds nothing in `supabase`, `apps` or `packages`, and all three test suites pass
 - [ ] T090 Run `/speckit-analyze` on the rewritten documents and clear every CRITICAL and HIGH finding before T095
 - [ ] T093 Product owner approves the design canvas "Competitor pages design": palette, type, dashboard, phone, Arabic, logo use and the pages of US12, US13 and US2. **Blocks every screen task**
-- [ ] T094 Put the D69 palette in `apps/web/design/tokens.json` for both themes and run `pnpm gen:tokens`. Build the still logo as a server component in `apps/web/src/components/brand/logo.tsx`, per `contracts/ui-contract.md` §5, and put it in the app header; Vitest test first in `apps/web/src/components/brand/__tests__/logo.test.tsx` (name, hidden eyes, reserved size, no client script). Re-run `apps/web/e2e/analysis-a11y.spec.ts` and update the visual baselines
+- [ ] T094 Put the D69 palette and the font stacks of `contracts/ui-contract.md` §4 in `apps/web/design/tokens.json` for both themes and run `pnpm gen:tokens`. Build the still logo as a server component in `apps/web/src/components/brand/logo.tsx`, per `contracts/ui-contract.md` §5, and put it in the app header; Vitest test first in `apps/web/src/components/brand/__tests__/logo.test.tsx` (name, hidden eyes, reserved size, no client script). Re-run `apps/web/e2e/analysis-a11y.spec.ts` and update the visual baselines
 
 **Checkpoint**: No sales code is left, and the design is approved.
 
@@ -333,9 +333,11 @@ The repository rule wins:
 |---|---|---|
 | T069 | Implementer model (scripts), then Claude Code (timings, slow queries) | `senior-qa-automation-engineer`, `senior-database-engineer` |
 | T070, T072, T074, T075 | Claude Code | — |
+| T123 | Claude Code (tests first, then the migration) | `senior-database-engineer` check |
 | T071, T073 | Implementer model | `senior-qa-automation-engineer`, `senior-api-engineer` |
 | T076, T077 | Not assigned until unblocked | — |
 
+- [ ] T123 Stop the last editor of a pending record from approving it (A36, Constitution X), as designed in `research.md` R13. **Must be done before the customer pilot; needs nothing from the other stories.** First pgTAP in `supabase/tests/560_draft_edit_history.sql`: a draft edit writes one version, an approved edit still writes exactly one, version numbers stay in sequence, the last editor cannot approve, and no client can change history. Then a new migration with the next free number. Fix any existing test that approves as the last editor by using a second reviewer, never by weakening the assertion
 - [ ] T069 Add campaigns, promotions and pictures to `scripts/seed_scale.py` and the new routes to `scripts/load/analysis.js`; record the timings against SC-001 in `specs/015-r2-scope/quickstart.md`
 - [ ] T070 [P] Extend `apps/api/tests/test_cross_tenant_sweep.py` and `apps/api/tests/test_role_matrix.py` to every new route (SC-004, SC-005)
 - [ ] T071 [P] Add the new screens to `apps/web/e2e/analysis-a11y.spec.ts` and `apps/web/e2e/analysis-visual.spec.ts` in both languages and themes (SC-011, FR-074)
