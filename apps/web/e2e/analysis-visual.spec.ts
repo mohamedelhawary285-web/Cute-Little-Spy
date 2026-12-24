@@ -7,7 +7,8 @@ const routes = [
   {
     name: 'product',
     path: '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001'
-  }
+  },
+  { name: 'branches', path: '/app/competitors/22222222-2222-2222-2222-222222222222/branches' }
 ]
 
 const themes = ['dark', 'light'] as const
@@ -56,6 +57,11 @@ const ENGLISH_UI = [
   'Add product',
   'Price history',
   'Store visit',
+  'Add branch',
+  'Add pictures',
+  'Set location',
+  'Our branches',
+  'latest',
   'since'
 ]
 
@@ -174,6 +180,9 @@ async function settleForCapture(page: Page) {
     () => document.documentElement.getAttribute('data-hydrated') === 'true'
   )
 
+  const map = page.locator('[data-map]')
+  if (await map.count()) await expect(map).toHaveAttribute('data-map', 'drawn')
+
   const chart = page.locator('figure[data-chart-ready]')
   if (await chart.count()) {
     await expect(chart).toHaveAttribute('data-chart-ready', 'true')
@@ -225,7 +234,9 @@ for (const route of routes) {
         animations: 'disabled',
         // The price history is drawn on to today, so its picture changes daily.
         // products.spec.ts checks what it shows.
-        mask: [page.locator('figure.price-history')],
+        // The picture tool shrinks the window for a moment and the map follows,
+        // so what it shows is checked in branches.spec.ts.
+        mask: [page.locator('figure.price-history'), page.locator('[data-map]')],
         maxDiffPixelRatio: 0.02,
         // Headroom, not a retry in disguise. e2e/global-setup.ts removes the
         // cold compile that caused this to flake, but these are FULL-PAGE

@@ -7,11 +7,12 @@ import { redirect } from '@/i18n/navigation'
 import { ApiError } from '@/lib/api/errors'
 
 import { readAmount } from './input'
-import { getApi } from './server'
+import { sendForReview, type Dimension, type Saved } from './review'
+import { getApi, getRegions, getTenant } from './server'
 import { companyHref, SOURCE_KINDS, UUID, type SaveState, type SourceKind } from './types'
 
 /**
- * The writes of the product pages (spec 015 T101).
+ * The writes of the product and branch pages (spec 015 T101, T112).
  *
  * The API decides who may do what and records it; these functions read a form,
  * call it as the signed-in user and turn its answer into something the form
@@ -56,31 +57,10 @@ function explain(cause: unknown): SaveState {
   }
 }
 
-/**
- * Send a saved record on to review. A draft is in nobody's queue, so without
- * this the page would say "Awaiting review" about something no reviewer can
- * see. The record is saved either way; the answer says whether it was sent.
- */
-async function send(
-  api: Api,
-  dimension: 'prices' | 'products',
-  record: { id: string; review_state: string }
-): Promise<SaveState> {
-  const next = { draft: 'submitted', correction_requested: 'resubmitted' } as const
-  const to = next[record.review_state as keyof typeof next]
-  let sent = true
-  if (to) {
-    try {
-      await api.client.call('transition_record_route_reviews__dimension___id__transition_post', {
-        pathParams: { dimension, id: record.id },
-        body: { to_state: to }
-      })
-    } catch {
-      sent = false
-    }
-  }
+async function send(api: Api, dimension: Dimension, record: Saved): Promise<SaveState> {
+  const sent = await sendForReview(api.client, dimension, record)
   refresh()
-  return { status: 'saved', sent }
+  return { status: 'saved', sent, id: record.id }
 }
 
 export async function savePrice(form: FormData): Promise<SaveState> {
@@ -154,6 +134,92 @@ export async function saveProduct(form: FormData): Promise<SaveState> {
   return send(api, 'products', saved)
 }
 
+/** A coordinate as the form sends it: a plain number in range, or null. */
+function coordinate(form: FormData, name: string, limit: number): number | null {
+  const typed = text(form, name)
+  const value = Number(typed)
+  return typed && Number.isFinite(value) && Math.abs(value) <= limit ? value : null
+}
+
+export async function saveBranch(form: FormData): Promise<SaveState> {
+  const id = text(form, 'id')
+  const companyId = text(form, 'company_id')
+  const name = text(form, 'name')
+  const regionId = text(form, 'region_id')
+  // Only sent while the customer has no regions at all.
+  const newRegion = text(form, 'region_name')
+
+  const fields: Record<string, string> = {}
+  if (!name) fields.name = 'required'
+  if (!UUID.test(regionId) && !newRegion) fields.region_id = 'required'
+  if (Object.keys(fields).length) return refused(fields)
+  if (id ? !UUID.test(id) : !UUID.test(companyId)) return refused({}, 'failed')
+
+  const api = await getApi()
+  if (!api) return refused({}, 'signedOut')
+  const locale = await getLocale()
+  const regions = await getRegions(locale)
+  if (!regions) return refused({}, 'failed')
+  let region = regions.find((r) => (newRegion ? r.name === newRegion : r.id === regionId))
+  const lat = coordinate(form, 'lat', 90)
+  const lng = coordinate(form, 'lng', 180)
+  const placed = lat !== null && lng !== null
+  let saved
+  try {
+    if (!region) {
+      if (!newRegion) return refused({ region_id: 'invalid' })
+      const made = await api.client.call('create_region_regions_post', {
+        body: { country: (await getTenant()).country, name_en: newRegion, name_ar: newRegion }
+      })
+      region = { id: made.id, name: newRegion, country: made.country }
+    }
+    const body = {
+      name,
+      address: text(form, 'address') || null,
+      region_id: region.id,
+      country: region.country,
+      lat: placed ? lat : null,
+      long: placed ? lng : null
+    }
+    saved = id
+      ? await api.client.call('update_location_locations__location_id__patch', {
+          pathParams: { location_id: id },
+          body: { ...body, reason: text(form, 'reason') || null }
+        })
+      : await api.client.call('create_location_locations_post', {
+          body: { ...body, company_id: companyId }
+        })
+  } catch (cause) {
+    return explain(cause)
+  }
+  return send(api, 'locations', saved)
+}
+
+/** Changes what a picture says. The file itself never changes. */
+export async function savePicture(form: FormData): Promise<SaveState> {
+  const id = text(form, 'id')
+  const altText = text(form, 'alt_text')
+  const takenOn = text(form, 'taken_on')
+  if (!altText) return refused({ alt_text: 'required' })
+  if (!UUID.test(id)) return refused({}, 'failed')
+  const api = await getApi()
+  if (!api) return refused({}, 'signedOut')
+  let saved
+  try {
+    saved = await api.client.call('update_store_image_store_images__id__patch', {
+      pathParams: { id },
+      body: {
+        alt_text: altText,
+        taken_on: takenOn || null,
+        reason: text(form, 'reason') || null
+      }
+    })
+  } catch (cause) {
+    return explain(cause)
+  }
+  return send(api, 'store-images', saved)
+}
+
 export async function removeRecord(form: FormData): Promise<SaveState> {
   const id = text(form, 'id')
   const kind = text(form, 'kind')
@@ -164,6 +230,16 @@ export async function removeRecord(form: FormData): Promise<SaveState> {
   try {
     if (kind === 'product') {
       await api.client.call('delete_product_products__id__delete', { pathParams: { id }, body })
+    } else if (kind === 'branch') {
+      await api.client.call('delete_location_locations__location_id__delete', {
+        pathParams: { location_id: id },
+        body
+      })
+    } else if (kind === 'picture') {
+      await api.client.call('delete_store_image_store_images__id__delete', {
+        pathParams: { id },
+        body
+      })
     } else {
       await api.client.call('delete_price_prices__price_id__delete', {
         pathParams: { price_id: id },
@@ -172,15 +248,17 @@ export async function removeRecord(form: FormData): Promise<SaveState> {
     }
   } catch (cause) {
     const answer = explain(cause)
-    // A product keeps the prices that were reviewed, so it cannot go.
-    if (kind === 'product' && answer.status === 'error' && answer.code === 'forbidden') {
-      return refused({}, 'productInUse')
+    // What was reviewed stays, so the product or branch it belongs to does too.
+    if (answer.status === 'error' && answer.code === 'forbidden') {
+      if (kind === 'product') return refused({}, 'productInUse')
+      if (kind === 'branch') return refused({}, 'branchInUse')
     }
     return answer
   }
   const companyId = text(form, 'company_id')
-  if (kind === 'product' && UUID.test(companyId)) {
-    redirect({ href: companyHref(companyId), locale: await getLocale() })
+  if ((kind === 'product' || kind === 'branch') && UUID.test(companyId)) {
+    const href = companyHref(companyId, kind === 'branch' ? 'branches' : 'products')
+    redirect({ href, locale: await getLocale() })
   }
   refresh()
   return { status: 'saved', sent: true }

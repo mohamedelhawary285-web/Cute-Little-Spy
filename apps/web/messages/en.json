@@ -19,7 +19,8 @@
     "switchCompany": "Open another company",
     "otherLanguage": "العربية",
     "tabs": {
-      "products": "Products and prices"
+      "products": "Products and prices",
+      "branches": "Branches"
     }
   },
   "States": {
@@ -269,7 +270,12 @@
       "forbidden": "Your role cannot do this. An Admin can.",
       "failed": "This was not saved. Check the fields and save again.",
       "signedOut": "You are signed out. Sign in and save again.",
-      "productInUse": "This product has prices or other records that were reviewed, so it cannot be removed. An Admin can remove those first."
+      "productInUse": "This product has prices or other records that were reviewed, so it cannot be removed. An Admin can remove those first.",
+      "branchInUse": "This branch has pictures that were reviewed, so it cannot be removed. An Admin can remove those first.",
+      "noPictures": "Choose at least one picture.",
+      "describe": "Say what each picture shows, then save again.",
+      "picturesLeft": "The pictures above were not added. Any others were.",
+      "branchPicturesLeft": "The branch is saved, but the pictures above were not added."
     },
     "page": {
       "signedOut": "You are signed out",
@@ -316,7 +322,120 @@
       "category": {
         "required": "This is needed.",
         "invalid": "Shorten this to 500 characters."
+      },
+      "address": {
+        "invalid": "Shorten this to 500 characters.",
+        "required": "This is needed."
+      },
+      "region_id": {
+        "required": "Choose the region this branch is in.",
+        "invalid": "This region no longer exists. Choose another."
+      },
+      "alt_text": {
+        "required": "Say what this picture shows.",
+        "invalid": "Shorten this to 300 characters."
+      },
+      "taken_on": {
+        "required": "This is needed.",
+        "invalid": "The day cannot be in the future."
       }
+    },
+    "map": {
+      "label": "Map of the branches",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomHelp": "Hold Ctrl and scroll to zoom the map",
+      "zoomHelpMac": "Hold ⌘ and scroll to zoom the map",
+      "moveHelp": "Use two fingers to move the map",
+      "ours": "Our branch: {name}",
+      "group": "+{count}",
+      "groupLabel": "{count, plural, one {# branch} other {# branches}} close together: {numbers}. Zoom in to see each.",
+      "placed": "The chosen place",
+      "placeCentre": "Use the middle of the map",
+      "noStreets": "The streets could not be shown. The branches are still in the right places.",
+      "noMap": "The map could not be shown on this device. The list has every branch."
+    },
+    "branch": {
+      "add": "Add branch",
+      "edit": "Edit branch",
+      "setLocation": "Set location",
+      "save": "Save branch",
+      "name": "Branch name",
+      "address": "Address",
+      "region": "Region",
+      "chooseRegion": "Choose a region",
+      "firstRegion": "You have no regions yet. Name the first one, such as Riyadh.",
+      "noRegion": "A branch belongs to a region, and there are none yet. An Admin can add the first one with a branch.",
+      "location": "Location",
+      "clickMap": "Click the map to place the branch.",
+      "placedAt": "Placed at",
+      "clearLocation": "Remove the location",
+      "saved": "Branch saved. It is awaiting review.",
+      "savedNotSent": "Branch saved, but not everything was sent for review. Open what is marked as a draft and save it again.",
+      "removeTitle": "Remove this branch?",
+      "removeText": "Its draft pictures go with it. You cannot undo this.",
+      "remove": "Remove branch"
+    },
+    "branches": {
+      "title": "<name>{company}</name> has {count, plural, =0 {no branches} one {# branch} other {# branches}}",
+      "closest": "The closest is {distance} from one of ours.",
+      "waiting": "{count, plural, one {# more is not approved yet.} other {# more are not approved yet.}}",
+      "noOwn": "None of our branches is on the map yet, so there are no distances.",
+      "us": "Us",
+      "closestOnly": "The {count} closest are on the line. The list has them all.",
+      "list": "Branches",
+      "ours": "Our branches",
+      "unplaced": "{count, plural, one {{name} is not on the map: it has no location yet.} other {# branches are not on the map: they have no location yet.}}",
+      "noLocation": "No location yet",
+      "pictures": "{count, plural, =0 {No pictures} one {# picture} other {# pictures}}",
+      "latest": "latest {day}",
+      "inside": "Inside the <name>{branch}</name> branch",
+      "empty": "No branches yet",
+      "emptyEditor": "Add the first one to see it on the map.",
+      "emptyReader": "They appear here once someone adds them and they are approved."
+    },
+    "pictures": {
+      "label": "Pictures",
+      "add": "Add pictures",
+      "save": "Save pictures",
+      "drop": "Drop pictures here",
+      "choose": "Choose pictures",
+      "kinds": "JPEG, PNG or WebP, up to 10 MB each. The place hidden inside a photo is removed.",
+      "text": "What it shows",
+      "textExample": "For example, storefront",
+      "day": "Taken on",
+      "leaveOut": "Leave out",
+      "saved": "Pictures saved. They are awaiting review.",
+      "savedNotSent": "Pictures saved, but some are still drafts. Edit and save those to send them for review.",
+      "open": "Open the picture",
+      "close": "Close",
+      "noText": "No description",
+      "elsewhere": "Open this picture on its website",
+      "notLoaded": "This picture could not be loaded. Load the page again.",
+      "edit": "Edit",
+      "editTitle": "Edit picture",
+      "editSave": "Save picture",
+      "edited": "Picture saved. It is awaiting review.",
+      "editedNotSent": "Picture saved as a draft. Save it again to send it for review.",
+      "none": "No pictures yet",
+      "noneEditor": "Add the first one to show what it looks like.",
+      "noneReader": "They appear here once someone adds them and they are approved.",
+      "refused": {
+        "tooLarge": "Not added: it is larger than 10 MB.",
+        "type": "Not added: this file is not a JPEG, PNG or WebP picture.",
+        "text": "Say what this picture shows.",
+        "day": "Not added: the day cannot be in the future.",
+        "forbidden": "Not added: your role cannot add pictures.",
+        "gone": "Not added: the branch or product no longer exists.",
+        "signedOut": "Not added: you are signed out. Sign in and try again.",
+        "failed": "Not added. Save again to try once more.",
+        "unknown": "The answer did not arrive, so it may have been added. Check the page before you save it again."
+      }
+    },
+    "picture": {
+      "removeTitle": "Remove this picture?",
+      "removeText": "The file is deleted for everyone. You cannot undo this.",
+      "remove": "Remove picture"
     }
   }
 }

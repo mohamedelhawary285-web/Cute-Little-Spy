@@ -34,6 +34,30 @@ export function formatDay(locale: string, day: string): string {
   }).format(new Date(`${day}T00:00:00Z`))
 }
 
+/** A distance on the ground: metres below 100, then kilometres. */
+export function formatDistance(locale: string, metres: number): string {
+  const near = metres < 100
+  return new Intl.NumberFormat(tag(locale), {
+    style: 'unit',
+    unit: near ? 'meter' : 'kilometer',
+    maximumFractionDigits: !near && metres < 100_000 ? 1 : 0
+  }).format(near ? metres : metres / 1000)
+}
+
+/**
+ * Where distances sit on a line, in percent from the start. In proportion,
+ * then pushed apart so that neighbours never cover each other.
+ */
+export function spread(values: ReadonlyArray<number>, from = 11, to = 95, gap = 8): number[] {
+  const most = Math.max(...values, 1)
+  const at = values.map((v) => from + (v / most) * (to - from))
+  for (let i = 1; i < at.length; i++) at[i] = Math.max(at[i]!, at[i - 1]! + gap)
+  for (let i = at.length - 1; i >= 0; i--) {
+    at[i] = Math.min(at[i]!, i === at.length - 1 ? to : at[i + 1]! - gap)
+  }
+  return at.map((p) => Math.round(p * 10) / 10)
+}
+
 export function formatMonth(locale: string, time: number): string {
   return new Intl.DateTimeFormat(tag(locale), {
     month: 'short',

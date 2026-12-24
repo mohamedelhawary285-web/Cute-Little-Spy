@@ -1,6 +1,7 @@
 import type { ProductPricePage } from '@cute-little-spy/api-client'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import Image from 'next/image'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { LoadFailed, PageMessage } from '@/components/records/page-message'
@@ -12,7 +13,7 @@ import { Link } from '@/i18n/navigation'
 import { loadAllCategories } from '@/lib/analysis/categories'
 import { ApiError } from '@/lib/api/errors'
 import { changeOf, formatDay, scaleFor, todayIn } from '@/lib/records/format'
-import { getAccess, getApi, getCompany, getTenant } from '@/lib/records/server'
+import { getAccess, getApi, getCompany, getPictures, getTenant } from '@/lib/records/server'
 import { companyHref, UUID } from '@/lib/records/types'
 
 const CHANGES = ['up', 'down', 'none'] as const
@@ -81,11 +82,16 @@ export default async function ProductsPage({
   }
   if (!company) notFound()
 
-  const [access, tenant, categories] = await Promise.all([
+  const [access, tenant, categories, pictures] = await Promise.all([
     getAccess(),
     getTenant(),
-    loadAllCategories(api.client)
+    loadAllCategories(api.client),
+    // Beside the names only, so the list does not wait for them to work.
+    getPictures({ company_id: id }).catch(() => [])
   ])
+  // Newest first, so the first of a product is the one to show.
+  const pictureOf = (product: string) =>
+    pictures.find((p) => p.product_id === product && p.review_state === 'approved' && p.src)
   const { items, total, next_cursor: next } = products!
   const today = todayIn(tenant.timezone)
   const scale = scaleFor(items.map((i) => i.change_pct))
@@ -211,70 +217,89 @@ export default async function ProductsPage({
             </tr>
           </thead>
           <tbody role="rowgroup" className="block lg:table-row-group">
-            {items.map(({ product, current, previous, awaiting_review, ...moved }) => (
-              <tr
-                key={product.id}
-                role="row"
-                className="block border-t border-border py-4 lg:table-row lg:py-0"
-              >
-                <th role="rowheader" scope="row" className={`${CELL} text-start font-normal`}>
-                  <Link
-                    href={`${href}/${product.id}`}
-                    className="font-semibold underline-offset-4 hover:underline"
-                  >
-                    <bdi>{product.name}</bdi>
-                  </Link>
-                  {product.category ? (
-                    <span className="block text-sm text-muted-foreground">
-                      <bdi>{product.category}</bdi>
-                    </span>
-                  ) : null}
-                  {product.review_state !== 'approved' ? (
-                    <span className="mt-1 block">
-                      <StateTag state={product.review_state} />
-                    </span>
-                  ) : null}
-                </th>
-                <td role="cell" className={CELL}>
-                  {current ? (
-                    <>
-                      <Money
-                        amount={current.amount}
-                        currency={current.currency}
-                        className="text-lg"
-                      />
-                      <span className="block text-xs text-muted-foreground">
-                        {t('since', { day: formatDay(locale, current.effective_from) })}
+            {items.map(({ product, current, previous, awaiting_review, ...moved }) => {
+              const picture = pictureOf(product.id)
+              return (
+                <tr
+                  key={product.id}
+                  role="row"
+                  className="block border-t border-border py-4 lg:table-row lg:py-0"
+                >
+                  <th role="rowheader" scope="row" className={`${CELL} text-start font-normal`}>
+                    <span className="flex items-center gap-4">
+                      {picture ? (
+                        <Image
+                          src={picture.src!}
+                          alt=""
+                          width={64}
+                          height={64}
+                          unoptimized
+                          className="size-16 shrink-0 rounded-sm bg-muted object-cover"
+                        />
+                      ) : (
+                        <span aria-hidden="true" className="size-16 shrink-0 rounded-sm bg-muted" />
+                      )}
+                      <span className="min-w-0">
+                        <Link
+                          href={`${href}/${product.id}`}
+                          className="font-semibold underline-offset-4 hover:underline"
+                        >
+                          <bdi>{product.name}</bdi>
+                        </Link>
+                        {product.category ? (
+                          <span className="block text-sm text-muted-foreground">
+                            <bdi>{product.category}</bdi>
+                          </span>
+                        ) : null}
+                        {product.review_state !== 'approved' ? (
+                          <span className="mt-1 block">
+                            <StateTag state={product.review_state} />
+                          </span>
+                        ) : null}
                       </span>
-                    </>
-                  ) : (
-                    <span className="text-sm">{t('noPrice')}</span>
-                  )}
-                </td>
-                <td role="cell" className={CELL}>
-                  {current ? (
-                    <>
-                      <ChangeLine change={changeOf(moved)} scale={scale} isOwn={company.isOwn} />
-                      <PriceChange price={{ ...moved, previous, currency: current.currency }} />
-                    </>
-                  ) : null}
-                </td>
-                {access.canEdit ? (
-                  <td role="cell" className={`${CELL} lg:text-end`}>
-                    <div className="inline-flex flex-col gap-2 lg:items-end">
-                      <PriceForm
-                        product={product}
-                        today={today}
-                        currency={current?.currency ?? tenant.currency}
-                        lastPrice={current}
-                        look={current ? 'outline' : 'primary'}
-                      />
-                      {awaiting_review ? <StateTag state="awaiting" /> : null}
-                    </div>
+                    </span>
+                  </th>
+                  <td role="cell" className={CELL}>
+                    {current ? (
+                      <>
+                        <Money
+                          amount={current.amount}
+                          currency={current.currency}
+                          className="text-lg"
+                        />
+                        <span className="block text-xs text-muted-foreground">
+                          {t('since', { day: formatDay(locale, current.effective_from) })}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-sm">{t('noPrice')}</span>
+                    )}
                   </td>
-                ) : null}
-              </tr>
-            ))}
+                  <td role="cell" className={CELL}>
+                    {current ? (
+                      <>
+                        <ChangeLine change={changeOf(moved)} scale={scale} isOwn={company.isOwn} />
+                        <PriceChange price={{ ...moved, previous, currency: current.currency }} />
+                      </>
+                    ) : null}
+                  </td>
+                  {access.canEdit ? (
+                    <td role="cell" className={`${CELL} lg:text-end`}>
+                      <div className="inline-flex flex-col gap-2 lg:items-end">
+                        <PriceForm
+                          product={product}
+                          today={today}
+                          currency={current?.currency ?? tenant.currency}
+                          lastPrice={current}
+                          look={current ? 'outline' : 'primary'}
+                        />
+                        {awaiting_review ? <StateTag state="awaiting" /> : null}
+                      </div>
+                    </td>
+                  ) : null}
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       )}

@@ -6,7 +6,7 @@ import { removeRecord } from '@/lib/records/actions'
 
 import { Field, FormDialog } from './form-dialog'
 
-/** Asks before removing a price or a product. An approved one needs a reason. */
+/** Asks before removing a record. An approved one needs a reason. */
 export function RemoveForm({
   kind,
   id,
@@ -14,12 +14,12 @@ export function RemoveForm({
   approved,
   companyId
 }: {
-  kind: 'price' | 'product'
+  kind: 'price' | 'product' | 'branch' | 'picture'
   id: string
   /** The record in words, so the button says what it removes. */
   what: string
   approved: boolean
-  /** Where to go once a product is gone: its company's list. */
+  /** Where to go once a product or branch is gone: its company's list. */
   companyId?: string
 }) {
   const t = useTranslations('Records')

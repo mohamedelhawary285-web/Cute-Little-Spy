@@ -1,5 +1,6 @@
 import http from 'node:http'
 
+import { answerBranches, servePublic } from './mock-branches.mjs'
 import { answerRecords } from './mock-records.mjs'
 
 const PORT = 4010
@@ -229,6 +230,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`)
   const mode = modeOf(url)
   if (url.pathname === '/healthz') return send(res, 200, { ok: true })
+  if (servePublic(req, res, url)) return
 
   if (mode === 'forbidden') {
     return problem(res, 403, 'role_not_permitted', 'Your role cannot open this screen.')
@@ -262,17 +264,22 @@ const server = http.createServer(async (req, res) => {
   }
 
   // spec 015 US12: companies, products and prices.
-  let text = ''
-  for await (const chunk of req) text += chunk
-  const answer = answerRecords(
-    req.method,
-    url,
-    String(req.headers['x-tenant-id'] ?? ''),
-    text ? JSON.parse(text) : {}
-  )
+  const chunks = []
+  for await (const chunk of req) chunks.push(chunk)
+  const raw = Buffer.concat(chunks)
+  const type = String(req.headers['content-type'] ?? '')
+  const tenant = String(req.headers['x-tenant-id'] ?? '')
+  const body = type.startsWith('multipart/')
+    ? await new Response(raw, { headers: { 'content-type': type } }).formData()
+    : raw.length
+      ? JSON.parse(raw)
+      : {}
+  const answer =
+    (await answerBranches(req.method, url, tenant, body)) ??
+    answerRecords(req.method, url, tenant, body)
   if (answer) {
-    const [status, body] = answer
-    return status >= 400 ? problem(res, status, body, body) : send(res, status, body)
+    const [status, content] = answer
+    return status >= 400 ? problem(res, status, content, content) : send(res, status, content)
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

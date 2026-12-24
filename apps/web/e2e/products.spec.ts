@@ -138,7 +138,8 @@ test('sc.6: a Viewer sees approved records and nothing to change them', async ({
   await expect(page.getByRole('table').getByRole('button')).toHaveCount(0)
   await expect(page.getByRole('button', { name: words(info).product.add })).toHaveCount(0)
   await open(page, info, BEANS, 'viewer')
-  await expect(page.locator('main').getByRole('button')).toHaveCount(0)
+  // The one button left opens its picture.
+  await expect(page.locator('main').getByRole('button')).toHaveText([words(info).pictures.open])
 })
 
 test('the product page has every price, newest first, and the same values in the chart', async ({

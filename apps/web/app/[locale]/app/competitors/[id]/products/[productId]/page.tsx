@@ -1,9 +1,11 @@
-import type { Price, PriceHistoryPage, Product } from '@cute-little-spy/api-client'
+import type { Price, PriceHistoryPage, Product, StoreImage } from '@cute-little-spy/api-client'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
 import { LoadFailed, PageMessage } from '@/components/records/page-message'
+import { PictureGallery } from '@/components/records/picture-gallery'
+import { PictureUpload } from '@/components/records/picture-upload'
 import { PriceForm } from '@/components/records/price-form'
 import { PriceHistoryChart } from '@/components/records/price-history-chart'
 import { Money, PriceChange, StateTag } from '@/components/records/price-text'
@@ -15,7 +17,7 @@ import { Link } from '@/i18n/navigation'
 import { loadAllCategories } from '@/lib/analysis/categories'
 import { ApiError } from '@/lib/api/errors'
 import { formatAmount, formatDay, todayIn } from '@/lib/records/format'
-import { getAccess, getApi, getCompany, getTenant } from '@/lib/records/server'
+import { getAccess, getApi, getCompany, getPictures, getTenant } from '@/lib/records/server'
 import { companyHref, UUID } from '@/lib/records/types'
 
 const CELL = 'border-t border-border py-3.5 pe-3 align-middle'
@@ -59,16 +61,18 @@ export default async function ProductPage({
   let newest: PriceHistoryPage
   let shown: PriceHistoryPage
   let waiting: Price[] = []
+  let pictures: StoreImage[]
   try {
     const history = (query: { limit: number; cursor?: string }) =>
       api.client.call('product_price_history_products__id__price_history_get', {
         pathParams: { id: productId },
         query
       })
-    ;[company, product, newest] = await Promise.all([
+    ;[company, product, newest, pictures] = await Promise.all([
       getCompany(id),
       api.client.call('read_product_products__id__get', { pathParams: { id: productId } }),
-      history({ limit: 200 })
+      history({ limit: 200 }),
+      getPictures({ product_id: productId })
     ])
     shown = cursor ? await history({ limit: 200, cursor }) : newest
     if (access.canEdit) {
@@ -327,6 +331,29 @@ export default async function ProductPage({
           ) : null}
         </section>
       )}
+
+      <section aria-labelledby="pictures" className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="pictures" className="text-lg font-semibold">
+            {t('pictures.label')}
+          </h2>
+          {access.canEdit ? (
+            <PictureUpload
+              look="outline"
+              subject={{ product_id: product.id }}
+              name={product.name}
+              today={today}
+            />
+          ) : null}
+        </div>
+        {pictures.length ? (
+          <PictureGallery pictures={pictures} access={access} today={today} />
+        ) : (
+          <p className="text-sm">
+            {t(access.canEdit ? 'pictures.noneEditor' : 'pictures.noneReader')}
+          </p>
+        )}
+      </section>
     </main>
   )
 }

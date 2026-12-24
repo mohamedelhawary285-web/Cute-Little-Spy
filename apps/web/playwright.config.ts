@@ -76,6 +76,10 @@ export default defineConfig({
         ...process.env,
         API_BASE_URL: apiBaseUrl,
         E2E_AUTH_BYPASS: '1',
+        // Where pictures and the street map come from. The mock serves both; a
+        // live run signs pictures at the local storage service.
+        NEXT_PUBLIC_SUPABASE_URL: live ? 'http://127.0.0.1:54321' : mockUrl,
+        NEXT_PUBLIC_MAP_TILES_URL: live ? '' : `${mockUrl}/riyadh.pmtiles`,
         E2E_TENANT_ID: process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'
       }
     }

@@ -33,6 +33,7 @@ export function FormDialog({
   submit,
   savedText,
   action,
+  onOpen,
   children
 }: {
   trigger: ReactNode
@@ -43,6 +44,8 @@ export function FormDialog({
   /** What to say after saving; null when the row itself is gone. */
   savedText: ((sent: boolean) => string) | null
   action: (form: FormData) => Promise<SaveState>
+  /** Clears what the form keeps outside its fields. */
+  onOpen?: () => void
   children: (fieldErrors: Record<string, string>) => ReactNode
 }) {
   const t = useTranslations('Records')
@@ -73,7 +76,10 @@ export function FormDialog({
         answer = { status: 'error', fields: {}, code: 'unknown' }
       }
       if (answer.status === 'error') {
-        setProblem(answer)
+        // In a transition like the form's own changes, so that both are on the
+        // page when the first field with an error gets the focus.
+        const refusal = answer
+        start(() => setProblem(refusal))
         return
       }
       setSaved(savedText?.(answer.sent) ?? null)
@@ -89,6 +95,7 @@ export function FormDialog({
         onClick={() => {
           setSaved(null)
           setProblem(null)
+          onOpen?.()
           setOpen(true)
         }}
       >
@@ -136,7 +143,7 @@ export function FormDialog({
   )
 }
 
-const CONTROL =
+export const CONTROL =
   'min-h-11 w-full rounded-md border border-input bg-card px-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground aria-invalid:border-2'
 
 /** A labelled control with its hint and its error, both read out with it. */
@@ -157,6 +164,7 @@ export function Field({
   /** Turns the field into a list of choices. */
   options?: ReadonlyArray<{ value: string; label: string }>
   defaultValue?: string
+  max?: string
   type?: 'text' | 'date'
   inputMode?: 'decimal'
   placeholder?: string

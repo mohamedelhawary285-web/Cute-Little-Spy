@@ -1,13 +1,19 @@
 import 'server-only'
 
-import type { CompanyPage } from '@cute-little-spy/api-client'
+import type {
+  CompanyPage,
+  Location,
+  RegionPage,
+  StoreImage,
+  StoreImagePage
+} from '@cute-little-spy/api-client'
 import { cache } from 'react'
 
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { getServerApiContext } from '@/lib/auth/server'
 
-import type { Company } from './types'
+import type { Company, Region } from './types'
 
 /** The API as the signed-in user, or null when nobody is signed in. */
 export const getApi = cache(async () => {
@@ -61,27 +67,44 @@ export const getTenant = cache(async () => {
     // The defaults below are the database's own.
   }
   return {
+    country: typeof tenant.country === 'string' ? tenant.country : 'SA',
     currency: typeof tenant.base_currency === 'string' ? tenant.base_currency : 'SAR',
     timezone: typeof tenant.timezone === 'string' ? tenant.timezone : 'Asia/Riyadh'
   }
 })
 
+/** All the rows of a list the API gives in pages. */
+async function everyPage<T>(
+  read: (query: {
+    limit: number
+    cursor?: string
+  }) => Promise<{ items: T[]; next_cursor: string | null }>
+): Promise<T[]> {
+  const found: T[] = []
+  const seen = new Set<string>()
+  let cursor: string | null = null
+  do {
+    const page: { items: T[]; next_cursor: string | null } = await read({
+      limit: 200,
+      ...(cursor ? { cursor } : {})
+    })
+    found.push(...page.items)
+    cursor = page.next_cursor
+    // A server that repeats a cursor must not hold the page forever.
+  } while (cursor && !seen.has(cursor) && seen.add(cursor))
+  return found
+}
+
 /** Every approved company that is not archived, ours first. */
 export const getCompanies = cache(async (): Promise<Company[]> => {
   const api = await getApi()
   if (!api) return []
-  const found: Company[] = []
-  const seen = new Set<string>()
-  let cursor: string | null = null
+  let found: Company[]
   try {
-    do {
-      const page: CompanyPage = await api.client.call('list_companies_companies_get', {
-        query: { approved_only: true, limit: 200, ...(cursor ? { cursor } : {}) }
-      })
-      found.push(...page.items.map((c) => ({ id: c.id, name: c.name, isOwn: c.kind === 'own' })))
-      cursor = page.next_cursor
-      // A server that repeats a cursor must not hold the page forever.
-    } while (cursor && !seen.has(cursor) && seen.add(cursor))
+    const companies = await everyPage<CompanyPage['items'][number]>((query) =>
+      api.client.call('list_companies_companies_get', { query: { ...query, approved_only: true } })
+    )
+    found = companies.map((c) => ({ id: c.id, name: c.name, isOwn: c.kind === 'own' }))
   } catch {
     // The page still works without the list of companies.
     return []
@@ -102,3 +125,61 @@ export const getCompany = cache(async (id: string): Promise<Company | null> => {
     throw cause
   }
 })
+
+/** The areas a branch can be in, or null when they could not be read. */
+export const getRegions = cache(async (locale: string): Promise<Region[] | null> => {
+  const api = await getApi()
+  if (!api) return null
+  try {
+    const regions = await everyPage<RegionPage['items'][number]>((query) =>
+      api.client.call('list_regions_regions_get', { query })
+    )
+    return regions
+      .map((r) => ({
+        id: r.id,
+        name: locale === 'ar' ? r.name_ar : r.name_en,
+        country: r.country
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, locale))
+  } catch {
+    return null
+  }
+})
+
+/** The region of each branch of a company, for the form that changes one. */
+export async function getBranchRegions(companyId: string): Promise<Record<string, string>> {
+  const api = await getApi()
+  if (!api) return {}
+  try {
+    const rows = await everyPage<Location>(
+      (query) =>
+        api.client.call('list_locations_locations_get', {
+          query: { ...query, company_id: companyId, review_state: 'any' }
+        }) as Promise<{ items: Location[]; next_cursor: string | null }>
+    )
+    return Object.fromEntries(rows.map((r) => [r.id, r.region_id]))
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * The pictures of one branch, one product or a whole company, newest first by
+ * the day they were taken. The API leaves out what this user may not see.
+ */
+export async function getPictures(
+  of: { location_id: string } | { product_id: string } | { company_id: string }
+): Promise<StoreImage[]> {
+  const api = await getApi()
+  if (!api) return []
+  const rows = await everyPage<StoreImage>(
+    (query) =>
+      api.client.call('list_store_images_store_images_get', {
+        query: { ...query, ...of }
+      }) as Promise<StoreImagePage>
+  )
+  const day = (p: StoreImage) => p.taken_on ?? p.created_at.slice(0, 10)
+  return rows.sort(
+    (a, b) => day(b).localeCompare(day(a)) || b.created_at.localeCompare(a.created_at)
+  )
+}
