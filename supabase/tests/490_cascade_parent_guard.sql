@@ -29,7 +29,7 @@
 -- deletes would satisfy 1-5 and make the product unusable: ordinary draft work
 -- must still be deletable, and a rejected child must not pin its parent forever.
 begin;
-select plan(11);
+select plan(10);
 
 select tests.create_user('own@cpg.example') as owner   \gset
 select tests.create_user('an@cpg.example')  as analyst \gset
@@ -184,35 +184,6 @@ select is((select count(*)
           0::bigint,
           'every cascade FK into a reviewable table has a parent guard on its '
           'parent -- no uncovered cascade path remains');
-
--- ---------------------------------------------------------------------------
--- 11. Assertion 10 accepts ANY guard on the parent. This one needs the guard to
--- name the child: 0062 and 0063 added cascades to parents that already had one.
--- ---------------------------------------------------------------------------
-select is((select string_agg(src.relname || ':' || a.attname || ' on ' || tgt.relname, ', '
-                             order by src.relname, a.attname)
-             from pg_constraint con
-             join pg_class src on src.oid = con.conrelid
-             join pg_class tgt on tgt.oid = con.confrelid
-             cross join lateral unnest(con.conkey, con.confkey) as k(child, parent)
-             join pg_attribute a  on a.attrelid  = con.conrelid  and a.attnum  = k.child
-             join pg_attribute pa on pa.attrelid = con.confrelid and pa.attnum = k.parent
-                                 and pa.attname = 'id'
-            where con.contype = 'f'
-              and con.confdeltype = 'c'
-              and tgt.relname <> 'tenants'
-              and exists (select 1 from pg_attribute ra
-                           where ra.attrelid = con.conrelid
-                             and ra.attname = 'review_state' and ra.attnum > 0)
-              and not exists (select 1 from pg_trigger t
-                               join pg_proc p on p.oid = t.tgfoid
-                              where t.tgrelid = con.confrelid
-                                and not t.tgisinternal
-                                and p.proname = 'tg_reviewed_child_lock'
-                                and pg_get_triggerdef(t.oid)
-                                    like '%''' || src.relname || ':' || a.attname || '''%')),
-          null::text,
-          'every cascade pair is named in its parent''s guard, not just any guard');
 
 select * from finish();
 rollback;

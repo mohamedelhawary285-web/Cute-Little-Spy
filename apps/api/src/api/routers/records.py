@@ -24,7 +24,6 @@ publish one useless operation (see `market_data.py`'s module docstring).
 
 import inspect
 import re
-from datetime import date
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -46,6 +45,7 @@ __all__ = ["READERS", "WRITERS", "register_crud", "router"]
 READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 WRITERS = ("owner", "admin", "analyst")
 
+Member = Annotated[TenantContext, Depends(require_role(*READERS))]
 Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
 ExpectedBase = Annotated[
     str | None,
@@ -61,7 +61,6 @@ _REQUEST_ONLY = ("expected_base_currency", "lat", "long", "reason")
 _FILTER_TYPES: dict[str, Any] = {
     "company_id": Annotated[UUID | None, Query()],
     "product_id": Annotated[UUID | None, Query()],
-    "location_id": Annotated[UUID | None, Query()],
     "region_id": Annotated[UUID | None, Query()],
     "currency": Annotated[str | None, Query(pattern=r"^[A-Z]{3}$")],
     # spec 015's foundational filters (contracts/http-api.md §3)
@@ -69,23 +68,11 @@ _FILTER_TYPES: dict[str, Any] = {
     "name": Annotated[str | None, Query(max_length=200)],
     "overall": Annotated[bool | None, Query()],
     "latest": Annotated[bool | None, Query()],
-    # spec 015 US1: revenue and sales-estimates
-    "basis": Annotated[str | None, Query(pattern=r"^(reported|estimated|observed)$")],
-    "level": Annotated[str | None, Query(pattern=r"^(company|product)$")],
-    "convertible": Annotated[bool | None, Query()],
-    "granularity": Annotated[str | None, Query(pattern=r"^(month|quarter|year)$")],
-    "period_start": Annotated[str | None, Query()],
 }
 
 #: Boolean filters that are a predicate only when TRUE: `overall=false` must
 #: mean "no filter", not "rows that are a segment".
-_FLAGS = ("overall", "latest", "convertible")
-
-#: Dimensions whose read is refused to Field Supervisors at the ROUTE as
-#: well as by RLS (contracts/http-api.md §1: "Field Supervisors are refused
-#: until their assigned areas can be enforced"). Neither layer assumes the
-#: other has checked (Principle VI).
-FIELD_SUPERVISOR_REFUSED = frozenset({"sales-estimates", "campaigns", "promotions"})
+_FLAGS = ("overall", "latest")
 
 router = APIRouter(tags=["market-data"])
 
@@ -113,53 +100,6 @@ def _values(dim: Dimension, body: Any) -> dict[str, Any]:
 
 def _expected(body: Any) -> str | None:
     return getattr(body, "expected_base_currency", None)
-
-
-#: The first months a period of each granularity may start in.
-_FIRST_MONTHS = {"month": range(1, 13), "quarter": (1, 4, 7, 10), "year": (1,)}
-
-
-def _period_filter(request: Request, filters: dict[str, Any]) -> dict[str, Any]:
-    """Turn `granularity` + `period_start` into the one label they name.
-
-    A period label (data-model §8) and a (granularity, first day) pair are the
-    same thing, so the filter is an equality on the label: no time zone is
-    involved, and a month is never matched by a quarter (research R2). The two
-    parameters go together; a date that does not start its period is refused
-    exactly as the analysis routes refuse it.
-    """
-    if "period_start" not in filters:
-        return filters
-    rest = dict(filters)
-    granularity, raw = rest.pop("granularity"), rest.pop("period_start")
-    if granularity is None and raw is None:
-        return rest
-    if granularity is None or raw is None:
-        missing = "granularity" if granularity is None else "period_start"
-        raise problem(
-            request,
-            "validation_failed",
-            errors=[{"field": missing, "code": "missing"}],
-        )
-    try:
-        start = date.fromisoformat(raw)
-    except ValueError as exc:
-        raise problem(
-            request,
-            "validation_failed",
-            errors=[{"field": "period_start", "code": "invalid"}],
-        ) from exc
-    if start.day != 1 or start.month not in _FIRST_MONTHS[granularity]:
-        raise problem(request, "analysis_period_invalid")
-    rest["period"] = (
-        f"{start.year:04d}"
-        + {
-            "month": f"-{start.month:02d}",
-            "quarter": f"-Q{(start.month + 2) // 3}",
-            "year": "",
-        }[granularity]
-    )
-    return rest
 
 
 def _declare(func: Any, extra: dict[str, Any]) -> None:
@@ -218,37 +158,6 @@ _ONE_SUBJECT = {
 }
 
 
-def _any_of_present(branches: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
-    """At least one of these keys is present and not null (`anyOf`: several may
-    be set together). The published form of a create rule, inside `allOf` for
-    the same reason as `_ONE_SUBJECT`."""
-    return {
-        "anyOf": [
-            {"required": [name], "properties": {name: {"anyOf": types}}}
-            if len(types) > 1
-            else {"required": [name], "properties": {name: types[0]}}
-            for name, types in branches.items()
-        ]
-    }
-
-
-_UUID_SCHEMA: list[dict[str, Any]] = [{"type": "string", "format": "uuid"}]
-_NUMBER_SCHEMA: list[dict[str, Any]] = [{"type": "number"}, {"type": "string"}]
-#: What a create must name at least one of (http-api.md §1, data-model §5).
-_NEEDS_ONE = {
-    "revenue": _any_of_present(
-        {"company_id": _UUID_SCHEMA, "product_id": _UUID_SCHEMA}
-    ),
-    "sales-estimates": _any_of_present(
-        {
-            "product_id": _UUID_SCHEMA,
-            "location_id": _UUID_SCHEMA,
-            "units": _NUMBER_SCHEMA,
-        }
-    ),
-}
-
-
 #: A decimal sent as a string: plain or exponent notation, as `Decimal` parses
 #: it. The precision limits are stated per field in `_DECIMAL_LIMITS`.
 _DECIMAL_TEXT = r"^-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$"
@@ -277,22 +186,16 @@ _POINT = {
 }
 
 
-def _tighten_decimals(properties: dict[str, Any], dim: Dimension) -> None:
+def _tighten_decimals(properties: dict[str, Any]) -> None:
     """Publish each decimal field's accepted string syntax and limits."""
-    limits = dict(_DECIMAL_LIMITS)
-    if dim.slug == "sales-estimates":
-        # `value` and `units` here are counts of money/units, 0 or more -- not
-        # the 0..1 market-share fraction.
-        limits["value"] = "0 or more; at most 4 decimal places and 18 digits in all."
-        limits["units"] = "0 or more; at most 4 decimal places and 18 digits in all."
-    for name, text in limits.items():
+    for name, limits in _DECIMAL_LIMITS.items():
         field = properties.get(name)
         if not field:
             continue
         for branch in field.get("anyOf", []):
             if branch.get("type") == "string":
                 branch["pattern"] = _DECIMAL_TEXT
-        field["description"] = text
+        field["description"] = limits
 
 
 def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
@@ -302,7 +205,7 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
     extra = openapi_body(model)
     schema = extra["requestBody"]["content"]["application/json"]["schema"]
     properties = schema.get("properties", {})
-    _tighten_decimals(properties, dim)
+    _tighten_decimals(properties)
     # Per operation: only what THIS write can answer.
     problems: dict[str, list[str]] = {"422": list(_WRITE_422)}
     if dim.slug != "companies":
@@ -311,16 +214,9 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         problems["422"].append("market_share_subject_invalid")
         # 0061's category check (a segment needs a company subject).
         problems["422"].append("category_requires_company")
-    if dim.slug in ("market-share", "revenue", "sales-estimates"):
-        # 0060's period-label trigger, attached to these three tables.
+    if dim.slug in ("market-share", "revenue"):
+        # 0060's period-label trigger is attached to both tables.
         problems["422"].append("period_label_invalid")
-    if dim.slug == "sales-estimates":
-        # 0063's detail check, and its two cross-company keys.
-        problems["422"].append("sales_detail_required")
-        problems["422"].append("company_mismatch")
-    if dim.slug == "revenue":
-        # 0062's product/company pair check.
-        problems["422"].append("company_mismatch")
     if dim.slug == "companies":
         # companies_own_unique_per_tenant, on create or kind -> own.
         problems["409"] = ["own_company_exists"]
@@ -353,8 +249,6 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
                 "Exactly one subject must be set on the row AFTER the patch "
                 "(market_share_subject_invalid otherwise)."
             )
-    if create and dim.slug in _NEEDS_ONE:
-        schema.setdefault("allOf", []).append(_NEEDS_ONE[dim.slug])
     if not create and not dim.fx:
         # spec 005 T022: an `approved` target routes through the
         # approved-edit policies, so the edit can also answer the
@@ -387,14 +281,6 @@ def register_crud(
     item = f"{path}/{{{id_param}}}"
     ident = {id_param: UUID}
     added: list[str] = []
-    # A Field Supervisor is refused the three sales/campaign dimensions even on
-    # a read, by the route's own gate (see FIELD_SUPERVISOR_REFUSED).
-    reader_roles = (
-        tuple(r for r in READERS if r != "field_supervisor")
-        if dim.slug in FIELD_SUPERVISOR_REFUSED
-        else READERS
-    )
-    reader_gate = require_role(*reader_roles)
 
     def add(func: Any, route: str, method: str, **kw: Any) -> None:
         contract("stable")(func)
@@ -408,7 +294,7 @@ def register_crud(
 
         async def list_rows(
             request: Request,
-            tenant: Annotated[TenantContext, Depends(reader_gate)],
+            tenant: Member,
             approved_only: Annotated[bool, Query()] = False,
             cursor: Cursor = None,
             limit: Limit = DEFAULT_LIMIT,
@@ -418,7 +304,6 @@ def register_crud(
             for flag in _FLAGS:
                 if flag in filters and not filters[flag]:
                     filters[flag] = None
-            filters = _period_filter(request, filters)
             after = decode_cursor(request, cursor) if cursor is not None else None
             rows = await service(request, tenant).page(
                 dim, filters, after=after, limit=limit, approved_only=approved_only
@@ -436,12 +321,6 @@ def register_crud(
                 body["total"] = await service(request, tenant).count(
                     dim, filters, approved_only=True
                 )
-            if dim.base_view is not None:
-                # FR-015: the approved rows that could not be converted are
-                # counted, never shown as a zero base amount.
-                body["unconvertible"] = await service(
-                    request, tenant
-                ).count_unconvertible(dim, filters)
             return body
 
         # Exactly the dimension's T042 parameters, and no other.
@@ -453,17 +332,10 @@ def register_crud(
             "GET",
             response_model=models.page,
             summary=f"List {dim.slug}",
-            openapi_extra=(
-                {"x-problems": {"422": ["analysis_period_invalid"]}}
-                if "period_start" in dim.filters
-                else None
-            ),
         )
 
         async def read_row(
-            request: Request,
-            tenant: Annotated[TenantContext, Depends(reader_gate)],
-            **kw: Any,
+            request: Request, tenant: Member, **kw: Any
         ) -> dict[str, Any]:
             return out(dim, await service(request, tenant).get(dim, kw[id_param]))
 

@@ -46,8 +46,7 @@ CONTRACTS = Path(__file__).resolve().parents[4] / "contracts"
 #: fresh draft is invisible there; the editing surface is `review_state=any`.
 EDITING = {"prices": {"review_state": "any"}, "locations": {"review_state": "any"}}
 PAGED = tuple(r for r in RESOURCES if r not in EDITING)
-#: Rows whose create body names a product, so another product is another
-#: company -- the company filter must exclude it.
+#: Rows whose `company_id` filter resolves through `products.company_id`.
 THROUGH_PRODUCT = {
     "features",
     "revenue",
@@ -298,21 +297,7 @@ async def _alt_parents(w: dict) -> dict[str, Any]:
         f"alt-child-{tag}",
         region,
     )
-    location = await op.fetchval(
-        "insert into public.locations (tenant_id, region_id, company_id, name,"
-        " country, method) values ($1, $2, $3, $4, 'SA', 'manual') returning id",
-        a,
-        region,
-        company,
-        f"alt-loc-{tag}",
-    )
-    return {
-        "company": company,
-        "product": product,
-        "region": region,
-        "child": child,
-        "location": location,
-    }
+    return {"company": company, "product": product, "region": region, "child": child}
 
 
 async def _ids(api, h, res: str, params: dict[str, Any]) -> list[str]:
@@ -328,7 +313,7 @@ async def test_declared_filters_narrow_and_undeclared_are_ignored(
     w, h = md_world, md_world["h"]["analyst"]
     alt = await _alt_parents(w)
     q = EDITING.get(res, {})
-    mine_refs = {k: w["refs"][k] for k in ("company", "product", "region", "location")}
+    mine_refs = {k: w["refs"][k] for k in ("company", "product", "region")}
     for param, kind in FILTERS[res].items():
         sub = {"subject": kind} if res == "market-share" else {}
         mine_with, other_with = mine_refs, {**mine_refs, kind: alt.get(kind)}
@@ -340,16 +325,6 @@ async def test_declared_filters_narrow_and_undeclared_are_ignored(
             # "`region_id` **plus its descendants** via `app.region_descendants`"
             mine_with = {**mine_refs, "region": alt["child"]}
             other_with, value = mine_refs, alt["region"]
-        elif res == "sales-estimates":
-            # Its body names the company, the product AND the branch, and the
-            # database refuses any pair that disagree: the other row moves
-            # all three (they all belong to the alt company).
-            other_with = {
-                **mine_refs,
-                "company": alt["company"],
-                "product": alt["product"],
-                "location": alt["location"],
-            }
         elif kind == "company" and res in THROUGH_PRODUCT:
             # "`company_id` through the row's product (`products.company_id`)"
             other_with = {**mine_refs, "product": alt["product"]}

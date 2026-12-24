@@ -96,7 +96,7 @@ select is((select count(*) from information_schema.column_privileges
             where table_schema = 'public'
               and table_name in ('companies','products','features','prices','revenue',
                                  'market_share','reviews','messaging','headcount',
-                                 'locations','store_images','fx_rates','sales_estimates')
+                                 'locations','store_images','fx_rates')
               and column_name = 'review_state'
               and grantee in ('anon','authenticated','service_role')
               and privilege_type in ('INSERT','UPDATE')),

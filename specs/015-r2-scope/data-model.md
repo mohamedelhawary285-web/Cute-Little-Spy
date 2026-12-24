@@ -51,7 +51,7 @@ Every **reviewable** table also carries the provenance block of spec `004` §2 (
 
 | Field | Type | Rules |
 |---|---|---|
-| `company_id` | uuid | Required. Composite foreign key to `companies`. When `product_id` is set, must be that product's company; filled from it when omitted. Not changeable after creation |
+| `company_id` | uuid | Required. Composite foreign key to `companies`. When `product_id` is set, must be that product's company; filled from it when omitted |
 | `product_id` | uuid | Becomes nullable. Null means a company-level figure |
 | `basis` | `app.figure_basis` | Required, default `estimated` |
 | `period` | text | New or changed values must be a period label (§8) |

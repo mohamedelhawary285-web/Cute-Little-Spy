@@ -55,7 +55,6 @@ GET /analysis/dashboard/executive
 # 2.10 Market data - spec 004 (promoted 2026-12-17, T035): twelve resources
 # (the eleven dimensions + companies) x five operations. The review-lifecycle
 # routes of spec 005 stay `draft` -- see contracts/CHANGELOG.md.
-# spec 015 T029 adds sales-estimates (the twelfth dimension) below.
 GET /companies
 POST /companies
 GET /companies/{id}
@@ -111,11 +110,6 @@ POST /reviews
 GET /reviews/{id}
 PATCH /reviews/{id}
 DELETE /reviews/{id}
-GET /sales-estimates
-POST /sales-estimates
-GET /sales-estimates/{id}
-PATCH /sales-estimates/{id}
-DELETE /sales-estimates/{id}
 GET /store-images
 POST /store-images
 GET /store-images/{id}

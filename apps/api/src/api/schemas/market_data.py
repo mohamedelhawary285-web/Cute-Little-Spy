@@ -87,11 +87,6 @@ Rate = Annotated[Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_fini
 Share = Annotated[
     Decimal, Field(ge=0, le=1, allow_inf_nan=False), AfterValidator(_finite)
 ]
-#: A sales value or unit count: 0 or more, at most 4 decimals / 18 digits (0063).
-SalesNumber = Annotated[
-    Decimal, Field(ge=0, allow_inf_nan=False), AfterValidator(_money)
-]
-Basis = Literal["reported", "estimated", "observed"]
 Confidence = Annotated[
     Decimal, Field(ge=0, le=1, decimal_places=2, allow_inf_nan=False)
 ]
@@ -142,23 +137,10 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "category_id": (UUID, "null"),
     },
     "revenue": {
-        "company_id": (UUID, "null"),
-        "product_id": (UUID, "null"),
+        "product_id": (UUID, "req"),
         "amount": (Money, "req"),
         "currency": (Currency, "req"),
         "period": (Text, "req"),
-        # The database default is `estimated`; an explicit null is refused.
-        "basis": (Basis, "dflt"),
-    },
-    "sales-estimates": {
-        "company_id": (UUID, "req"),
-        "product_id": (UUID, "null"),
-        "location_id": (UUID, "null"),
-        "period": (Text, "req"),
-        "value": (SalesNumber, "req"),
-        "currency": (Currency, "req"),
-        "units": (SalesNumber, "null"),
-        "basis": (Basis, "req"),
     },
     "reviews": {
         "product_id": (UUID, "req"),
@@ -246,23 +228,6 @@ class _GeoBody(_Body):
         return self
 
 
-class _RevenueCreate(_Body):
-    """A revenue figure names a company or a product (http-api.md §1).
-
-    The trigger fills company_id from the product, and a company-level figure
-    names only a company -- so at least one of the two must be given.
-    """
-
-    @model_validator(mode="after")
-    def _company_or_product(self) -> _RevenueCreate:
-        if (
-            getattr(self, "company_id", None) is None
-            and getattr(self, "product_id", None) is None
-        ):
-            raise ValueError("company_id or product_id is required")
-        return self
-
-
 def _field(tp: Any, kind: Kind, *, update: bool) -> tuple[Any, Any]:
     if kind == "null":
         return (tp | None, None)
@@ -288,8 +253,6 @@ def _build_in(dim: Dimension, *, update: bool) -> type[BaseModel]:
         fields["lat"] = (Latitude | None, None)
         fields["long"] = (Longitude | None, None)
         base = _GeoBody
-    elif not update and dim.slug == "revenue":
-        base = _RevenueCreate
     if dim.fx:
         # Request-only, never a column: handed to the 0055 trigger.
         fields["expected_base_currency"] = (Currency | None, None)
@@ -325,10 +288,6 @@ def _build_out(dim: Dimension) -> type[BaseModel]:
         # setdefault: a read-only name that also has an entry in _FIELDS keeps
         # its real type (a market share's category_id is a UUID, not a string).
         fields.setdefault(name, (str | None, ...))
-    if dim.base_view is not None:
-        # The approved base-currency amount, or null (not approved, or no rate
-        # at the period's last day). Read-only: computed by the repository.
-        fields["base_amount"] = (str | None, ...)
     fields.update(
         review_state=(str, ...),
         method=(str, ...),
@@ -363,19 +322,13 @@ class DimensionModels:
         self.create = _build_in(dim, update=False)
         self.update = _build_in(dim, update=True)
         self.out = _build_out(dim)
-        page_fields: dict[str, Any] = {
-            "items": (list[self.out], ...),  # type: ignore[name-defined]
+        self.page = create_model(
+            f"{dim.entity}Page",
+            __base__=MarketPage,
+            items=(list[self.out], ...),  # type: ignore[name-defined]
             # Required and nullable (http-api §1: present on every page, null
             # on the last), as the foundation `Page` declares it.
-            "next_cursor": (str | None, ...),
-        }
-        if dim.base_view is not None:
-            # The rows the filters matched that are approved but could not be
-            # converted (no rate at the period's last day) -- a count, never a
-            # zero substituted for their base amount (FR-015).
-            page_fields["unconvertible"] = (int, ...)
-        self.page = create_model(
-            f"{dim.entity}Page", __base__=MarketPage, **page_fields
+            next_cursor=(str | None, ...),
         )
 
 
@@ -399,11 +352,7 @@ class ProductCategoryPage(BaseModel):
 def out(dim: Dimension, row: Any) -> dict[str, Any]:
     """A row as the response body: decimals as fixed-point strings,
     timestamps as ISO-8601 Z, `geom` as `{lat, long}`."""
-    keys = [
-        *dim.columns,
-        *(("lat", "long") if dim.geo else ()),
-        *(("base_amount",) if dim.base_view is not None else ()),
-    ]
+    keys = [*dim.columns, *(("lat", "long") if dim.geo else ())]
     body: dict[str, Any] = {}
     for key in keys:
         value = row[key]
