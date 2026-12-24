@@ -15,7 +15,7 @@
 --     used only by an unapproved share.
 
 begin;
-select plan(21);
+select plan(25);
 
 select tests.create_user('own@ms.example')  as owner  \gset
 select tests.create_user('view@ms.example') as viewer \gset
@@ -171,16 +171,46 @@ select is((app.analysis_comparison(:'acme', :'f_all'::jsonb)
           'while the comparison still counts overall shares only');
 
 -- ---------------------------------------------------------------------------
--- 8c. tenant-wide dependencies match contracts/sql-interface.md section 3
+-- 8c. nothing of the parked views is left (T089, D68)
 -- ---------------------------------------------------------------------------
-select is((select count(*) from app.analysis_dep_pairs('market_share', :'f_all'::jsonb)
-            where company_id is null),
+-- Exact sets, not a list of banned names: any value added without a table or
+-- an aggregate behind it fails here, whatever it is called.
+select enum_has_labels('app', 'analysis_view_kind',
+          array['comparison', 'executive_dashboard'],
+          'the only saved views are the comparison and the dashboard');
+select enum_has_labels('app', 'analysis_dimension',
+          array['company', 'product', 'feature', 'product_feature',
+                'price', 'market_share', 'location', 'fx_rate'],
+          'and a saved view depends only on what those two read');
+select is((select count(*) from pg_catalog.pg_type t
+             join pg_catalog.pg_namespace n on n.oid = t.typnamespace
+            where n.nspname = 'app' and t.typname like 'figure%'),
           0::bigint,
-          'market_share has no tenant-wide dependency');
-select is((select count(*) from app.analysis_dep_pairs('branch_map', :'f_all'::jsonb)
-            where company_id is null),
-          0::bigint,
-          'nor does branch_map');
+          'the type for how a revenue figure was obtained is gone');
+select enum_has_labels('app', 'promotion_mechanic',
+          array['discount', 'bundle', 'gift', 'other'],
+          'the promotion types of US2 stay');
+-- Every aggregate the dispatcher can name must exist. It runs the name through
+-- EXECUTE, so a missing function would otherwise be found only by a user.
+select is(
+  (select count(*)
+     from (select distinct m[1] as fn
+             from pg_catalog.pg_proc p,
+                  pg_catalog.regexp_matches(p.prosrc, 'app\.analysis_[a-z_]+', 'g') as m
+            where p.oid = 'app.analysis_compute(uuid,app.analysis_view_kind,jsonb)'::regprocedure) x
+    where not exists (
+      select 1 from pg_catalog.pg_proc f
+        join pg_catalog.pg_namespace n on n.oid = f.pronamespace
+       where n.nspname || '.' || f.proname = x.fn)),
+  0::bigint,
+  'analysis_compute names no aggregate that does not exist');
+-- Our own company's rows still come from the same dependency table.
+select is(
+  (select count(*) from app.analysis_dep_pairs('executive_dashboard',
+     pg_catalog.jsonb_build_object('competitor_ids',
+       pg_catalog.jsonb_build_array(:'own_co'))) where company_id = :'own_co'),
+  6::bigint,
+  'the dashboard keeps its six per-company dependencies');
 
 -- ---------------------------------------------------------------------------
 -- 9-11. the fallback: no segment share, the overall share labelled as such

@@ -1,13 +1,14 @@
 -- pgTAP: period labels -- spec 015 T005, research R2, data-model.md §8.
 --
 -- `app.period_label_range` is the single definition of what a period label is
--- (`YYYY`, `YYYY-Q1..4`, `YYYY-01..12`), and a trigger on market_share and
--- revenue validates NEW or CHANGED values only. A trigger rather than a CHECK
+-- (`YYYY`, `YYYY-Q1..4`, `YYYY-01..12`), and a trigger on market_share
+-- validates NEW or CHANGED values only. `revenue` is parked (D68, A35) and
+-- carries no such trigger: it stays as spec 004 made it. A trigger rather than a CHECK
 -- is the point: an old row whose label does not fit must still move through
 -- review, because rewriting old values would be guessing.
 
 begin;
-select plan(18);
+select plan(19);
 
 select tests.create_user('own@pl.example') as owner \gset
 select tests.create_tenant('pl-acme') as acme \gset
@@ -22,7 +23,7 @@ insert into public.products (tenant_id, company_id, sku, name, method)
 select id as product from public.products where tenant_id = :'acme' \gset
 
 -- ---------------------------------------------------------------------------
--- 1-4. the three label shapes are accepted, on each table that carries one
+-- 1-3. the three label shapes are accepted on market_share
 -- ---------------------------------------------------------------------------
 select lives_ok(
   format($$insert into public.market_share (tenant_id, value, period, subject_company_id, method)
@@ -36,33 +37,41 @@ select lives_ok(
   format($$insert into public.market_share (tenant_id, value, period, subject_company_id, method)
           values (%L, 0.1, '2026-01', %L, 'manual')$$, :'acme', :'company'),
   'a month label is accepted on market_share');
-select lives_ok(
-  format($$insert into public.revenue (tenant_id, product_id, amount, currency, period, method)
-          values (%L, %L, 1, 'SAR', '2026-02', 'manual')$$, :'acme', :'product'),
-  'a month label is accepted on revenue');
-
 -- ---------------------------------------------------------------------------
--- 5-8. anything else is refused, by the named 23514
+-- 4-7. anything else is refused, by the named 23514
 -- ---------------------------------------------------------------------------
 select throws_ok(
   format($$insert into public.market_share (tenant_id, value, period, subject_company_id, method)
           values (%L, 0.1, 'Q1 2027', %L, 'manual')$$, :'acme', :'company'),
   '23514', null, 'a free-text period is refused on market_share (V4)');
 select throws_ok(
-  format($$insert into public.revenue (tenant_id, product_id, amount, currency, period, method)
-          values (%L, %L, 1, 'SAR', '2026-13', 'manual')$$, :'acme', :'product'),
-  '23514', null, 'a thirteenth month is refused on revenue');
+  format($$insert into public.market_share (tenant_id, value, period, subject_company_id, method)
+          values (%L, 0.1, '2026-13', %L, 'manual')$$, :'acme', :'company'),
+  '23514', null, 'a thirteenth month is refused on market_share');
 select throws_ok(
   format($$insert into public.market_share (tenant_id, value, period, subject_company_id, method)
           values (%L, 0.1, '2026-Q5', %L, 'manual')$$, :'acme', :'company'),
   '23514', null, 'a fifth quarter is refused on market_share');
 select throws_ok(
-  format($$insert into public.revenue (tenant_id, product_id, amount, currency, period, method)
-          values (%L, %L, 1, 'SAR', '2026-1', 'manual')$$, :'acme', :'product'),
-  '23514', null, 'an unpadded month is refused on revenue');
+  format($$insert into public.market_share (tenant_id, value, period, subject_company_id, method)
+          values (%L, 0.1, '2026-1', %L, 'manual')$$, :'acme', :'company'),
+  '23514', null, 'an unpadded month is refused on market_share');
 
 -- ---------------------------------------------------------------------------
--- 9-12. app.period_label_range: the date range, or null for non-labels
+-- 8-9. the parked table is left exactly as spec 004 made it (T089)
+-- ---------------------------------------------------------------------------
+select lives_ok(
+  format($$insert into public.revenue (tenant_id, product_id, amount, currency, period, method)
+          values (%L, %L, 1, 'SAR', 'Q1 2027', 'manual')$$, :'acme', :'product'),
+  'the parked revenue table still takes free text as its period');
+select results_eq(
+  $$select tgrelid::regclass::text from pg_catalog.pg_trigger
+     where tgfoid = 'app.tg_period_label_valid()'::regprocedure and not tgisinternal$$,
+  $$values ('market_share')$$,
+  'only market_share carries the period-label trigger');
+
+-- ---------------------------------------------------------------------------
+-- 10-16. app.period_label_range: the date range, or null for non-labels
 -- ---------------------------------------------------------------------------
 select is(app.period_label_range('2026'), '[2026-01-01,2027-01-01)'::daterange,
           'a year label spans the calendar year');
@@ -88,7 +97,7 @@ select throws_ok(
   'and the trigger refuses it with its named 23514');
 
 -- ---------------------------------------------------------------------------
--- 13-14. an unchanged old value still moves through review; a change to it is
+-- 18-19. an unchanged old value still moves through review; a change to it is
 -- checked.
 -- ---------------------------------------------------------------------------
 -- A legacy row is simulated by disabling the guard for one insert -- exactly
