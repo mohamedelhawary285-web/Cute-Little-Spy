@@ -189,9 +189,9 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     const query = dashboardQuery([competitorA, competitorB])
     await openFigures(page, `/${locale}/app?${query}`)
 
-    // The control's options are the companies the live API returned, by name.
+    // "Select all", then the companies the live API returned, by name.
     const options = page.locator('form fieldset').first().getByRole('checkbox')
-    await expect(options).toHaveCount(2)
+    await expect(options).toHaveCount(3)
     await expect(page.getByRole('checkbox', { name: 'Competitor A' })).toBeChecked()
     await expect(page.getByRole('checkbox', { name: 'Competitor B' })).toBeChecked()
     // Own company is not selectable as a competitor.
@@ -237,7 +237,7 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     await expect(async () => {
       await page.goto(`/${locale}/app/comparison?${query}`)
       await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
-      await expect(page.getByText('Competitor B').first()).toBeVisible()
+      await expect(page.getByRole('main').getByText('Competitor B').first()).toBeVisible()
     }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
 
     await expect(
@@ -246,23 +246,23 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     await expect(page.getByRole('heading', { name: /Prices|الأسعار/i })).toBeVisible()
 
     // Both selected competitors and our own company appear in the figures.
-    await expect(page.getByText('Acme Retail Co').first()).toBeVisible()
-    await expect(page.getByText('Competitor A').first()).toBeVisible()
-    await expect(page.getByText('Competitor B').first()).toBeVisible()
+    await expect(page.getByRole('main').getByText('Acme Retail Co').first()).toBeVisible()
+    await expect(page.getByRole('main').getByText('Competitor A').first()).toBeVisible()
+    await expect(page.getByRole('main').getByText('Competitor B').first()).toBeVisible()
   })
 
-  test('cold comparison route without a competitor answers the contract refusal', async ({
-    page
-  }, testInfo) => {
+  test('comparison without a competitor asks for one', async ({ page }, testInfo) => {
     const locale = testInfo.project.name as 'en' | 'ar'
     // No competitor_ids: `/analysis/comparison` refuses with
-    // `comparison_no_competitors` (contract §6). The screen must say so rather
-    // than render an empty matrix as if the tenant had no data. The period is
+    // `comparison_no_competitors` (contract §6). The screen must ask for one
+    // (US9 sc.7), neither failing nor showing an empty matrix. The period is
     // pinned even here: an unpinned URL defaults to the current month, so the
     // request this test makes would silently change with the calendar.
     await page.goto(`/${locale}/app/comparison?${dashboardQuery([])}`)
 
-    await expect(page.getByRole('main').getByRole('alert')).toBeVisible()
-    await expect(page.getByText(/could not be loaded|تحميل المقارنة/i)).toBeVisible()
+    await expect(
+      page.getByText(/Select at least one competitor|اختر منافسًا واحدًا على الأقل/)
+    ).toBeVisible()
+    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
   })
 })

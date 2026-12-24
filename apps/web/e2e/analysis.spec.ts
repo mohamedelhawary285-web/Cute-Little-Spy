@@ -89,7 +89,8 @@ test.describe('US9 - the comparison', () => {
 
     const headers = page.locator('table').first().getByRole('columnheader')
     await expect(headers).toHaveCount(5) // feature + our company + the three chosen
-    await expect(page.getByText('Epsilon')).toHaveCount(0)
+    // Inside the page: the navigation lists every company we follow.
+    await expect(page.locator('main').getByText('Epsilon')).toHaveCount(0)
   })
 
   test('sc.2: not known is visibly distinct from does not hold', async ({ page }, testInfo) => {

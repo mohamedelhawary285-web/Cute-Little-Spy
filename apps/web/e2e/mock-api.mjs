@@ -1,5 +1,7 @@
 import http from 'node:http'
 
+import { answerRecords } from './mock-records.mjs'
+
 const PORT = 4010
 
 /**
@@ -202,23 +204,24 @@ function problem(res, status, slug, title) {
 }
 
 function send(res, status, body) {
+  if (status === 204) return res.writeHead(204).end()
   const json = JSON.stringify(body)
   res.writeHead(status, {
     'content-type': status >= 400 ? 'application/problem+json' : 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(json),
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization,content-type,x-tenant-id',
-    'access-control-allow-methods': 'GET,POST,OPTIONS'
+    'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS'
   })
   res.end(json)
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': 'authorization,content-type,x-tenant-id',
-      'access-control-allow-methods': 'GET,POST,OPTIONS'
+      'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS'
     })
     return res.end()
   }
@@ -256,6 +259,20 @@ const server = http.createServer((req, res) => {
       ],
       next_cursor: null
     })
+  }
+
+  // spec 015 US12: companies, products and prices.
+  let text = ''
+  for await (const chunk of req) text += chunk
+  const answer = answerRecords(
+    req.method,
+    url,
+    String(req.headers['x-tenant-id'] ?? ''),
+    text ? JSON.parse(text) : {}
+  )
+  if (answer) {
+    const [status, body] = answer
+    return status >= 400 ? problem(res, status, body, body) : send(res, status, body)
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

@@ -1,22 +1,24 @@
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { setRequestLocale } from 'next-intl/server'
 
 import { Logo } from '@/components/brand/logo'
-import { Link } from '@/i18n/navigation'
+import { AppNav } from '@/components/shell/app-nav'
+import { getCompanies } from '@/lib/records/server'
 
-/** The app header, on every signed-in page: the still logo, which leads home. */
+/** Every signed-in page: the navigation, then the page. */
 export default async function AppLayout({ children, params }: LayoutProps<'/[locale]/app'>) {
   const { locale } = await params
   setRequestLocale(locale)
-  const t = await getTranslations({ locale, namespace: 'Shell' })
 
   return (
-    <>
-      <header className="flex bg-muted">
-        <Link href="/app" aria-label={t('home')} className="block bg-logo-tile px-lg py-sm">
-          <Logo name={null} />
-        </Link>
-      </header>
-      {children}
-    </>
+    <div className="min-h-dvh lg:flex lg:items-stretch">
+      <AppNav
+        companies={await getCompanies()}
+        logo={{
+          phone: <Logo name={null} className="h-10 w-28" />,
+          rail: <Logo name={null} />
+        }}
+      />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
   )
 }

@@ -1,0 +1,80 @@
+/**
+ * Amounts, dates and price changes as text (spec 015 US12).
+ *
+ * Amounts arrive as decimal strings and stay strings: a JavaScript number
+ * cannot hold the 18 digits the API accepts. Numbers are always in Open Sans,
+ * so Arabic uses Latin digits too (ui-contract §4), and every date is
+ * Gregorian.
+ */
+
+const tag = (locale: string) => `${locale === 'en' ? 'en-GB' : locale}-u-ca-gregory-nu-latn`
+
+function decimalsOf(currency: string): number {
+  return (
+    new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+      .minimumFractionDigits ?? 2
+  )
+}
+
+export function formatAmount(locale: string, amount: string, currency: string): string {
+  const least = decimalsOf(currency)
+  return new Intl.NumberFormat(tag(locale), {
+    minimumFractionDigits: least,
+    maximumFractionDigits: Math.max(least, 4)
+  }).format(amount as Intl.StringNumericLiteral)
+}
+
+/** A plain date, read and written in UTC so it cannot become the day before. */
+export function formatDay(locale: string, day: string): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(`${day}T00:00:00Z`))
+}
+
+export function formatMonth(locale: string, time: number): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(time))
+}
+
+/** Today's date in a timezone, as `YYYY-MM-DD`. */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(now)
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+export type Change = { direction: 'up' | 'down' | 'same'; amount: string; pct: string | null }
+
+/** Null when no change was calculated: a first price, or two currencies. */
+export function changeOf(row: { change: string | null; change_pct: string | null }): Change | null {
+  if (row.change === null) return null
+  const value = Number(row.change)
+  return {
+    direction: value > 0 ? 'up' : value < 0 ? 'down' : 'same',
+    amount: row.change.replace(/^-/, ''),
+    pct: row.change_pct?.replace(/^-/, '') ?? null
+  }
+}
+
+/** The end of the change line: the largest change shown, up to the next 5%. */
+export function scaleFor(percentages: ReadonlyArray<string | null>): number {
+  const largest = Math.max(0, ...percentages.map((p) => Math.abs(Number(p ?? 0))))
+  return Math.max(5, Math.ceil(largest / 5) * 5)
+}
+
+/** Where a change is drawn, in percent of the line, whose middle is no change. */
+export function barFor(pct: string, scale: number): { from: number; to: number } {
+  const end = Math.round((50 + (Number(pct) / scale) * 50) * 100) / 100
+  return { from: Math.min(50, end), to: Math.max(50, end) }
+}

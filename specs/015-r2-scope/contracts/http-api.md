@@ -12,8 +12,8 @@ Every route needs `Authorization` and `X-Tenant-Id`. Errors are problem+json (sp
 
 | Operation | Roles | Notes |
 |---|---|---|
-| `GET /product-prices` | Every member | One row per product: `{product, current, previous, change, change_pct, awaiting_review}`. Filters: `company_id` (required), `category_id`, `q`, `change` (`up`, `down`, `none`), `limit`, `cursor`. Returns `total` |
-| `GET /products/{id}/price-history` | Every member | Approved prices, newest first, each with `change`, `change_pct`, `source_kind` and `source_locator`. `limit`, `cursor` |
+| `GET /product-prices` | Every member | One row per product: `{product, current, previous, change, change_pct, awaiting_review}`. Filters: `company_id` (required), `category_id`, `q` (name or product code), `change` (`up`, `down`, `none`; `none` is every product whose price neither rose nor fell), `limit`, `cursor`. Returns `total` |
+| `GET /products/{id}/price-history` | Every member | Approved prices, newest first, each with `change`, `change_pct`, `source_kind`, `source_locator`, `is_current` and `upcoming`. Of two prices with one start date, the one recorded last is current. `limit`, `cursor` |
 | `POST`, `PATCH`, `DELETE` on `/products` and `/prices` | Editors | Exist. `/prices` gains `source_kind` |
 
 `current` is `null` when there is no approved price. `change` is `null` for a first price and across currencies. `awaiting_review` is `true` when the product has a submitted or draft price, and is always `false` for a Viewer or Field Supervisor.

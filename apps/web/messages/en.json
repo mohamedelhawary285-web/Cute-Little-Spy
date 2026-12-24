@@ -9,7 +9,18 @@
     "scaffoldNotice": "This is the Phase 0 application scaffold. Screens arrive with the app-shell specification."
   },
   "Shell": {
-    "home": "LCCS, home"
+    "home": "LCCS, home",
+    "main": "Main",
+    "menu": "Menu",
+    "dashboard": "Dashboard",
+    "comparison": "Comparison",
+    "ourCompany": "Our company",
+    "youFollow": "You follow",
+    "switchCompany": "Open another company",
+    "otherLanguage": "العربية",
+    "tabs": {
+      "products": "Products and prices"
+    }
   },
   "States": {
     "loading": "Loading…",
@@ -135,5 +146,177 @@
     "freshnessCurrent": "Up to date",
     "retry": "Try again",
     "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
+  },
+  "Records": {
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "optional": "(optional)",
+    "edit": "Edit",
+    "remove": "Remove",
+    "reason": "Why you are changing it",
+    "removeReason": "Why you are removing it",
+    "approvedEdit": "This was approved, so it may go back to review when you save. Until it is approved again, the pages leave it out.",
+    "since": "since {day}",
+    "noPrice": "No price yet",
+    "state": {
+      "awaiting": "Awaiting review",
+      "draft": "Draft, not sent for review",
+      "correction_requested": "Correction requested",
+      "rejected": "Rejected"
+    },
+    "change": {
+      "up": "Up",
+      "down": "Down",
+      "same": "No change",
+      "first": "First price recorded",
+      "otherCurrency": "Was <price></price>, another currency"
+    },
+    "source": {
+      "none": "Not recorded",
+      "store_visit": "Store visit",
+      "website": "Website",
+      "campaign": "Campaign",
+      "flyer": "Flyer",
+      "other": "Other"
+    },
+    "price": {
+      "add": "Add price",
+      "addTo": "to {product}",
+      "editTitle": "Edit price",
+      "save": "Save price",
+      "amount": "Price",
+      "currency": "Currency",
+      "since": "Price since",
+      "seen": "Where you saw it",
+      "note": "Link or note",
+      "kept": "The last price, {price}, stays in the history.",
+      "saved": "Price saved. It is awaiting review.",
+      "savedNotSent": "Price saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this price?",
+      "removeText": "It leaves the history for everyone. You cannot undo this.",
+      "remove": "Remove price"
+    },
+    "product": {
+      "add": "Add product",
+      "edit": "Edit product",
+      "save": "Save product",
+      "name": "Product name",
+      "sku": "Product code",
+      "skuHint": "Any code that is different for each product, such as the one on the shelf label.",
+      "category": "Category",
+      "all": "All products of {company}",
+      "saved": "Product saved. It is awaiting review.",
+      "savedNotSent": "Product saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this product?",
+      "removeText": "Its draft prices go with it. You cannot undo this.",
+      "remove": "Remove product"
+    },
+    "list": {
+      "title": "What <name>{company}</name> sells",
+      "count": "{count, plural, =0 {No products.} one {# product.} other {# products.}}",
+      "latest": "The latest price change was on {day}.",
+      "find": "Find a product",
+      "allCategories": "All categories",
+      "change": "Price change",
+      "anyChange": "Any",
+      "changes": {
+        "up": "Went up",
+        "down": "Went down",
+        "none": "No change"
+      },
+      "show": "Show",
+      "table": "Products",
+      "columns": {
+        "name": "Product",
+        "price": "Price",
+        "change": "Change from the last price"
+      },
+      "scaleDown": "Down {pct}%",
+      "scaleUp": "Up {pct}%",
+      "empty": "No products yet",
+      "emptyEditor": "Add the first one to start following its price.",
+      "emptyReader": "They appear here once someone adds them and they are approved.",
+      "noMatch": "No product matches",
+      "noMatchText": "Try another word, or show all products.",
+      "showAll": "Show all products",
+      "pages": "Pages",
+      "firstPage": "First page",
+      "nextPage": "Next page"
+    },
+    "history": {
+      "heading": "Price history",
+      "note": "In {currency}. The table below has every price.",
+      "noteMixed": "Only prices in {currency}. The table below also has the ones in other currencies.",
+      "table": "Every approved price",
+      "columns": {
+        "since": "Since",
+        "price": "Price",
+        "change": "Change",
+        "seen": "Where we saw it",
+        "state": "Status"
+      },
+      "current": "Current price",
+      "startsOn": "Starts on {day}",
+      "waiting": "Not approved yet",
+      "empty": "No approved price yet",
+      "emptyEditor": "Add a price. It shows here once someone else approves it.",
+      "emptyReader": "It shows here once a price is approved."
+    },
+    "errors": {
+      "unknown": "The answer did not arrive, so this may have been saved. Close the form and check before you save again.",
+      "changed": "Someone changed or removed this first. Close the form and load the page again.",
+      "forbidden": "Your role cannot do this. An Admin can.",
+      "failed": "This was not saved. Check the fields and save again.",
+      "signedOut": "You are signed out. Sign in and save again.",
+      "productInUse": "This product has prices or other records that were reviewed, so it cannot be removed. An Admin can remove those first."
+    },
+    "page": {
+      "signedOut": "You are signed out",
+      "signedOutText": "Sign in to open this page.",
+      "forbidden": "You cannot open this page",
+      "forbiddenText": "Your role does not include it. An Admin can change that.",
+      "failed": "This page did not load",
+      "failedText": "Nothing you saved was lost.",
+      "again": "Load again",
+      "notFound": "This page does not exist",
+      "notFoundText": "The company or product may have been removed or archived.",
+      "toDashboard": "Go to the dashboard"
+    },
+    "fieldErrors": {
+      "amount": {
+        "required": "This is needed.",
+        "invalid": "Enter a price such as 44.00, with at most four decimals."
+      },
+      "currency": {
+        "required": "This is needed.",
+        "invalid": "Choose a currency."
+      },
+      "effective_from": {
+        "required": "This is needed.",
+        "invalid": "Choose the day this price started."
+      },
+      "source_locator": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters."
+      },
+      "reason": {
+        "required": "Say why.",
+        "invalid": "Shorten this to 2000 characters."
+      },
+      "name": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters."
+      },
+      "sku": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters.",
+        "taken": "Another product of this company has this code."
+      },
+      "category": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters."
+      }
+    }
   }
 }

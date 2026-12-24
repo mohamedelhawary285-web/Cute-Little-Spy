@@ -2,7 +2,12 @@ import { expect, test, type Page } from '@playwright/test'
 
 const routes = [
   { name: 'dashboard', path: '/app' },
-  { name: 'comparison', path: '/app/comparison' }
+  { name: 'comparison', path: '/app/comparison' },
+  { name: 'products', path: '/app/competitors/22222222-2222-2222-2222-222222222222/products' },
+  {
+    name: 'product',
+    path: '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001'
+  }
 ]
 
 const themes = ['dark', 'light'] as const
@@ -44,7 +49,14 @@ const ENGLISH_UI = [
   'We lead',
   'We lag',
   'Level',
-  'Select all competitors'
+  'Select all competitors',
+  'First price recorded',
+  'No price yet',
+  'Add price',
+  'Add product',
+  'Price history',
+  'Store visit',
+  'since'
 ]
 
 /** A label is clipped when its own box hides its content (overflow hidden or
@@ -57,6 +69,8 @@ async function assertNoClippedLabels(page: Page) {
       const style = getComputedStyle(el)
       if (style.display === 'none' || style.visibility === 'hidden') continue
       if (!el.textContent?.trim()) continue
+      // Text for screen readers only is hidden on purpose (Tailwind's sr-only).
+      if (el.closest('.sr-only') && style.position !== 'static') continue
       const hides = (axis: 'X' | 'Y') =>
         ['hidden', 'clip'].includes(axis === 'X' ? style.overflowX : style.overflowY)
       const clippedX =
@@ -209,6 +223,9 @@ for (const route of routes) {
       await expect(page).toHaveScreenshot(`${route.name}-${locale}-${theme}.png`, {
         fullPage: true,
         animations: 'disabled',
+        // The price history is drawn on to today, so its picture changes daily.
+        // products.spec.ts checks what it shows.
+        mask: [page.locator('figure.price-history')],
         maxDiffPixelRatio: 0.02,
         // Headroom, not a retry in disguise. e2e/global-setup.ts removes the
         // cold compile that caused this to flake, but these are FULL-PAGE

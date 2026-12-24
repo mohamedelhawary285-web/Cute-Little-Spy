@@ -20,7 +20,7 @@ All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design t
 ## 2. Every page
 
 1. Missing data names what is missing and offers the action that supplies it. Never a zero.
-2. A record awaiting review is labelled for editors and hidden from others.
+2. A record awaiting review is labelled for editors and hidden from others. Saving a record also sends it for review. If only the sending fails, the page says the record is still a draft.
 3. Every chart and map has a table or list with the same values.
 4. Every state is designed: loading, empty, error, conflict and refused.
 5. Up and down use a word and an arrow, not colour alone.

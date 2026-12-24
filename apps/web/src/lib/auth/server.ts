@@ -54,6 +54,9 @@ export async function getServerApiContext(): Promise<ServerApiContext | null> {
   // `next dev` instead. If the bypass stops working, check that first: it is
   // the guard doing its job, not a broken test.
   if (process.env.E2E_AUTH_BYPASS === '1' && process.env.NODE_ENV !== 'production') {
+    // The tenant comes from the same cookie as below, so a test can choose its
+    // own; the mock API keeps one copy of its records per tenant.
+    const chosen = (await cookies()).get('active-tenant')?.value
     return {
       // The token is OVERRIDABLE, because the literal below only satisfies
       // the mock API. The real API verifies the signature (RS256 or ES256) against the project JWKS
@@ -62,7 +65,8 @@ export async function getServerApiContext(): Promise<ServerApiContext | null> {
       // a short-lived token it minted for a seeded user. It is read behind
       // the same bypass guard, so this adds no path a deployment can reach.
       getAccessToken: async () => process.env.E2E_ACCESS_TOKEN ?? 'e2e-test-token',
-      getTenantId: () => process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'
+      getTenantId: () =>
+        chosen ?? process.env.E2E_TENANT_ID ?? '00000000-0000-0000-0000-000000000001'
     }
   }
 
