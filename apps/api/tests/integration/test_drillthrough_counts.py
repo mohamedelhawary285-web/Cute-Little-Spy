@@ -251,7 +251,6 @@ def test_figure_keys_map_to_real_spec_004_dimension_slugs():
         "features",
         "prices",
         "market-share",
-        "revenue",
         "reviews",
         "messaging",
         "headcount",

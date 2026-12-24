@@ -10,7 +10,7 @@ Entry numbers are kept. R3 to R5, R7 to R9 and R12 (old form) supported parked o
 
 ## R2 — Period labels get one format (built)
 
-`YYYY`, `YYYY-Qn` or `YYYY-MM`, checked by a trigger on `market_share`. T089 removes the same trigger from `revenue`, so that table stays as it is on `main`.
+`YYYY`, `YYYY-Qn` or `YYYY-MM`, checked by a trigger on `market_share`. T089 removes the same trigger from `revenue`, so that table stays as it is on `main`: parked, unused and without API routes (A35).
 
 ## R6 — Live reads, not snapshots (changed 2026-12-24)
 
@@ -66,7 +66,7 @@ Someone who edits a pending record can still approve it, because `app.transition
 
 ## R17 — Uploading a picture
 
-**Decision (needs D70)**: A private Supabase Storage bucket, `market-images`. The file goes through our API, which checks the size, reads the content to confirm JPEG, PNG or WebP, writes a clean copy without hidden data such as GPS, and stores it. Users read it through an address that expires after 10 minutes.
+**Decision (D70, accepted)**: A private Supabase Storage bucket, `market-images`. The file goes through our API, which checks the size, reads the content to confirm JPEG, PNG or WebP, writes a clean copy without hidden data such as GPS, and stores it. Users read it through an address that expires after 10 minutes. Field-operation photos are a separate rule: they go in `field-photos` and **keep** their GPS, because nearest-store matching (P2.5) reads it, so the cleaning step belongs to this upload route and must not become a shared step for every image.
 
 **Rationale**: Phone photos often carry the exact place and time they were taken. Going through the API means an unchecked file is never stored.
 

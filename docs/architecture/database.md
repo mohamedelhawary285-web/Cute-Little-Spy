@@ -39,7 +39,8 @@ Rules that apply to every tenant-owned table, without exception:
 | `products` | name_en/ar, category, sku, status |
 | `features` | **per-product** feature records: one row per feature of one product, carrying its own `review_state`, `method`, `confidence` and provenance. `product_id` is `NOT NULL` with a composite FK to `products`, so a feature is **company-scoped by construction** (through its product), and a feature's identity *across* companies is its `name` — which is how the comparison matrix builds its rows (`0036_analysis_aggregates.sql:133-142`). **Corrected 2026-12-12:** this row previously read "`features`, `product_features` | tenant feature dictionary + per-product values". **`product_features` does not exist** — there is one table, not two — and `features` is the per-product one, not a tenant dictionary. A tenant-wide feature dictionary is **anticipated but unbuilt**: the `app.analysis_dimension` enum reserves a `feature` value for it (see `A26`) |
 | `prices` | amount, currency, channel, region_id, observed_on, is_promotion |
-| `market_share`, `revenue` | segment/period/share%; amount/period/basis |
+| `market_share` | segment/period/share% |
+| `revenue` | **Parked, unused until after R2** (D68, A35). amount/period/method; RLS on; no API route or screen |
 | `sales_estimates` | **Removed by D68 (ADR 0018).** Do not create it |
 | `campaigns` **NEW** | name, channel, objective, starts_on, ends_on, spend_estimate, currency, description |
 | `promotions` **NEW** | campaign_id (nullable), product_id (nullable), mechanic (`discount`/`bundle`/`gift`/`other`), value, starts_on, ends_on, location scope |

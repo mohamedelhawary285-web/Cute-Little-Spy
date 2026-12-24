@@ -231,15 +231,8 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 ),
                 decimals=("value",),
             ),
-            Dimension(
-                slug="revenue",
-                table="revenue",
-                entity="Revenue",
-                fields=("product_id", "amount", "currency", "period"),
-                create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
-                decimals=("amount",),
-            ),
+            # `public.revenue` exists but is parked (D68, A35): deliberately not
+            # registered here, so no route, model or review action reaches it.
             Dimension(
                 slug="reviews",
                 table="reviews",

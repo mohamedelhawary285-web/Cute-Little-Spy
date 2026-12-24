@@ -4,6 +4,16 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-24 - revenue removed from the API (T122)
+
+- **Five `stable` operations removed**: `GET` and `POST /revenue`, and `GET`,
+  `PATCH` and `DELETE /revenue/{id}`, with their schemas. This is a breaking
+  change, made on the product owner's instruction (D68, A35). No screen called
+  them, and no API version has been released to a customer.
+- `revenue` is no longer a dimension of the review routes, the review queue or
+  automatic approval.
+- The table `public.revenue` stays, with its row-level security, until after R2.
+
 ## 2026-12-23 - spec 015 foundational contract change (T020)
 
 - **One new operation, promoted to `stable` in the same change:

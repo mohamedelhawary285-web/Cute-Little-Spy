@@ -95,7 +95,6 @@ _FILTERS: Mapping[str, Mapping[str, str]] = {
         }
         for t in ("features", "reviews", "messaging", "store_images")
     },
-    "revenue": {"product_id": "product_id = {}", "company_id": _THROUGH_PRODUCT},
 }
 
 GeoPoint = tuple[float, float]  # (lat, long), as the JSON carries it
@@ -111,7 +110,6 @@ _APPROVED_VIEWS: Mapping[str, str] = {
     "headcount": "v_approved_headcount",
     "features": "v_approved_features",
     "prices": "v_approved_prices",
-    "revenue": "v_approved_revenue",
     "reviews": "v_approved_reviews",
     "messaging": "v_approved_messaging",
     "store_images": "v_approved_store_images",

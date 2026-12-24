@@ -29,7 +29,7 @@ All of these are required, and a pgTAP test checks each: the `app.reviewable_dim
 
 ## 4. Picture storage
 
-Bucket `market-images`, private. Paths are `<tenant_id>/<picture_id>.<ext>`. Policies on `storage.objects` for this bucket:
+Bucket `market-images`, private, `file_size_limit` 10 MB, `allowed_mime_types` JPEG, PNG and WebP. Paths are `<tenant_id>/<picture_id>.<ext>`. It holds product and branch pictures only; `field-photos` is separate and unchanged. Policies on `storage.objects` for this bucket:
 
 | Action | Allowed |
 |---|---|

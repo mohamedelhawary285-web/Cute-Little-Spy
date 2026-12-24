@@ -49,7 +49,6 @@ PAGED = tuple(r for r in RESOURCES if r not in EDITING)
 #: Rows whose `company_id` filter resolves through `products.company_id`.
 THROUGH_PRODUCT = {
     "features",
-    "revenue",
     "reviews",
     "messaging",
     "store-images",

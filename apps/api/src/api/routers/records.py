@@ -214,8 +214,7 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         problems["422"].append("market_share_subject_invalid")
         # 0061's category check (a segment needs a company subject).
         problems["422"].append("category_requires_company")
-    if dim.slug in ("market-share", "revenue"):
-        # 0060's period-label trigger is attached to both tables.
+        # 0060's period-label trigger.
         problems["422"].append("period_label_invalid")
     if dim.slug == "companies":
         # companies_own_unique_per_tenant, on create or kind -> own.

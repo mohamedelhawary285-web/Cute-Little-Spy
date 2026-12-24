@@ -171,6 +171,7 @@ The repository rule wins:
 
 - [x] T091 Revert the sales and company-revenue work with a new commit, and rebuild the local database — **Ticked 2026-12-24 on evidence:** commit `7b9b4a3` reverts `07e8c3f`; the tree equals `88758e1`; `pnpm run db:verify` passes with 61 migrations, 64 files and 1,045 tests; `sales_estimates` no longer exists and `revenue` has its spec `004` columns only.
 - [x] T092 Record the scope change: D68, D69 and D70, actions A35 and A36, `docs/decisions/0018-r2-scope-products-branches-campaigns.md`, and every document that promised a sales screen — **Ticked 2026-12-24 on evidence:** the records are in `docs/open-items.md` §1 and §3, ADR 0018 exists, and `docs/roadmap.md`, `docs/project-plan.md`, `docs/traceability.md` and `docs/architecture/` point to it. D70 is **Proposed**, not accepted.
+- [x] T122 Hide the parked `revenue` table: remove the five `/revenue` operations, take `revenue` out of the review routes and the queue, and mark it parked in the documents (A35) — **Ticked 2026-12-24 on evidence:** `apps/api/tests/unit/test_revenue_not_exposed.py` failed before the change and passes after; `apps/api/tests/integration/test_revenue_parked.py` shows a pending row reaches `v_review_queue` but not `GET /reviews/queue`, and `/revenue` answers 404 for four roles. API suite 1,496 passed and 4 skipped, after the cross-tenant sweep count went from 82 to 77; worker 24, web 39. RLS on `public.revenue` is on, with 4 policies
 - [ ] T089 Remove the leftovers of sales and of the parked views from Phase 2. Edit in place, because `0058` to `0061` were never pushed: in `supabase/migrations/0058_r2_enum_values.sql` drop `app.figure_basis`, the six view-kind values and the three dimension values; in `0060_period_labels.sql` drop the trigger on `revenue`; in `0061_market_share_segment.sql` drop the parked views from `app.analysis_dep_pairs` and `app.analysis_compute`. Remove `sales_detail_required` from `apps/api/src/api/problems.py` and `apps/api/tests/unit/test_sqlstate_mapping.py`. Claude Code first updates `supabase/tests/505_period_labels.sql` and `510_market_share_segment.sql`. Done when `git grep -i "sales_\|figure_basis"` finds nothing in `supabase`, `apps` or `packages`, and all three test suites pass
 - [ ] T090 Run `/speckit-analyze` on the rewritten documents and clear every CRITICAL and HIGH finding before T095
 - [ ] T093 Product owner approves the design canvas "Competitor pages design": palette, type, dashboard, phone, Arabic, logo use and the pages of US12, US13 and US2. **Blocks every screen task**
@@ -237,7 +238,7 @@ The repository rule wins:
 
 ### Decisions
 
-- [ ] T103 Product owner accepts or changes D70 (private `market-images` bucket, upload through our API, 10 MB limit). **Blocks T106, T110, the upload part of T111, and T113**
+- [x] T103 Product owner accepts or changes D70 (private `market-images` bucket, upload through our API, 10 MB limit). **Blocks T106, T110, the upload part of T111, and T113** — **Ticked 2026-12-24 on evidence:** accepted by the product owner with one exception, recorded in `docs/open-items.md` D70 and ADR 0018: field-operation photos keep their GPS
 - [ ] T049 [US13] Write the decision record for the self-hosted map file in `docs/decisions/0016-self-hosted-map-tiles.md`: Frankfurt location, area covered, update schedule, attribution and cost. The product owner approves it before T051
 
 ### Tests
@@ -249,7 +250,7 @@ The repository rule wins:
 
 ### Backend
 
-- [ ] T106 [US13] Choose the image library from the package registry, add it to `apps/api/pyproject.toml` and the lockfile, and document the storage key for each environment in `docs/architecture/infrastructure.md` and the bucket in `docs/architecture/security.md` §5
+- [ ] T106 [US13] Choose the image library from the package registry, add it to `apps/api/pyproject.toml` and the lockfile, and document the storage key for each environment in `docs/architecture/infrastructure.md` and the bucket in `docs/architecture/security.md` §5. The cleaning step is for `market-images` only; do not add it to `process_image` or `field-photos`
 - [ ] T107 [US13] Create `supabase/migrations/0063_branch_pictures.sql` with `data-model.md` `Picture.product_id`, `data-model.md` `Picture.location_id`, `data-model.md` `Picture.storage_path`, `data-model.md` `Picture.url`, `data-model.md` `Picture.taken_on` and `data-model.md` `Picture.alt_text`, the new `v_approved_store_images`, and `app.branch_distances`
 - [ ] T110 [US13] Create `supabase/migrations/0064_picture_storage.sql` with the bucket and policies of `contracts/sql-interface.md` §4
 - [ ] T111 [US13] Add `GET /branches` in `apps/api/src/api/routers/branches.py` and `POST /store-images/upload` in `apps/api/src/api/routers/pictures.py`; add `location_id`, `taken_on` and `src` to `/store-images`; map the new slugs of `contracts/http-api.md` §6 in `apps/api/src/api/problems.py`; regenerate the contract and client. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
@@ -371,7 +372,7 @@ Foundational (done) → Scope change (T089, T090, T093, T094) → US12 → US13 
 ```
 
 - **US12** builds the company header that US13 and US2 use.
-- **US13**'s upload waits for D70 (T103). Its map and list do not.
+- **US13**'s upload is no longer blocked: D70 was accepted (T103).
 - **US2**'s database and API work needs only T089.
 - **US14** needs the tables of US13 and US2.
 - Migrations merge in number order, whichever story finishes first.

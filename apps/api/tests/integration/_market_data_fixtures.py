@@ -39,12 +39,12 @@ BASE_CURRENCY = "SAR"
 # THE PATH TABLE -- http-api.md §Dimensions, §Companies, §FX rates
 # ---------------------------------------------------------------------------
 
-#: slug -> collection path: the eleven dimensions, then companies. Each is
+#: slug -> collection path: the ten dimensions, then companies. Each is
 #: mounted at `/{slug}` (http-api.md: "`{dimension}` in `products`, ...").
 PATHS: dict[str, str] = {
     slug: f"/{slug}"
     for slug in (
-        *("products", "features", "prices", "market-share", "revenue", "reviews"),
+        *("products", "features", "prices", "market-share", "reviews"),
         *("messaging", "headcount", "locations", "store-images", "fx-rates"),
         "companies",
     )
@@ -92,7 +92,6 @@ _BY_PRODUCT = {"product_id": "product", "company_id": "company"}
 FILTERS: dict[str, dict[str, str]] = {
     "products": {"company_id": "company"},
     "features": _BY_PRODUCT,
-    "revenue": _BY_PRODUCT,
     "reviews": _BY_PRODUCT,
     "messaging": _BY_PRODUCT,
     "store-images": _BY_PRODUCT,
@@ -108,7 +107,7 @@ FILTERS: dict[str, dict[str, str]] = {
 }
 #: A parameter each list does NOT declare, so it must be ignored (not 422).
 UNDECLARED: dict[str, str] = {
-    **dict.fromkeys(("products", "features", "revenue", "reviews"), "region_id"),
+    **dict.fromkeys(("products", "features", "reviews"), "region_id"),
     **dict.fromkeys(("messaging", "store-images", "prices"), "region_id"),
     "headcount": "product_id",
     "market-share": "period_start",
@@ -130,7 +129,7 @@ PARENT_SETS: dict[str, tuple[dict[str, str], ...]] = {
     "locations": ({"region_id": "region", "company_id": "company"},),
     **{
         d: ({"product_id": "product"},)
-        for d in ("features", "prices", "revenue", "reviews", "messaging")
+        for d in ("features", "prices", "reviews", "messaging")
     },
     "store-images": ({"product_id": "product"},),
 }
@@ -172,12 +171,6 @@ def create_body(
             "period": "2026-Q4",
             f"subject_{subject}_id": ref[subject],
         },
-        "revenue": lambda: {
-            "product_id": ref["product"],
-            "amount": "1000.25",
-            "currency": "SAR",
-            "period": "2026-Q4",
-        },
         "reviews": lambda: {"product_id": ref["product"], "rating": 4, "title": "ok"},
         "messaging": lambda: {
             "product_id": ref["product"],
@@ -218,7 +211,6 @@ EDITS: dict[str, tuple[str, Any]] = {
     "features": ("name", "Renamed feature"),
     "prices": ("amount", "13.2500"),
     "market-share": ("value", "0.3000"),
-    "revenue": ("amount", "2000.5000"),
     "reviews": ("rating", 5),
     "messaging": ("content", "Edited"),
     "headcount": ("count", 77),
@@ -324,7 +316,6 @@ STOCK_KEY = {
     "features": "feature",
     "prices": "price",
     "market-share": "share",
-    "revenue": "revenue",
     "reviews": "review",
     "messaging": "message",
     "headcount": "headcount",

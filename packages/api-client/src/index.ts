@@ -475,27 +475,6 @@ export type RegionUpdate = {
   "parent_region_id"?: string | null
 }
 
-export type Revenue = {
-  "amount": string
-  "confidence": string | null
-  "created_at": string
-  "currency": string
-  "id": string
-  "method": string
-  "period": string
-  "product_id": string
-  "review_state": string
-  "source_locator": string | null
-  "source_upload_id": string | null
-  "updated_at": string
-}
-
-export type RevenuePage = {
-  "items": Array<Revenue>
-  "next_cursor": string | null
-  "total"?: number | null
-}
-
 export type Review = {
   "body": string | null
   "confidence": string | null
@@ -1071,27 +1050,6 @@ export const regionUpdateSchema = z.object({
   parent_region_id: z.union([z.string().uuid(), z.null()]).optional()
 })
 
-export const revenueSchema = z.object({
-  amount: z.string(),
-  confidence: z.union([z.string(), z.null()]),
-  created_at: z.string(),
-  currency: z.string(),
-  id: z.string().uuid(),
-  method: z.string(),
-  period: z.string(),
-  product_id: z.string().uuid(),
-  review_state: z.string(),
-  source_locator: z.union([z.string(), z.null()]),
-  source_upload_id: z.union([z.string().uuid(), z.null()]),
-  updated_at: z.string()
-})
-
-export const revenuePageSchema = z.object({
-  items: z.array(revenueSchema),
-  next_cursor: z.union([z.string(), z.null()]),
-  total: z.union([z.number().int(), z.null()]).optional()
-})
-
 export const reviewSchema = z.object({
   body: z.union([z.string(), z.null()]),
   confidence: z.union([z.string(), z.null()]),
@@ -1402,23 +1360,6 @@ export interface Operations {
     response: RegionOut
     responseStatus: 201
   }
-  create_revenue_revenue_post: {
-    method: 'POST'
-    path: '/revenue'
-    contractStatus: 'stable'
-    body: {
-  "amount": number | string
-  "confidence"?: number | string | null
-  "currency": string
-  "method"?: "manual" | "mapped" | "ai"
-  "period": string
-  "product_id": string
-  "source_locator"?: string | null
-  "source_upload_id"?: string | null
-}
-    response: Revenue
-    responseStatus: 201
-  }
   create_review_reviews_post: {
     method: 'POST'
     path: '/reviews'
@@ -1576,19 +1517,6 @@ export interface Operations {
     pathParams: {
     "id": string
     }
-    response: unknown
-    responseStatus: 204
-  }
-  delete_revenue_revenue__id__delete: {
-    method: 'DELETE'
-    path: '/revenue/{id}'
-    contractStatus: 'stable'
-    pathParams: {
-    "id": string
-    }
-    body: {
-  "reason"?: string | null
-}
     response: unknown
     responseStatus: 204
   }
@@ -1836,20 +1764,6 @@ export interface Operations {
     response: RegionPage
     responseStatus: 200
   }
-  list_revenue_revenue_get: {
-    method: 'GET'
-    path: '/revenue'
-    contractStatus: 'stable'
-    query: {
-    "approved_only"?: boolean
-    "company_id"?: string | null
-    "cursor"?: string | null
-    "limit"?: number
-    "product_id"?: string | null
-    }
-    response: RevenuePage
-    responseStatus: 200
-  }
   list_reviews_reviews_get: {
     method: 'GET'
     path: '/reviews'
@@ -2013,16 +1927,6 @@ export interface Operations {
     "id": string
     }
     response: Product
-    responseStatus: 200
-  }
-  read_revenue_revenue__id__get: {
-    method: 'GET'
-    path: '/revenue/{id}'
-    contractStatus: 'stable'
-    pathParams: {
-    "id": string
-    }
-    response: Revenue
     responseStatus: 200
   }
   read_review_reviews__id__get: {
@@ -2357,26 +2261,6 @@ export interface Operations {
     response: RegionOut
     responseStatus: 200
   }
-  update_revenue_revenue__id__patch: {
-    method: 'PATCH'
-    path: '/revenue/{id}'
-    contractStatus: 'stable'
-    pathParams: {
-    "id": string
-    }
-    body: {
-  "amount"?: number | string
-  "confidence"?: number | string | null
-  "currency"?: string
-  "method"?: "manual" | "mapped" | "ai"
-  "period"?: string
-  "reason"?: string | null
-  "source_locator"?: string | null
-  "source_upload_id"?: string | null
-}
-    response: Revenue
-    responseStatus: 200
-  }
   update_review_reviews__id__patch: {
     method: 'PATCH'
     path: '/reviews/{id}'
@@ -2440,7 +2324,7 @@ export interface Operations {
 export type OperationId = keyof Operations
 
 /** Operations whose request body the contract marks optional. */
-export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_revenue_revenue__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
+export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
 
 /**
  * The request arguments of one operation, DERIVED from `Operations[K]` rather
@@ -2479,7 +2363,6 @@ export const operationPaths = {
   create_price_prices_post: {method: 'POST', path: '/prices'},
   create_product_products_post: {method: 'POST', path: '/products'},
   create_region_regions_post: {method: 'POST', path: '/regions'},
-  create_revenue_revenue_post: {method: 'POST', path: '/revenue'},
   create_review_reviews_post: {method: 'POST', path: '/reviews'},
   create_store_image_store_images_post: {method: 'POST', path: '/store-images'},
   delete_company_companies__id__delete: {method: 'DELETE', path: '/companies/{id}'},
@@ -2492,7 +2375,6 @@ export const operationPaths = {
   delete_price_prices__price_id__delete: {method: 'DELETE', path: '/prices/{price_id}'},
   delete_product_products__id__delete: {method: 'DELETE', path: '/products/{id}'},
   delete_region_regions__id__delete: {method: 'DELETE', path: '/regions/{id}'},
-  delete_revenue_revenue__id__delete: {method: 'DELETE', path: '/revenue/{id}'},
   delete_review_reviews__id__delete: {method: 'DELETE', path: '/reviews/{id}'},
   delete_store_image_store_images__id__delete: {method: 'DELETE', path: '/store-images/{id}'},
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
@@ -2511,7 +2393,6 @@ export const operationPaths = {
   list_product_categories_product_categories_get: {method: 'GET', path: '/product-categories'},
   list_products_products_get: {method: 'GET', path: '/products'},
   list_regions_regions_get: {method: 'GET', path: '/regions'},
-  list_revenue_revenue_get: {method: 'GET', path: '/revenue'},
   list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
   list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
   magic_link_auth_magic_link_post: {method: 'POST', path: '/auth/magic-link'},
@@ -2527,7 +2408,6 @@ export const operationPaths = {
   read_messaging_messaging__id__get: {method: 'GET', path: '/messaging/{id}'},
   read_price_prices__price_id__get: {method: 'GET', path: '/prices/{price_id}'},
   read_product_products__id__get: {method: 'GET', path: '/products/{id}'},
-  read_revenue_revenue__id__get: {method: 'GET', path: '/revenue/{id}'},
   read_review_reviews__id__get: {method: 'GET', path: '/reviews/{id}'},
   read_store_image_store_images__id__get: {method: 'GET', path: '/store-images/{id}'},
   read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
@@ -2551,7 +2431,6 @@ export const operationPaths = {
   update_price_prices__price_id__patch: {method: 'PATCH', path: '/prices/{price_id}'},
   update_product_products__id__patch: {method: 'PATCH', path: '/products/{id}'},
   update_region_regions__id__patch: {method: 'PATCH', path: '/regions/{id}'},
-  update_revenue_revenue__id__patch: {method: 'PATCH', path: '/revenue/{id}'},
   update_review_reviews__id__patch: {method: 'PATCH', path: '/reviews/{id}'},
   update_store_image_store_images__id__patch: {method: 'PATCH', path: '/store-images/{id}'},
   update_tenant_tenant_patch: {method: 'PATCH', path: '/tenant'},

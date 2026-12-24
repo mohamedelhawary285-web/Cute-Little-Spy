@@ -136,12 +136,6 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "category": (Text, "null"),
         "category_id": (UUID, "null"),
     },
-    "revenue": {
-        "product_id": (UUID, "req"),
-        "amount": (Money, "req"),
-        "currency": (Currency, "req"),
-        "period": (Text, "req"),
-    },
     "reviews": {
         "product_id": (UUID, "req"),
         "rating": (Annotated[int, Field(ge=1, le=5)], "req"),

@@ -45,7 +45,6 @@ REVIEWABLE: dict[str, str] = {
     "features": "features",
     "prices": "prices",
     "market-share": "market_share",
-    "revenue": "revenue",
     "reviews": "reviews",
     "messaging": "messaging",
     "headcount": "headcount",

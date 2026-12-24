@@ -34,7 +34,7 @@ marker on the old row was an intention the registry never confirmed (the **A24**
 | Endpoint | Was | Now | Why |
 |---|---|---|---|
 | market-data dimensions | `GET /companies/{id}/{dimension}` · `POST` · `PATCH /{record_id}` · `DELETE /{record_id}` | **`GET /{dimension}`** · `GET /{dimension}/{id}` · `POST` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}`, with **`?company_id=`** to narrow | C15. One route family instead of two; a per-company view is a filter, not a separate resource |
-| dimension slugs | `product-features`, `market-shares`, `revenues`, `headcounts` | **`features`, `market-share`, `revenue`, `headcount`** | These four plural slugs matched **no table**. The implemented tables are `public.features`, `public.market_share`, `public.revenue`, `public.headcount`, and spec 004's contract already used the singular names. Slug now equals table name for every spec-004 dimension |
+| dimension slugs | `product-features`, `market-shares`, `revenues`, `headcounts` | **`features`, `market-share`, `revenue`, `headcount`** | These four plural slugs matched **no table**. The implemented tables are `public.features`, `public.market_share`, `public.revenue`, `public.headcount`, and spec 004's contract already used the singular names. Slug now equals table name for every spec-004 dimension. `revenue` was removed from the API on 24 Dec 2026 (A35) |
 
 **Also withdrawn in v1.2 (PO 12 Dec):** the row `GET /features` · `POST /features` ·
 `POST /features/merge`, described as a tenant-wide **feature dictionary** and marked `S`. **No such
@@ -83,7 +83,7 @@ it needs a table, a spec and its own row.
 |---|---|---|---|
 | `GET /companies` · `POST /companies` · `PATCH /companies/{id}` · `POST /companies/{id}/archive` | competitor registry | Viewer R / Analyst C U | S |
 | `GET /companies/own` · `PUT /companies/own` | our company profile | Viewer R / Analyst U | S |
-| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `revenue`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
+| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
 | `GET /{dimension}/{id}/history` | change history | Analyst | D |
 | `GET /fx-rates` · `PUT /fx-rates` | FX rates. **Draft until P2.3**: the `fx_rates` table is created in P2.1, so this cannot be frozen at Gate 0 | Viewer R / Admin U | **D** |
 

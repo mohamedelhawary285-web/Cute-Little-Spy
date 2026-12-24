@@ -56,7 +56,7 @@ Resend and provider keys personally; Claude never handles key values.
 
 Private buckets `uploads`, `logos`, `exports`, `field-photos`. Path always begins with the
 tenant id, and `storage.objects` policies require membership in that tenant plus the role from the
-permission matrix; field photos additionally require assignment scope. Validation: extension and
+permission matrix; field photos additionally require assignment scope. **Location data (D70):** product and branch pictures go in the private bucket `market-images` (10 MB; JPEG, PNG or WebP) with EXIF and GPS removed. Photos in `field-photos` keep their GPS for nearest-store matching (P2.5); their privacy decision is A37. Validation: extension and
 declared MIME on request, **magic bytes** on completion, 50 MB cap, SHA-256 deduplication. Access
 only through short-lived signed URLs. No upload is ever served from the application origin, and
 nothing uploaded is executed.

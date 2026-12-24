@@ -59,13 +59,12 @@ class _Conn:
         return self.status
 
 
-def test_the_contracts_eleven_slugs() -> None:
+def test_the_contracts_ten_slugs() -> None:
     assert set(DIMENSIONS) == {
         "products",
         "features",
         "prices",
         "market-share",
-        "revenue",
         "reviews",
         "messaging",
         "headcount",

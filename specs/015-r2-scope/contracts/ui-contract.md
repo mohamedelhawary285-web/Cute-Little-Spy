@@ -50,7 +50,14 @@ Only `FCF9F5`, `5C505D`, `D8CBCB` and `2B2B2B`. Dark is the default (D47).
 | 5C505D on 2B2B2B | 1.86 | Dividers and surfaces only |
 | D8CBCB on FCF9F5 | 1.50 | Dividers and surfaces only |
 
-Sizes: 36, 28, 20, 16, 14 and 12 px. English is Inter at line height 1.5; Arabic is IBM Plex Sans Arabic at 1.8.
+Sizes: 44, 28, 20, 16, 14 and 12 px. One family, Readex Pro, for both languages: line height 1.55 in English and 1.8 in Arabic.
+
+Layout, from the canvas "Competitor pages design" (waiting for T093):
+
+- **One line per page**, taken from the logo's glasses: price on the dashboard and products, distance on branches, time on campaigns.
+- **We are solid; competitors are outlined**, on every line, map and list.
+- Navigation is a side rail that also lists the competitors, on the right in Arabic. A phone has a top bar with a menu.
+- No figure tiles. The dashboard's four figures are in the last row of the competitor table.
 
 ## 5. Logo (D69)
 

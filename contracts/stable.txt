@@ -100,11 +100,6 @@ POST /products
 GET /products/{id}
 PATCH /products/{id}
 DELETE /products/{id}
-GET /revenue
-POST /revenue
-GET /revenue/{id}
-PATCH /revenue/{id}
-DELETE /revenue/{id}
 GET /reviews
 POST /reviews
 GET /reviews/{id}

@@ -44,7 +44,7 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 | Story | Status |
 |---|---|
 | US12 Products and prices | Build first. MVP |
-| US13 Branches and pictures | Build. Upload waits for D70 |
+| US13 Branches and pictures | Build. D70 accepted |
 | US2 Campaigns and promotions | Build |
 | US14 Dashboard | Build last |
 | US1, US3 to US11 | Parked. See spec, Parked stories |

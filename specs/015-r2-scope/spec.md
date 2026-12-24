@@ -152,7 +152,7 @@ Numbers used by the earlier version are not reused for another meaning. Those no
 - **FR-026**: The system MUST show, for each branch, the straight-line distance to our nearest approved branch, and MUST state how many branches lack coordinates.
 - **FR-068**: Owners, Admins and Analysts MUST be able to add, edit and remove branches and set their location on the map.
 - **FR-069**: Owners, Admins and Analysts MUST be able to add pictures to a branch or a product, each with a description and the date it was taken.
-- **FR-070**: Pictures MUST be private to the tenant, limited to JPEG, PNG and WebP of at most 10 MB, checked by content and not by file name, and stripped of hidden location data before anyone else can open them.
+- **FR-070**: Pictures MUST be private to the tenant, limited to JPEG, PNG and WebP of at most 10 MB, checked by content and not by file name, and stripped of EXIF data, GPS included, before anyone else can open them. This covers product and branch pictures only. Field-operation photos keep their GPS and are not handled by this feature.
 
 ### Campaigns and promotions (US2)
 
@@ -196,13 +196,13 @@ Numbers used by the earlier version are not reused for another meaning. Those no
 
 - **Release**: Gate 4 / R2 on Thursday 18 March 2027. Pilot must-fix items take priority.
 - **Distances** are straight lines, not travel distance.
-- **The `revenue` table** (spec `004`, already on `main`) and its API stay as they are, unused and without a screen, until the product owner decides (A35).
+- **The `revenue` table** (spec `004`, already on `main`) is parked and unused until after R2, with its row-level security on. It has no API route and no screen (A35).
 - **The comparison page** (spec `010`) is unchanged.
 
 ### Dependencies
 
 - Specs `001`, `004`, `005` and `010`. Import of files waits for spec `006`, export for spec `012`.
-- D70 (where pictures are stored) must be approved before picture upload is built.
+- D70 (where pictures are stored) was accepted on 24 December 2026.
 - The design must be approved before any screen is built.
 - The sign-in page comes with spec `002`. The moving logo of FR-075 is added there.
 
@@ -212,11 +212,20 @@ Not part of R2. Bringing one back needs a product-owner decision; the old text i
 
 | Story | Parked because |
 |---|---|
-| US1 Sales and revenue | Rejected by the product owner (D68) |
-| US3 Price positioning, market share and trends | Outside the three areas. Its branch map moved to US13 |
-| US6 Positioning map, US7 Gap list | Outside the three areas |
-| US9 History and ownership screens | Outside the three areas |
-| US4 AI insights, US5 Project workspace, US8 Report builder, US10 Scheduled reports, US11 AI tuning | Were already deferred, and are outside the three areas |
+| US1 Sales and revenue estimates | Rejected by the product owner (D68) |
+| US3 Price positioning, market share and trend views | Analysis of prices, not tracking of them. Its branch map moved to US13 |
+| US4 AI insights | Needs approved data to work on first |
+| US5 Project workspace | Groups work already reachable from the competitor pages |
+| US6 Positioning map | Needs scores nobody records yet |
+| US7 Gap list | Needs product features compared across companies, which is not collected |
+| US8 Report builder | The pilot can judge the screens without it |
+| US9 Record history viewer | The history is still recorded; only its page waits. The approval gap it would have closed stays active as A36 |
+| US9 Ownership transfer | Rare, and needs email and a second confirmation |
+| US9 Monthly usage page | Useful once there are paying customers |
+| US10 Scheduled reports | Depends on the report builder |
+| US11 AI tuning | Depends on AI insights |
+
+**Not parked:** A36 must be done before the pilot. Without it, the last person to edit a pending record can also approve it.
 
 ### Out of Scope
 

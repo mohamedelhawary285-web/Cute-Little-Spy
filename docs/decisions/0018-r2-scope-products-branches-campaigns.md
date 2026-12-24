@@ -1,6 +1,6 @@
 # 0018 — R2 tracks products, branches and campaigns; no sales
 
-**Status:** D68 and D69 **Accepted** by the product owner; D70 **Proposed** · **Date:** 2026-12-24 · **Decisions:** D68, D69, D70
+**Status:** D68, D69 and D70 **Accepted** by the product owner · **Date:** 2026-12-24 · **Decisions:** D68, D69, D70
 **Supersedes:** D65, D67, the sales-estimates part of D66, and the R2 list in `docs/roadmap.md` §2
 **Spec:** `015-r2-scope`, rewritten the same day
 
@@ -16,7 +16,9 @@ Spec 015 planned eleven stories and started with sales and revenue. Its database
 
 **D69 — look.** Screens use only FCF9F5, 5C505D, D8CBCB and 2B2B2B, in a dark theme (default, D47) and a light one. The logo is still in the app header and dashboard. Its eyes may follow the mouse only on the sign-in page, and that motion stops for reduced motion, a hidden tab and when off screen. The logo keeps its own ink, 01282D, which is outside the four colours. The finished design still needs approval (spec 015, T093).
 
-**D70 — picture storage (Proposed).** Pictures of branches and products go in a private Supabase Storage bucket, `market-images`. They are uploaded through our API, limited to JPEG, PNG and WebP of 10 MB, and stripped of hidden data such as GPS. Today `store_images` holds only a typed web address and cannot name a branch.
+**D70 — picture storage.** Pictures of branches and products go in a private Supabase Storage bucket, `market-images`. They are uploaded through our API and limited to 10 MB. Only JPEG, PNG and WebP are allowed, checked by the file's first bytes and not by its name. Paths start with the tenant id, row-level security on `storage.objects` enforces it, and a picture opens only through a short-lived signed address. EXIF data, GPS included, is removed. Today `store_images` holds only a typed web address and cannot name a branch.
+
+**Exception — field-operation photos.** The removal applies to `market-images` only. Field-operation photos are a separate rule: they go in `field-photos` and **keep** their GPS, because nearest-store matching (P2.5) reads it. Their privacy has its own decision (A37). Changing this needs the product owner.
 
 ## What was removed and what stays
 
@@ -26,7 +28,8 @@ Spec 015 planned eleven stories and started with sales and revenue. Its database
 | Table `sales_estimates`; columns `revenue.company_id` and `revenue.basis` | **Removed.** The local database was rebuilt without them |
 | Sales API, contract entries and tests | **Removed** by the same commit |
 | Small leftovers in `0058` to `0061` and `problems.py` | Removed by T089, before the first push |
-| Table `revenue` and `/revenue` (spec `004`, on `main`) | **Kept**, unused and without a screen. Removing them needs a new migration and a contract change. The product owner decides (A35) |
+| Table `revenue` (spec `004`, on `main`) | **Parked**, unused, with its row-level security, until after R2 (A35) |
+| `/revenue`, five stable operations | **Removed** from the API, the contract and the review queue (T122) |
 | Market share by category (D62) | **Kept.** The comparison of spec `010` uses it |
 
 ## Alternatives considered

@@ -69,7 +69,7 @@ ADMIN_DSN = os.environ.get(
 #: merge, `create_app()` has only 22 and this test fails by design.
 #: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
 #: `POST /reviews/{dimension}/{id}/transition`.
-EXPECTED_OPERATIONS = 82
+EXPECTED_OPERATIONS = 77
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
