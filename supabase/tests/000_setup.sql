@@ -313,6 +313,10 @@ begin
     values (p_tenant, v_prod, 3, 'manual');
   insert into public.store_images (tenant_id, product_id, url, method)
     values (p_tenant, v_prod, 'https://example.com/p.png', 'manual');
+  insert into public.campaigns (tenant_id, company_id, name, channel, starts_on, method)
+    values (p_tenant, v_co, 'Populated campaign', 'Populated', current_date, 'manual');
+  insert into public.promotions (tenant_id, company_id, title, mechanic, starts_on, method)
+    values (p_tenant, v_co, 'Populated offer', 'other', current_date, 'manual');
 
   insert into public.record_reviews (tenant_id, entity_type, entity_id, to_state)
     values (p_tenant, 'companies', v_co, 'submitted');

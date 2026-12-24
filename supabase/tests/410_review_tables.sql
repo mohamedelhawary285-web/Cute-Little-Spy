@@ -26,7 +26,7 @@ select col_type_is('public', 'record_history', 'entity_type', 'app', 'reviewable
 select throws_ok(
   $$select 'regions'::app.reviewable_dimension$$,
   '23514'::char(5), NULL::text,
-  'entity_type accepts only the eleven reviewable dimensions'::text);
+  'entity_type accepts only the thirteen reviewable dimensions'::text);
 
 -- 6-15. house rules, per table
 select ok((select relrowsecurity from pg_class where oid = 'public.record_reviews'::regclass),
