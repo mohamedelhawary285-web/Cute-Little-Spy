@@ -1,6 +1,6 @@
 # 0016 — The street map is one file on our own storage
 
-**Status:** **Proposed.** The product owner accepts or changes it before any file is uploaded · **Date:** 2026-12-24 · **Decision:** D64 (the map library, accepted 2026-12-22)
+**Status:** **Accepted** by the product owner on 24 December 2026. Uploading a file still needs a separate yes · **Date:** 2026-12-24 · **Decision:** D64 (the map library, accepted 2026-12-22)
 **Spec:** `015-r2-scope`, US13
 
 ## Context
@@ -27,7 +27,7 @@ Prices were read on 24 December 2026 from the providers' public pages and need c
 | File size limit | To be checked with a test upload | Free plan: 50 MB, so it needs Pro (A3) | None |
 | Who sees which places are viewed | Our supplier only | Our supplier only | **The map company** |
 
-## Decision (proposed)
+## Decision
 
 **Option A**, with these terms:
 
@@ -36,6 +36,16 @@ Prices were read on 24 December 2026 from the providers' public pages and need c
 - **Updates:** every three months, and when a customer reports a missing street. `scripts/build_map_tiles.mjs` makes the file. Its name carries the date of the data, so a new file never replaces the one in use; the switch is the value of `NEXT_PUBLIC_MAP_TILES_URL`, and going back is the old value.
 - **Credit:** "© OpenStreetMap" with a link, always visible on the map. The data licence (ODbL) requires it.
 - **Cost:** about $1 a month at pilot size.
+
+## The first file
+
+Made and checked on 24 December 2026, on the developer's computer only. **Not uploaded.**
+
+| | |
+|---|---|
+| Name | `gulf-20261224.pmtiles` |
+| Size | 1,348,245,508 bytes (1.3 GB) |
+| SHA-256 | `3eb914bc39f7456db2b7448eed01bcdde360a49f1b9af563be3d9f143c7600be` |
 
 ## Consequences
 

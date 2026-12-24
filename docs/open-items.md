@@ -1,6 +1,6 @@
 # Decisions, Conflicts and Actions — Authoritative Tracker
 
-**Version:** 1.18 · **Date:** 2026-12-24 · This file is the single registry for decision IDs,
+**Version:** 1.19 · **Date:** 2026-12-24 · This file is the single registry for decision IDs,
 conflicts and open actions. Where any other document disagrees with it, this file wins.
 Decisions **D1–D70** · conflicts **C1–C18** · actions **A1–A37**.
 **§6.1** is the normative approval-tier table · **§6.2** the verified Git baseline ·
@@ -128,7 +128,7 @@ instruction of 2 December 2026, which is the evidence of record for D25, D26, D3
 | **D61** | **The implementer model may run in the cloud; Ollama is not used.** Project code and generated test data may be sent. Customer or personal data, sample files (A1), hosted database exports, `.env` files and secrets may never be. ADR **0017** | **Accepted**; in force when the pull request merges | Product owner, 22 Dec 2026 |
 | **D62** | **A market segment in R2 is a product category** (open action A28). A share record may state a company's share of one category in one period, and tenants do not maintain a separate segment list. This is the product-owner answer that lets spec 015's `market_share.category_id` restore FR-016 item 6's largest-segment selection | **Accepted** | Product owner, 22 Dec 2026 · spec 015 clarification · A28 |
 | **D63** | **Gap-list price bands are three bands around the category's average price**: budget below 80%, mid-range from 80% to 120%, premium above 120%. No tenant-configurable threshold | **Accepted** | Product owner, 22 Dec 2026 · spec 015 clarification |
-| **D64** | **The branch map is MapLibre GL over self-hosted vector tiles in one PMTiles file**, not a hosted tile service. The file's location (Frankfurt), area, update schedule, attribution and cost are ADR 0016's to record | **Accepted** | Product owner, 22 Dec 2026 · spec 015 research R11 |
+| **D64** | **The branch map is MapLibre GL over self-hosted vector tiles in one PMTiles file**, not a hosted tile service. The file's location (Frankfurt), area, update schedule, attribution and cost are recorded in ADR **0016** | **Accepted**; ADR 0016 accepted 24 Dec 2026. The file is made and checked, and its upload needs a separate yes | Product owner, 22 Dec 2026 · spec 015 research R11 |
 | **D65** | **Existing revenue is estimated.** `revenue` gains a `basis` of reported, estimated or observed; rows that exist today, and requests that omit it, become `estimated` | **Superseded** by D68, 24 Dec 2026 | Product owner, 22 Dec 2026 · spec 015 research |
 | **D66** | **Field Supervisors cannot read sales estimates, campaigns or promotions** until their assigned areas can be enforced. Their existing access to revenue records through the API does not change | **Accepted**; the sales-estimates part is superseded by D68 | Product owner, 22 Dec 2026 · spec 015 clarification · FR-003 |
 | **D67** | **Category-filtered revenue counts only that category's product rows.** Company-level totals are not used when a product category is chosen, because they belong to no category; with no matching figures, no value is shown | **Superseded** by D68, 24 Dec 2026 | Product owner, 23 Dec 2026 · spec 015 clarification |
@@ -425,6 +425,7 @@ costed on.
 
 | Version | Date | Note |
 |---|---|---|
+| **1.19** | **24 Dec** | **ADR 0016 accepted**: the street map is one file on our own storage in Frankfurt (D64). Nothing is uploaded yet |
 | **1.18** | **24 Dec** | **A36 closed**: draft edits are now recorded, so the last editor of a pending record cannot approve it (migration `0062`) |
 | **1.17** | **24 Dec** | **D70 accepted** with an exception for field-operation photos. **A35 closed**: `revenue` is parked until after R2 and its API routes are removed. **A37 added** |
 | **1.16** | **24 Dec** | **D68 and D69 accepted, D70 proposed; A35 and A36 added.** R2 tracks products, branches and campaigns, with no sales. D65 and D67 superseded, D66 narrowed. ADR 0018 |

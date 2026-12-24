@@ -110,7 +110,7 @@ image still serves staging and production):
 | Variable | Value | Without it |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | the Supabase project's address | nobody can sign in, and the browser refuses pictures |
-| `NEXT_PUBLIC_MAP_TILES_URL` | the full address of the street map file (ADR 0016, **proposed**) | branches are shown in their places without streets |
+| `NEXT_PUBLIC_MAP_TILES_URL` | the full address of the street map file (ADR 0016; no file is uploaded yet) | branches are shown in their places without streets |
 
 `src/lib/public-addresses.ts` reads them and, through `proxy.ts`, allows the browser to load data and pictures only from the app itself and
 these two addresses.
