@@ -1,4 +1,4 @@
-# Tasks: R2 Scope — MVP Completion
+# Tasks: R2 Scope — Products, Branches and Campaigns
 
 **Input**: Design documents from `/specs/015-r2-scope/`
 
@@ -6,11 +6,11 @@
 
 **Tests**: Required by Constitution III. Write each test task first and see it fail.
 
-**Authorship**: See [Roles, skills and job rules](#roles-skills-and-job-rules). Each phase then has its own **Who does what** table.
-
 **Format**: `[ID] [P?] [Story?] Description`. `[P]` means different files and no dependency on an unfinished task. Migration tasks are never `[P]`: their numbers are ordered.
 
-**Scope**: US1, US2, US3, US6, US7 and US9. US4, US5, US8, US10 and US11 are deferred (`plan.md`, Story Status) and have no tasks here.
+**Scope**: US12, US13, US2 and US14. Rewritten on 2026-12-24 after the product owner removed sales (D68, ADR 0018).
+
+**Task numbers**: Kept tasks keep their number and new ones start at T089. A retired number is never reused; see [Retired tasks](#retired-tasks).
 
 ---
 
@@ -81,7 +81,7 @@ The repository rule wins:
 
 - `fullstack-dev`: works across layers, so its changes are hard to review one layer at a time.
 - `code-clean`: installs a tool and refactors the whole repository.
-- `senior-ai-data-engineer`: no AI work until US4 and US11 are unblocked. `product-manager`: the spec is finished.
+- `senior-ai-data-engineer`: this scope has no AI work. `product-manager`: the spec is finished.
 - `.claude/agents/consensus/*` and `swarm/*`: built for distributed systems and large agent swarms. `performance-benchmarker` measures consensus protocols, not SQL.
 - `.claude/agents/sparc/*` and `core/planner`: spec-kit already covers these steps.
 - `tdd-london-swarm`: relies on mocks, but isolation must be tested on a real database.
@@ -104,6 +104,8 @@ The repository rule wins:
 - [x] T003 [P] Update the old task references (T001, T026, T027, T051, T061) in `docs/decisions/0015-recharts-for-spec-015.md` to this file's chart tasks T046 and T056 — **Ticked 2026-12-23 on evidence:** `docs/decisions/0015-recharts-for-spec-015.md` now cites this file's chart tasks **T046 and T056** in both places that named the pre-replan T001/T026/T027/T051/T061.
 - [x] T088 [P] Add sales estimates, campaigns and promotions to the matrix in `docs/architecture/roles-and-permissions.md`, with no access for Field Supervisors — **Ticked 2026-12-23 on evidence:** `docs/architecture/roles-and-permissions.md` §2 gains the row **Sales estimates, campaigns and promotions** -- `R C U D` for Owner/Admin/Analyst, `R` for Viewer, and **`--` for Field Supervisor** -- matching FR-003 and D66.
 - [x] T080 Amend Principle IX in `.specify/memory/constitution.md`, with a version bump and a decision record in `docs/decisions/0017-implementer-drafts-database-code.md`: the implementer model may draft database and authorization code; Claude Code still writes pgTAP and reviews and fixes every change; the model may run in the cloud with limits on data. Update `docs/ai-dev-workflow.md` and actions A7, A15 and A16 in `docs/open-items.md` to match. Done 2026-12-22: PR #22, merged as `bced25b`
+
+> **Note, 2026-12-24**: T001 to T020, T080 and T088 stay ticked as a record of what was done. Where their text mentions sales or revenue, D68 replaces it. T089 removes what is left in the code, and T002's D65 and D67 are superseded.
 
 ---
 
@@ -154,54 +156,118 @@ The repository rule wins:
 
 ---
 
-## Phase 3: User Story 1 — Sales and revenue (P1) 🎯 MVP
+## Phase 3: Scope change
 
-**Goal**: Record sales and revenue as reported, estimated or observed, and read them without mixing.
-
-**Independent Test**: One reported and one estimated figure, approved by another user, appear as two labelled, sourced figures in base currency.
+**Purpose**: Remove what is left of sales, and get the two approvals that block the screens.
 
 **Who does what**
 
 | Tasks | Written by | Role |
 |---|---|---|
-| T021, T022 pgTAP | Claude Code | `system-design`, `senior-database-engineer` |
-| Role and tenant tests in T023 and T024 | Claude Code | `senior-qa-automation-engineer` |
-| T023, T024, tests in T027, T030 and T031 | Implementer model (the rest) | `senior-qa-automation-engineer` |
-| T025, T026 migrations | Implementer model | `system-design`, `senior-database-engineer`, then `reviewer` |
-| T027 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
-| T028 | Implementer model | `senior-backend-developer` |
-| T029 | Implementer model | `senior-api-engineer` |
-| T082 design | Claude Code (brief), then the product owner approves the Claude Design | `senior-ui-ux-designer` |
-| T030–T032 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
+| T089 tests, T090, T091, T092 | Claude Code | None |
+| T089 code | Implementer model | `senior-database-engineer`, `senior-api-engineer`, then `reviewer` |
+| T093 | Product owner | — |
+| T094 | Implementer model | `senior-frontend-developer` |
 
-**Skills**: `speckit-implement` to write; `browser` to review T030–T032.
+- [x] T091 Revert the sales and company-revenue work with a new commit, and rebuild the local database — **Ticked 2026-12-24 on evidence:** commit `7b9b4a3` reverts `07e8c3f`; the tree equals `88758e1`; `pnpm run db:verify` passes with 61 migrations, 64 files and 1,045 tests; `sales_estimates` no longer exists and `revenue` has its spec `004` columns only.
+- [x] T092 Record the scope change: D68, D69 and D70, actions A35 and A36, `docs/decisions/0018-r2-scope-products-branches-campaigns.md`, and every document that promised a sales screen — **Ticked 2026-12-24 on evidence:** the records are in `docs/open-items.md` §1 and §3, ADR 0018 exists, and `docs/roadmap.md`, `docs/project-plan.md`, `docs/traceability.md` and `docs/architecture/` point to it. D70 is **Proposed**, not accepted.
+- [ ] T089 Remove the leftovers of sales and of the parked views from Phase 2. Edit in place, because `0058` to `0061` were never pushed: in `supabase/migrations/0058_r2_enum_values.sql` drop `app.figure_basis`, the six view-kind values and the three dimension values; in `0060_period_labels.sql` drop the trigger on `revenue`; in `0061_market_share_segment.sql` drop the parked views from `app.analysis_dep_pairs` and `app.analysis_compute`. Remove `sales_detail_required` from `apps/api/src/api/problems.py` and `apps/api/tests/unit/test_sqlstate_mapping.py`. Claude Code first updates `supabase/tests/505_period_labels.sql` and `510_market_share_segment.sql`. Done when `git grep -i "sales_\|figure_basis"` finds nothing in `supabase`, `apps` or `packages`, and all three test suites pass
+- [ ] T090 Run `/speckit-analyze` on the rewritten documents and clear every CRITICAL and HIGH finding before T095
+- [ ] T093 Product owner approves the design canvas "Competitor pages design": palette, type, dashboard, phone, Arabic, logo use and the pages of US12, US13 and US2. **Blocks every screen task**
+- [ ] T094 Put the D69 palette in `apps/web/design/tokens.json` for both themes and run `pnpm gen:tokens`. Build the still logo as a server component in `apps/web/src/components/brand/logo.tsx`, per `contracts/ui-contract.md` §5, and put it in the app header; Vitest test first in `apps/web/src/components/brand/__tests__/logo.test.tsx` (name, hidden eyes, reserved size, no client script). Re-run `apps/web/e2e/analysis-a11y.spec.ts` and update the visual baselines
 
-**Take most care with T025**: it switches off triggers on approved financial rows. Prove T021 on a copy with existing rows.
-
-### Tests
-
-- [ ] T021 [P] [US1] pgTAP in `supabase/tests/520_revenue_company_basis.sql`: company-level rows, wrong product and company pair refused, existing rows become `estimated`, backfill leaves row count, `review_state` and `updated_at` unchanged, conversion at the period's last day, archived companies excluded
-- [ ] T022 [P] [US1] pgTAP in `supabase/tests/525_sales_estimates.sql`: every constraint of `data-model.md` §5, isolation, Field Supervisor sees no rows, and each registration point of `contracts/sql-interface.md` §5
-- [ ] T023 [P] [US1] Integration tests in `apps/api/tests/integration/test_sales_records.py`: role matrix including Field Supervisor 403 (V19), draft on creation, self-approval refused, filters, `/revenue` filtered by company returns both company-level and product rows, `POST /revenue` without `basis` still works, V4
-- [ ] T024 [P] [US1] Playwright tests in both languages in `apps/web/e2e/sales.spec.ts` for US1 scenarios 1–4, with fixtures in `apps/web/e2e/mock-api.mjs`, including a refused Field Supervisor
-
-### Implementation
-
-- [ ] T025 [US1] Create `supabase/migrations/0062_revenue_company_basis.sql` with `data-model.md` `Revenue.company_id`, `data-model.md` `Revenue.product_id` and `data-model.md` `Revenue.basis`; `app.tg_revenue_company`; the new `v_approved_revenue` and `v_revenue_base_currency`. For the backfill only, disable `tg_revenue_updated_at` and `tg_revenue_audit`, in the same transaction
-- [ ] T026 [US1] Create `supabase/migrations/0063_sales_estimates.sql` with `data-model.md` `SalesEstimate.company_id`, `data-model.md` `SalesEstimate.product_id`, `data-model.md` `SalesEstimate.location_id`, `data-model.md` `SalesEstimate.period`, `data-model.md` `SalesEstimate.value`, `data-model.md` `SalesEstimate.currency`, `data-model.md` `SalesEstimate.units` and `data-model.md` `SalesEstimate.basis`; the same-company keys on `products` and `locations`; both views; and full review registration
-- [ ] T027 [US1] Update revenue and register `sales-estimates` in `packages/py-core/src/py_core/domain/market_data.py`, `packages/py-core/src/py_core/domain/reviews.py` and `apps/api/src/api/schemas/market_data.py`; unit tests first in `apps/api/tests/unit/test_market_data_core.py`
-- [ ] T028 [US1] Add base amounts and the not-converted count to the approved revenue and sales lists, and the `category_id`, `basis`, `level`, `convertible` and period filters to `/revenue`. Change its `company_id` filter to use `revenue.company_id`; today it goes through the product and would miss company-level rows. All in `packages/py-core/src/py_core/repositories/market_data.py`
-- [ ] T029 [US1] Regenerate `contracts/openapi.foundation.json` and the client, and add an entry to `contracts/CHANGELOG.md`. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
-- [ ] T082 [US1] Prepare the Claude Design for the company header, sales page and form per `contracts/ui-contract.md`: English and Arabic, light and dark, with empty, error, conflict and refused states. The product owner approves it before T030 starts
-- [ ] T030 [P] [US1] Build the add and edit form in `apps/web/src/components/records/sales-form.tsx` with a Vitest test in `apps/web/src/components/records/__tests__/sales-form.test.tsx`
-- [ ] T031 [US1] Build the company header with switcher and tabs in `apps/web/app/[locale]/app/competitors/[id]/layout.tsx`; Vitest test first in `apps/web/src/components/records/__tests__/company-header.test.tsx` for `apps/web/src/components/records/company-header.tsx`
-- [ ] T032 [US1] Build the sales page per `contracts/ui-contract.md` §3 in `apps/web/app/[locale]/app/competitors/[id]/sales/page.tsx`, with strings in both message files
-
-**Checkpoint**: V3 and V4 work. US1 can be shown on its own.
+**Checkpoint**: No sales code is left, and the design is approved.
 
 ---
 
-## Phase 4: User Story 2 — Campaigns and promotions (P1)
+## Phase 4: User Story 12 — Products and prices (P1) 🎯 MVP
+
+**Goal**: See every product of a competitor with its current price, how it changed, and its history.
+
+**Independent Test**: Two approved prices show as one current price with the right change, and both are in the history.
+
+**Who does what**
+
+| Tasks | Written by | Role |
+|---|---|---|
+| T095 pgTAP, role and tenant tests in T096 and T097 | Claude Code | `senior-database-engineer`, `senior-qa-automation-engineer` |
+| T096, T097, tests in T100 and T101 | Implementer model (the rest) | `senior-qa-automation-engineer` |
+| T098 migration | Implementer model | `senior-database-engineer`, then `reviewer` |
+| T099 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
+| T100–T102 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
+
+### Tests
+
+- [ ] T095 [P] [US12] pgTAP in `supabase/tests/520_price_steps.sql`: current and previous price, two prices with one start date, a future price, a lost approval, two currencies, a previous price of 0, approved-only for every state, archived company excluded, isolation
+- [ ] T096 [P] [US12] Integration tests in `apps/api/tests/integration/test_product_prices.py`: role matrix, V21–V24, `awaiting_review` hidden from Viewers and Field Supervisors, filters and paging without gaps, `total`, ids from another tenant
+- [ ] T097 [P] [US12] Playwright tests in both languages in `apps/web/e2e/products.spec.ts` for US12 scenarios 1–6, with fixtures in `apps/web/e2e/mock-api.mjs`
+
+### Implementation
+
+- [ ] T098 [US12] Create `supabase/migrations/0062_price_steps.sql` with `app.price_source_kind`, `data-model.md` `Price.source_kind`, `app.tenant_today` and `v_approved_price_steps`
+- [ ] T099 [US12] Add `source_kind` to prices in `packages/py-core/src/py_core/domain/market_data.py` and `apps/api/src/api/schemas/market_data.py`; add `GET /product-prices` and `GET /products/{id}/price-history` in `apps/api/src/api/routers/products.py`; register it in `apps/api/src/api/main.py`; regenerate the contract and client. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
+- [ ] T100 [US12] Build the company header with switcher and tabs in `apps/web/src/components/records/company-header.tsx`, used by `apps/web/app/[locale]/app/competitors/[id]/layout.tsx`; Vitest test first in `apps/web/src/components/records/__tests__/company-header.test.tsx`
+- [ ] T101 [P] [US12] Build the product form in `apps/web/src/components/records/product-form.tsx` and the price form in `price-form.tsx` in the same folder; Vitest tests first in `apps/web/src/components/records/__tests__/product-forms.test.tsx`
+- [ ] T102 [US12] Build the product list in `apps/web/app/[locale]/app/competitors/[id]/products/page.tsx` and the product page with the step chart in `products/[productId]/page.tsx`, with strings in both message files
+
+**Checkpoint**: V21–V24 work. US12 can be shown on its own.
+
+---
+
+## Phase 5: User Story 13 — Branches and pictures (P1)
+
+**Goal**: See where competitors' branches are and what they look like.
+
+**Independent Test**: Of two branches, the one with coordinates is on the map, both are in the list, and three pictures open.
+
+**Who does what**
+
+| Tasks | Written by | Role |
+|---|---|---|
+| T103 | Product owner | — |
+| T104, T105 pgTAP, role and tenant tests in T108 and T109 | Claude Code | `senior-database-engineer`, `senior-qa-automation-engineer` |
+| T106 library and storage key, T049 | Claude Code | `senior-devops-security-engineer`, `senior-system-architect` |
+| T107, T110 migrations | Implementer model | `system-design`, `senior-database-engineer`, then `reviewer` |
+| T108, T109, tests in T112–T114 | Implementer model (the rest) | `senior-qa-automation-engineer` |
+| T111 | Implementer model (routes), then Claude Code (upload and signed addresses) | `senior-backend-developer` |
+| T050–T052 | Implementer model, then Claude Code (`package.json`, lockfile, `infrastructure.md`, `next.config.mjs`) | `senior-frontend-developer`, `senior-devops-security-engineer` |
+| T112–T114 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
+
+**Take most care with T110 and T111**: they decide who can open a picture. Run the built-in `/security-review` on both.
+
+### Decisions
+
+- [ ] T103 Product owner accepts or changes D70 (private `market-images` bucket, upload through our API, 10 MB limit). **Blocks T106, T110, the upload part of T111, and T113**
+- [ ] T049 [US13] Write the decision record for the self-hosted map file in `docs/decisions/0016-self-hosted-map-tiles.md`: Frankfurt location, area covered, update schedule, attribution and cost. The product owner approves it before T051
+
+### Tests
+
+- [ ] T104 [P] [US13] pgTAP in `supabase/tests/530_branch_pictures.sql`: exactly one of branch and product, exactly one of address and stored file, description required for a stored file, rows that exist stay valid, distances against hand-computed values, branches without coordinates, isolation, suspended tenant refused
+- [ ] T105 [P] [US13] pgTAP in `supabase/tests/535_picture_storage.sql`: no direct write or delete, a member reads only files whose row they can read, a Viewer is refused an unapproved picture, another tenant is refused (V29)
+- [ ] T108 [P] [US13] Integration tests in `apps/api/tests/integration/test_branches_pictures.py`: role matrix, V25, V27, V28, V29, a failed row leaves no file, deleting a picture removes its file, ids from another tenant
+- [ ] T109 [P] [US13] Playwright tests in both languages in `apps/web/e2e/branches.spec.ts` for US13 scenarios 1–5, and that no request leaves our origins (V26)
+
+### Backend
+
+- [ ] T106 [US13] Choose the image library from the package registry, add it to `apps/api/pyproject.toml` and the lockfile, and document the storage key for each environment in `docs/architecture/infrastructure.md` and the bucket in `docs/architecture/security.md` §5
+- [ ] T107 [US13] Create `supabase/migrations/0063_branch_pictures.sql` with `data-model.md` `Picture.product_id`, `data-model.md` `Picture.location_id`, `data-model.md` `Picture.storage_path`, `data-model.md` `Picture.url`, `data-model.md` `Picture.taken_on` and `data-model.md` `Picture.alt_text`, the new `v_approved_store_images`, and `app.branch_distances`
+- [ ] T110 [US13] Create `supabase/migrations/0064_picture_storage.sql` with the bucket and policies of `contracts/sql-interface.md` §4
+- [ ] T111 [US13] Add `GET /branches` in `apps/api/src/api/routers/branches.py` and `POST /store-images/upload` in `apps/api/src/api/routers/pictures.py`; add `location_id`, `taken_on` and `src` to `/store-images`; map the new slugs of `contracts/http-api.md` §6 in `apps/api/src/api/problems.py`; regenerate the contract and client. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
+
+### Map and screens
+
+- [ ] T050 [US13] Prove the four packages of research R11 work together: a throwaway page with a small PMTiles file, Arabic labels, both themes and a production build. Record the result in `specs/015-r2-scope/research.md` R11, then pin exact versions in `apps/web/package.json`
+- [ ] T051 [US13] Add `scripts/build_map_tiles.mjs` to extract the area and check its size and checksum, add the fonts, icons and Arabic plugin to `apps/web/public/map/` with their licences, and document the upload and the `NEXT_PUBLIC_MAP_TILES_URL` value for each environment in `docs/architecture/infrastructure.md`. The upload itself needs the product owner's approval
+- [ ] T052 [US13] Build the map in `apps/web/src/components/map/branch-map.tsx` and `apps/web/src/components/map/map-style.ts`: shapes, clusters, numbered markers, click to place a branch, token-based light and dark styles, inline-end controls, reduced motion, attribution. Allow only our own tile origin in `apps/web/next.config.mjs`, read from `NEXT_PUBLIC_MAP_TILES_URL`; Vitest tests first in `apps/web/src/components/map/__tests__/branch-map.test.tsx`
+- [ ] T112 [P] [US13] Build the branch form in `apps/web/src/components/records/branch-form.tsx`, with the map to set the location; Vitest tests first in `apps/web/src/components/records/__tests__/branch-form.test.tsx`
+- [ ] T113 [US13] Build the picture gallery and upload in `apps/web/src/components/records/picture-gallery.tsx` and `picture-upload.tsx` in the same folder, used on the branch and product pages; Vitest tests first in `apps/web/src/components/records/__tests__/pictures.test.tsx`
+- [ ] T114 [US13] Build `apps/web/app/[locale]/app/competitors/[id]/branches/page.tsx` with the map, the numbered list, distances and the count not on the map, loading the map only on this route, with strings in both message files
+
+**Checkpoint**: V25–V29 work.
+
+---
+
+## Phase 6: User Story 2 — Campaigns and promotions (P1)
 
 **Goal**: Track what competitors promote, where and when.
 
@@ -211,203 +277,67 @@ The repository rule wins:
 
 | Tasks | Written by | Role |
 |---|---|---|
-| T033 pgTAP | Claude Code | `system-design`, `senior-database-engineer` |
-| Role and tenant tests in T034 and T035 | Claude Code | `senior-qa-automation-engineer` |
+| T033 pgTAP, role and tenant tests in T034 and T035 | Claude Code | `system-design`, `senior-database-engineer`, `senior-qa-automation-engineer` |
 | T034, T035, tests in T037 and T039 | Implementer model (the rest) | `senior-qa-automation-engineer` |
 | T036 migration | Implementer model | `system-design`, `senior-database-engineer`, then `reviewer` |
-| T037 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
-| T038 | Implementer model | `senior-api-engineer` |
-| T083 design | Claude Code (brief), then the product owner approves the Claude Design | `senior-ui-ux-designer` |
+| T037, T038 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
 | T039, T040 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
 
-**Skills**: `speckit-implement` to write; `browser` to review T039 and T040.
-
-### Tests
-
-- [ ] T033 [P] [US2] pgTAP in `supabase/tests/530_campaigns_promotions.sql`: every constraint of `data-model.md` §6 and §7, cross-company references refused, referenced product or campaign not deletable, tenant deletion still works, Field Supervisor sees no rows, registration points
-- [ ] T034 [P] [US2] Integration tests in `apps/api/tests/integration/test_campaign_records.py`: role matrix including Field Supervisor 403 (V19), overlap filter including open-ended dates, V5, V6
+- [ ] T033 [P] [US2] pgTAP in `supabase/tests/530_campaigns_promotions.sql`: every constraint of `data-model.md` §5 and §6, cross-company references refused, referenced product or campaign not deletable, tenant deletion still works, Field Supervisor sees no rows, registration points
+- [ ] T034 [P] [US2] Integration tests in `apps/api/tests/integration/test_campaign_records.py`: role matrix including Field Supervisor 403 (V30), overlap filter including open-ended dates, `channel` and `status` filters, V5, V6
 - [ ] T035 [P] [US2] Playwright tests in both languages in `apps/web/e2e/campaigns.spec.ts` for US2 scenarios 1–4, including a refused Field Supervisor
-
-### Implementation
-
-- [ ] T036 [US2] Create `supabase/migrations/0064_campaigns_promotions.sql` with full review registration and, for campaigns, `data-model.md` `Campaign.company_id`, `data-model.md` `Campaign.name`, `data-model.md` `Campaign.channel`, `data-model.md` `Campaign.objective`, `data-model.md` `Campaign.starts_on`, `data-model.md` `Campaign.ends_on`, `data-model.md` `Campaign.spend_estimate`, `data-model.md` `Campaign.currency` and `data-model.md` `Campaign.description`; for promotions, `data-model.md` `Promotion.company_id`, `data-model.md` `Promotion.campaign_id`, `data-model.md` `Promotion.product_id`, `data-model.md` `Promotion.region_id`, `data-model.md` `Promotion.location_id`, `data-model.md` `Promotion.title`, `data-model.md` `Promotion.mechanic`, `data-model.md` `Promotion.value`, `data-model.md` `Promotion.value_kind`, `data-model.md` `Promotion.currency`, `data-model.md` `Promotion.starts_on` and `data-model.md` `Promotion.ends_on`
-- [ ] T037 [US2] Register `campaigns` and `promotions`, with the overlap filter, in `packages/py-core/src/py_core/domain/market_data.py`, `packages/py-core/src/py_core/domain/reviews.py`, `packages/py-core/src/py_core/repositories/market_data.py` and `apps/api/src/api/schemas/market_data.py`; unit tests first in `apps/api/tests/unit/test_market_data_core.py`
+- [ ] T036 [US2] Create `supabase/migrations/0065_campaigns_promotions.sql` with full review registration and, for campaigns, `data-model.md` `Campaign.company_id`, `data-model.md` `Campaign.name`, `data-model.md` `Campaign.channel`, `data-model.md` `Campaign.objective`, `data-model.md` `Campaign.starts_on`, `data-model.md` `Campaign.ends_on`, `data-model.md` `Campaign.spend_estimate`, `data-model.md` `Campaign.currency` and `data-model.md` `Campaign.description`; for promotions, `data-model.md` `Promotion.company_id`, `data-model.md` `Promotion.campaign_id`, `data-model.md` `Promotion.product_id`, `data-model.md` `Promotion.region_id`, `data-model.md` `Promotion.location_id`, `data-model.md` `Promotion.title`, `data-model.md` `Promotion.mechanic`, `data-model.md` `Promotion.value`, `data-model.md` `Promotion.value_kind`, `data-model.md` `Promotion.currency`, `data-model.md` `Promotion.starts_on` and `data-model.md` `Promotion.ends_on`
+- [ ] T037 [US2] Register `campaigns` and `promotions`, with the overlap, `channel` and `status` filters, in `packages/py-core/src/py_core/domain/market_data.py`, `packages/py-core/src/py_core/domain/reviews.py`, `packages/py-core/src/py_core/repositories/market_data.py` and `apps/api/src/api/schemas/market_data.py`; unit tests first in `apps/api/tests/unit/test_market_data_core.py`
 - [ ] T038 [US2] Regenerate `contracts/openapi.foundation.json` and the client, and add an entry to `contracts/CHANGELOG.md`. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
-- [ ] T083 [US2] Prepare the Claude Design for the campaigns page and forms per `contracts/ui-contract.md`: English and Arabic, light and dark, with empty, error, conflict and refused states. The product owner approves it before T039 starts
 - [ ] T039 [P] [US2] Build the forms in `apps/web/src/components/records/campaign-form.tsx` and `apps/web/src/components/records/promotion-form.tsx`, with Vitest tests in `apps/web/src/components/records/__tests__/campaign-forms.test.tsx`
-- [ ] T040 [US2] Build the page in `apps/web/app/[locale]/app/competitors/[id]/campaigns/page.tsx`, with strings in both message files
+- [ ] T040 [US2] Build the timeline, table and filters in `apps/web/app/[locale]/app/competitors/[id]/campaigns/page.tsx`, with strings in both message files
 
 **Checkpoint**: V5 and V6 work.
 
 ---
 
-## Phase 5: User Story 3 — Price, share, trends and branch map (P1)
+## Phase 7: User Story 14 — Dashboard and competitor list (P2)
 
-**Goal**: Four analysis views under one filter set, each figure open to its records.
+**Goal**: See the market at a glance, and what needs work.
 
-**Independent Test**: Change one filter and all four views reflect it; drill-through counts match.
-
-**Who does what**
-
-| Tasks | Written by | Role |
-|---|---|---|
-| T041 pgTAP | Claude Code | `senior-database-engineer` (PostGIS distances) |
-| Role and tenant tests in T042 and T043 | Claude Code | `senior-qa-automation-engineer` |
-| T042, T043, tests in T046, T047 and T052, V11 check in T053 | Implementer model (the rest) | `senior-qa-automation-engineer` |
-| T044 migration | Implementer model | `senior-database-engineer`, then `reviewer` |
-| T045 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
-| T084 design | Claude Code (brief), then the product owner approves the Claude Design | `senior-ui-ux-designer` |
-| T046–T048 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
-| T049 | Claude Code | `senior-system-architect` |
-| T050 | Implementer model (test page), then Claude Code (`package.json`, lockfile) | `senior-frontend-developer` |
-| T051 | Implementer model (script), then Claude Code (`infrastructure.md`) | `senior-devops-security-engineer` |
-| T052 | Claude Code (`next.config.mjs`), then Implementer model (map) | `senior-devops-security-engineer`, `senior-frontend-developer` |
-| T053 page | Implementer model | `senior-frontend-developer` |
-
-**Skills**: `speckit-implement` to write; `browser` to review the charts and for Arabic labels on the map.
-
-### Tests
-
-- [ ] T041 [P] [US3] pgTAP in `supabase/tests/540_analysis_views_r2.sql`: figures against hand-computed values, approved-only for every state, both share conflicts, missing trend periods are null, undated reviews and unplaced periods counted, nearest branch, segment or overall share by filter, revenue conflicts (V18), category-filtered revenue uses only that category's product rows, no competitors (V17), suspended tenant refused, new triggers mark the right snapshots stale and leave others fresh, headcount and branch figures do not change with the category
-- [ ] T042 [P] [US3] Integration tests in `apps/api/tests/integration/test_analysis_views_r2.py`: role matrix including Field Supervisor 403, cross-tenant ids, all three snapshot states, no competitors (V17), a review created with `reviewed_on` returns it, and every `records` value equal to the `total` its `drill` returns
-- [ ] T043 [P] [US3] Playwright tests in both languages in `apps/web/e2e/analysis-views.spec.ts` for US3 scenarios 1–7, and each view is reached from the landing page in three interactions or fewer (SC-010)
-
-### Backend
-
-- [ ] T044 [US3] Create `supabase/migrations/0065_analysis_views_r2.sql`: `data-model.md` `Review.reviewed_on`; the price-positioning, market-share, trends and branch-map aggregates; and the new `app.analysis_dep_pairs`, `app.analysis_compute` and invalidation triggers per `contracts/sql-interface.md` §1–§3
-- [ ] T045 [US3] Add the view kinds in `packages/py-core/src/py_core/repositories/analysis.py`, `reviewed_on` and its period filter in `packages/py-core/src/py_core/domain/market_data.py`, `reviewed_on` in the review request and response models in `apps/api/src/api/schemas/market_data.py`, the response models in `apps/api/src/api/schemas/analysis.py` and the four routes in `apps/api/src/api/routers/analysis.py`; then regenerate `contracts/openapi.foundation.json` and the client. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
-
-### Charts
-
-- [ ] T084 [US3] Prepare the Claude Design for the four analysis views and the map per `contracts/ui-contract.md`: English and Arabic, light and dark, with empty, error, conflict and refused states. The product owner approves it before T046 and T052 start
-- [ ] T046 [P] [US3] Build `apps/web/src/components/analysis/price-range-chart.tsx`, `share-chart.tsx` and `trend-chart.tsx` in the same folder, with the direction and theme handling of `price-index-chart.tsx`, plus a shared `data-table-toggle.tsx`; Vitest tests in `apps/web/src/components/analysis/__tests__/r2-charts.test.tsx`
-- [ ] T047 [US3] Build the shared tabs and filters in `apps/web/app/[locale]/app/analysis/layout.tsx`, and link to it from `apps/web/app/[locale]/app/page.tsx`; Vitest test first in `apps/web/src/components/analysis/__tests__/analysis-tabs.test.tsx` for `apps/web/src/components/analysis/analysis-tabs.tsx`
-- [ ] T048 [US3] Build the pages `apps/web/app/[locale]/app/analysis/price-positioning/page.tsx`, `market-share/page.tsx` and `trends/page.tsx` in the same folder, with strings in both message files
-
-### Map
-
-- [ ] T049 [US3] Write the decision record for the self-hosted map file in `docs/decisions/0016-self-hosted-map-tiles.md`: Frankfurt location, area covered, update schedule, attribution and cost. The product owner approves it before T051
-- [ ] T050 [US3] Prove the four packages of research R11 work together: a throwaway page with a small PMTiles file, Arabic labels, both themes and a production build. Record the result in `specs/015-r2-scope/research.md` R11, then pin exact versions in `apps/web/package.json`
-- [ ] T051 [US3] Add `scripts/build_map_tiles.mjs` to extract the area and check its size and checksum, add the fonts, icons and Arabic plugin to `apps/web/public/map/` with their licences, and document the upload and the `NEXT_PUBLIC_MAP_TILES_URL` value for each environment in `docs/architecture/infrastructure.md`. The upload itself needs the product owner's approval
-- [ ] T052 [US3] Build the map in `apps/web/src/components/map/branch-map.tsx` and `apps/web/src/components/map/map-style.ts`: shapes, clusters, density, token-based light and dark styles, inline-end controls, reduced motion, attribution. Allow only our own tile origin in `apps/web/next.config.mjs`, read from `NEXT_PUBLIC_MAP_TILES_URL`; Vitest tests first in `apps/web/src/components/map/__tests__/branch-map.test.tsx`
-- [ ] T053 [US3] Build `apps/web/app/[locale]/app/analysis/map/page.tsx` with the distance table and the count of unplaced branches, loading the map only on this route; assert in `apps/web/e2e/analysis-views.spec.ts` that no request leaves our origins (V11)
-
-**Checkpoint**: V7–V11 work.
-
----
-
-## Phase 6: User Story 6 — Positioning map (P2)
-
-**Goal**: Plot companies on two chosen measures.
-
-**Independent Test**: Each plotted position equals the figure in its source view.
+**Independent Test**: Each figure equals the number of records it opens.
 
 **Who does what**
 
 | Tasks | Written by | Role |
 |---|---|---|
-| T054 pgTAP | Claude Code | `senior-database-engineer` |
-| T055 | Claude Code: role and tenant tests. Then Implementer model: SQL, other tests, model and route, contract | `senior-database-engineer`, `senior-api-engineer`, `senior-qa-automation-engineer`, `senior-backend-developer` |
-| T085 design | Claude Code (brief), then the product owner approves the Claude Design | `senior-ui-ux-designer` |
-| Role test in T057 | Claude Code | `senior-qa-automation-engineer` |
-| T056, T057 | Implementer model (the rest) | `senior-qa-automation-engineer`, `senior-frontend-developer` |
+| T115 pgTAP, role and tenant tests in T116 and T117 | Claude Code | `senior-database-engineer`, `senior-qa-automation-engineer` |
+| T116, T117 | Implementer model (the rest) | `senior-qa-automation-engineer` |
+| T118 migration | Implementer model | `senior-database-engineer`, then `reviewer` |
+| T119 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
+| T120, T121 | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
 
-**Skills**: `speckit-implement` to write; `browser` to review T057.
+- [ ] T115 [P] [US14] pgTAP in `supabase/tests/540_market_summary.sql`: every rule of `data-model.md` §8 against hand-computed values, today in the tenant's timezone, approved-only for every state, archived competitor excluded, suspended tenant refused
+- [ ] T116 [P] [US14] Integration tests in `apps/api/tests/integration/test_market_summary.py`: role matrix including Field Supervisor 403 (V30), `work` absent for a Viewer, every figure equal to its list's `total` (V31), V32, ids from another tenant
+- [ ] T117 [P] [US14] Playwright tests in both languages in `apps/web/e2e/dashboard-market.spec.ts` for US14 scenarios 1–4, and every company page reached in three interactions or fewer (SC-010)
+- [ ] T118 [US14] Create `supabase/migrations/0066_market_summary.sql` with `app.market_summary`
+- [ ] T119 [US14] Add `GET /market-summary` in `apps/api/src/api/routers/market_summary.py` with its model in `apps/api/src/api/schemas/market_summary.py`; register it in `apps/api/src/api/main.py`; regenerate the contract and client. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
+- [ ] T120 [US14] Build the competitor list in `apps/web/app/[locale]/app/competitors/page.tsx`, with strings in both message files
+- [ ] T121 [US14] Rebuild the dashboard in `apps/web/app/[locale]/app/page.tsx` to the approved design, without chart animation. Measure LCP on a production build and record it in `quickstart.md`
 
-- [ ] T054 [P] [US6] pgTAP in `supabase/tests/550_analysis_positioning.sql`: seven measures equal their source views, missing measures are null, reported before estimated, observed never used, segment or overall share by filter, category-filtered revenue uses only that category's product rows, conflicts give no value, headcount and branch figures do not change with the category, approved-only for every state, suspended tenant refused
-- [ ] T055 [US6] Create `supabase/migrations/0066_analysis_positioning.sql` with `app.analysis_positioning_map` and its dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_positioning.py`, including every `records` value equal to its `drill` total; regenerate the contract and client. Tests cover every role and ids from another tenant. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
-- [ ] T085 [US6] Prepare the Claude Design for the positioning map per `contracts/ui-contract.md`: English and Arabic, light and dark, with empty, error, conflict and refused states. The product owner approves it before T056 starts
-- [ ] T056 [P] [US6] Build `apps/web/src/components/analysis/positioning-chart.tsx` with axis pickers that cannot choose the same measure twice; Vitest tests in `apps/web/src/components/analysis/__tests__/positioning-chart.test.tsx`
-- [ ] T057 [US6] Build `apps/web/app/[locale]/app/analysis/positioning/page.tsx` with the list of companies not plotted, strings in both message files, and Playwright tests in both languages for US6 scenarios 1–4 in `apps/web/e2e/analysis-positioning.spec.ts`, including a refused Field Supervisor
-
-**Checkpoint**: V12 works.
-
----
-
-## Phase 7: User Story 9 — History and ownership (P2)
-
-**Goal**: See who changed a record, and hand over ownership safely.
-
-**Independent Test**: Two edits to a record appear in its history; a transfer changes both roles together.
-
-**Who does what**
-
-| Tasks | Written by | Role |
-|---|---|---|
-| T058 pgTAP | Claude Code | `senior-database-engineer` |
-| T060 migration | Implementer model | `senior-database-engineer`, then `reviewer` |
-| Role and tenant tests in T059 and T065 | Claude Code | `senior-qa-automation-engineer` |
-| T059, tests in T064 and T065 | Implementer model (the rest) | `senior-qa-automation-engineer` |
-| T061 | Claude Code (pytest and pgTAP) | `senior-qa-automation-engineer` |
-| T062 | Implementer model | `senior-api-engineer`, `senior-backend-developer` |
-| T086 design | Claude Code (brief), then the product owner approves the Claude Design | `senior-ui-ux-designer` |
-| T063, T064 page, T065 strings | Implementer model | `senior-ui-ux-designer` check, then `senior-frontend-developer` |
-
-**Skills**: `speckit-implement` to write; `browser` to review T063 and T064.
-
-**Take most care with T060**: it changes who may approve a record. Run the built-in `/security-review` on it.
-
-- [ ] T058 [P] [US9] pgTAP in `supabase/tests/560_draft_edit_history.sql`: a draft edit writes one version with the fixed reason of research R13, an approved edit still writes exactly one, version numbers stay in sequence, the last editor of a pending record cannot approve it (V14), no client can change history
-- [ ] T059 [P] [US9] Integration tests in `apps/api/tests/integration/test_record_history.py`: role matrix, order, field changes, foreign record 404, erased person shown as erased
-- [ ] T060 [US9] Create `supabase/migrations/0067_draft_edit_history.sql` with `app.tg_draft_edit_history` on every reviewable table
-- [ ] T061 [US9] Fix any existing test that approves as the last editor of a pending record, in `apps/api/tests/integration/` and `supabase/tests/`, by using a second reviewer and never by weakening the assertion
-- [ ] T062 [US9] Add `packages/py-core/src/py_core/repositories/history.py`, `apps/api/src/api/schemas/history.py` and `apps/api/src/api/routers/history.py` per `contracts/http-api.md` §5; register the router in `apps/api/src/api/main.py`; regenerate the contract and client. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
-- [ ] T086 [US9] Prepare the Claude Design for the history and ownership pages per `contracts/ui-contract.md`: English and Arabic, light and dark, with empty, error, conflict and refused states. The product owner approves it before T063 starts
-- [ ] T063 [US9] Build `apps/web/app/[locale]/app/records/[dimension]/[id]/history/page.tsx`, with links to it from the sales and campaigns pages. The route works for every reviewable dimension; other record types have no page to link from yet
-- [ ] T064 [US9] Build `apps/web/app/[locale]/app/admin/ownership/page.tsx` and `apps/web/src/components/admin/ownership-form.tsx` with the confirmation step (Vitest tests first in `apps/web/src/components/admin/__tests__/ownership-form.test.tsx`), using the existing `POST /members/transfer-ownership`; extend `apps/api/tests/integration/test_ownership.py` with two simultaneous transfers (V15)
-- [ ] T065 [US9] Add strings in both message files and Playwright tests in both languages for US9 scenarios 1–3 in `apps/web/e2e/accountability.spec.ts`, including a Viewer refused the history page and an Admin refused the ownership page
-
-**Checkpoint**: V14 and V15 work. Monthly usage (scenario 4) stays blocked on spec `013`.
+**Checkpoint**: V30–V32 work.
 
 ---
 
-## Phase 8: User Story 7 — Gap list (P3)
-
-**Goal**: Rank what competitors lack, and keep unknowns separate.
-
-**Independent Test**: The four-feature case of V13.
-
-**Who does what**
-
-| Tasks | Written by | Role |
-|---|---|---|
-| T066 pgTAP | Claude Code | `senior-database-engineer` |
-| T067 | Claude Code: role and tenant tests. Then Implementer model: SQL, other tests, model and route, contract | `senior-database-engineer`, `senior-api-engineer`, `senior-qa-automation-engineer`, `senior-backend-developer` |
-| T087 design | Claude Code (brief), then the product owner approves the Claude Design | `senior-ui-ux-designer` |
-| Role test in T068 | Claude Code | `senior-qa-automation-engineer` |
-| T068 | Implementer model (the rest) | `senior-qa-automation-engineer`, `senior-frontend-developer` |
-
-**Skills**: `speckit-implement` to write; `browser` to review T068.
-
-- [ ] T066 [P] [US7] pgTAP in `supabase/tests/570_analysis_gaps.sql`: all four kinds and statuses of `data-model.md` §11, band edges at exactly 80% and 120%, ranking, no bands with one priced company, archived competitor excluded, a change to any competitor marks the snapshot stale, approved-only for every state, suspended tenant refused
-- [ ] T067 [US7] Create `supabase/migrations/0068_analysis_gaps.sql` with `app.analysis_gaps`, tenant-wide dependencies and dispatch; add the route in `apps/api/src/api/routers/analysis.py`, the model in `apps/api/src/api/schemas/analysis.py` and tests in `apps/api/tests/integration/test_analysis_gaps.py`, including every `records` value equal to its `drill` total; regenerate the contract and client. Tests cover every role and ids from another tenant. Once this story's API and database tests pass, mark its new operations `stable` in the route decorator and `contracts/stable.txt`, regenerate the contract, and add a `contracts/CHANGELOG.md` entry. No screen calls them before this
-- [ ] T087 [US7] Prepare the Claude Design for the gap list per `contracts/ui-contract.md`: English and Arabic, light and dark, with empty, error, conflict and refused states. The product owner approves it before T068 starts
-- [ ] T068 [US7] Build `apps/web/app/[locale]/app/analysis/gaps/page.tsx` and `apps/web/src/components/analysis/gap-list.tsx` with both lists, the band rule and unknown competitors, strings in both message files, Vitest tests first in `apps/web/src/components/analysis/__tests__/gap-list.test.tsx`, and Playwright tests in both languages for US7 scenarios 1–5 in `apps/web/e2e/analysis-gaps.spec.ts`, including a refused Field Supervisor
-
-**Checkpoint**: V13 works.
-
----
-
-## Phase 9: Polish and cross-cutting
+## Phase 8: Polish and cross-cutting
 
 **Who does what**
 
 | Tasks | Written by | Role |
 |---|---|---|
 | T069 | Implementer model (scripts), then Claude Code (timings, slow queries) | `senior-qa-automation-engineer`, `senior-database-engineer` |
-| T070 | Claude Code | `senior-qa-automation-engineer` |
-| T071 | Implementer model | `senior-qa-automation-engineer` |
-| T072 | Claude Code | `system-design` |
-| T073 | Implementer model | `senior-api-engineer` |
-| T074 | Claude Code | `.claude/agents/testing/production-validator` as a read-only check. Use `pnpm`, not its `npm` commands |
-| T075 | Claude Code | Skill `speckit-converge` |
-| T076–T079, T081 | Not assigned until unblocked | — |
+| T070, T072, T074, T075 | Claude Code | — |
+| T071, T073 | Implementer model | `senior-qa-automation-engineer`, `senior-api-engineer` |
+| T076, T077 | Not assigned until unblocked | — |
 
-**Skills**: `verification-quality` (optional) before T074; `browser` for T071.
-
-- [ ] T069 Add the new dimensions to `scripts/seed_scale.py` and the six views to `scripts/load/analysis.js`; record the timings against SC-001 in `specs/015-r2-scope/quickstart.md`
+- [ ] T069 Add campaigns, promotions and pictures to `scripts/seed_scale.py` and the new routes to `scripts/load/analysis.js`; record the timings against SC-001 in `specs/015-r2-scope/quickstart.md`
 - [ ] T070 [P] Extend `apps/api/tests/test_cross_tenant_sweep.py` and `apps/api/tests/test_role_matrix.py` to every new route (SC-004, SC-005)
-- [ ] T071 [P] Add the new screens to `apps/web/e2e/analysis-a11y.spec.ts` and `apps/web/e2e/analysis-visual.spec.ts` in both languages and themes (SC-011)
+- [ ] T071 [P] Add the new screens to `apps/web/e2e/analysis-a11y.spec.ts` and `apps/web/e2e/analysis-visual.spec.ts` in both languages and themes (SC-011, FR-074)
 - [ ] T072 [P] Update the data model, routes and screens in `docs/architecture/database.md`, `docs/architecture/api-contracts.md`, `docs/architecture/frontend.md` and `docs/traceability.md`
 - [ ] T073 Check that every new operation is in `contracts/stable.txt` and that no screen calls a `draft` one
 - [ ] T074 Run every gate and scenario in `specs/015-r2-scope/quickstart.md` and record the results there
@@ -415,41 +345,40 @@ The repository rule wins:
 
 ### Blocked on other specs
 
-- [ ] T076 Accept imported sales and campaign files (FR-012) in `packages/py-core/src/py_core/domain/market_data.py` — **blocked on spec `006`**
-- [ ] T077 Add CSV and XLSX export with an audit entry to every new list and view (FR-011) in `apps/api/src/api/routers/records.py` and `apps/api/src/api/routers/analysis.py` — **blocked on spec `012`**
-- [ ] T078 Email both people after an ownership transfer (FR-052) from `packages/py-core/src/py_core/services/membership_service.py` — **blocked on spec `002`**
-- [ ] T079 Show monthly usage to Owners and Admins (FR-053), and the same totals per tenant, without business data, to the Platform Super Admin, in `apps/web/app/[locale]/app/admin/usage/page.tsx` — **blocked on spec `013`**
-- [ ] T081 Accept the research project filter on every new view, including the message for a project with no competitors, in `apps/api/src/api/routers/analysis.py` — **blocked on spec `009`**
+- [ ] T076 Accept imported price, branch and campaign files in `packages/py-core/src/py_core/domain/market_data.py` — **blocked on spec `006`**
+- [ ] T077 Add CSV and XLSX export with an audit entry to every new list (FR-011) in `apps/api/src/api/routers/records.py` — **blocked on spec `012`**
 
 ---
+
+## Retired tasks
+
+Never reuse these numbers. Their text is at `88758e1`.
+
+| Tasks | Why |
+|---|---|
+| T021–T032, T082 | Sales and company revenue (D68) |
+| T041–T048, T053, T084 | Analysis views. The branch map continues in T049–T052 and T114 |
+| T054–T057, T085 | Positioning map |
+| T058–T065, T086 | History and ownership. The approval gap of research R13 continues as A36 |
+| T066–T068, T087 | Gap list |
+| T078, T079, T081 | Ownership emails, monthly usage, project filter |
+| T083 | Replaced by T093, one approval for the whole design |
 
 ## Dependencies
 
 ```text
-Setup (T080) → Foundational → US1 ──→ US3 → US6
-                            → US2      └──→ US7
-                            → US9 (its links use the US1 and US2 pages)
-All stories → Polish
+Foundational (done) → Scope change (T089, T090, T093, T094) → US12 → US13 → US2 → US14 → Polish
 ```
 
-- **US3** needs US1's company-level revenue for the revenue trend.
-- **US6** and **US7** reuse US3's figures and page layout.
-- **US9**'s database and API work needs only the foundation. If it lands before US2, the `0064` migration must also attach the draft-edit trigger to its tables.
+- **US12** builds the company header that US13 and US2 use.
+- **US13**'s upload waits for D70 (T103). Its map and list do not.
+- **US2**'s database and API work needs only T089.
+- **US14** needs the tables of US13 and US2.
 - Migrations merge in number order, whichever story finishes first.
-
-## Parallel Examples
-
-- **Foundational**: T004–T008 together.
-- Forms may be built early, but are connected to the API only after its operations are `stable`.
-- **US1**: T021–T024 together; T030 alongside T028.
-- **US2**: T033–T035 together; T039 alongside T037 once the contract is agreed.
-- **US3**: T041–T043 together; T046 and T049 while T044 is written.
-- **US6 and US9** can run side by side after US3, in separate worktrees, with only one migration in progress at a time.
 
 ## Implementation Strategy
 
-1. **Foundation first.** It also closes A30, which blocks production, so it is worth doing before R1.
-2. **MVP: US1.** Stop, validate and show it.
-3. **Then US2 and US3** to complete the P1 set.
-4. **Then US6 and US9, and US7 last.** Drop from the end if time runs short.
-5. **Before any code**, run `/speckit-analyze` and clear every CRITICAL finding.
+1. **T089 first**, while the four local migrations can still be edited.
+2. **MVP: US12.** Stop, validate and show it.
+3. **Then US13 and US2** to complete the P1 set, and **US14 last**.
+4. **Nothing is pushed** until the product owner approves.

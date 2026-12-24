@@ -1,81 +1,32 @@
-# Research: R2 Scope — MVP Completion
+# Research: R2 Scope — Products, Branches and Campaigns
 
-**Spec**: [spec.md](./spec.md) · **Date**: 2026-12-22 · Findings are from the repository at `82920a1`.
+**Spec**: [spec.md](./spec.md) · **Date**: 2026-12-22, revised 2026-12-24
 
-## R1 — A segment needs a category table
+Entry numbers are kept. R3 to R5, R7 to R9 and R12 (old form) supported parked or removed work; their text is at `88758e1`.
 
-**Decision**: Add `product_categories` and `products.category_id`. A trigger fills `category_id` from the existing free-text `products.category`, matching on a cleaned-up key (Unicode-normalised, trimmed, single-spaced, lower-cased). The first spelling seen is the display name. Users keep typing a category; nobody manages a list.
+## R1 — A segment needs a category table (built)
 
-**Rationale**: `products.category` is nullable free text, so "Snacks" and "snacks " are two values. The analysis filter already takes `product_category_id` as a uuid and includes it in the snapshot hash, but no table defines it and `app.analysis_comparison` ignores it. A segment and that filter are the same thing, so one table fixes both.
+`product_categories` and `products.category_id`, filled by a trigger from the free-text `products.category` on a cleaned-up key. The first spelling seen is the display name. Users keep typing a category; nobody manages a list.
 
-**Alternatives considered**: Matching text at query time leaves the uuid filter meaningless. A tenant-managed list was declined in the clarification. Merging Arabic spelling variants automatically risks joining different words.
+## R2 — Period labels get one format (built)
 
-## R2 — Period labels get one format
+`YYYY`, `YYYY-Qn` or `YYYY-MM`, checked by a trigger on `market_share`. T089 removes the same trigger from `revenue`, so that table stays as it is on `main`.
 
-**Decision**: `YYYY`, `YYYY-Qn` or `YYYY-MM`. A trigger checks inserts and changes to `period` on `market_share`, `revenue` and `sales_estimates`. Existing values that do not fit are left alone, excluded from period figures and counted as `unplaced_periods`. A figure uses only records whose label has the same granularity as the filter; months are never added up into a quarter.
+## R6 — Live reads, not snapshots (changed 2026-12-24)
 
-**Rationale**: These are the labels `app.analysis_comparison` already matches. A trigger, unlike a CHECK, lets an old row with an unusual label still move through review.
+**Decision**: The new pages and the dashboard's new figures read live data. The six snapshot views planned earlier are dropped.
 
-**Alternatives considered**: Converting to a date range is a larger change to a stable contract. Rewriting old values means guessing.
+**Rationale**: "Running now" and "current price" depend on today's date, so a saved snapshot is wrong the next morning. The reads are simple counts and one ordered scan per product.
 
-## R3 — Revenue: company level and basis
-
-**Decision**: `revenue` gains `company_id` (required, backfilled from the product), `product_id` becomes nullable, and `basis` is added as `reported`, `estimated` or `observed`. Existing rows and requests that omit `basis` become `estimated` (product owner, 2026-12-22).
-
-For one company, period and basis, a company-level row is the figure. Without one, the figure is the sum of its product rows and says so. Two or more company-level rows are a conflict, shown and not resolved.
-
-When a category is chosen, only product rows in that category count. A company-level row has no category, so using it would credit the whole company's revenue to one category. Without matching product rows there is no value.
-
-**Rationale**: Today revenue must name a product, so a published company total cannot be stored. An optional `basis` keeps `POST /revenue` compatible.
-
-**Alternatives considered**: Defaulting to `reported` would present unverified values as published.
-
-## R4 — Sales estimates stay a separate table
-
-**Decision**: `sales_estimates` holds branch-level or unit-level figures. It never feeds a company revenue figure.
-
-**Rationale**: It matches `architecture/database.md` and traceability row 8. In one table, branch rows would be mistaken for parts of company revenue.
-
-## R5 — Conversion date for a period
-
-**Decision**: Convert at the rate in force on the period's last day. Records with no rate by then are counted as unconvertible.
-
-**Rationale**: Revenue has a period, not a date. The rule follows D5 (the record's own date) and is stated on screen.
-
-## R6 — Six new snapshot views, unchanged hash
-
-**Decision**: Add `price_positioning`, `market_share`, `trends`, `branch_map`, `positioning_map` and `gaps` to `app.analysis_view_kind`. The filter hash does not change:
-
-- `trends` always computes 36 periods; the client shows 12 by default.
-- `positioning_map` always computes all seven measures; the client picks two.
-
-**Rationale**: Migration `0024` was designed for this. Extra hash inputs would create more snapshots and need matching SQL and Python changes for no benefit. New enum values must be committed before use, so they get their own migration.
-
-## R7 — Staleness for the new dimensions
-
-**Decision**: Add `revenue`, `headcount` and `review` to `app.analysis_dimension` and attach the existing trigger to those tables. `gaps` depends on every tracked competitor, so its dependency rows have a null `company_id`, which `app.invalidate_analysis_snapshots` already treats as tenant-wide.
-
-**Consequence**: A category gained by a product is covered by the `product` dimension. Dependencies for the `comparison` view do not change.
-
-## R8 — Rating trends need a review date
-
-**Decision**: Add a nullable `reviews.reviewed_on`. Rating trends use it. Reviews without it still count in the overall average and are reported as undated.
-
-**Rationale**: `reviews` only has `created_at`, the entry date. Using that would draw a trend of data entry.
-
-## R9 — Prices in the gap list
-
-**Decision**: Use each product's latest approved price in force at the end of the period. The category average is taken over those same prices.
-
-**Rationale**: "Is anyone in this band?" is about current presence. Spec 010's rule, prices starting within the period, would show a stable price as absent. Price positioning keeps spec 010's rule so it agrees with the comparison.
+**Alternatives considered**: A daily snapshot refresh adds a job and still shows old figures after an approval.
 
 ## R10 — Charts
 
-**Decision**: Recharts `3.11.3`, already installed, under D58 / ADR 0015. Reuse the direction and theme handling in `price-index-chart.tsx`.
+Recharts `3.11.3`, already installed, under D58 / ADR 0015. The price history is a step chart, because a price holds until the next one. Reuse the direction and theme handling in `price-index-chart.tsx`, with animation off.
 
 ## R11 — Map
 
-**Decision**: MapLibre GL (named in `architecture/frontend.md` §1) with self-hosted vector tiles in one PMTiles file (product owner, 2026-12-22). Versions read from the npm registry on 2026-12-22:
+**Decision**: MapLibre GL with self-hosted vector tiles in one PMTiles file (product owner, 2026-12-22, D64). Versions read from the npm registry on 2026-12-22:
 
 | Package | Version | Licence |
 |---|---|---|
@@ -84,39 +35,49 @@ When a category is chosen, only product rows in that category count. A company-l
 | `@protomaps/basemaps` | 5.7.2 | BSD-3-Clause |
 | `@mapbox/mapbox-gl-rtl-text` | 1.0.0 | BSD-2-Clause |
 
-The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The Arabic text plugin, fonts and icons are served from `apps/web/public/map/`. The address of the map file is the `NEXT_PUBLIC_MAP_TILES_URL` setting, one per environment. The map shows OpenStreetMap attribution. Compatibility of these versions with each other and with MapLibre 6 is not yet proven; T050 proves it before any screen depends on it.
+The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The Arabic plugin, fonts and icons are served from `apps/web/public/map/`. The address is `NEXT_PUBLIC_MAP_TILES_URL`, one per environment. The map shows OpenStreetMap attribution. T050 proves these versions work together before a screen depends on them; T049 records the storage location (ADR 0016).
 
-**Rationale**: No outside service learns which areas a customer views.
+## R12 — Nearest branch
 
-**Alternatives considered**: A hosted tile service was declined.
+PostGIS nearest-neighbour search on the existing `locations_geom_gix` index, in metres. The direction is now from each competitor branch to our nearest one, because the page is about the competitor.
 
-**Open**: Hosting the file adds a storage location, which Principle VII requires to have a decision record. T049 writes it.
+## R13 — Last editor of a draft (open, not built)
 
-## R12 — Nearest competitor branch
+Someone who edits a pending record can still approve it, because `app.transition_record` reads the last editor from `record_history` and draft edits are not written there. Constitution X forbids this. The fix belonged to the parked US9 and is now action **A36**, so parking the screens does not hide it.
 
-**Decision**: PostGIS nearest-neighbour search on the existing `locations_geom_gix` index, using `geography` distance in metres.
-
-## R13 — History of drafts
-
-**Decision**: A trigger writes a `record_history` version when a user edits a record that is not approved. The approved-edit functions keep writing their own version, and the trigger skips them through `app.review_write_intent()`. `record_history.reason` is required and a draft edit has no reason, so the trigger stores the fixed text `Draft edit`.
-
-**Consequence that changes behaviour**: `app.transition_record` reads the last editor from `record_history`. After this change, someone who edits a pending record can no longer approve it. That is what Constitution X requires ("submitted or last edited"); today the edit is not recorded, so it is not enforced. Edits made before this change cannot be recovered, and the screen says so.
-
-**Alternatives considered**: `audit_log` records that a draft changed but not its values. A second history table would leave the approval gap open.
-
-## R14 — Exports, email, usage and import
+## R14 — Import and export
 
 | Needed by | Missing today | Owner |
 |---|---|---|
 | CSV and XLSX export (FR-011) | Shared export service | Spec 012 |
-| Import of sales and campaign files (FR-012) | `app.tg_method_manual_only()` refuses imported rows | Spec 006 |
-| Ownership emails (FR-052) | Email sending from the API | Spec 002 |
-| Monthly usage (FR-053) | `usage_monthly` | Spec 013 |
+| Import of price, branch and campaign files | `app.tg_method_manual_only()` refuses imported rows | Spec 006 |
 
-**Decision**: Do not build partial versions here. Tasks that need them are marked blocked.
+## R15 — Paging the lists (built)
 
-## R15 — Paging the drill-through lists
+`GET /prices` and `GET /locations` page with a cursor and return the full `total`. This closed A30.
 
-**Decision**: `GET /prices` and `GET /locations` gain `limit` and `cursor` using the existing `api.pagination` helpers, while `total` stays the full count. This closes A30.
+## R16 — Pictures attach to a branch or a product
 
-**Rationale**: Both are marked `stable` and still return every row. The other dimensions already page.
+**Finding**: `store_images` can only name a product, and it holds a typed web address. No picture is stored anywhere today.
+
+**Decision**: Add `location_id` beside `product_id`, with exactly one set, and `storage_path` beside `url`, with exactly one set. Rows that exist stay valid.
+
+**Alternatives considered**: A second table for branch pictures would need its own policies, review registration and routes for the same thing.
+
+## R17 — Uploading a picture
+
+**Decision (needs D70)**: A private Supabase Storage bucket, `market-images`. The file goes through our API, which checks the size, reads the content to confirm JPEG, PNG or WebP, writes a clean copy without hidden data such as GPS, and stores it. Users read it through an address that expires after 10 minutes.
+
+**Rationale**: Phone photos often carry the exact place and time they were taken. Going through the API means an unchecked file is never stored.
+
+**Alternatives considered**: Uploading straight from the browser is faster, but an unchecked file is stored first and needs a clean-up job. Waiting for spec `006` leaves R2 without branch pictures.
+
+**Open**: The image library and its version are chosen in T106 from the package registry, not from memory.
+
+## R18 — Logo
+
+**Finding**: The product owner's `LCCS-logo.js` moves the eyes on every page where it is loaded.
+
+**Decision**: A still drawing in the header, rendered on the server with no script. A separate script with the motion is loaded only on the sign-in page.
+
+**Rationale**: The header is on every page, so a script there costs loading time everywhere. The tested copy is 8 KB compressed. Its motion rules were checked in a browser on 2026-12-24 in both directions: it stops for reduced motion, a hidden tab and off screen, and causes no layout shift.

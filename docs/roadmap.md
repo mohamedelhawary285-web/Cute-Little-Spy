@@ -87,7 +87,11 @@ export everywhere plus one PDF report · team management · platform super-admin
 usage, jobs, AI configuration) · research projects (schema, API, minimal UI) · **dark and light
 themes, dark by default (D47)** · three environments with backups, restore test and monitoring.
 
-**R2 contains:** sales and estimated revenue UI · marketing campaigns and promotions module UI ·
+> **Changed 24 Dec 2026 (D68, ADR 0018).** R2 now contains: competitors' products and prices ·
+> branches with locations and pictures · marketing campaigns and promotions · a dashboard of these.
+> There is no sales or revenue page. The other items in the list below are parked.
+
+**R2 contained, before 24 Dec:** sales and estimated revenue UI · marketing campaigns and promotions module UI ·
 AI insights (SWOT, recommendations) · analytical dashboards (price positioning detail, share and
 trend charts, locations map) · research projects workspace · positioning map and gap list
 (deferred earlier by D15) · report builder · monthly usage detail, record history viewer,

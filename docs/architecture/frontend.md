@@ -167,7 +167,7 @@ viewport, not only at desktop and tablet.
 | `/[locale]/app/analysis/[view]` | price positioning, share and trends, locations map | Viewer |
 | `/[locale]/app/company` | our company profile | Viewer R, Analyst U |
 | `/[locale]/app/competitors`, `/competitors/[id]` | registry, detail by dimension, map | Viewer |
-| `/[locale]/app/competitors/[id]/pricing`, `/products`, `/campaigns`, `/sales` | module detail tabs | Viewer |
+| `/[locale]/app/competitors/[id]/products`, `/products/[productId]`, `/branches`, `/campaigns` | company tabs (spec 015; no sales tab, D68) | Viewer; a Field Supervisor is refused `/campaigns` |
 | `/[locale]/app/field`, `/field/visits/[id]`, `/field/visits/new` | **NEW** store visits and observations, scoped | Field Supervisor |
 | `/[locale]/app/field/corrections` | **NEW** correction requests | Field Supervisor, Analyst |
 | `/[locale]/app/projects`, `/projects/[id]` | **NEW** research projects list and workspace | Viewer R, Analyst C U |

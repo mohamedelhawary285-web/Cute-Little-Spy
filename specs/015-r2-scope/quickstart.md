@@ -24,29 +24,29 @@ pnpm gen:client             # must leave no diff in packages/api-client
 
 ## Scenarios
 
+V1, V2, V5 and V6 keep their earlier numbers. V3, V4 and V7 to V20 are retired.
+
 | # | Do this | Expect |
 |---|---|---|
 | V1 | Create products with categories "Snacks", "snacks " and "SNACKS" | One category, named "Snacks" |
 | V2 | Filter the comparison by that category | Prices from other categories no longer count |
-| V3 | Add a reported and an estimated revenue for one company and period; approve as another user | Two labelled figures, no sum |
-| V4 | Save revenue with period "Q1 2027" | 422 `period_label_invalid` |
 | V5 | Approve a promotion from 20 January to 10 February; filter January, then February | Listed in both |
 | V6 | Save a promotion that ends before it starts | 422 naming both dates |
-| V7 | Approve shares of 30% and 20% in one segment | Unknown part is 50% |
-| V8 | Approve a second share for the same company, segment and period | Conflict shown, neither value chosen |
-| V9 | Open trends with one empty period | A gap in the line, not a zero |
-| V10 | Open the map with one branch lacking coordinates | It is counted as not placed; distances appear for the others |
-| V11 | With the network panel open, move the map | Requests go only to our own origins |
-| V12 | Choose revenue on an axis for a company with only an estimate | Plotted and labelled estimated |
-| V13 | Four features: all competitors lack one, one holds one, two hold one, one has an unknown | Gaps 1 and 2 in that order; the third nowhere; the fourth under "Needs research" |
-| V14 | Edit a submitted record, then try to approve it as the same user | Refused; the edit is in the history |
-| V15 | Transfer ownership, twice at the same time | One succeeds; there is always an Owner |
-| V16 | Open every analysis route as a Field Supervisor | 403 each time |
-| V17 | Open each analysis view with no competitor chosen | Our own figures, no index, and a note saying what is needed |
-| V18 | Approve two company-level revenues for one period and basis | Conflict shown, neither value chosen |
-| V19 | As a Field Supervisor, open a sales or campaigns page | Refused |
-| V20 | Repeat the screens in Arabic and in the light theme | Correct direction, no clipped text |
+| V21 | Approve SAR 39.00, then SAR 44.00, for one product | Current SAR 44.00, up 5.00, 12.8% |
+| V22 | Add a third price and do not approve it | The current price does not change; editors see "Awaiting review", a Viewer does not |
+| V23 | Approve a price in another currency | Both shown, no change calculated |
+| V24 | Add a price that starts next month | In the history, not current |
+| V25 | Open branches with one lacking coordinates | It is in the list and counted as not on the map |
+| V26 | With the network panel open, move the map | Requests go only to our own origins |
+| V27 | Upload a text file renamed to `.jpg`, and an 11 MB picture | 415 and 413; no file is stored |
+| V28 | Upload a photo with GPS data, then download it | No GPS data |
+| V29 | Open a picture's address as a member of another tenant, and an unapproved one as a Viewer | Refused both times |
+| V30 | Open campaigns and the dashboard as a Field Supervisor | Refused both times |
+| V31 | Open each dashboard figure | The list has the number of records the figure states |
+| V32 | Archive a competitor | It leaves every list, count and map |
+| V33 | Once spec `002` has built the sign-in page: move the mouse; then turn on reduced motion; then hide the tab | The eyes follow; then stay still; then stop |
+| V34 | Repeat the screens in Arabic and in the light theme | Correct direction, no clipped text |
 
 ## Performance
 
-Seed 20 competitors and 50,000 approved records with `pnpm run db:seed:scale`, extended for the new dimensions. Each analysis view must be readable in under 2 seconds (SC-001).
+Seed 20 competitors and 50,000 approved records with `pnpm run db:seed:scale`, extended for the new records. Measure SC-001, and LCP on a production build of the dashboard.

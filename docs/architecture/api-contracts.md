@@ -83,7 +83,7 @@ it needs a table, a spec and its own row.
 |---|---|---|---|
 | `GET /companies` · `POST /companies` · `PATCH /companies/{id}` · `POST /companies/{id}/archive` | competitor registry | Viewer R / Analyst C U | S |
 | `GET /companies/own` · `PUT /companies/own` | our company profile | Viewer R / Analyst U | S |
-| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `revenue`, `sales-estimates`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
+| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `revenue`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
 | `GET /{dimension}/{id}/history` | change history | Analyst | D |
 | `GET /fx-rates` · `PUT /fx-rates` | FX rates. **Draft until P2.3**: the `fx_rates` table is created in P2.1, so this cannot be frozen at Gate 0 | Viewer R / Admin U | **D** |
 

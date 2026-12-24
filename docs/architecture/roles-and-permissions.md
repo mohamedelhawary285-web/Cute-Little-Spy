@@ -43,7 +43,7 @@ assigned scope · `own` only rows the user created
 | **Approval and rejection** | — | A | A | A | — | — |
 | **Correction requests** | — | C R | C R | C R | C (in scope), respond on own | R |
 | **Research projects** | — | R C U D | R C U D | R C U D | R S | R |
-| **Sales estimates, campaigns and promotions** | — | R C U D | R C U D | R C U D | — | R |
+| **Campaigns and promotions** | — | R C U D | R C U D | R C U D | — | R |
 | **Reports** | — | R C U D | R C U D | R C U D | R S | R, export |
 | **Member management** | users across tenants (disable, resend invite) | R C U D + transfer ownership | R C U D (not Owners) | R | — | — |
 | **Platform administration** | full | — | — | — | — | — |

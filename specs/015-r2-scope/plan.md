@@ -1,145 +1,94 @@
-# Implementation Plan: R2 Scope — MVP Completion
+# Implementation Plan: R2 Scope — Products, Branches and Campaigns
 
-**Branch**: `015-r2-scope` | **Date**: 2026-12-22 | **Spec**: [spec.md](./spec.md)
-
-**Input**: Feature specification from `/specs/015-r2-scope/spec.md`
+**Branch**: `015-r2-scope` | **Date**: 2026-12-22, rewritten 2026-12-24 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
 
-R2 adds sales and campaign records, six analysis views, a gap list, record history and an ownership screen. The work extends what specs `004`, `005` and `010` already ship: the market-data registry, the review process and the snapshot engine. Six of the eleven stories can be built now. The other five wait for R1 specs that are not written, or for decision A11.
+R2 adds pages for competitors' products and prices, branches with pictures, and campaigns, and a dashboard that summarises them. Products, prices, branches and pictures already have tables and an API from spec `004`. The new storage is campaigns, promotions and picture files. Sales work was removed (ADR 0018).
 
 ## Technical Context
 
 **Language/Version**: Python 3.15 target, 3.14 floor; TypeScript strict; SQL and PL/pgSQL on Postgres 17
 
-**Primary Dependencies**: FastAPI, Pydantic v2, asyncpg; Next.js 16.5.1, React 19.3.1, next-intl, Tailwind v4, Recharts 3.11.3. New: MapLibre GL, PMTiles, Protomaps basemap styles and the Arabic text plugin (research R11)
+**Primary Dependencies**: FastAPI, Pydantic v2, asyncpg; Next.js 16.5.1, React 19.3.1, next-intl, Tailwind v4, Recharts 3.11.3. New: MapLibre GL, PMTiles, Protomaps basemap styles and the Arabic text plugin (research R11); an image library in the API (research R17)
 
-**Storage**: Supabase Postgres with PostGIS and pgmq. One static map file in Frankfurt
+**Storage**: Supabase Postgres with PostGIS and pgmq. One private picture bucket (D70). One static map file in Frankfurt (D64)
 
 **Testing**: pgTAP, pytest, Vitest, Playwright with axe-core, k6
 
-**Target Platform**: Linux containers; current desktop and tablet browsers
-
-**Project Type**: Web application with API, worker and shared Python package
-
-**Performance Goals**: Each analysis view readable in under 2 seconds (SC-001)
+**Performance Goals**: Pages readable in under 2 seconds; dashboard LCP at most 2.5 seconds (SC-001)
 
 **Constraints**: Forward-only migrations; figures from approved data only; English and Arabic; dark and light
 
-**Scale/Scope**: 20 competitors and 50,000 approved records per tenant; 3 new record types, 6 views, 10 screens
-
-No NEEDS CLARIFICATION items remain. Map library compatibility is proven by a task before screens depend on it.
+**Scale/Scope**: 20 competitors and 50,000 approved records per tenant; 2 new record types, 6 screens
 
 ## Constitution Check
 
-*Checked before research and again after design. Result: pass; one item in Complexity Tracking.*
+*Result: pass; two items in Complexity Tracking.*
 
 | Principle | How the design meets it |
 |---|---|
-| I. Tenant isolation | New tables follow the house rules with four policies each. Aggregates run as the caller; `app.analysis_compute` keeps its guard |
-| II. Spec-driven | spec → plan → tasks, then `/speckit-analyze` before any code |
-| III. Test-first | Every story starts with failing tests. P1 stories get Playwright tests in both languages. Interactive components get Vitest tests, and `py-core` domain and service changes get unit tests |
-| IV. Bilingual and RTL | `contracts/ui-contract.md` §4 |
-| V. Provenance and review | New records enter review as drafts and carry provenance. Views read `v_approved_*` only |
-| VI. Security | Three-layer authorization on every route. The map makes no third-party requests |
-| VII. Simplicity | No new service or queue. The hosted map file needs a decision record |
-| VIII. Observable | Snapshots keep the existing states, retries and error display |
-| IX. Accountability | Constitution 2.0.0 (T080, merged 2026-12-22). The implementer model drafts all code, including migrations and policies. Claude Code writes pgTAP and reviews and fixes every change. |
-| X. Approval integrity | Draft edits are recorded, so the ban on approving a record you last edited is enforced for them too |
+| I. Tenant isolation | New tables follow the house rules with four policies each. Picture files are readable only through their row's policy |
+| II. Spec-driven | Spec, plan and tasks rewritten before more code; `/speckit-analyze` runs again (T090) |
+| III. Test-first | Every story starts with failing tests, and P1 stories have Playwright tests in both languages |
+| IV. Bilingual and RTL | `contracts/ui-contract.md` §4 and §6 |
+| V. Provenance and review | New records enter review as drafts. Figures read `v_approved_*` only |
+| VI. Security | Three-layer authorization on every route. Pictures are checked by content. The map makes no third-party requests |
+| VII. Simplicity | No new service or queue. Pages read live data, with no new snapshot view |
+| VIII. Observable | Uploads log their outcome without file contents |
+| IX. Accountability | The implementer model drafts code. Claude Code writes pgTAP and role tests first, then reviews and fixes |
+| X. Approval integrity | Unchanged. The gap where a draft's last editor may approve it (research R13) stays open as A36, because its story is parked |
 
 ## Story Status
 
 | Story | Status |
 |---|---|
-| US1 Sales, US2 Campaigns, US3 Analysis views, US6 Positioning map, US7 Gap list | Build now. File import waits for spec `006`; export waits for spec `012` |
-| US9 History and ownership | Build now, except monthly usage (spec `013`) and emails (spec `002`) |
-| US4 AI insights | Deferred: needs `007` |
-| US5 Project workspace | Deferred: needs `009` |
-| US8 Report builder | Deferred: needs `012` |
-| US11 AI tuning | Deferred: needs `007` and `013` |
-| US10 Scheduled reports | Not planned unless A11 approves it |
+| US12 Products and prices | Build first. MVP |
+| US13 Branches and pictures | Build. Upload waits for D70 |
+| US2 Campaigns and promotions | Build |
+| US14 Dashboard | Build last |
+| US1, US3 to US11 | Parked. See spec, Parked stories |
 
-### Accepting P1 before `006` and `012`
+File import (spec `006`) and export (spec `012`) are blocked tasks. **R2 is not complete until both are done** or the product owner removes them.
 
-US1, US2 and US3 can be accepted without file import (part of FR-012) and without CSV and XLSX export (FR-011). T076 and T077 stay open, and **R2 itself is not complete until both are done**. The project filter waits for spec `009` in the same way (T081).
-
-### Deferred stories
-
-Their data models and contracts are deliberately not written here, because they would guess at tables those specs own. When an upstream spec is implemented, re-run `/speckit-plan` and `/speckit-tasks` for the stories it unblocks.
-
-## Project Structure
-
-### Documentation (this feature)
+## Source Code
 
 ```text
-specs/015-r2-scope/
-├── spec.md
-├── plan.md
-├── research.md
-├── data-model.md
-├── quickstart.md
-├── contracts/
-│   ├── http-api.md
-│   ├── sql-interface.md
-│   └── ui-contract.md
-├── checklists/requirements.md
-└── tasks.md
+supabase/migrations/         # 0062 onward, one concern per file
+supabase/tests/              # 520 onward
+packages/py-core/src/py_core/{domain,repositories,services}/
+apps/api/src/api/routers/    # products.py, branches.py, pictures.py, market_summary.py (new)
+apps/web/app/[locale]/app/   # page.tsx, competitors/
+apps/web/src/components/     # records/, map/, brand/ (new)
+apps/web/design/tokens.json  # the D69 palette
 ```
-
-### Source Code (repository root)
-
-```text
-supabase/
-├── migrations/              # 0058 onward, one concern per file
-└── tests/                   # 500 onward
-packages/py-core/src/py_core/
-├── domain/market_data.py    # dimension registry: three new entries
-├── repositories/            # market_data.py, analysis.py, history.py (new)
-└── services/market_data_service.py
-apps/api/src/api/
-├── routers/                 # analysis.py, records.py, market_data.py, history.py and categories.py (new)
-└── schemas/                 # analysis.py, market_data.py, history.py (new)
-apps/api/tests/              # contract/, integration/, unit/
-apps/web/
-├── app/[locale]/app/        # analysis/, competitors/[id]/, records/, admin/
-├── src/components/          # analysis/, records/, map/
-├── messages/                # en.json, ar.json
-└── e2e/
-contracts/                   # frozen OpenAPI and stable list
-packages/api-client/         # generated client
-```
-
-**Structure Decision**: Keep the existing monorepo layout. The worker needs no new job: `compute_analysis` already calls `app.analysis_compute` for any view.
 
 ## Migration Sequence
 
 | File | Contents |
 |---|---|
-| `0058_r2_enum_values.sql` | New enum values and types, committed before use |
-| `0059_product_categories.sql` | Categories, sync trigger, backfill |
-| `0060_period_labels.sql` | Label function and checks |
-| `0061_market_share_segment.sql` | Segment on shares; category filter and largest segment in existing aggregates |
-| `0062_revenue_company_basis.sql` | Company-level revenue, basis, base-currency view |
-| `0063_sales_estimates.sql` | Table and review registration |
-| `0064_campaigns_promotions.sql` | Tables and review registration |
-| `0065_analysis_views_r2.sql` | Review date, four US3 aggregates, dependencies, dispatch, triggers |
-| `0066_analysis_positioning.sql` | Positioning aggregate and dispatch |
-| `0067_draft_edit_history.sql` | Draft-edit versions |
-| `0068_analysis_gaps.sql` | Gap aggregate and dispatch |
+| `0058` to `0061` | Built in Phase 2. Never pushed, so T089 may still edit them in place |
+| `0062_price_steps.sql` | Price source, `app.tenant_today`, price-step view |
+| `0063_branch_pictures.sql` | Pictures on branches, `app.branch_distances` |
+| `0064_picture_storage.sql` | Private bucket and its policies |
+| `0065_campaigns_promotions.sql` | Tables and review registration |
+| `0066_market_summary.sql` | Dashboard figures |
 
-Numbers are the next free ones on 2026-12-22. If another branch merges first, renumber before pushing.
+The earlier `0062` and `0063` (company revenue, sales estimates) were never pushed and are deleted, so their numbers are free. If another branch merges first, renumber before pushing.
 
 ## Risks
 
 | Risk | Response |
 |---|---|
-| The `0059` and `0062` backfills update approved rows | Disable only the `updated_at` and audit triggers of that table, inside that transaction, and test that row counts, states and `updated_at` are unchanged |
-| Six more views raise recompute load after each approval | Measure with the scale seed; the queue already removes duplicates |
-| 36-period trends are slow | One grouped scan per measure; measured before the screen is built |
-| R1 is due on 4 February with six specs unwritten | Those specs come first; only the foundation here (including A30) helps R1 |
+| A picture is readable by another tenant or before approval | The file's policy follows its row. Claude Code writes those tests first (T105) |
+| Upload needs a storage key in the API | Claude Code writes that part. The key stays in the server environment and is never logged |
+| Live dashboard figures are slow at 50,000 records | Measure with the scale seed before the screen is built; add an index before adding a cache |
+| The new palette changes the existing comparison page | T094 changes tokens in one place and re-runs the visual and accessibility tests |
+| R1 is due on 4 February with six specs unwritten | Those specs come first |
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
-| A storage location for the map file (Principle VII) | The branch map needs a background map without telling an outside service where customers look | A hosted tile service was declined by the product owner; a map with no background makes locations hard to read |
+| A storage location for the map file | The branch map needs a background without telling an outside service where customers look | A hosted tile service was declined; a map with no background makes locations hard to read |
+| A picture bucket before spec `006` | Branch pictures are one of the three things the product tracks | A web address typed by hand stores no picture, and the other site can change or remove it |

@@ -40,13 +40,13 @@ Rules that apply to every tenant-owned table, without exception:
 | `features` | **per-product** feature records: one row per feature of one product, carrying its own `review_state`, `method`, `confidence` and provenance. `product_id` is `NOT NULL` with a composite FK to `products`, so a feature is **company-scoped by construction** (through its product), and a feature's identity *across* companies is its `name` — which is how the comparison matrix builds its rows (`0036_analysis_aggregates.sql:133-142`). **Corrected 2026-12-12:** this row previously read "`features`, `product_features` | tenant feature dictionary + per-product values". **`product_features` does not exist** — there is one table, not two — and `features` is the per-product one, not a tenant dictionary. A tenant-wide feature dictionary is **anticipated but unbuilt**: the `app.analysis_dimension` enum reserves a `feature` value for it (see `A26`) |
 | `prices` | amount, currency, channel, region_id, observed_on, is_promotion |
 | `market_share`, `revenue` | segment/period/share%; amount/period/basis |
-| `sales_estimates` **NEW** | product_id (nullable), location_id (nullable), period, units, value, currency, method (`reported`/`estimated`/`observed`), confidence |
+| `sales_estimates` | **Removed by D68 (ADR 0018).** Do not create it |
 | `campaigns` **NEW** | name, channel, objective, starts_on, ends_on, spend_estimate, currency, description |
 | `promotions` **NEW** | campaign_id (nullable), product_id (nullable), mechanic (`discount`/`bundle`/`gift`/`other`), value, starts_on, ends_on, location scope |
 | `messaging` | channel, message, theme, seen_on |
 | `reviews`, `headcount` | source, rating, body, language; headcount, as_of |
 | `locations` | name, address, city, country, `region_id` **NEW**, geog `geography(Point,4326)`, opened_on, status |
-| `store_images` | location_id, storage_path, taken_at, geog, dimensions |
+| `store_images` | location_id, storage_path, taken_at, geog, dimensions. **Today it names a product only; spec 015 adds `location_id` and `storage_path`** |
 | `fx_rates` | currency, rate_to_base, valid_from |
 
 ## 3. Field operations **NEW**
@@ -63,7 +63,7 @@ approval**, with `method = 'observed'` and provenance pointing at the observatio
 ## 4. Review lifecycle columns
 
 Every table whose rows can enter review (`prices`, `promotions`, `products`, `features`,
-`market_share`, `revenue`, `sales_estimates`, `campaigns`, `messaging`, `reviews`, `headcount`,
+`market_share`, `revenue`, `campaigns`, `messaging`, `reviews`, `headcount`,
 `locations`, `store_images`, `field_visits`, `observations`) carries:
 > **Table names corrected 2026-12-12.** The lists above previously named `product_features`, `market_shares`, `revenues` and `headcounts`. The tables on disk are **`features`** (per-product), **`market_share`**, **`revenue`** and **`headcount`** — singular, and `product_features` never existed. Names still listed here that have **no table yet** are genuine future scope, not errors: `promotions`, `sales_estimates`, `campaigns`, `field_visits`, `observations`, `uploads`, `project_companies`, `project_members`, `ai_conversations`, `reports`.
 
