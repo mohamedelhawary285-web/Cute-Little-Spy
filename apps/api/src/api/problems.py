@@ -70,7 +70,6 @@ PROBLEMS: dict[str, int] = {
     "period_label_invalid": 422,
     "date_range_invalid": 422,
     "company_mismatch": 422,
-    "sales_detail_required": 422,
     "category_requires_company": 422,
 }
 
@@ -188,8 +187,6 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
             return "date_range_invalid"
         if "_same_company_" in constraint:
             return "company_mismatch"
-        if constraint == "sales_estimates_detail_chk":
-            return "sales_detail_required"
         if constraint == "market_share_category_subject_chk":
             return "category_requires_company"
         if constraint.startswith("market_share_") and constraint.endswith(
@@ -245,7 +242,6 @@ TITLES: dict[str, str] = {
     "period_label_invalid": "Period label invalid",
     "date_range_invalid": "Date range invalid",
     "company_mismatch": "Company mismatch",
-    "sales_detail_required": "Sales detail required",
     "category_requires_company": "Category requires a company",
 }
 
@@ -303,7 +299,6 @@ DETAILS: dict[str, dict[str, str]] = {
         "period_label_invalid": "That period is not valid. Use YYYY, YYYY-Qn or YYYY-MM.",
         "date_range_invalid": "The end date is before the start date.",
         "company_mismatch": "That record belongs to another company.",
-        "sales_detail_required": "A sales estimate needs a product, a branch or units.",
         "category_requires_company": "A segment share must name a company.",
     },
     "ar": {
@@ -348,7 +343,6 @@ DETAILS: dict[str, dict[str, str]] = {
         "period_label_invalid": "هذه الفترة غير صالحة. استخدم YYYY أو YYYY-Qn أو YYYY-MM.",
         "date_range_invalid": "تاريخ النهاية قبل تاريخ البداية.",
         "company_mismatch": "هذا السجل ينتمي إلى شركة أخرى.",
-        "sales_detail_required": "يحتاج تقدير المبيعات إلى منتج أو فرع أو عدد وحدات.",
         "category_requires_company": "يجب أن تحدد حصة القطاع شركةً.",
     },
 }

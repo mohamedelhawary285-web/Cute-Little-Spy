@@ -37,7 +37,7 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 | VII. Simplicity | No new service or queue. Pages read live data, with no new snapshot view |
 | VIII. Observable | Uploads log their outcome without file contents |
 | IX. Accountability | The implementer model drafts code. Claude Code writes pgTAP and role tests first, then reviews and fixes |
-| X. Approval integrity | Unchanged. The gap where a draft's last editor may approve it (research R13) is closed by T123 (A36) before the pilot; its history page stays parked |
+| X. Approval integrity | The last editor of a pending record cannot approve it (research R13, `0062`, A36). Its history page stays parked |
 
 ## Story Status
 
@@ -68,11 +68,12 @@ apps/web/design/tokens.json  # the D69 palette
 | File | Contents |
 |---|---|
 | `0058` to `0061` | Built in Phase 2. Never pushed, so T089 may still edit them in place |
-| `0062_price_steps.sql` | Price source, `app.tenant_today`, price-step view |
-| `0063_branch_pictures.sql` | Pictures on branches, `app.branch_distances` |
-| `0064_picture_storage.sql` | Private bucket and its policies |
-| `0065_campaigns_promotions.sql` | Tables and review registration |
-| `0066_market_summary.sql` | Dashboard figures |
+| `0062_draft_edit_history.sql` | The last editor of a pending record cannot approve it (T123) |
+| `0063_price_steps.sql` | Price source, `app.tenant_today`, price-step view |
+| `0064_branch_pictures.sql` | Pictures on branches, `app.branch_distances` |
+| `0065_picture_storage.sql` | Private bucket and its policies |
+| `0066_campaigns_promotions.sql` | Tables and review registration |
+| `0067_market_summary.sql` | Dashboard figures |
 
 The earlier `0062` and `0063` (company revenue, sales estimates) were never pushed and are deleted, so their numbers are free. If another branch merges first, renumber before pushing.
 

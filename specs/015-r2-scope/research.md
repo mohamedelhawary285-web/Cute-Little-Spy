@@ -41,11 +41,11 @@ The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt 
 
 PostGIS nearest-neighbour search on the existing `locations_geom_gix` index, in metres. The direction is now from each competitor branch to our nearest one, because the page is about the competitor.
 
-## R13 — Last editor of a draft (open, not built)
+## R13 — Last editor of a draft (built, `0062`)
 
-Someone who edits a pending record can still approve it, because `app.transition_record` reads the last editor from `record_history` and draft edits are not written there. Constitution X forbids this. The fix belonged to the parked US9 and is now action **A36**, so parking the screens does not hide it.
+Before `0062`, someone who edited a pending record could still approve it, because `app.transition_record` reads the last editor from `record_history` and draft edits were not written there. Constitution X forbids this. The fix belonged to the parked US9 and is now action **A36**, so parking the screens does not hide it.
 
-**Design (task T123)**: a trigger writes a `record_history` version, with the fixed reason `Draft edit`, when a user edits a record that is not approved. The approved-edit functions keep writing their own version, and the trigger skips them through `app.review_write_intent()`. `app.transition_record` then sees the last editor and refuses. Edits made before the change cannot be recovered.
+**Design (task T123)**: a trigger writes a `record_history` version, with the fixed reason `Draft edit`, when a user edits a record that is not approved. The approved-edit functions keep writing their own version. The trigger tells them apart by the row: they act only on one that **was** approved, and a transition changes nothing but the state. It does not use `app.review_write_intent()`, as first planned, because that marker lasts to the end of the transaction and would hide a draft edit made after a review step. `app.transition_record` then sees the last editor and refuses. Edits made before the change cannot be recovered.
 
 ## R14 — Import and export
 

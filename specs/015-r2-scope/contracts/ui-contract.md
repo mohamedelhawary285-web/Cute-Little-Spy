@@ -2,7 +2,7 @@
 
 All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design tokens. Layout uses logical properties. Pages are server components that read through `createApiClient`, as `comparison/page.tsx` does.
 
-**Design**: the canvas "Competitor pages design". No screen is built until the product owner approves it.
+**Design**: the canvas "Competitor pages design". The product owner approved it on 24 December 2026 (T093).
 
 ## 1. Routes
 

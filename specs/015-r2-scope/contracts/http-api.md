@@ -6,7 +6,7 @@ Every route needs `Authorization` and `X-Tenant-Id`. Errors are problem+json (sp
 
 ## 1. Built in Phase 2
 
-`GET /product-categories`, paging and `total` on `/prices` and `/locations`, and the `approved_only` lists. T089 removes the `sales_detail_required` slug.
+`GET /product-categories`, paging and `total` on `/prices` and `/locations`, and the `approved_only` lists. T089 removed the `sales_detail_required` slug.
 
 ## 2. Products and prices (US12)
 

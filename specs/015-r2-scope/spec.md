@@ -220,13 +220,13 @@ Not part of R2. The product owner approved this list on 24 December 2026. Bringi
 | US6 Positioning map | Needs scores nobody records yet |
 | US7 Gap list | Needs product features compared across companies, which is not collected |
 | US8 Report builder | The pilot can judge the screens without it |
-| US9 Record history viewer | The history is still recorded; only its page waits. The approval gap it would have closed stays active as A36 |
+| US9 Record history viewer | The history is still recorded; only its page waits. The approval gap it would have closed was closed on its own (A36, T123) |
 | US9 Ownership transfer | Rare, and needs email and a second confirmation |
 | US9 Monthly usage page | Useful once there are paying customers |
 | US10 Scheduled reports | Depends on the report builder |
 | US11 AI tuning | Depends on AI insights |
 
-**Not parked:** A36 must be done before the pilot (T123). Without it, the last person to edit a pending record can also approve it.
+**Not parked:** A36, done in T123. The last person to edit a pending record can no longer approve it.
 
 ### Out of Scope
 

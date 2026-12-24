@@ -11,8 +11,8 @@
 --      features and prices, and uses OVERALL shares only -- a segment share is
 --      never mixed into the overall figure.
 --   4. `app.analysis_executive` names our largest segment, falling back to the
---      overall share labelled as such. `app.analysis_dep_pairs` and
---      `app.analysis_compute` gain the R2 views.
+--      overall share labelled as such. `app.analysis_compute` takes our own
+--      company's dependencies from `app.analysis_dep_pairs`.
 --
 -- The two R1 aggregates change what they RETURN, so every saved `comparison`
 -- and `executive_dashboard` snapshot is deleted in this same file, exactly as
@@ -526,74 +526,12 @@ begin
 end $fn$;
 
 -- ---------------------------------------------------------------------------
--- 5. app.analysis_dep_pairs -- dependencies per view (contract §3)
+-- 5. app.analysis_compute -- one source for the dependency list
 -- ---------------------------------------------------------------------------
--- Derived from the filter set alone and never from the data, exactly as
--- before; only the per-view dimension lists are new. Our own company is still
--- added by app.analysis_compute, which has the tenant id this signature does
--- not carry.
-create or replace function app.analysis_dep_pairs(
-  p_view_kind app.analysis_view_kind,
-  p_filters   jsonb,
-  out dimension  app.analysis_dimension,
-  out company_id uuid
-) returns setof record
-language sql immutable security invoker set search_path = '' as $fn$
-  with per_company as (
-    select unnest((case p_view_kind
-      when 'comparison'         then array['company','product','product_feature',
-                                           'price','market_share','location']
-      when 'executive_dashboard' then array['company','product','product_feature',
-                                           'price','market_share','location']
-      when 'price_positioning'  then array['company','product','price']
-      when 'market_share'       then array['company','market_share']
-      when 'trends'             then array['company','product','price','market_share',
-                                           'headcount','review','revenue']
-      when 'branch_map'         then array['company','location']
-      when 'positioning_map'    then array['company','product','product_feature',
-                                           'price','market_share','headcount',
-                                           'review','revenue','location']
-      else array[]::text[]     -- gaps: every dependency is tenant-wide
-    end)::app.analysis_dimension[]) as dimension
-  ),
-  tenant_wide as (
-    select unnest((case p_view_kind
-      when 'price_positioning' then array['fx_rate']
-      when 'trends'            then array['fx_rate']
-      when 'positioning_map'   then array['fx_rate']
-      -- market_share reads shares and companies, branch_map locations and
-      -- companies: both per-company only, no tenant-wide dimension (contract
-      -- §3). An explicit empty list, not the else branch.
-      when 'market_share'      then array[]::text[]
-      when 'branch_map'        then array[]::text[]
-      when 'gaps'              then array['company','product','product_feature',
-                                           'price','location','fx_rate']
-      else array['feature','fx_rate']   -- comparison, executive_dashboard
-    end)::app.analysis_dimension[]) as dimension
-  )
-  select d.dimension, c.company_id
-    from per_company d
-    cross join (select distinct (e.v::uuid) as company_id
-                  from pg_catalog.jsonb_array_elements_text(
-                         coalesce(p_filters -> 'competitor_ids', '[]'::jsonb)) as e(v)) c
-  union all
-  select d.dimension, null::uuid from tenant_wide d;
-$fn$;
-
--- ---------------------------------------------------------------------------
--- 6. app.analysis_compute -- dispatch the six new views
--- ---------------------------------------------------------------------------
--- Body copied from 0043 (the live definition) and changed only in two places:
---
---   * the dispatch gains the six R2 views. Their aggregates land in later
---     migrations (0065-0068); plpgsql resolves a called function at RUN time,
---     so creating the branches now keeps one function instead of one per
---     story. No route reaches these views yet.
---   * OUR OWN COMPANY's dependency rows now come from analysis_dep_pairs
---     itself -- called with a filter set naming our company -- rather than a
---     second hard-coded dimension list that had to be kept in step with it
---     (contract §2: "adds our own company's rows from the same table, not from
---     a second hard-coded list").
+-- Body copied from 0043 (the live definition) and changed only in one place:
+-- OUR OWN COMPANY's dependency rows now come from analysis_dep_pairs itself --
+-- called with a filter set naming our company -- rather than a second
+-- hard-coded dimension list that had to be kept in step with it.
 --
 -- The caller guard, the suspended-tenant check, the register-before-read order,
 -- the cold-registration gate and the stale_gen test are untouched.
@@ -615,7 +553,6 @@ declare
   v_new_deps integer;
   v_may_publish boolean := true;   -- may this compute clear stale_at?
   v_did_publish boolean;
-  v_fn       text;
 begin
   -- 1. THE CALLER GUARD, keyed on the ROLE (migration 40).
   if not app.is_trusted_execution() then
@@ -671,8 +608,7 @@ begin
   -- with a filter set naming our company and keep exactly its per-company
   -- pairs. Read from the BASE table (not v_approved_companies) because an own
   -- company not yet approved must still invalidate the snapshot when it
-  -- becomes approved. For the gaps view every pair is tenant-wide, so this
-  -- adds nothing -- correctly, since gaps covers all competitors regardless.
+  -- becomes approved.
   select c.id into v_own
     from public.companies c
    where c.tenant_id = p_tenant_id and c.kind = 'own';
@@ -693,31 +629,16 @@ begin
     end if;
   end if;
 
-  -- 4. Only now read the aggregate.
-  --
-  -- The function name is mapped in a CASE over the enum and then EXECUTEd,
-  -- rather than called directly in a CASE expression. PL/pgSQL plans the whole
-  -- expression on first execution, so a direct call would resolve EVERY
-  -- branch's function -- including the R2 aggregates that later migrations
-  -- (0065-0068) add -- and this migration would fail on a function that does
-  -- not exist yet. The name is a constant from a closed CASE over an enum, so
-  -- the format is not an injection point; a value with no branch raises here.
-  v_fn := case p_view_kind
-            when 'comparison'          then 'app.analysis_comparison'
-            when 'executive_dashboard' then 'app.analysis_executive'
-            when 'price_positioning'   then 'app.analysis_price_positioning'
-            when 'market_share'        then 'app.analysis_market_share'
-            when 'trends'              then 'app.analysis_trends'
-            when 'branch_map'          then 'app.analysis_branch_map'
-            when 'positioning_map'     then 'app.analysis_positioning_map'
-            when 'gaps'                then 'app.analysis_gaps'
-          end;
-  if v_fn is null then
-    raise exception 'analysis_compute: no aggregate for view %', p_view_kind;
-  end if;
-  execute pg_catalog.format('select %s($1, $2)', v_fn)
-     into v_payload
-    using p_tenant_id, p_filters;
+  -- 4. Only now read the aggregates. These are the seconds that need
+  -- protecting, and the window the counter closes.
+  v_payload := case p_view_kind
+                 when 'comparison'          then app.analysis_comparison(p_tenant_id, p_filters)
+                 when 'executive_dashboard' then app.analysis_executive(p_tenant_id, p_filters)
+               end;
+  -- date_part, not extract: `extract(field from source)` is special grammar
+  -- rather than an ordinary function call, so it cannot be schema-qualified --
+  -- and under `search_path = ''` an unqualified call is what this file exists
+  -- to avoid. date_part is the function form of the same operation.
   v_ms := greatest(0, (pg_catalog.date_part(
             'epoch', pg_catalog.clock_timestamp() - v_started) * 1000)::integer);
 
@@ -755,7 +676,7 @@ begin
 end $fn$;
 
 -- ---------------------------------------------------------------------------
--- 7. Delete the saved R1 snapshots whose payload shape changed
+-- 6. Delete the saved R1 snapshots whose payload shape changed
 -- ---------------------------------------------------------------------------
 -- Same reasoning as 0048, and the same idempotence: a snapshot is a cache. The
 -- dependency rows cascade with each snapshot; the next request recomputes

@@ -2,7 +2,8 @@
 --
 -- A period is `YYYY`, `YYYY-Q1`..`YYYY-Q4` or `YYYY-01`..`YYYY-12` -- exactly the
 -- labels app.analysis_comparison already matches. One function defines them,
--- and one trigger applies that definition to market_share and revenue.
+-- and one trigger applies that definition to market_share. The parked `revenue`
+-- table (D68, A35) is left as spec 004 made it.
 --
 -- A TRIGGER, not a CHECK, and that is load-bearing: existing rows whose label
 -- does not fit must be left alone, still able to move through review, and
@@ -75,8 +76,8 @@ comment on function app.period_label_range(text) is
 --
 -- The 23514 and the constraint name are what the API maps: contracts/
 -- sql-interface.md §4 names `*_period_label_chk` -> `period_label_invalid`.
--- `constraint` carries tg_table_name's prefix, so the same function serves
--- both tables.
+-- `constraint` carries tg_table_name's prefix, so the function can serve any
+-- table with a `period` column.
 --
 -- An UPDATE that leaves the label unchanged returns immediately: the legacy
 -- value must still move through review (data-model §8, the whole reason this
@@ -98,9 +99,6 @@ end $fn$;
 
 create trigger tg_market_share_period_label_valid
   before insert or update of period on public.market_share
-  for each row execute function app.tg_period_label_valid();
-create trigger tg_revenue_period_label_valid
-  before insert or update of period on public.revenue
   for each row execute function app.tg_period_label_valid();
 
 revoke all on function app.period_label_range(text) from public;

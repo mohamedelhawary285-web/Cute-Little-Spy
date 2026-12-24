@@ -7,6 +7,7 @@ All functions set `search_path = ''`, have `PUBLIC` execute revoked, and use sch
 | Function | Security | Purpose |
 |---|---|---|
 | `app.category_key`, `app.tg_product_category_sync`, `app.resolve_product_category`, `app.period_label_range`, `app.tg_period_label_valid` | — | Built in Phase 2 |
+| `app.tg_draft_edit_history` | definer trigger | Writes a `record_history` version when a user edits a record that is not approved (`0062`) |
 | `app.tenant_today(uuid) → date` | invoker, stable | Today in the tenant's timezone |
 | `app.branch_distances(uuid, uuid) → table` | invoker, stable | For one company: each approved branch, its coordinates, our nearest branch and the metres to it |
 | `app.market_summary(uuid, date) → jsonb` | invoker, stable | The figures of `http-api.md` §5 for one month |
@@ -25,7 +26,7 @@ All functions set `search_path = ''`, have `PUBLIC` execute revoked, and use sch
 
 ## 3. Registration of a new reviewable table
 
-All of these are required, and a pgTAP test checks each: the `app.reviewable_dimension` value, the four guards, the `0032` select policy (which on `campaigns` and `promotions` also refuses Field Supervisors), an approved view, a `v_review_queue` branch and column grants that omit `review_state`.
+All of these are required, and a pgTAP test checks each: the `app.reviewable_dimension` value, the five guards of `data-model.md` §1, the `0032` select policy (which on `campaigns` and `promotions` also refuses Field Supervisors), an approved view, a `v_review_queue` branch and column grants that omit `review_state`.
 
 ## 4. Picture storage
 

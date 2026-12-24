@@ -6,7 +6,7 @@
 
 Every new tenant table follows spec `001` data-model §1: `tenant_id` not null and immutable, `unique (tenant_id, id)`, composite foreign keys that include `tenant_id`, four RLS policies, explicit grants, `created_at` and `updated_at`.
 
-Every **reviewable** table also carries the provenance block of spec `004` §2 and these guards: `tg_method_manual_only`, `tg_market_data_audit`, `tg_review_state_immutable`, `tg_reviewed_row_lock`. Its select policy is the approved-only-for-Viewers policy of migration `0032`. On `campaigns` and `promotions` it also refuses Field Supervisors.
+Every **reviewable** table also carries the provenance block of spec `004` §2 and these guards: `tg_method_manual_only`, `tg_market_data_audit`, `tg_review_state_immutable`, `tg_reviewed_row_lock`, `tg_draft_edit_history`. Its select policy is the approved-only-for-Viewers policy of migration `0032`. On `campaigns` and `promotions` it also refuses Field Supervisors.
 
 ## 2. Types
 
