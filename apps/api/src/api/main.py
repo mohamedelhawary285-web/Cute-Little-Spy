@@ -149,6 +149,7 @@ def create_app() -> FastAPI:
         health,
         invitations,
         market_data,
+        market_summary,
         me,
         members,
         pictures,
@@ -188,6 +189,8 @@ def create_app() -> FastAPI:
     # beside the dimension's own `/store-images`.
     app.include_router(branches.router)
     app.include_router(pictures.router)
+    # spec 015 US14: /market-summary and /price-changes.
+    app.include_router(market_summary.router)
     # spec 004 writes, and the nine other dimensions' reads: concrete paths
     # too, one per dimension. /prices and /locations writes are registered
     # here while their GETs stay in market_data above -- one handler per

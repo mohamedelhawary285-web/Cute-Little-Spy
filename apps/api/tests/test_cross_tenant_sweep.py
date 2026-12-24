@@ -1,7 +1,7 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 81 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 93 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
@@ -74,7 +74,8 @@ ADMIN_DSN = os.environ.get(
 #: + 2 (spec 015 US12): the product price list and one product's history.
 #: + 2 (spec 015 US13): a company's branches and the picture upload.
 #: + 10 (spec 015 US2): campaigns and promotions, five operations each.
-EXPECTED_OPERATIONS = 91
+#: + 2 (spec 015 US14): the dashboard and the price changes of a month.
+EXPECTED_OPERATIONS = 93
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -206,6 +207,9 @@ PROBES: dict[str, Probe] = {
         ids=(_r("GET", "/products/{product}/price-history"),)
     ),
     "GET /branches": Probe(ids=(_r("GET", "/branches?company_id={company}"),)),
+    # Neither takes an id: each answers tenant A's own records only.
+    "GET /market-summary": Probe(plain=_r("GET", "/market-summary?month=2026-12-01")),
+    "GET /price-changes": Probe(plain=_r("GET", "/price-changes?month=2026-12-01")),
     "POST /store-images/upload": Probe(
         ids=tuple(
             _r(
@@ -540,7 +544,10 @@ _TENANT_ROWS = (
 
 
 def _row_keys(body: Any) -> set[str]:
-    rows = body["items"] if isinstance(body, dict) and "items" in body else [body]
+    if isinstance(body, dict) and "latest_changes" in body:  # the dashboard
+        rows = [*body["companies"], *body["latest_changes"]]
+    else:
+        rows = body["items"] if isinstance(body, dict) and "items" in body else [body]
     return {str(r.get("id") or r.get("user_id")) for r in rows if isinstance(r, dict)}
 
 

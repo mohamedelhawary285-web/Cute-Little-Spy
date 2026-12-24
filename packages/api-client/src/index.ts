@@ -65,6 +65,12 @@ export type Branch = {
   "review_state": string
 }
 
+export type BranchCounts = {
+  "own": number
+  "records": number
+  "unplaced": number
+}
+
 export type BranchList = {
   "items": Array<Branch>
   "own": Array<OwnBranch>
@@ -95,10 +101,24 @@ export type Campaign = {
   "updated_at": string
 }
 
+export type CampaignCounts = {
+  "records": number
+  "upcoming": number
+}
+
 export type CampaignPage = {
   "items": Array<Campaign>
   "next_cursor": string | null
   "total"?: number | null
+}
+
+export type ChangeText = {
+  "amount"?: string | null
+  "currency"?: string | null
+  "direction"?: "up" | "down" | null
+  "location_id"?: string | null
+  "name": string
+  "product_id"?: string | null
 }
 
 export type Company = {
@@ -118,6 +138,15 @@ export type Company = {
   "website": string | null
 }
 
+export type CompanyFigures = {
+  "branches": number
+  "id": string
+  "latest_price_change": LatestPriceChange | null
+  "name": string
+  "products": number
+  "running_campaigns": number
+}
+
 export type CompanyPage = {
   "items": Array<Company>
   "next_cursor": string | null
@@ -129,6 +158,16 @@ export type CompanyRef = {
   "company_id": string
   "is_own": boolean
   "name": string
+}
+
+export type CompanyWork = {
+  "awaiting_branches": number
+  "awaiting_campaigns": number
+  "awaiting_products": number
+  "branches_without_location": number
+  "id": string
+  "name": string
+  "products_without_price": number
 }
 
 export type ComparisonFigures = {
@@ -299,6 +338,24 @@ export type KpiPeriod = {
   "period_start"?: string | null
 }
 
+export type LatestChange = {
+  "company": string
+  "company_id": string
+  "id": string
+  "kind": "price" | "campaign" | "branch" | "picture"
+  "on": string
+  "text_data": ChangeText
+}
+
+export type LatestPriceChange = {
+  "change": string
+  "change_pct": string | null
+  "currency": string
+  "on": string
+  "product": string
+  "product_id": string
+}
+
 export type Location = {
   "address": string | null
   "company_id": string | null
@@ -356,6 +413,17 @@ export type MarketSharePage = {
   "items": Array<MarketShare>
   "next_cursor": string | null
   "total"?: number | null
+}
+
+export type MarketSummary = {
+  "as_of": string
+  "companies": Array<CompanyFigures>
+  "competitor_branches": BranchCounts
+  "latest_changes": Array<LatestChange>
+  "month": string
+  "price_changes": PriceChangeCounts
+  "running_campaigns": CampaignCounts
+  "work"?: Work | null
 }
 
 export type Member = {
@@ -446,6 +514,32 @@ export type Price = {
   "source_locator": string | null
   "source_upload_id": string | null
   "updated_at": string
+}
+
+export type PriceChange = {
+  "amount": string
+  "change": string
+  "change_pct": string | null
+  "company": string
+  "company_id": string
+  "currency": string
+  "effective_from": string
+  "id": string
+  "previous_amount": string
+  "product": string
+  "product_id": string
+}
+
+export type PriceChangeCounts = {
+  "down": number
+  "records": number
+  "up": number
+}
+
+export type PriceChangePage = {
+  "items": Array<PriceChange>
+  "next_cursor": string | null
+  "total": number
 }
 
 export type PriceFigure = {
@@ -714,6 +808,15 @@ export type ValidationProblem = {
   "type": string
 }
 
+export type Work = {
+  "awaiting_companies": number
+  "awaiting_elsewhere": number
+  "awaiting_review": number
+  "branches_without_location": number
+  "companies": Array<CompanyWork>
+  "products_without_price": number
+}
+
 // ---------------------------------------------------------------------------
 // Component schemas (zod)
 // ---------------------------------------------------------------------------
@@ -777,6 +880,12 @@ export const branchSchema = z.object({
   review_state: z.string()
 })
 
+export const branchCountsSchema = z.object({
+  own: z.number().int(),
+  records: z.number().int(),
+  unplaced: z.number().int()
+})
+
 export const ownBranchSchema = z.object({
   id: z.string().uuid(),
   lat: z.number(),
@@ -814,10 +923,24 @@ export const campaignSchema = z.object({
   updated_at: z.string()
 })
 
+export const campaignCountsSchema = z.object({
+  records: z.number().int(),
+  upcoming: z.number().int()
+})
+
 export const campaignPageSchema = z.object({
   items: z.array(campaignSchema),
   next_cursor: z.union([z.string(), z.null()]),
   total: z.union([z.number().int(), z.null()]).optional()
+})
+
+export const changeTextSchema = z.object({
+  amount: z.union([z.string(), z.null()]).optional(),
+  currency: z.union([z.string(), z.null()]).optional(),
+  direction: z.union([z.enum(["up", "down"]), z.null()]).optional(),
+  location_id: z.union([z.string().uuid(), z.null()]).optional(),
+  name: z.string(),
+  product_id: z.union([z.string().uuid(), z.null()]).optional()
 })
 
 export const companySchema = z.object({
@@ -837,6 +960,24 @@ export const companySchema = z.object({
   website: z.union([z.string(), z.null()])
 })
 
+export const latestPriceChangeSchema = z.object({
+  change: z.string(),
+  change_pct: z.union([z.string(), z.null()]),
+  currency: z.string(),
+  on: z.string(),
+  product: z.string(),
+  product_id: z.string().uuid()
+})
+
+export const companyFiguresSchema = z.object({
+  branches: z.number().int(),
+  id: z.string().uuid(),
+  latest_price_change: z.union([latestPriceChangeSchema, z.null()]),
+  name: z.string(),
+  products: z.number().int(),
+  running_campaigns: z.number().int()
+})
+
 export const companyPageSchema = z.object({
   items: z.array(companySchema),
   next_cursor: z.union([z.string(), z.null()]),
@@ -848,6 +989,16 @@ export const companyRefSchema = z.object({
   company_id: z.string().uuid(),
   is_own: z.boolean(),
   name: z.string()
+})
+
+export const companyWorkSchema = z.object({
+  awaiting_branches: z.number().int(),
+  awaiting_campaigns: z.number().int(),
+  awaiting_products: z.number().int(),
+  branches_without_location: z.number().int(),
+  id: z.string().uuid(),
+  name: z.string(),
+  products_without_price: z.number().int()
 })
 
 export const featureRowSchema = z.object({
@@ -1070,6 +1221,15 @@ export const invitationPageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const latestChangeSchema = z.object({
+  company: z.string(),
+  company_id: z.string().uuid(),
+  id: z.string().uuid(),
+  kind: z.enum(["price", "campaign", "branch", "picture"]),
+  on: z.string(),
+  text_data: changeTextSchema
+})
+
 export const locationSchema = z.object({
   address: z.union([z.string(), z.null()]),
   company_id: z.union([z.string().uuid(), z.null()]),
@@ -1115,6 +1275,32 @@ export const marketSharePageSchema = z.object({
   items: z.array(marketShareSchema),
   next_cursor: z.union([z.string(), z.null()]),
   total: z.union([z.number().int(), z.null()]).optional()
+})
+
+export const priceChangeCountsSchema = z.object({
+  down: z.number().int(),
+  records: z.number().int(),
+  up: z.number().int()
+})
+
+export const workSchema = z.object({
+  awaiting_companies: z.number().int(),
+  awaiting_elsewhere: z.number().int(),
+  awaiting_review: z.number().int(),
+  branches_without_location: z.number().int(),
+  companies: z.array(companyWorkSchema),
+  products_without_price: z.number().int()
+})
+
+export const marketSummarySchema = z.object({
+  as_of: z.string().datetime(),
+  companies: z.array(companyFiguresSchema),
+  competitor_branches: branchCountsSchema,
+  latest_changes: z.array(latestChangeSchema),
+  month: z.string(),
+  price_changes: priceChangeCountsSchema,
+  running_campaigns: campaignCountsSchema,
+  work: z.union([workSchema, z.null()]).optional()
 })
 
 export const memberSchema = z.object({
@@ -1177,6 +1363,26 @@ export const priceSchema = z.object({
   source_locator: z.union([z.string(), z.null()]),
   source_upload_id: z.union([z.string().uuid(), z.null()]),
   updated_at: z.string()
+})
+
+export const priceChangeSchema = z.object({
+  amount: z.string(),
+  change: z.string(),
+  change_pct: z.union([z.string(), z.null()]),
+  company: z.string(),
+  company_id: z.string().uuid(),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid(),
+  previous_amount: z.string(),
+  product: z.string(),
+  product_id: z.string().uuid()
+})
+
+export const priceChangePageSchema = z.object({
+  items: z.array(priceChangeSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.number().int()
 })
 
 export const priceHistoryItemSchema = z.object({
@@ -2101,6 +2307,18 @@ export interface Operations {
     response: MessagingPage
     responseStatus: 200
   }
+  list_price_changes_price_changes_get: {
+    method: 'GET'
+    path: '/price-changes'
+    contractStatus: 'stable'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    "month": string
+    }
+    response: PriceChangePage
+    responseStatus: 200
+  }
   list_prices_prices_get: {
     method: 'GET'
     path: '/prices'
@@ -2228,6 +2446,16 @@ export interface Operations {
     body: MagicLinkRequest
     response: unknown
     responseStatus: 204
+  }
+  market_summary_market_summary_get: {
+    method: 'GET'
+    path: '/market-summary'
+    contractStatus: 'stable'
+    query: {
+    "month": string
+    }
+    response: MarketSummary
+    responseStatus: 200
   }
   password_reset_auth_password_reset_post: {
     method: 'POST'
@@ -2920,6 +3148,7 @@ export const operationPaths = {
   list_market_share_market_share_get: {method: 'GET', path: '/market-share'},
   list_members_members_get: {method: 'GET', path: '/members'},
   list_messaging_messaging_get: {method: 'GET', path: '/messaging'},
+  list_price_changes_price_changes_get: {method: 'GET', path: '/price-changes'},
   list_prices_prices_get: {method: 'GET', path: '/prices'},
   list_product_categories_product_categories_get: {method: 'GET', path: '/product-categories'},
   list_product_prices_product_prices_get: {method: 'GET', path: '/product-prices'},
@@ -2929,6 +3158,7 @@ export const operationPaths = {
   list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
   list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
   magic_link_auth_magic_link_post: {method: 'POST', path: '/auth/magic-link'},
+  market_summary_market_summary_get: {method: 'GET', path: '/market-summary'},
   password_reset_auth_password_reset_post: {method: 'POST', path: '/auth/password-reset'},
   product_price_history_products__id__price_history_get: {method: 'GET', path: '/products/{id}/price-history'},
   read_audit_log_audit_log_get: {method: 'GET', path: '/audit-log'},

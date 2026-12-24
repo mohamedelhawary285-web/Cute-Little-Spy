@@ -338,6 +338,19 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         "forbidden",
         lambda w: ("GET", f"/branches?company_id={w['unknown']}", None),
     ),
+    # spec 015 US14: the dashboard -- analysis readers, so no Field Supervisor.
+    "GET /market-summary": (
+        "analysis",
+        "R",
+        "role_not_permitted",
+        lambda w: ("GET", "/market-summary?month=2026-12-01", None),
+    ),
+    "GET /price-changes": (
+        "analysis",
+        "R",
+        "role_not_permitted",
+        lambda w: ("GET", "/price-changes?month=2026-12-01", None),
+    ),
     "POST /store-images/upload": (
         "market_data_write",
         "C",

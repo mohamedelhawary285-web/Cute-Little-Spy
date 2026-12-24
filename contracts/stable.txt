@@ -131,3 +131,7 @@ GET /products/{id}/price-history
 # 2.13 Branches and pictures - spec 015 US13 (promoted 2026-12-24, T111)
 GET /branches
 POST /store-images/upload
+
+# 2.14 Dashboard - spec 015 US14 (promoted 2026-12-24, T119)
+GET /market-summary
+GET /price-changes

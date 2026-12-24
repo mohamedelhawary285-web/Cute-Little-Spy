@@ -4,6 +4,19 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-24 - dashboard (spec 015 US14, T119)
+
+- **Two new operations, promoted to `stable` in the same change**, because
+  migration `0067` and its tests exist. Both are for the analysis readers; a
+  Field Supervisor gets `403 role_not_permitted`.
+  - `GET /market-summary?month=`: price changes of the month, competitor
+    branches, running campaigns, one row for each tracked competitor, and the
+    ten latest changes. `work` is sent to Owners, Admins and Analysts only; for
+    a Viewer the key is absent.
+  - `GET /price-changes?month=`: the records behind the price changes figure.
+    Its `total` is that figure.
+- `month` is the first day of a month; another day is a `422`.
+
 ## 2026-12-24 - campaigns and promotions (spec 015 US2, T038)
 
 - **Ten new operations, promoted to `stable` in the same change**, because
