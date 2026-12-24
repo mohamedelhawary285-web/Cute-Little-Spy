@@ -98,11 +98,21 @@ async def test_writer_roles_create_edit_and_delete(api, md_world, res, role) -> 
 
 @pytest.mark.parametrize("role", ROLES)
 @pytest.mark.parametrize("res", RESOURCES)
-async def test_every_role_may_read(api, md_world, res, role) -> None:
+async def test_every_role_may_read(api, md_world, problem_json, res, role) -> None:
     w, h = md_world, md_world["h"][role]
     row = await create(api, w, res)
     if res != "fx-rates":  # data-model.md §2: fx_rates is exempt from the review
         await _approve(w, res, row["id"])  # gate and keeps P0009 (draft only)
+
+    if res == "sales-estimates" and role == "field_supervisor":
+        # http-api §1: "Field Supervisors are refused until their assigned
+        # areas can be enforced" -- V19. The route gate answers, and the RLS
+        # policy refuses the rows as well (neither layer assumes the other).
+        problem_json(await api.get(PATHS[res], headers=h), 403, "forbidden")
+        problem_json(
+            await api.get(f"{PATHS[res]}/{row['id']}", headers=h), 403, "forbidden"
+        )
+        return
 
     r = await api.get(PATHS[res], headers=h, params={"limit": 200})
     assert r.status_code == 200, f"{role} GET {PATHS[res]}: {r.text}"

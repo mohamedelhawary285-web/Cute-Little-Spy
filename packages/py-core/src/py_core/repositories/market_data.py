@@ -53,6 +53,19 @@ def select_list(dim: Dimension, alias: str = "") -> str:
     if dim.geo:
         cols.append(f"extensions.st_y({q}geom::extensions.geometry) as lat")
         cols.append(f"extensions.st_x({q}geom::extensions.geometry) as long")
+    if dim.base_view is not None:
+        # The approved base-currency amount, or null when the row is not
+        # approved or has no rate at its period's last day (research R5). The
+        # view is the one definition of both, so the list and the figure agree.
+        # The outer columns are qualified: unqualified, `tenant_id` and `id`
+        # inside the subquery would resolve to the VIEW's own columns and the
+        # subquery would return an arbitrary row's amount (measured).
+        outer = q or f"{dim.table}."
+        cols.append(
+            f"(select bc.base_amount from public.{dim.base_view} bc"
+            f" where bc.tenant_id = {outer}tenant_id and bc.id = {outer}id)"
+            f" as base_amount"
+        )
     return ", ".join(cols)
 
 
@@ -95,7 +108,38 @@ _FILTERS: Mapping[str, Mapping[str, str]] = {
         }
         for t in ("features", "reviews", "messaging", "store_images")
     },
-    "revenue": {"product_id": "product_id = {}", "company_id": _THROUGH_PRODUCT},
+    # The company is on the row itself since 0062: going through the product
+    # (as the shared _THROUGH_PRODUCT does) misses every company-level figure.
+    "revenue": {
+        "product_id": "product_id = {}",
+        "company_id": "company_id = {}",
+        "category_id": _THROUGH_CATEGORY,
+        "basis": "basis = {}",
+        # A company-level row names no product; a product-level one does.
+        "level": (
+            "(case when {} = 'company' then product_id is null"
+            " else product_id is not null end)"
+        ),
+        # A usable rate at the period's last day (research R5) -- the same rule
+        # v_revenue_base_currency applies, written here because the list reads
+        # the base table.
+        "convertible": (
+            "exists (select 1 from public.fx_rates f"
+            " where f.tenant_id = $1"
+            " and f.currency = revenue.currency"
+            " and f.valid_from <= (pg_catalog.upper(app.period_label_range(revenue.period)) - 1))"
+        ),
+        # The label the route builds from `granularity` + `period_start`: one
+        # exact label, so months are never added up into a quarter (R2).
+        "period": "period = {}",
+    },
+    "sales_estimates": {
+        "company_id": "company_id = {}",
+        "product_id": "product_id = {}",
+        "location_id": "location_id = {}",
+        "basis": "basis = {}",
+        "period": "period = {}",
+    },
 }
 
 GeoPoint = tuple[float, float]  # (lat, long), as the JSON carries it
@@ -117,6 +161,7 @@ _APPROVED_VIEWS: Mapping[str, str] = {
     "store_images": "v_approved_store_images",
     "locations": "v_approved_locations",
     "market_share": "v_approved_market_share",
+    "sales_estimates": "v_approved_sales_estimates",
 }
 
 #: `latest` with `approved_only`: the same newest-per-company pick, but among
@@ -321,6 +366,28 @@ class MarketDataRepository(TenantRepository):
         where = "".join(f" and {c}" for c in clauses)
         total = await self.conn.fetchval(
             f"select count(*) from public.{self.table} where tenant_id = $1{where}",
+            self.tenant_id,
+            *args,
+        )
+        return int(total)
+
+    async def count_unconvertible(self, filters: Mapping[str, Any]) -> int:
+        """Approved rows the filters match that `v_*_base_currency` excludes.
+
+        The difference between the approved list and the convertible one: a
+        row with no rate at its period's last day (research R5) keeps its
+        original amount on the list and is counted here, never zeroed. 0 for a
+        dimension with no base-currency view.
+        """
+        if self.dimension.base_view is None:
+            return 0
+        clauses, args = self._clauses(filters, None, approved_only=True)
+        where = "".join(f" and {c}" for c in clauses)
+        total = await self.conn.fetchval(
+            f"select count(*) from public.{self.table}"
+            f" where tenant_id = $1{where}"
+            f" and id not in (select bv.id from public.{self.dimension.base_view} bv"
+            f" where bv.tenant_id = $1)",
             self.tenant_id,
             *args,
         )

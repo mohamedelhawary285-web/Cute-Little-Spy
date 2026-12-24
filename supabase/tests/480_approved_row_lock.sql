@@ -139,8 +139,8 @@ select is((select count(*) from pg_trigger t
            where n.nspname = 'public'
              and p.proname = 'tg_reviewed_row_lock'
              and not t.tgisinternal),
-          11::bigint,
-          'all eleven reviewable dimensions carry the row lock');
+          12::bigint,
+          'all twelve reviewable dimensions carry the row lock');
 
 select * from finish();
 rollback;

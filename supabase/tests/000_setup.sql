@@ -309,6 +309,12 @@ begin
     values (p_tenant, v_prod, 'web', 'Populated', 'manual');
   insert into public.revenue (tenant_id, product_id, amount, currency, period, method)
     values (p_tenant, v_prod, 1, 'SAR', '2026-12', 'manual');
+  -- spec 015 T026: a sales estimate, so the catalogue sweeps (030, 035, 040,
+  -- 050, 130) cover the twelfth reviewable table too -- they fail on a table
+  -- this builder does not populate rather than passing vacuously.
+  insert into public.sales_estimates
+    (tenant_id, company_id, product_id, period, value, currency, basis, method)
+    values (p_tenant, v_co, v_prod, '2026-12', 1, 'SAR', 'estimated', 'manual');
   insert into public.reviews (tenant_id, product_id, rating, method)
     values (p_tenant, v_prod, 3, 'manual');
   insert into public.store_images (tenant_id, product_id, url, method)

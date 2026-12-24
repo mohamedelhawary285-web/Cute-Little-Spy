@@ -1,7 +1,7 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 78 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 87 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
@@ -62,14 +62,8 @@ ADMIN_DSN = os.environ.get(
 )
 
 #: The SC-001 figure. Change it only together with the module docstring.
-#: 22 (spec 001 + 010) + 56 (spec 004): twelve resources x five operations
-#: (`md.operations()`) = 60, less the four that already existed and are still
-#: counted in the 22 (`GET /prices`, `GET /prices/{price_id}`, `GET
-#: /locations`, `GET /locations/{location_id}`). Until the spec-004 routes
-#: merge, `create_app()` has only 22 and this test fails by design.
-#: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
-#: `POST /reviews/{dimension}/{id}/transition`.
-EXPECTED_OPERATIONS = 82
+#: ... + 5 (spec 015 US1): the sales-estimates CRUD (T029).
+EXPECTED_OPERATIONS = 87
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]

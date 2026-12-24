@@ -39,13 +39,14 @@ BASE_CURRENCY = "SAR"
 # THE PATH TABLE -- http-api.md §Dimensions, §Companies, §FX rates
 # ---------------------------------------------------------------------------
 
-#: slug -> collection path: the eleven dimensions, then companies. Each is
+#: slug -> collection path: the twelve dimensions, then companies. Each is
 #: mounted at `/{slug}` (http-api.md: "`{dimension}` in `products`, ...").
 PATHS: dict[str, str] = {
     slug: f"/{slug}"
     for slug in (
         *("products", "features", "prices", "market-share", "revenue", "reviews"),
         *("messaging", "headcount", "locations", "store-images", "fx-rates"),
+        "sales-estimates",
         "companies",
     )
 }
@@ -105,6 +106,11 @@ FILTERS: dict[str, dict[str, str]] = {
     "fx-rates": {"currency": "currency"},
     "prices": {"company_id": "company"},
     "locations": {"company_id": "company", "region_id": "region"},
+    "sales-estimates": {
+        "company_id": "company",
+        "product_id": "product",
+        "location_id": "location",
+    },
 }
 #: A parameter each list does NOT declare, so it must be ignored (not 422).
 UNDECLARED: dict[str, str] = {
@@ -114,6 +120,7 @@ UNDECLARED: dict[str, str] = {
     "market-share": "period_start",
     "fx-rates": "company_id",
     "locations": "period_start",
+    "sales-estimates": "region_id",
 }
 #: Body fields of a create naming a parent, per variant (market-share has one
 #: variant per subject: exactly one may be set).
@@ -133,6 +140,9 @@ PARENT_SETS: dict[str, tuple[dict[str, str], ...]] = {
         for d in ("features", "prices", "revenue", "reviews", "messaging")
     },
     "store-images": ({"product_id": "product"},),
+    # The product variant; a branch-only estimate is covered by
+    # test_sales_records.py.
+    "sales-estimates": ({"product_id": "product"},),
 }
 
 # ---------------------------------------------------------------------------
@@ -199,6 +209,16 @@ def create_body(
             "product_id": ref["product"],
             "url": f"https://img.example/{n}.png",
         },
+        "sales-estimates": lambda: {
+            "company_id": ref["company"],
+            "product_id": ref["product"],
+            **({"location_id": ref["location"]} if ref.get("location") else {}),
+            "period": "2026-Q4",
+            "value": "10.5000",
+            "currency": "SAR",
+            "units": "2",
+            "basis": "reported",
+        },
         "fx-rates": lambda: {
             "currency": "USD",
             "rate_to_base": "3.7500",
@@ -224,6 +244,7 @@ EDITS: dict[str, tuple[str, Any]] = {
     "headcount": ("count", 77),
     "locations": ("name", "Renamed store"),
     "store-images": ("alt_text", "edited"),
+    "sales-estimates": ("units", "4"),
     "fx-rates": ("rate_to_base", "3.8000"),
 }
 
@@ -310,12 +331,17 @@ with t as (insert into public.tenants (name, slug, country, base_currency, defau
             select t.id, c.id, 9, '2026-12-01', 'manual', 'approved' from t, c returning id),
      si as (insert into public.store_images (tenant_id, product_id, url, method, review_state)
             select t.id, p.id, 'https://img.example/s.png', 'manual', 'approved' from t, p
-            returning id)
+            returning id),
+     se as (insert into public.sales_estimates
+            (tenant_id, company_id, product_id, period, value, currency, basis, method,
+             review_state)
+            select t.id, c.id, p.id, '2026-Q4', 5, 'SAR', 'estimated', 'manual', 'approved'
+            from t, c, p returning id)
 select t.id as tenant, r.id as region, c.id as company, p.id as product, fx.id as fx,
        pr.id as price, l.id as location, f.id as feature, ms.id as share,
        rv.id as revenue, rw.id as review, m.id as message, hc.id as headcount,
-       si.id as image
-  from t, r, c, p, fx, pr, l, f, ms, rv, rw, m, hc, si
+       si.id as image, se.id as sales_estimate
+  from t, r, c, p, fx, pr, l, f, ms, rv, rw, m, hc, si, se
 """
 #: resource -> STOCK_SQL's column for its own row.
 STOCK_KEY = {
@@ -330,6 +356,7 @@ STOCK_KEY = {
     "headcount": "headcount",
     "locations": "location",
     "store-images": "image",
+    "sales-estimates": "sales_estimate",
     "fx-rates": "fx",
 }
 
@@ -486,9 +513,17 @@ def matrix_requests() -> dict[str, tuple[str, str, tuple]]:
     out = {}
     for op, res, verb in operations():
         base, one = PATHS[res], f"{PATHS[res]}/{{unknown}}"
+        # The two reads of a sales estimate refuse a Field Supervisor at the
+        # route (http-api §1), so they have a narrower row than the other
+        # market-data reads.
+        area = (
+            "market_data_sales"
+            if res == "sales-estimates" and verb in ("list", "read")
+            else "market_data"
+        )
         out[op] = {
-            "list": ("market_data", "R", ("GET", base, None)),
-            "read": ("market_data", "R", ("GET", one, None)),
+            "list": (area, "R", ("GET", base, None)),
+            "read": (area, "R", ("GET", one, None)),
             "create": ("market_data_write", "C", ("POST", base, probe)),
             "update": ("market_data_write", "U", ("PATCH", one, probe)),
             "delete": ("market_data_write", "D", ("DELETE", one, None)),

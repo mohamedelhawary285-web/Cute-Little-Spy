@@ -130,13 +130,20 @@ async def test_a_parent_in_another_tenant_is_a_cross_tenant_reference(
     h = {**w["h"]["analyst"], "X-Request-Id": f"md-xt-{uuid.uuid4()}"}
     subject = next(iter(fields.values())) if res == "market-share" else "company"
     before = await w["count"](res)
+    # A composite-FK violation is `cross_tenant_reference` generally, but 0063
+    # names its cross-company keys *_same_company_*, which §4 maps to
+    # `company_mismatch` -- the same answer for another tenant's id and an
+    # unknown one, which is what this test asserts below.
+    expected_slug = (
+        "company_mismatch" if res == "sales-estimates" else "cross_tenant_reference"
+    )
     answers = []
     for source in (w["b_refs"], {k: uuid.uuid4() for k in w["b_refs"]}):
         refs = {**w["refs"], **{kind: source[kind] for kind in fields.values()}}
         r = await api.post(
             PATHS[res], headers=h, json=create_body(res, refs, subject=subject)
         )
-        problem_json(r, 422, "cross_tenant_reference", must_not_contain=[str(w["b"])])
+        problem_json(r, 422, expected_slug, must_not_contain=[str(w["b"])])
         answers.append(r.content)
     assert (
         answers[0] == answers[1]
@@ -150,7 +157,11 @@ async def test_a_parent_in_another_tenant_is_a_cross_tenant_reference(
         f"{PATHS[res]}/{row['id']}", headers=h, json={field: str(w["b_refs"][kind])}
     )
     if res in REPOINTABLE:
-        problem_json(r, 422, "cross_tenant_reference", must_not_contain=[str(w["b"])])
+        problem_json(r, 422, expected_slug, must_not_contain=[str(w["b"])])
+    elif res == "sales-estimates":
+        # product_id IS in its UPDATE grant, so the cross-company key answers
+        # (named *_same_company_*: company_mismatch, sql-interface §4).
+        problem_json(r, 422, "company_mismatch", must_not_contain=[str(w["b"])])
     else:
         # A parent outside the UPDATE grant (data-model.md §1 rule 6) is not
         # editable at all: `validation_failed`, before any FK is consulted.

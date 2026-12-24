@@ -110,6 +110,9 @@ OTHER_SPECS: dict[str, frozenset[str]] = {
     ),
     # spec 004 http-api:8, FR-008: "write = Owner/Admin/Analyst".
     "market_data_write": frozenset(md.WRITERS),
+    # spec 015 http-api §1: the sales-estimate READS refuse a Field
+    # Supervisor at the route (V19), so they are narrower than market_data.
+    "market_data_sales": frozenset({"owner", "admin", "analyst", "viewer"}),
     # spec 010 §6: Viewer and above, Field Supervisor excluded.
     "analysis": frozenset({"owner", "admin", "analyst", "viewer"}),
     # spec 005 http-api: the queue and bulk approval are the reviewers'

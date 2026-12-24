@@ -122,16 +122,23 @@ class Dimension:
     fx: bool = False
     request_only: tuple[str, ...] = ()
     server_managed: tuple[str, ...] = ()
+    #: The v_*_base_currency view of this dimension's approved rows, when one
+    #: exists. `select_list` reads its `base_amount` (and the list counts the
+    #: rows it excludes as unconvertible).
+    base_view: str | None = None
 
     def __post_init__(self) -> None:
-        for name in (
+        names = [
             self.table,
             *self.fields,
             *self.read_only,
             *self.filters,
             *self.request_only,
             *self.server_managed,
-        ):
+        ]
+        if self.base_view is not None:
+            names.append(self.base_view)
+        for name in names:
             if not _IDENT.fullmatch(name):
                 raise ValueError(f"{self.slug}: {name!r} is not a plain identifier")
         if "review_state" in self.fields or "review_state" in self.create_only:
@@ -235,10 +242,61 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 slug="revenue",
                 table="revenue",
                 entity="Revenue",
-                fields=("product_id", "amount", "currency", "period"),
-                create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                # basis defaults to `estimated` in the database (product owner,
+                # 2026-12-22); company_id is filled from the product by
+                # app.tg_revenue_company when omitted, and neither parent
+                # changes after creation.
+                fields=(
+                    "company_id",
+                    "product_id",
+                    "amount",
+                    "currency",
+                    "period",
+                    "basis",
+                ),
+                create_only=("company_id", "product_id"),
+                # The drill-through filters of contracts/http-api.md §3:
+                # `level` separates company-level from product-level rows,
+                # `convertible` keeps only rows with a usable rate at the
+                # period's last day.
+                filters=(
+                    "product_id",
+                    "company_id",
+                    "category_id",
+                    "basis",
+                    "level",
+                    "convertible",
+                    "granularity",
+                    "period_start",
+                ),
                 decimals=("amount",),
+                base_view="v_revenue_base_currency",
+            ),
+            Dimension(
+                slug="sales-estimates",
+                table="sales_estimates",
+                entity="SalesEstimate",
+                fields=(
+                    "company_id",
+                    "product_id",
+                    "location_id",
+                    "period",
+                    "value",
+                    "currency",
+                    "units",
+                    "basis",
+                ),
+                create_only=("company_id",),
+                filters=(
+                    "company_id",
+                    "product_id",
+                    "location_id",
+                    "basis",
+                    "granularity",
+                    "period_start",
+                ),
+                decimals=("value", "units"),
+                base_view="v_sales_base_currency",
             ),
             Dimension(
                 slug="reviews",

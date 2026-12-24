@@ -477,13 +477,16 @@ export type RegionUpdate = {
 
 export type Revenue = {
   "amount": string
+  "base_amount": string | null
+  "basis": "reported" | "estimated" | "observed"
+  "company_id": string | null
   "confidence": string | null
   "created_at": string
   "currency": string
   "id": string
   "method": string
   "period": string
-  "product_id": string
+  "product_id": string | null
   "review_state": string
   "source_locator": string | null
   "source_upload_id": string | null
@@ -494,6 +497,7 @@ export type RevenuePage = {
   "items": Array<Revenue>
   "next_cursor": string | null
   "total"?: number | null
+  "unconvertible": number
 }
 
 export type Review = {
@@ -524,6 +528,33 @@ export type ReviewQueueItem = {
 
 export type RoleChange = {
   "role": "owner" | "admin" | "analyst" | "field_supervisor" | "viewer"
+}
+
+export type SalesEstimate = {
+  "base_amount": string | null
+  "basis": "reported" | "estimated" | "observed"
+  "company_id": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string
+  "id": string
+  "location_id": string | null
+  "method": string
+  "period": string
+  "product_id": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "units": string | null
+  "updated_at": string
+  "value": string
+}
+
+export type SalesEstimatePage = {
+  "items": Array<SalesEstimate>
+  "next_cursor": string | null
+  "total"?: number | null
+  "unconvertible": number
 }
 
 export type SessionResponse = {
@@ -1073,13 +1104,16 @@ export const regionUpdateSchema = z.object({
 
 export const revenueSchema = z.object({
   amount: z.string(),
+  base_amount: z.union([z.string(), z.null()]),
+  basis: z.enum(["reported", "estimated", "observed"]),
+  company_id: z.union([z.string().uuid(), z.null()]),
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
   currency: z.string(),
   id: z.string().uuid(),
   method: z.string(),
   period: z.string(),
-  product_id: z.string().uuid(),
+  product_id: z.union([z.string().uuid(), z.null()]),
   review_state: z.string(),
   source_locator: z.union([z.string(), z.null()]),
   source_upload_id: z.union([z.string().uuid(), z.null()]),
@@ -1089,7 +1123,8 @@ export const revenueSchema = z.object({
 export const revenuePageSchema = z.object({
   items: z.array(revenueSchema),
   next_cursor: z.union([z.string(), z.null()]),
-  total: z.union([z.number().int(), z.null()]).optional()
+  total: z.union([z.number().int(), z.null()]).optional(),
+  unconvertible: z.number().int()
 })
 
 export const reviewSchema = z.object({
@@ -1115,6 +1150,33 @@ export const reviewPageSchema = z.object({
 
 export const roleChangeSchema = z.object({
   role: z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
+})
+
+export const salesEstimateSchema = z.object({
+  base_amount: z.union([z.string(), z.null()]),
+  basis: z.enum(["reported", "estimated", "observed"]),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.string(),
+  id: z.string().uuid(),
+  location_id: z.union([z.string().uuid(), z.null()]),
+  method: z.string(),
+  period: z.string(),
+  product_id: z.union([z.string().uuid(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  units: z.union([z.string(), z.null()]),
+  updated_at: z.string(),
+  value: z.string()
+})
+
+export const salesEstimatePageSchema = z.object({
+  items: z.array(salesEstimateSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional(),
+  unconvertible: z.number().int()
 })
 
 export const sessionUserSchema = z.object({
@@ -1408,11 +1470,13 @@ export interface Operations {
     contractStatus: 'stable'
     body: {
   "amount": number | string
+  "basis"?: "reported" | "estimated" | "observed"
+  "company_id"?: string | null
   "confidence"?: number | string | null
   "currency": string
   "method"?: "manual" | "mapped" | "ai"
   "period": string
-  "product_id": string
+  "product_id"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -1434,6 +1498,27 @@ export interface Operations {
   "title"?: string | null
 }
     response: Review
+    responseStatus: 201
+  }
+  create_sales_estimate_sales_estimates_post: {
+    method: 'POST'
+    path: '/sales-estimates'
+    contractStatus: 'stable'
+    body: {
+  "basis": "reported" | "estimated" | "observed"
+  "company_id": string
+  "confidence"?: number | string | null
+  "currency": string
+  "location_id"?: string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "period": string
+  "product_id"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "units"?: number | string | null
+  "value": number | string
+}
+    response: SalesEstimate
     responseStatus: 201
   }
   create_store_image_store_images_post: {
@@ -1595,6 +1680,19 @@ export interface Operations {
   delete_review_reviews__id__delete: {
     method: 'DELETE'
     path: '/reviews/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "reason"?: string | null
+}
+    response: unknown
+    responseStatus: 204
+  }
+  delete_sales_estimate_sales_estimates__id__delete: {
+    method: 'DELETE'
+    path: '/sales-estimates/{id}'
     contractStatus: 'stable'
     pathParams: {
     "id": string
@@ -1842,9 +1940,15 @@ export interface Operations {
     contractStatus: 'stable'
     query: {
     "approved_only"?: boolean
+    "basis"?: string | null
+    "category_id"?: string | null
     "company_id"?: string | null
+    "convertible"?: boolean | null
     "cursor"?: string | null
+    "granularity"?: string | null
+    "level"?: string | null
     "limit"?: number
+    "period_start"?: string | null
     "product_id"?: string | null
     }
     response: RevenuePage
@@ -1863,6 +1967,24 @@ export interface Operations {
     "product_id"?: string | null
     }
     response: ReviewPage
+    responseStatus: 200
+  }
+  list_sales_estimates_sales_estimates_get: {
+    method: 'GET'
+    path: '/sales-estimates'
+    contractStatus: 'stable'
+    query: {
+    "approved_only"?: boolean
+    "basis"?: string | null
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "granularity"?: string | null
+    "limit"?: number
+    "location_id"?: string | null
+    "period_start"?: string | null
+    "product_id"?: string | null
+    }
+    response: SalesEstimatePage
     responseStatus: 200
   }
   list_store_images_store_images_get: {
@@ -2033,6 +2155,16 @@ export interface Operations {
     "id": string
     }
     response: Review
+    responseStatus: 200
+  }
+  read_sales_estimate_sales_estimates__id__get: {
+    method: 'GET'
+    path: '/sales-estimates/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    response: SalesEstimate
     responseStatus: 200
   }
   read_store_image_store_images__id__get: {
@@ -2366,6 +2498,7 @@ export interface Operations {
     }
     body: {
   "amount"?: number | string
+  "basis"?: "reported" | "estimated" | "observed"
   "confidence"?: number | string | null
   "currency"?: string
   "method"?: "manual" | "mapped" | "ai"
@@ -2395,6 +2528,30 @@ export interface Operations {
   "title"?: string | null
 }
     response: Review
+    responseStatus: 200
+  }
+  update_sales_estimate_sales_estimates__id__patch: {
+    method: 'PATCH'
+    path: '/sales-estimates/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "basis"?: "reported" | "estimated" | "observed"
+  "confidence"?: number | string | null
+  "currency"?: string
+  "location_id"?: string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "period"?: string
+  "product_id"?: string | null
+  "reason"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "units"?: number | string | null
+  "value"?: number | string
+}
+    response: SalesEstimate
     responseStatus: 200
   }
   update_store_image_store_images__id__patch: {
@@ -2440,7 +2597,7 @@ export interface Operations {
 export type OperationId = keyof Operations
 
 /** Operations whose request body the contract marks optional. */
-export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_revenue_revenue__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
+export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_revenue_revenue__id__delete' | 'delete_review_reviews__id__delete' | 'delete_sales_estimate_sales_estimates__id__delete' | 'delete_store_image_store_images__id__delete'
 
 /**
  * The request arguments of one operation, DERIVED from `Operations[K]` rather
@@ -2481,6 +2638,7 @@ export const operationPaths = {
   create_region_regions_post: {method: 'POST', path: '/regions'},
   create_revenue_revenue_post: {method: 'POST', path: '/revenue'},
   create_review_reviews_post: {method: 'POST', path: '/reviews'},
+  create_sales_estimate_sales_estimates_post: {method: 'POST', path: '/sales-estimates'},
   create_store_image_store_images_post: {method: 'POST', path: '/store-images'},
   delete_company_companies__id__delete: {method: 'DELETE', path: '/companies/{id}'},
   delete_feature_features__id__delete: {method: 'DELETE', path: '/features/{id}'},
@@ -2494,6 +2652,7 @@ export const operationPaths = {
   delete_region_regions__id__delete: {method: 'DELETE', path: '/regions/{id}'},
   delete_revenue_revenue__id__delete: {method: 'DELETE', path: '/revenue/{id}'},
   delete_review_reviews__id__delete: {method: 'DELETE', path: '/reviews/{id}'},
+  delete_sales_estimate_sales_estimates__id__delete: {method: 'DELETE', path: '/sales-estimates/{id}'},
   delete_store_image_store_images__id__delete: {method: 'DELETE', path: '/store-images/{id}'},
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
   healthz_healthz_get: {method: 'GET', path: '/healthz'},
@@ -2513,6 +2672,7 @@ export const operationPaths = {
   list_regions_regions_get: {method: 'GET', path: '/regions'},
   list_revenue_revenue_get: {method: 'GET', path: '/revenue'},
   list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
+  list_sales_estimates_sales_estimates_get: {method: 'GET', path: '/sales-estimates'},
   list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
   magic_link_auth_magic_link_post: {method: 'POST', path: '/auth/magic-link'},
   password_reset_auth_password_reset_post: {method: 'POST', path: '/auth/password-reset'},
@@ -2529,6 +2689,7 @@ export const operationPaths = {
   read_product_products__id__get: {method: 'GET', path: '/products/{id}'},
   read_revenue_revenue__id__get: {method: 'GET', path: '/revenue/{id}'},
   read_review_reviews__id__get: {method: 'GET', path: '/reviews/{id}'},
+  read_sales_estimate_sales_estimates__id__get: {method: 'GET', path: '/sales-estimates/{id}'},
   read_store_image_store_images__id__get: {method: 'GET', path: '/store-images/{id}'},
   read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
   readyz_readyz_get: {method: 'GET', path: '/readyz'},
@@ -2553,6 +2714,7 @@ export const operationPaths = {
   update_region_regions__id__patch: {method: 'PATCH', path: '/regions/{id}'},
   update_revenue_revenue__id__patch: {method: 'PATCH', path: '/revenue/{id}'},
   update_review_reviews__id__patch: {method: 'PATCH', path: '/reviews/{id}'},
+  update_sales_estimate_sales_estimates__id__patch: {method: 'PATCH', path: '/sales-estimates/{id}'},
   update_store_image_store_images__id__patch: {method: 'PATCH', path: '/store-images/{id}'},
   update_tenant_tenant_patch: {method: 'PATCH', path: '/tenant'},
 } as const satisfies Record<OperationId, {method: string; path: string}>

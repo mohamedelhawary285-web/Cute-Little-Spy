@@ -95,11 +95,11 @@ select is((select count(*) from pg_policies
             where schemaname = 'public'
               and tablename in ('companies','products','features','prices','revenue',
                                 'market_share','reviews','messaging','headcount',
-                                'locations','store_images')
+                                'locations','store_images','sales_estimates')
               and policyname like '%_select'
               and qual like '%viewer%'),
-          11::bigint,
-          'all eleven reviewable dimensions carry the narrowed select policy');
+          12::bigint,
+          'all twelve reviewable dimensions carry the narrowed select policy');
 
 select * from finish();
 rollback;

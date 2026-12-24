@@ -59,7 +59,7 @@ class _Conn:
         return self.status
 
 
-def test_the_contracts_eleven_slugs() -> None:
+def test_the_contracts_twelve_slugs() -> None:
     assert set(DIMENSIONS) == {
         "products",
         "features",
@@ -72,11 +72,13 @@ def test_the_contracts_eleven_slugs() -> None:
         "locations",
         "store-images",
         "fx-rates",
+        "sales-estimates",
     }
     assert by_slug("companies") is COMPANIES
     assert DIMENSIONS["market-share"].table == "market_share"
     assert DIMENSIONS["store-images"].table == "store_images"
     assert DIMENSIONS["fx-rates"].table == "fx_rates"
+    assert DIMENSIONS["sales-estimates"].table == "sales_estimates"
 
 
 def test_review_states_are_the_seven_enum_values() -> None:
@@ -274,3 +276,92 @@ async def test_market_share_category_text_is_resolved_before_insert() -> None:
     assert "category_id" in columns
     assert "category" not in columns.replace("category_id", "")
     assert category in insert_args
+
+
+def test_sales_estimate_is_registered_with_its_rules() -> None:
+    """spec 015 T027: the sales estimate is a dimension with its own filters."""
+    se = DIMENSIONS["sales-estimates"]
+    assert se.table == "sales_estimates"
+    assert se.create_only == ("company_id",)
+    assert {"company_id", "product_id", "location_id", "basis"} <= set(se.filters)
+    assert {"value", "units"} <= set(se.decimals)
+    assert se.base_view == "v_sales_base_currency"
+    assert "review_state" not in se.writable
+
+
+def test_revenue_carries_a_company_and_a_basis() -> None:
+    """spec 015 T027: the company is a real column and the basis is writable."""
+    rev = DIMENSIONS["revenue"]
+    assert rev.fields[:2] == ("company_id", "product_id")
+    assert "basis" in rev.fields
+    # Neither parent changes after creation.
+    assert rev.create_only == ("company_id", "product_id")
+    assert {"basis", "level", "convertible"} <= set(rev.filters)
+
+
+async def test_revenue_company_filter_uses_the_column_not_the_product() -> None:
+    """spec 015 T028: a company-level row has no product to reach its company."""
+    conn = _Conn()
+    repo = repository_for(DIMENSIONS["revenue"], conn, TENANT)
+    company = uuid.uuid4()
+    await repo.page({"company_id": company}, after=None, limit=10)
+    sql, args = conn.calls[0]
+    assert "company_id = $2" in sql
+    assert "select p.id from public.products" not in sql
+    assert args == (TENANT, company, 11)
+
+
+def test_revenue_create_needs_a_company_or_a_product() -> None:
+    """http-api.md §1: one of the two, and the company may be omitted."""
+    from pydantic import ValidationError
+
+    from api.schemas.market_data import MODELS
+
+    Create = MODELS["revenue"].create
+    with pytest.raises(ValidationError):
+        Create(amount=Decimal("10"), currency="SAR", period="2026-01")
+    row = Create(
+        company_id=uuid.uuid4(), amount=Decimal("10"), currency="SAR", period="2026-01"
+    )
+    assert row.product_id is None
+    assert row.basis is None  # the database default is estimated
+
+
+def test_sales_estimate_numbers_and_detail() -> None:
+    """The model bounds both numbers; the detail rule is the database's named
+    check, so a create and an update answer the same `sales_detail_required`."""
+    from pydantic import ValidationError
+
+    from api.schemas.market_data import MODELS
+
+    Create = MODELS["sales-estimates"].create
+    common = dict(
+        company_id=uuid.uuid4(),
+        period="2026-01",
+        value=Decimal("10"),
+        currency="SAR",
+        basis="reported",
+    )
+    assert Create(**common).units is None
+    assert Create(**common, units=Decimal("2")).units == Decimal("2")
+    for bad in ("1.00001", "-1"):
+        with pytest.raises(ValidationError):
+            Create(**common, units=Decimal(bad))
+
+
+def test_create_rules_are_published() -> None:
+    """The document states what a create must name at least one of (non-null)."""
+    from api.contract import openapi_document
+    from api.main import create_app
+
+    doc = openapi_document(create_app())
+    for path, names in (
+        ("/revenue", ["company_id", "product_id"]),
+        ("/sales-estimates", ["product_id", "location_id", "units"]),
+    ):
+        body = doc["paths"][path]["post"]["requestBody"]["content"]
+        (rule,) = body["application/json"]["schema"]["allOf"]
+        assert [b["required"] for b in rule["anyOf"]] == [[n] for n in names]
+        for name, branch in zip(names, rule["anyOf"], strict=True):
+            assert list(branch["properties"]) == [name]
+            assert "null" not in str(branch["properties"][name])

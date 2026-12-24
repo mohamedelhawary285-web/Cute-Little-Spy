@@ -4,6 +4,37 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-23 - spec 015 US1 contract change (T029)
+
+- **Five new operations, promoted to `stable` in the same change: the
+  `sales-estimates` CRUD** (`GET`/`POST /sales-estimates`,
+  `GET`/`PATCH`/`DELETE /sales-estimates/{id}`), the twelfth market-data
+  dimension (spec 015 T026/T029). Stable because its table, RLS and tests
+  exist: `sales_estimates` lands in migration `0063`,
+  `supabase/tests/525_sales_estimates.sql` and
+  `apps/api/tests/integration/test_sales_records.py` pass.
+- **Additive changes to existing stable operations**:
+  - `GET /revenue` gains `category_id`, `basis`, `level` (`company` or
+    `product`), `convertible`, and `granularity` + `period_start` filters
+    (contracts/http-api.md §3); its `company_id` filter now reads
+    `revenue.company_id`, so company-level rows are returned too.
+  - `POST /revenue` accepts `company_id` and `basis`; `product_id` is optional
+    (one of company and product is required). `PATCH /revenue/{id}` accepts
+    `basis`; the company and the product are fixed at creation.
+  - `GET /revenue` and `GET /sales-estimates` rows carry `base_amount` (null
+    when not approved or not convertible) and the page carries
+    `unconvertible`, the count of approved matching rows with no usable rate.
+- **The period filter** of `GET /revenue` and `GET /sales-estimates` takes
+  `granularity` and `period_start` together and matches that one label. A date
+  that does not start its period is `analysis_period_invalid`; one parameter
+  without the other is `validation_failed`.
+- **New component schemas** for the sales-estimate request/response/page
+  models; the revenue models gain the two fields.
+- **Compatibility: `product_id` in revenue responses can now be null.** It always
+  had a value before. A client that reads revenue must accept a row with no
+  product: it is a company-level figure. No screen reads revenue yet.
+- No operation was removed or demoted, and every earlier request stays valid.
+
 ## 2026-12-23 - spec 015 foundational contract change (T020)
 
 - **One new operation, promoted to `stable` in the same change:

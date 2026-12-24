@@ -139,6 +139,11 @@ class MarketDataService:
     ) -> int:
         return await self._repo(dim).count(filters, approved_only=approved_only)
 
+    async def count_unconvertible(
+        self, dim: Dimension, filters: Mapping[str, Any]
+    ) -> int:
+        return await self._repo(dim).count_unconvertible(filters)
+
     async def create(
         self,
         dim: Dimension,
