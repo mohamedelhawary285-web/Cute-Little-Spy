@@ -181,6 +181,15 @@ begin
       using errcode = 'P0021';
   end if;
   return query
+  -- Ours are read once: the access check of a row is most of the cost, and a
+  -- lookup for each of their branches repeated it (2 s for 150 branches).
+  with ours as materialized (
+    select o.id, o.name, o.geom
+      from public.v_approved_locations o
+      join public.v_approved_companies k
+        on k.tenant_id = o.tenant_id and k.id = o.company_id and k.kind = 'own'
+     where o.tenant_id = p_tenant_id and o.geom is not null
+  )
   select l.id, l.name, l.address,
          extensions.st_y(l.geom::extensions.geometry),
          extensions.st_x(l.geom::extensions.geometry),
@@ -190,11 +199,8 @@ begin
       on c.tenant_id = l.tenant_id and c.id = l.company_id
     left join lateral (
       select o.id, o.name, extensions.st_distance(o.geom, l.geom) as metres
-        from public.v_approved_locations o
-        join public.v_approved_companies ours
-          on ours.tenant_id = o.tenant_id and ours.id = o.company_id and ours.kind = 'own'
-       where o.tenant_id = l.tenant_id and o.geom is not null
-         and l.geom is not null and c.kind <> 'own'
+        from ours o
+       where l.geom is not null and c.kind <> 'own'
        order by o.geom operator(extensions.<->) l.geom, o.id
        limit 1) n on true
    where l.tenant_id = p_tenant_id and l.company_id = p_company_id

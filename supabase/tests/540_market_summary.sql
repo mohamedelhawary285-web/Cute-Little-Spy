@@ -5,7 +5,7 @@
 -- depends on today is relative to the tenant's own today.
 
 begin;
-select plan(49);
+select plan(53);
 
 select tests.create_tenant('ms-acme', 'active') as t \gset
 select tests.create_tenant('ms-news', 'active') as news \gset
@@ -124,18 +124,18 @@ select pg_temp.campaign(:'t', c.id, 'Not a competitor''s', :'today'::date - 1)
 -- ---------------------------------------------------------------------------
 -- 1-7. shape and grants
 -- ---------------------------------------------------------------------------
-select ok((select not p.prosecdef and p.provolatile = 's' and 'search_path=""' = any (p.proconfig)
+select ok((select p.prosecdef and p.provolatile = 's' and 'search_path=""' = any (p.proconfig)
              from pg_catalog.pg_proc p
             where p.oid = 'app.market_summary(uuid, date)'::regprocedure),
-  'the summary runs with the rights of the reader, and only reads');
-select ok((select not p.prosecdef and p.provolatile = 's' and 'search_path=""' = any (p.proconfig)
+  'the summary runs as its owner after one role check, and only reads');
+select ok((select p.prosecdef and p.provolatile = 's' and 'search_path=""' = any (p.proconfig)
              from pg_catalog.pg_proc p
             where p.oid = 'app.market_work(uuid)'::regprocedure),
   'and so does the work list');
 select ok((select p.prosecdef and p.provolatile = 's' and 'search_path=""' = any (p.proconfig)
              from pg_catalog.pg_proc p
             where p.oid = 'app.price_change_counts(uuid, date)'::regprocedure),
-  'only the count of price changes runs as its owner');
+  'and so does the count of price changes');
 select ok(not has_function_privilege('anon', 'app.price_change_counts(uuid, date)', 'EXECUTE'),
   'and a visitor cannot call it');
 select ok(not has_function_privilege('anon', 'app.market_summary(uuid, date)', 'EXECUTE')
@@ -225,9 +225,6 @@ select tests.authenticate_as('an@ms.example');
 select is(pg_temp.summary(:'t') - 'work', :'s'::jsonb, 'or any figure for an Analyst');
 select tests.authenticate_as('ow@ms.example');
 select is(pg_temp.summary(:'t') - 'work', :'s'::jsonb, 'or an Owner');
-select tests.authenticate_as('fs@ms.example');
-select ok(not pg_temp.summary(:'t') ? 'work',
-  'the function itself gives a Field Supervisor no work list');
 
 -- ---------------------------------------------------------------------------
 -- 25-33. what waits for an editor
@@ -340,7 +337,17 @@ select is(
 select throws_ok(format('select app.market_summary(%L, %L)', :'t', '2026-03-01'),
   'P0021', null, 'another tenant is refused');
 select throws_ok(format('select * from app.price_change_counts(%L, %L)', :'t', '2026-03-01'),
-  '42501', null, 'also by the count that runs as its owner');
+  '42501', null, 'also by the count');
+select throws_ok(format('select app.market_work(%L)', :'t'),
+  '42501', null, 'and by the work list');
+select tests.authenticate_as('vi@ms.example');
+select throws_ok(format('select app.market_work(%L)', :'t'),
+  '42501', null, 'a viewer is refused the work list');
+select tests.authenticate_as('fs@ms.example');
+select throws_ok(format('select app.market_work(%L)', :'t'),
+  '42501', null, 'and so is a field supervisor');
+select throws_ok(format('select app.market_summary(%L, %L)', :'t', '2026-03-01'),
+  'P0021', null, 'who is refused the summary too (FR-003)');
 select tests.authenticate_as('an@ms.example');
 select throws_ok(format('select app.market_summary(%L, %L)', :'t', '2026-03-02'),
   'P0022', null, 'a date inside a month is refused');
@@ -361,6 +368,8 @@ select throws_ok(format('select app.market_summary(%L, %L)', :'t', '2026-03-01')
   'P0021', null, 'a suspended tenant is refused');
 select throws_ok(format('select * from app.price_change_counts(%L, %L)', :'t', '2026-03-01'),
   '42501', null, 'by the count as well');
+select throws_ok(format('select app.market_work(%L)', :'t'),
+  '42501', null, 'and by the work list');
 
 select * from finish();
 rollback;

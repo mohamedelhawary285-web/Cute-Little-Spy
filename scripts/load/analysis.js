@@ -1,5 +1,6 @@
 /**
- * k6 load scenarios for spec 010 (T087): SC-001, SC-002, SC-003, SC-013.
+ * k6 load scenarios for spec 010 (T087): SC-001, SC-002, SC-003, SC-013, and
+ * for spec 015 (T069): SC-001, the API calls of each of its pages.
  *
  * THREE processes, all needed: the database (reset + provision + the
  * staging-scale seed), the API, and the WORKER -- a cold request answers
@@ -32,12 +33,16 @@
  *           first answer carries figures -- `computing` FAILS this run. The
  *           bound's mechanics (a forced timeout, then a later read) are covered
  *           by apps/api/tests/integration/test_inline_compute_timeout.py.
+ *   spec 015 SC-001  the calls of each page together, p95 < 2 s. They run after
+ *           the scenarios above, so neither measures the other. The pages
+ *           themselves are timed by apps/web/e2e-prod/pages.spec.ts.
  * plus `checks: rate==1` and `http_req_failed: rate==0`, so a fast 401, a
  * transport failure or a wrong state cannot pass.
  */
 
 import http from 'k6/http'
 import exec from 'k6/execution'
+import { Trend } from 'k6/metrics'
 import { check, fail, sleep } from 'k6'
 
 const HANDOFF_PATH = __ENV.HANDOFF_PATH
@@ -146,19 +151,92 @@ function requireColdState(response, label) {
   })
 }
 
+/**
+ * What each page of spec 015 asks the API for: a list of steps, the requests of
+ * one step at the same time, as in apps/web/src/lib/records/server.ts.
+ */
+const PAGES = {
+  dashboard: () => [
+    [
+      `/market-summary?month=${PERIOD}`,
+      `/analysis/comparison?${query(PERIOD, competitorIds.slice(0, 10))}`
+    ]
+  ],
+  competitors: () => [[`/market-summary?month=${PERIOD}`, '/companies?limit=200']],
+  price_changes: () => [[`/price-changes?month=${PERIOD}`]],
+  products: ({ id }) => [
+    [`/companies/${id}`],
+    [`/product-prices?company_id=${id}`],
+    ['/product-categories', `/store-images?company_id=${id}&limit=200`]
+  ],
+  product: ({ id, product }) => [
+    [
+      `/companies/${id}`,
+      `/products/${product}`,
+      `/products/${product}/price-history?limit=200`,
+      `/store-images?product_id=${product}&limit=200`
+    ],
+    [`/campaigns?company_id=${id}&limit=200`, `/promotions?company_id=${id}&limit=200`]
+  ],
+  branches: ({ id, branch }) => [
+    [`/companies/${id}`],
+    [`/branches?company_id=${id}`],
+    [`/store-images?location_id=${branch}&limit=200`],
+    ['/regions?limit=200', `/locations?company_id=${id}&review_state=any&limit=200`]
+  ],
+  campaigns: ({ id }) => [
+    [`/companies/${id}`],
+    [`/campaigns?company_id=${id}&limit=200`, `/promotions?company_id=${id}&limit=200`],
+    [
+      `/products?company_id=${id}&limit=200`,
+      `/locations?company_id=${id}&review_state=any&limit=200`,
+      '/regions?limit=200'
+    ]
+  ]
+}
+const pageTime = new Trend('page_calls', true)
+
 export const options = {
   // setup warms two filter sets (polling up to 50 s each, shared deadline) and
   // probes one cold question; k6's default 60 s is too tight for that.
   setupTimeout: '180s',
   scenarios: {
     // SC-001: the dashboard, warm filter set, sustained readers.
-    dashboard: { executor: 'constant-vus', vus: 2, duration: '15s', exec: 'dashboard' },
+    dashboard: {
+      executor: 'constant-vus',
+      vus: 2,
+      duration: '15s',
+      exec: 'dashboard'
+    },
     // SC-002: our company + five competitors.
-    comparison: { executor: 'constant-vus', vus: 2, duration: '15s', exec: 'comparison' },
+    comparison: {
+      executor: 'constant-vus',
+      vus: 2,
+      duration: '15s',
+      exec: 'comparison'
+    },
     // SC-003: repeat reads of ONE unchanged filter set (warmed in setup).
-    repeat: { executor: 'constant-vus', vus: 2, duration: '15s', exec: 'repeat' },
+    repeat: {
+      executor: 'constant-vus',
+      vus: 2,
+      duration: '15s',
+      exec: 'repeat'
+    },
     // SC-013: each iteration asks a question no one has asked.
-    cold: { executor: 'per-vu-iterations', vus: 2, iterations: 8, exec: 'cold' }
+    cold: {
+      executor: 'per-vu-iterations',
+      vus: 2,
+      iterations: 8,
+      exec: 'cold'
+    },
+    // Spec 015 SC-001: one reader going from page to page, then the next.
+    pages: {
+      executor: 'constant-vus',
+      vus: 2,
+      duration: '25s',
+      startTime: '25s',
+      exec: 'pages'
+    }
   },
   thresholds: {
     // A failed check (401, 500, a stale figure where fresh is required)
@@ -168,7 +246,10 @@ export const options = {
     'http_req_duration{scenario:dashboard}': ['p(95)<2000'],
     'http_req_duration{scenario:comparison}': ['p(95)<2000'],
     'http_req_duration{scenario:repeat}': ['p(95)<1000'],
-    'http_req_duration{scenario:cold}': ['p(95)<5000', 'max<5000']
+    'http_req_duration{scenario:cold}': ['p(95)<5000', 'max<5000'],
+    ...Object.fromEntries(
+      Object.keys(PAGES).map((page) => [`page_calls{page:${page}}`, ['p(95)<2000']])
+    )
   }
 }
 
@@ -217,7 +298,21 @@ export function setup() {
     fail('the cold probe answered fresh: the rank is not first-time')
   }
 
-  return { offset }
+  // One product and one branch of a company, for the pages that show one.
+  const id = competitorIds[0]
+  const first = (path) => {
+    const response = read(`${API}${path}`)
+    if (response.status !== 200) fail(`${path}: ${response.status}`)
+    return response.json('items.0.id')
+  }
+  return {
+    offset,
+    subject: {
+      id,
+      product: first(`/products?company_id=${id}&limit=1`),
+      branch: first(`/locations?company_id=${id}&limit=1`)
+    }
+  }
 }
 
 export function dashboard() {
@@ -249,4 +344,32 @@ export function cold(data) {
     }
   }
   requireColdState(response, 'cold')
+}
+
+export function pages(data) {
+  for (const [page, steps] of Object.entries(PAGES)) {
+    let time = 0
+    for (const step of steps(data.subject)) {
+      const answers = http.batch(step.map((path) => ['GET', `${API}${path}`, null, { headers }]))
+      // The dashboard shows its figures without a price index that takes over a
+      // second (INDEX_WAIT_MS in its page).
+      time += Math.max(
+        ...answers.map((r, i) =>
+          step[i].startsWith('/analysis/comparison')
+            ? Math.min(r.timings.duration, 1000)
+            : r.timings.duration
+        )
+      )
+      answers.forEach((r, i) =>
+        check(r, {
+          [`${page}: ${step[i].split('?')[0].replace(/[0-9a-f-]{36}/, '{id}')} answers 200`]: () =>
+            r.status === 200
+        })
+      )
+    }
+    pageTime.add(time, { page })
+    // Someone reads the page. Without a pause the run meets the API's own limit
+    // of 600 requests a minute.
+    sleep(0.5)
+  }
 }

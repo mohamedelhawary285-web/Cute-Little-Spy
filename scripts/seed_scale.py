@@ -30,6 +30,8 @@ DIMENSIONS = (
     "messaging",
     "headcount",
     "store_images",
+    "campaigns",
+    "promotions",
     "fx_rates",
 )
 

@@ -2,8 +2,8 @@
 -- price changes of one month.
 --
 -- Contracts: data-model.md §8, http-api.md §5, sql-interface.md §1. Both read
--- live data and save no snapshot (research R6), and both run with the rights
--- of the person reading. The route refuses a Field Supervisor (FR-003).
+-- live data and save no snapshot (research R6). Both refuse a Field Supervisor's
+-- request (FR-003): the summary itself, and the route of the list.
 
 -- ---------------------------------------------------------------------------
 -- 1. Indexes
@@ -71,7 +71,7 @@ revoke all on public.v_competitor_price_changes from anon, authenticated;
 grant select on public.v_competitor_price_changes to authenticated;
 
 -- How many rows of that view start in a month. `security definer`, unlike the
--- rest of this file: a count has to read every price of the month, and at
+-- view above: a count has to read every price of the month, and at
 -- 26,000 prices the check on each row took 3 s. It checks membership once
 -- instead, and gives two numbers about approved prices, which every member of
 -- an active tenant may read one by one (prices_select, 0021).
@@ -94,8 +94,13 @@ end $fn$;
 -- ---------------------------------------------------------------------------
 -- 3. The dashboard
 -- ---------------------------------------------------------------------------
+-- `security definer` like price_change_counts, and for the same reason: with a
+-- check on each row, and no statistics for the planner under row-level
+-- security, it took 2.3 s at 50,000 records. The four roles checked here may
+-- read every approved record of their tenant (the select policies of these
+-- tables), and every figure reads the v_approved_* views.
 create function app.market_summary(p_tenant_id uuid, p_month date) returns jsonb
-language plpgsql stable security invoker set search_path = '' as $fn$
+language plpgsql stable security definer set search_path = '' as $fn$
 declare
   v_today   date;
   v_zone    text;
@@ -103,9 +108,10 @@ declare
 begin
   select app.tenant_today(t.id), t.timezone into v_today, v_zone
     from public.tenants t
-   where t.id = p_tenant_id and t.status = 'active';
+   where t.id = p_tenant_id
+     and app.has_role(t.id, array['owner','admin','analyst','viewer']::app.member_role[]);
   if v_today is null then
-    raise exception 'market_summary: tenant % is not active', p_tenant_id
+    raise exception 'market_summary: tenant % is not active or not open to this user', p_tenant_id
       using errcode = 'P0021';
   end if;
   if p_month is null or pg_catalog.date_trunc('month', p_month) <> p_month then
@@ -146,8 +152,6 @@ begin
       from public.v_approved_campaigns k
      where k.tenant_id = p_tenant_id
   ),
-  -- Each table is read once and joined after, so the access check of a row
-  -- runs once.
   pictures as materialized (
     select i.id, i.location_id, i.product_id, i.created_at,
            coalesce(i.taken_on, (i.created_at at time zone v_zone)::date) as day
@@ -255,8 +259,19 @@ end $fn$;
 --
 -- `companies` says where to find each record: three of the numbers name the
 -- company page that shows it, and what has no page yet is in `elsewhere`.
+--
+-- `security definer` for the reason price_change_counts is: the access check on
+-- each row took 2 s at 50,000 records. It checks the role once instead. Those
+-- roles may read every record of their tenant (the select policies of these
+-- tables), so it counts nothing the caller could not open.
 create function app.market_work(p_tenant_id uuid) returns jsonb
-language sql stable security invoker set search_path = '' as $fn$
+language plpgsql stable security definer set search_path = '' as $fn$
+begin
+  if not app.has_role(p_tenant_id, array['owner','admin','analyst']::app.member_role[]) then
+    raise exception 'market_work: not an editor of tenant %', p_tenant_id
+      using errcode = '42501';
+  end if;
+  return (
   with live as materialized (
     select c.id, c.name, c.review_state from public.companies c
      where c.tenant_id = p_tenant_id and c.archived_at is null
@@ -361,16 +376,18 @@ language sql stable security invoker set search_path = '' as $fn$
                'products_without_price', e.unpriced) order by e.name, e.id)
         from each e
        where e.products + e.branches + e.campaigns + e.unplaced + e.unpriced > 0),
-      '[]'::jsonb))
-$fn$;
+      '[]'::jsonb)));
+end $fn$;
 
 comment on function app.market_summary(uuid, date) is
   'The dashboard figures of one month (http-api.md §5). Approved records of '
-  'companies that are not archived. Refuses an inactive tenant (P0021) and a '
+  'companies that are not archived. Refuses an inactive tenant and '
+  'anyone who may not open the dashboard (P0021), and a '
   'date that does not begin a month (P0022).';
 comment on function app.market_work(uuid) is
   'What waits for an Owner, Admin or Analyst, and at which company. Counts '
-  'records that are not approved; market_summary adds it for editors only.';
+  'records that are not approved. Runs as its owner after one role check; '
+  'refuses anyone else (42501).';
 comment on function app.price_change_counts(uuid, date) is
   'How many price changes of tracked competitors start in a month, up and down. '
   'Runs as its owner after one membership check; refuses anyone else (42501).';
