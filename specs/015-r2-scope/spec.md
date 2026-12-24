@@ -171,6 +171,7 @@ Numbers used by the earlier version are not reused for another meaning. Those no
 
 - **FR-074**: Screens MUST use only the four palette colours of D69. Text MUST have a contrast of at least 4.5:1, and the edges of controls and chart shapes at least 3:1.
 - **FR-075**: The logo in the app header MUST be still. Its eyes MAY follow the mouse only on the sign-in page. That motion MUST stop when the user prefers reduced motion, when the tab is hidden and when the logo is off screen, and MUST NOT move the page's layout.
+- **FR-076**: The look MUST be changeable later without editing a screen. Every colour, font, text size, weight, spacing and corner MUST come from `apps/web/design/tokens.json`, the logo from one component, and all wording from the message files. No screen may contain a colour, font or size of its own.
 
 ### Key Entities
 
@@ -203,7 +204,7 @@ Numbers used by the earlier version are not reused for another meaning. Those no
 
 - Specs `001`, `004`, `005` and `010`. Import of files waits for spec `006`, export for spec `012`.
 - D70 (where pictures are stored) was accepted on 24 December 2026.
-- The design must be approved before any screen is built.
+- The design was approved on 24 December 2026 (T093).
 - The sign-in page comes with spec `002`. The moving logo of FR-075 is added there.
 
 ### Parked stories
