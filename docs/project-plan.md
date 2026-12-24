@@ -75,7 +75,7 @@ Claude Code reviews and fixes everything it writes — `docs/ai-dev-workflow.md`
 
 | File | Purpose |
 |---|---|
-| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec; **v2.0.0** approved 22 Dec, ADR 0017) |
+| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec; **v2.0.0** approved 22 Dec, ADR 0017; **v2.1.0** approved 24 Dec, ADR 0019) |
 | `docs/phase-0-readiness-report.md` | **Start here.** The readiness audit and the Go/No-Go position |
 | `docs/phase-0-product-owner-approvals.md` | **Your decisions**, with recommendations and consequences |
 | `docs/phase-0-execution-checklist.md` | Every P0 task in order, with acceptance criteria |

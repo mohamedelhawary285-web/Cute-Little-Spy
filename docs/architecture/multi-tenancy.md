@@ -125,7 +125,7 @@ ALTER TABLE products
 ```
 
 This pattern is mandatory for: `products`, `features`, `prices`, `market_share`,
-`revenue`, `reviews`, `messaging`, `headcount`, `locations`, `store_images`, `campaigns`,
+`revenue`, `reviews`, `messaging`, `headcount`, `locations`, `store_images`, `campaigns`, `promotions`,
 `field_visits`, `observations`, `uploads`, `project_companies`,
 `project_members`, `user_assignments`, `ai_conversations`, `reports`. A migration that adds a
 tenant-owned table without it fails review.

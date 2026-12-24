@@ -83,7 +83,11 @@ it needs a table, a spec and its own row.
 |---|---|---|---|
 | `GET /companies` · `POST /companies` · `PATCH /companies/{id}` · `POST /companies/{id}/archive` | competitor registry | Viewer R / Analyst C U | S |
 | `GET /companies/own` · `PUT /companies/own` | our company profile | Viewer R / Analyst U | S |
-| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D | S |
+| `GET /{dimension}` · `GET /{dimension}/{id}` · `POST /{dimension}` · `PATCH /{dimension}/{id}` · `DELETE /{dimension}/{id}` | records for `products`, `features`, `prices`, `promotions`, `market-share`, `campaigns`, `messaging`, `reviews`, `headcount`, `locations`, `store-images`. Tenant-scoped, **filterable & paginated**; narrow to one company with **`?company_id=`**, which is also how a drill-through targets a single company (spec `010` FR-011) | Viewer R (approved only) / Analyst C U D. A Field Supervisor is refused `campaigns` and `promotions` (D66) | S |
+| `GET /market-summary` · `GET /price-changes` | the dashboard's figures for a month, and the price changes behind one of them. `work` is sent to editors only (D71) | Viewer; a Field Supervisor is refused | S |
+| `GET /product-prices` · `GET /products/{id}/price-history` · `GET /product-categories` | a company's products with the current price and the one before; one product's approved prices; the shared categories | Viewer | S |
+| `GET /branches` | a company's branches with the distance to our nearest one | Viewer | S |
+| `POST /store-images/upload` | a picture of a product or branch, 10 MB, stored without its position (D70) | Analyst | S |
 | `GET /{dimension}/{id}/history` | change history | Analyst | D |
 | `GET /fx-rates` · `PUT /fx-rates` | FX rates. **Draft until P2.3**: the `fx_rates` table is created in P2.1, so this cannot be frozen at Gate 0 | Viewer R / Admin U | **D** |
 
@@ -135,7 +139,7 @@ it needs a table, a spec and its own row.
 | Method & path | Purpose | Min role | |
 |---|---|---|---|
 | `GET /analysis/comparison` | unified market comparison: features, price index, share, presence | Viewer | S |
-| `GET /analysis/dashboard/executive` | KPI set for the executive view | Viewer | S |
+| `GET /analysis/dashboard/executive` | KPI set for the executive view. No screen has used it since `GET /market-summary` | Viewer | S |
 | `GET /analysis/price-positioning` · `/market-share` · `/trends` · `/locations` | analytical views | Viewer | S |
 | `GET /analysis/positioning-map` · `/gaps` | deferred by D15; contract reserved | Viewer | D |
 | `POST /insights/swot` · `POST /insights/recommendations` · `GET`/`PATCH /insights/{id}` | AI insights with citations, editable | Analyst | D |

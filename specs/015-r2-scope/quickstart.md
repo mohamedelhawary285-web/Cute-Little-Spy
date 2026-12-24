@@ -47,18 +47,76 @@ V1, V2, V5 and V6 keep their earlier numbers. V3, V4 and V7 to V20 are retired.
 | V33 | Once spec `002` has built the sign-in page: move the mouse; then turn on reduced motion; then hide the tab | The eyes follow; then stay still; then stop |
 | V34 | Repeat the screens in Arabic and in the light theme | Correct direction, no clipped text |
 
+## Results of 24 December 2026
+
+Every gate passed on the local stack:
+
+| Gate | Result |
+|---|---|
+| Database (`db:verify`) | 70 files, 1,335 tests passed; 67 migrations, forward only |
+| API | 1,770 passed, 4 skipped (they wait for spec `009`) |
+| Worker | 24 passed |
+| Lint, types, formatting, client drift | Clean |
+| Web unit tests | 191 passed |
+| Browser, both languages (`pnpm e2e`) | 178 passed, 14 skipped |
+| Browser against the real API (`pnpm e2e:live`) | 14 passed |
+| Production build with a real sign-in (`pnpm e2e:prod`) | Sign-in 3 passed, page times 1 passed, LCP 1 passed |
+
+In a first run beside the API suites, two pictures of the branches page timed out while the map was drawing. They passed when the browser suite ran alone.
+
+Each scenario is covered by a test that ran in those gates:
+
+| # | Result | Test |
+|---|---|---|
+| V1 | Pass | `500_product_categories.sql` |
+| V2 | Pass | `510_market_share_segment.sql` |
+| V5, V6 | Pass | `test_campaign_records.py` |
+| V21–V24 | Pass | `520_price_steps.sql`, `test_product_prices.py` |
+| V25, V27–V29 | Pass | `test_branches_pictures.py`, `535_picture_storage.sql`, `branches.spec.ts` |
+| V26 | Pass, with a small test map | `branches.spec.ts`. The real map file is checked on this computer but not uploaded (T051) |
+| V30 | Pass | `campaigns.spec.ts`, `dashboard-market.spec.ts`, `test_role_matrix.py` |
+| V31 | Pass | `test_market_summary.py`, `dashboard-market.spec.ts`, `live-dashboard.spec.ts` |
+| V32 | Pass | `540_market_summary.sql`, `test_market_summary.py` |
+| **V33** | **Not run** | It waits for the sign-in page of spec `002` |
+| V34 | Pass | `analysis-visual.spec.ts` and `analysis-a11y.spec.ts`, in both languages and themes |
+
 ## Performance
 
-Seed 20 competitors and 50,000 approved records with `pnpm run db:seed:scale`, extended for the new records. Measure SC-001, and LCP on a production build of the dashboard.
+`pnpm run db:seed:scale` loads one customer with 20 competitors and 59,453 approved records: 420 products, 26,040 prices, 3,150 branches, 3,990 pictures, 504 campaigns and 1,512 offers. Then run each of these on its own:
 
-Measured on 24 December 2026, on the development computer:
+```bash
+# The pages in a browser: production build, real sign-in
+E2E_PROD_EMAIL=staging-owner@staging.example pnpm e2e:prod e2e-prod/pages.spec.ts
+# Largest content of the dashboard
+E2E_PROD_EMAIL=staging-owner@staging.example pnpm e2e:prod:lcp
+# The API calls of each page, two readers at once (needs the live API and the worker)
+k6 run -e HANDOFF_PATH=<handoff.json> scripts/load/analysis.js
+```
 
-| What | Result | Target |
+`pnpm run db:verify` removes that customer again.
+
+Measured on 24 December 2026, on the development computer. **SC-001 is met.**
+
+| Page | In the browser, median of 5 | Slowest of 5 | API calls only, 95th percentile | Target |
+|---|---|---|---|---|
+| Dashboard | 0.66 s | 1.10 s | 0.38 s | 2 s |
+| Competitors | 0.57 s | 0.61 s | 0.35 s | 2 s |
+| Price changes | 0.72 s | 0.75 s | 0.47 s | 2 s |
+| Products | 1.28 s | 1.52 s | 1.43 s | 2 s |
+| Product | 1.47 s | 1.96 s | 0.68 s | 2 s |
+| Branches | 1.13 s | 1.14 s | 1.00 s | 2 s |
+| Campaigns | 0.75 s | 0.90 s | 0.81 s | 2 s |
+
+| Dashboard | Result | Target |
 |---|---|---|
-| Dashboard LCP, production build, mobile (simulated slow 4G, 4x slower CPU), median of 3 | 0.79 s | 2.5 s |
-| The same, desktop | 0.22 s | 2.5 s |
+| LCP, mobile (simulated slow 4G, 4x slower CPU), median of 3 | 1.04 s | 2.5 s |
+| LCP, desktop | 0.30 s | 2.5 s |
 | Layout shift, both | 0.000 | 0.1 |
-| `app.market_summary` with 50,000 approved records | 0.75 s | - |
-| First page of `GET /price-changes` with 50,000 approved records, query only | 0.12 s | - |
 
-LCP is measured with the seeded data (`pnpm e2e:prod:lcp`), the two queries with the larger data inside a transaction that was rolled back.
+The first measurement missed the target. What changed:
+
+| Found | Fixed |
+|---|---|
+| `app.market_summary` took 2.3 s and `app.branch_distances` 2.0 s: the access check ran on every row, and the planner has no statistics under it | One role check for the whole summary (0.15 s); our branches are read once (0.05 s). The answers are the same |
+| The dashboard waited for a price index that nobody had asked for yet | It waits one second at most, then shows its figures; the index follows without a reload |
+| About 25 page visits used up the limit of 600 API requests a minute, because each link in view was fetched ahead | Links no longer fetch ahead |

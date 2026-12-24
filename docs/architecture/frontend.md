@@ -162,11 +162,12 @@ viewport, not only at desktop and tablet.
 | Route | Screen | Min role |
 |---|---|---|
 | `/[locale]/sign-in`, `/forgot-password`, `/reset-password`, `/invite/accept` | auth and invitation acceptance | public |
-| `/[locale]/app` | executive dashboard | Viewer |
+| `/[locale]/app` | dashboard: where our prices stand, each competitor, what changed, and an editor's work list (spec 015) | Viewer; a Field Supervisor is refused |
 | `/[locale]/app/comparison` | unified market comparison | Viewer |
 | `/[locale]/app/analysis/[view]` | price positioning, share and trends, locations map | Viewer |
 | `/[locale]/app/company` | our company profile | Viewer R, Analyst U |
-| `/[locale]/app/competitors`, `/competitors/[id]` | registry, detail by dimension, map | Viewer |
+| `/[locale]/app/competitors` | tracked competitors: find one, add one | Viewer R, Analyst C |
+| `/[locale]/app/competitors/price-changes` | the price changes of a month | Viewer; a Field Supervisor is refused |
 | `/[locale]/app/competitors/[id]/products`, `/products/[productId]`, `/branches`, `/campaigns` | company tabs (spec 015; no sales tab, D68) | Viewer; a Field Supervisor is refused `/campaigns` |
 | `/[locale]/app/field`, `/field/visits/[id]`, `/field/visits/new` | **NEW** store visits and observations, scoped | Field Supervisor |
 | `/[locale]/app/field/corrections` | **NEW** correction requests | Field Supervisor, Analyst |
@@ -179,6 +180,9 @@ viewport, not only at desktop and tablet.
 | `/[locale]/app/admin/members`, `/invitations`, `/assignments`, `/regions`, `/settings`, `/audit` | tenant administration | Admin |
 | `/[locale]/platform/tenants`, `/users`, `/usage`, `/jobs`, `/ai-config` | platform administration | Platform Super Admin |
 | `/[locale]/print/report/[exportId]` | print-only layout rendered to PDF by the worker | internal |
+
+`Link` in `src/i18n/navigation.ts` does not prefetch. Every page is built for its reader on each
+visit, so a prefetch saves nothing and asks the API once for every link in view.
 
 ## 5. Navigation
 
