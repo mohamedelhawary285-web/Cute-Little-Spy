@@ -64,6 +64,9 @@ def test_region_errors_carry_their_reason() -> None:
         ("23514", "promotions_same_company_product_fk", "company_mismatch"),
         ("23503", "promotions_same_company_campaign_fk", "company_mismatch"),
         ("23514", "market_share_category_subject_chk", "category_requires_company"),
+        ("23514", "store_images_subject_chk", "picture_subject_required"),
+        ("23514", "store_images_taken_on_chk", "validation_failed"),
+        ("23514", "store_images_alt_text_chk", "validation_failed"),
         # The category check is more specific than the generic subject one,
         # which keeps its own mapping.
         ("23514", "market_share_subject_chk", "market_share_subject_invalid"),

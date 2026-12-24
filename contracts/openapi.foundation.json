@@ -265,6 +265,124 @@
         "title": "AuditLogPage",
         "type": "object"
       },
+      "Branch": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "latest_picture_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Picture On"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nearest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NearestBranch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pictures": {
+            "title": "Pictures",
+            "type": "integer"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "address",
+          "lat",
+          "lng",
+          "review_state",
+          "nearest",
+          "pictures",
+          "latest_picture_on"
+        ],
+        "title": "Branch",
+        "type": "object"
+      },
+      "BranchList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Branch"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "own": {
+            "items": {
+              "$ref": "#/components/schemas/OwnBranch"
+            },
+            "title": "Own",
+            "type": "array"
+          },
+          "unplaced": {
+            "title": "Unplaced",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "own",
+          "unplaced"
+        ],
+        "title": "BranchList",
+        "type": "object"
+      },
       "BulkApproveResult": {
         "description": "The count the bulk action approved -- every candidate, or the request\nfailed and approved nothing (fail-all, never skip-and-count).",
         "properties": {
@@ -2189,6 +2307,59 @@
         "title": "MessagingPage",
         "type": "object"
       },
+      "NearestBranch": {
+        "properties": {
+          "branch_id": {
+            "format": "uuid",
+            "title": "Branch Id",
+            "type": "string"
+          },
+          "metres": {
+            "title": "Metres",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "branch_id",
+          "name",
+          "metres"
+        ],
+        "title": "NearestBranch",
+        "type": "object"
+      },
+      "OwnBranch": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lng": {
+            "title": "Lng",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "lat",
+          "lng"
+        ],
+        "title": "OwnBranch",
+        "type": "object"
+      },
       "OwnershipTransfer": {
         "additionalProperties": false,
         "properties": {
@@ -3681,14 +3852,33 @@
             "title": "Id",
             "type": "string"
           },
+          "location_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location Id"
+          },
           "method": {
             "title": "Method",
             "type": "string"
           },
           "product_id": {
-            "format": "uuid",
-            "title": "Product Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Id"
           },
           "review_state": {
             "title": "Review State",
@@ -3717,22 +3907,55 @@
             ],
             "title": "Source Upload Id"
           },
+          "src": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Src"
+          },
+          "taken_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Taken On"
+          },
           "updated_at": {
             "title": "Updated At",
             "type": "string"
           },
           "url": {
-            "maxLength": 2048,
-            "minLength": 1,
-            "title": "Url",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
           }
         },
         "required": [
           "id",
           "product_id",
+          "location_id",
           "url",
           "alt_text",
+          "taken_on",
+          "src",
           "review_state",
           "method",
           "confidence",
@@ -4673,6 +4896,62 @@
         "summary": "Sign In",
         "tags": [
           "auth"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/branches": {
+      "get": {
+        "description": "Every branch by name, on the map or not. `own` holds our approved\nbranches that are on the map; `unplaced` counts the items that are not.",
+        "operationId": "list_branches_branches_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": true,
+            "schema": {
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List a company's branches with the distance to our nearest one",
+        "tags": [
+          "market-data"
         ],
         "x-contract-status": "stable"
       }
@@ -14105,6 +14384,23 @@
             }
           },
           {
+            "in": "query",
+            "name": "location_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Location Id"
+            }
+          },
+          {
             "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
             "in": "header",
             "name": "X-Tenant-Id",
@@ -14196,6 +14492,18 @@
                     "description": "Between 0 and 1, at most 2 decimal places.",
                     "title": "Confidence"
                   },
+                  "location_id": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Location Id"
+                  },
                   "method": {
                     "enum": [
                       "manual",
@@ -14206,9 +14514,16 @@
                     "type": "string"
                   },
                   "product_id": {
-                    "format": "uuid",
-                    "title": "Product Id",
-                    "type": "string"
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Product Id"
                   },
                   "source_locator": {
                     "anyOf": [
@@ -14235,6 +14550,18 @@
                     ],
                     "title": "Source Upload Id"
                   },
+                  "taken_on": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Taken On"
+                  },
                   "url": {
                     "maxLength": 2048,
                     "minLength": 1,
@@ -14243,7 +14570,6 @@
                   }
                 },
                 "required": [
-                  "product_id",
                   "url"
                 ],
                 "title": "StoreImageCreate",
@@ -14283,6 +14609,162 @@
                               "enum": [
                                 "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
+                                "/problems/cross_tenant_reference",
+                                "/problems/picture_subject_required"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, picture_subject_required"
+          }
+        },
+        "summary": "Create one of store-images (always draft)",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/store-images/upload": {
+      "post": {
+        "description": "Checked by content, stripped of EXIF data including GPS, then stored.",
+        "operationId": "upload_picture_store_images_upload_post",
+        "parameters": [
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": true,
+            "schema": {
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "additionalProperties": false,
+                "description": "Exactly one of `location_id` and `product_id`.",
+                "properties": {
+                  "alt_text": {
+                    "description": "What the picture shows.",
+                    "maxLength": 300,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "file": {
+                    "description": "JPEG, PNG or WebP, at most 10 MB.",
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "location_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "product_id": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "taken_on": {
+                    "description": "Not in the future.",
+                    "format": "date",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file",
+                  "alt_text"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreImage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/picture_too_large"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "picture_too_large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/picture_type_unsupported"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "picture_type_unsupported"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/picture_subject_required",
                                 "/problems/cross_tenant_reference"
                               ]
                             }
@@ -14294,10 +14776,10 @@
                 }
               }
             },
-            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
+            "description": "Validation failed, or picture_subject_required, cross_tenant_reference"
           }
         },
-        "summary": "Create one of store-images (always draft)",
+        "summary": "Add a picture to a branch or a product (always draft)",
         "tags": [
           "market-data"
         ],
@@ -14585,6 +15067,18 @@
                     ],
                     "title": "Source Upload Id"
                   },
+                  "taken_on": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Taken On"
+                  },
                   "url": {
                     "maxLength": 2048,
                     "minLength": 1,
@@ -14675,7 +15169,8 @@
                               "enum": [
                                 "/problems/review_state_not_writable",
                                 "/problems/provenance_method_not_yet_supported",
-                                "/problems/cross_tenant_reference"
+                                "/problems/cross_tenant_reference",
+                                "/problems/picture_subject_required"
                               ]
                             }
                           }
@@ -14686,7 +15181,7 @@
                 }
               }
             },
-            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
+            "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, picture_subject_required"
           }
         },
         "summary": "Edit one of store-images",

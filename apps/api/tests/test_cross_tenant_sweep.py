@@ -1,7 +1,7 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 79 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 81 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
@@ -39,6 +39,7 @@ users the security-event writer recorded (ON DELETE RESTRICT) are left in place.
 from __future__ import annotations
 
 import asyncio
+import io
 import os
 import random
 import sys
@@ -49,6 +50,7 @@ from typing import Any, Callable
 
 import asyncpg
 import pytest
+from PIL import Image
 
 from api.contract import is_implemented, iter_api_routes
 from api.main import create_app
@@ -70,7 +72,8 @@ ADMIN_DSN = os.environ.get(
 #: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
 #: `POST /reviews/{dimension}/{id}/transition`.
 #: + 2 (spec 015 US12): the product price list and one product's history.
-EXPECTED_OPERATIONS = 79
+#: + 2 (spec 015 US13): a company's branches and the picture upload.
+EXPECTED_OPERATIONS = 81
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -120,6 +123,10 @@ def _r(method: str, url: str, body: dict[str, Any] | None = None) -> Build:
 
 
 _AQ = "granularity=month&period_start=2026-12-01"
+#: A real picture, so the upload reaches the row it must refuse.
+_png = io.BytesIO()
+Image.new("RGB", (1, 1)).save(_png, "PNG")
+_PICTURE = _png.getvalue()
 _REGION = {"name_en": "Swept", "name_ar": "Swept", "country": "SA"}
 
 PROBES: dict[str, Probe] = {
@@ -196,6 +203,20 @@ PROBES: dict[str, Probe] = {
     ),
     "GET /products/{id}/price-history": Probe(
         ids=(_r("GET", "/products/{product}/price-history"),)
+    ),
+    "GET /branches": Probe(ids=(_r("GET", "/branches?company_id={company}"),)),
+    "POST /store-images/upload": Probe(
+        ids=tuple(
+            _r(
+                "POST",
+                "/store-images/upload",
+                {"file": _PICTURE, "alt_text": "x", key: hole},
+            )
+            for key, hole in (
+                ("location_id", "{location}"),
+                ("product_id", "{product}"),
+            )
+        )
     ),
     # Region is probed on the dashboard: /analysis/comparison refuses an
     # empty competitor set (422) before it ever looks at the region, so a
@@ -360,6 +381,10 @@ def _headers(
 
 async def _send(api, req: Req, headers: dict[str, str]):
     method, url, body = req
+    if isinstance(body, dict) and "file" in body:  # the one multipart route
+        fields = {k: v for k, v in body.items() if k != "file"}
+        files = {"file": ("x.png", body["file"], "image/png")}
+        return await api.request(method, url, data=fields, files=files, headers=headers)
     return await api.request(method, url, json=body, headers=headers)
 
 

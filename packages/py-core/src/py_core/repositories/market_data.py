@@ -42,7 +42,12 @@ def select_list(dim: Dimension, alias: str = "") -> str:
     # A request-only key is a response name with no column behind it: it is
     # produced below, never selected as `q.column`.
     plain = [c for c in dim.columns if c not in dim.request_only]
-    cols = [f"{q}{c}" for c in plain]
+    cols = [
+        f"{q}storage_path as src"
+        if (dim.slug, c) == ("store-images", "src")
+        else f"{q}{c}"
+        for c in plain
+    ]
     if dim.slug == "market-share":
         # `category` is a request key, never a column: the response reads the
         # name back from the category the id names (data-model §4).
@@ -93,7 +98,19 @@ _FILTERS: Mapping[str, Mapping[str, str]] = {
             **({"category_id": _THROUGH_CATEGORY} if t != "messaging" else {}),
             **({"name": "name = {}"} if t == "features" else {}),
         }
-        for t in ("features", "reviews", "messaging", "store_images")
+        for t in ("features", "reviews", "messaging")
+    },
+    # spec 015 US13: a picture belongs to a company through its product or its
+    # branch.
+    "store_images": {
+        "product_id": "product_id = {}",
+        "location_id": "location_id = {}",
+        "company_id": "id in (select s.id from public.store_images s"
+        " left join public.products p"
+        " on p.tenant_id = s.tenant_id and p.id = s.product_id"
+        " left join public.locations l"
+        " on l.tenant_id = s.tenant_id and l.id = s.location_id"
+        " where s.tenant_id = $1 and coalesce(p.company_id, l.company_id) = {})",
     },
 }
 

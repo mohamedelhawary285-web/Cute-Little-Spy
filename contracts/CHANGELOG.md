@@ -4,6 +4,28 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-24 - branches and pictures (spec 015 US13, T111)
+
+- **Two new operations, promoted to `stable` in the same change**, because
+  migrations `0064` and `0065`, their row-level security and their tests exist:
+  - `GET /branches`: a company's branches, each with its coordinates, our
+    nearest approved branch and the metres to it; our own branches; and how
+    many are not on the map. Editors also get branches that are not approved
+    yet, marked by `review_state` and without a distance.
+  - `POST /store-images/upload`: one JPEG, PNG or WebP of at most 10 MB for one
+    branch or one product. EXIF data, GPS included, is removed before it is
+    stored.
+- **`/store-images`** gains `location_id`, `taken_on` and `src`, a signed
+  address that opens the stored file for ten minutes, and the filter
+  `location_id`.
+- **Changed**: `product_id` and `url` are now nullable in a response, because a
+  picture can belong to a branch and can be a stored file. A create still
+  requires `url`, and exactly one of `product_id` and `location_id`. No screen
+  read these routes, and no API version has been released to a customer.
+- Deleting a picture, branch, product or company also removes the stored files.
+- **Three new problem slugs**: `picture_subject_required` (422),
+  `picture_type_unsupported` (415), `picture_too_large` (413).
+
 ## 2026-12-24 - products and prices (spec 015 US12, T099)
 
 - **Two new operations, promoted to `stable` in the same change**, because

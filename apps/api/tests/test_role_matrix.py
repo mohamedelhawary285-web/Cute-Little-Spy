@@ -331,6 +331,19 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         "forbidden",
         lambda w: ("GET", f"/products/{w['unknown']}/price-history", None),
     ),
+    # spec 015 US13: branches for every member; pictures added by editors.
+    "GET /branches": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", f"/branches?company_id={w['unknown']}", None),
+    ),
+    "POST /store-images/upload": (
+        "market_data_write",
+        "C",
+        "forbidden",
+        lambda w: ("POST", "/store-images/upload", None),
+    ),
 }
 # Spec 004: every market-data operation (`md.operations()`), the four spec-010
 # reads (`GET /prices`, `/prices/{price_id}`, `/locations`,

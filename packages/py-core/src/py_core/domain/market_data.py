@@ -282,9 +282,13 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 slug="store-images",
                 table="store_images",
                 entity="StoreImage",
-                fields=("product_id", "url", "alt_text"),
-                create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                # The subject of a picture is a product or a branch, never both.
+                fields=("product_id", "location_id", "url", "alt_text", "taken_on"),
+                create_only=("product_id", "location_id"),
+                # The stored file: its path here, a signed address once the API
+                # has replaced it. No client body names it.
+                read_only=("src",),
+                filters=(*_PRODUCT_CHILD_FILTERS, "location_id"),
             ),
             Dimension(
                 slug="fx-rates",

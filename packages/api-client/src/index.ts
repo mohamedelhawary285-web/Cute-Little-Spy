@@ -53,6 +53,24 @@ export type AuditLogPage = {
   "next_cursor": string | null
 }
 
+export type Branch = {
+  "address": string | null
+  "id": string
+  "lat": number | null
+  "latest_picture_on": string | null
+  "lng": number | null
+  "name": string
+  "nearest": NearestBranch | null
+  "pictures": number
+  "review_state": string
+}
+
+export type BranchList = {
+  "items": Array<Branch>
+  "own": Array<OwnBranch>
+  "unplaced": number
+}
+
 export type BulkApproveResult = {
   "approved": number
 }
@@ -349,6 +367,19 @@ export type MessagingPage = {
   "total"?: number | null
 }
 
+export type NearestBranch = {
+  "branch_id": string
+  "metres": number
+  "name": string
+}
+
+export type OwnBranch = {
+  "id": string
+  "lat": number
+  "lng": number
+  "name": string
+}
+
 export type OwnershipTransfer = {
   "to_user_id": string
 }
@@ -594,13 +625,16 @@ export type StoreImage = {
   "confidence": string | null
   "created_at": string
   "id": string
+  "location_id": string | null
   "method": string
-  "product_id": string
+  "product_id": string | null
   "review_state": string
   "source_locator": string | null
   "source_upload_id": string | null
+  "src": string | null
+  "taken_on": string | null
   "updated_at": string
-  "url": string
+  "url": string | null
 }
 
 export type StoreImagePage = {
@@ -668,6 +702,37 @@ export const auditEntrySchema = z.object({
 export const auditLogPageSchema = z.object({
   items: z.array(auditEntrySchema),
   next_cursor: z.union([z.string(), z.null()])
+})
+
+export const nearestBranchSchema = z.object({
+  branch_id: z.string().uuid(),
+  metres: z.number(),
+  name: z.string()
+})
+
+export const branchSchema = z.object({
+  address: z.union([z.string(), z.null()]),
+  id: z.string().uuid(),
+  lat: z.union([z.number(), z.null()]),
+  latest_picture_on: z.union([z.string(), z.null()]),
+  lng: z.union([z.number(), z.null()]),
+  name: z.string(),
+  nearest: z.union([nearestBranchSchema, z.null()]),
+  pictures: z.number().int(),
+  review_state: z.string()
+})
+
+export const ownBranchSchema = z.object({
+  id: z.string().uuid(),
+  lat: z.number(),
+  lng: z.number(),
+  name: z.string()
+})
+
+export const branchListSchema = z.object({
+  items: z.array(branchSchema),
+  own: z.array(ownBranchSchema),
+  unplaced: z.number().int()
 })
 
 export const bulkApproveResultSchema = z.object({
@@ -1211,13 +1276,16 @@ export const storeImageSchema = z.object({
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
   id: z.string().uuid(),
+  location_id: z.union([z.string().uuid(), z.null()]),
   method: z.string(),
-  product_id: z.string().uuid(),
+  product_id: z.union([z.string().uuid(), z.null()]),
   review_state: z.string(),
   source_locator: z.union([z.string(), z.null()]),
   source_upload_id: z.union([z.string().uuid(), z.null()]),
+  src: z.union([z.string(), z.null()]),
+  taken_on: z.union([z.string(), z.null()]),
   updated_at: z.string(),
-  url: z.string()
+  url: z.union([z.string(), z.null()])
 })
 
 export const storeImagePageSchema = z.object({
@@ -1499,10 +1567,12 @@ export interface Operations {
     body: {
   "alt_text"?: string | null
   "confidence"?: number | string | null
+  "location_id"?: string | null
   "method"?: "manual" | "mapped" | "ai"
-  "product_id": string
+  "product_id"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
+  "taken_on"?: string | null
   "url": string
 }
     response: StoreImage
@@ -1694,6 +1764,16 @@ export interface Operations {
     "user_id"?: string | null
     }
     response: AssignmentPage
+    responseStatus: 200
+  }
+  list_branches_branches_get: {
+    method: 'GET'
+    path: '/branches'
+    contractStatus: 'stable'
+    query: {
+    "company_id": string
+    }
+    response: BranchList
     responseStatus: 200
   }
   list_companies_companies_get: {
@@ -1918,6 +1998,7 @@ export interface Operations {
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
+    "location_id"?: string | null
     "product_id"?: string | null
     }
     response: StoreImagePage
@@ -2440,6 +2521,7 @@ export interface Operations {
   "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
+  "taken_on"?: string | null
   "url"?: string
 }
     response: StoreImage
@@ -2463,6 +2545,14 @@ export interface Operations {
 }
     response: Record<string, unknown>
     responseStatus: 200
+  }
+  upload_picture_store_images_upload_post: {
+    method: 'POST'
+    path: '/store-images/upload'
+    contractStatus: 'stable'
+    body: Record<string, never>
+    response: StoreImage
+    responseStatus: 201
   }
 }
 
@@ -2525,6 +2615,7 @@ export const operationPaths = {
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
   healthz_healthz_get: {method: 'GET', path: '/healthz'},
   list_assignments_assignments_get: {method: 'GET', path: '/assignments'},
+  list_branches_branches_get: {method: 'GET', path: '/branches'},
   list_companies_companies_get: {method: 'GET', path: '/companies'},
   list_features_features_get: {method: 'GET', path: '/features'},
   list_fx_rates_fx_rates_get: {method: 'GET', path: '/fx-rates'},
@@ -2581,6 +2672,7 @@ export const operationPaths = {
   update_review_reviews__id__patch: {method: 'PATCH', path: '/reviews/{id}'},
   update_store_image_store_images__id__patch: {method: 'PATCH', path: '/store-images/{id}'},
   update_tenant_tenant_patch: {method: 'PATCH', path: '/tenant'},
+  upload_picture_store_images_upload_post: {method: 'POST', path: '/store-images/upload'},
 } as const satisfies Record<OperationId, {method: string; path: string}>
 
 // ---------------------------------------------------------------------------

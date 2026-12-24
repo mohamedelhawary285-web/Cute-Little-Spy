@@ -31,6 +31,7 @@ from py_core.repositories.base import RecordNotFound
 
 from api.db import close_pool, request_connection
 from api.deps.current_user import ensure_jwks, optional_current_user
+from api import picture_files
 from api.problems import ProblemException, map_sqlstate, problem, reason_for_sqlstate
 from api.security import security_events
 
@@ -142,6 +143,7 @@ def create_app() -> FastAPI:
         assignments,
         audit,
         auth,
+        branches,
         categories,
         companies,
         health,
@@ -149,6 +151,7 @@ def create_app() -> FastAPI:
         market_data,
         me,
         members,
+        pictures,
         products,
         records,
         regions,
@@ -181,6 +184,10 @@ def create_app() -> FastAPI:
     app.include_router(categories.router)
     # spec 015 US12: /product-prices and /products/{id}/price-history.
     app.include_router(products.router)
+    # spec 015 US13: /branches, and /store-images/upload -- a literal POST path
+    # beside the dimension's own `/store-images`.
+    app.include_router(branches.router)
+    app.include_router(pictures.router)
     # spec 004 writes, and the nine other dimensions' reads: concrete paths
     # too, one per dimension. /prices and /locations writes are registered
     # here while their GETs stay in market_data above -- one handler per
@@ -251,6 +258,7 @@ def create_app() -> FastAPI:
         # whatever the handler wrote before it refused. Any 4xx/5xx therefore
         # rolls the transaction back explicitly.
         response = None
+        saved = False
         try:
             async with request_connection(
                 user_id=user.user_id if user else None,
@@ -261,6 +269,7 @@ def create_app() -> FastAPI:
                 response = await call_next(request)
                 if response.status_code >= 400:
                     raise _RollBack
+            saved = True
         except _RollBack:
             pass
         except asyncpg.PostgresError as exc:
@@ -268,6 +277,9 @@ def create_app() -> FastAPI:
             # handler had already chosen a 2xx: nothing was committed, so the
             # answer is the mapped problem, never the success it replaced.
             response = _db_problem(request, exc)
+        finally:
+            # Files follow their rows, so only once the rows are final.
+            await picture_files.settle(request, saved=saved)
         # After the transaction has closed and the response is decided, never
         # before: FR-049.
         security_events.dispatch(request)

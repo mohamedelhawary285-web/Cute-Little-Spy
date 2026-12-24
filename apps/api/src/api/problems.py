@@ -71,6 +71,10 @@ PROBLEMS: dict[str, int] = {
     "date_range_invalid": 422,
     "company_mismatch": 422,
     "category_requires_company": 422,
+    # spec 015 US13 -- pictures (contracts/http-api.md §6)
+    "picture_subject_required": 422,
+    "picture_type_unsupported": 415,
+    "picture_too_large": 413,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by
@@ -187,6 +191,8 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
             return "date_range_invalid"
         if "_same_company_" in constraint:
             return "company_mismatch"
+        if constraint == "store_images_subject_chk":
+            return "picture_subject_required"
         if constraint == "market_share_category_subject_chk":
             return "category_requires_company"
         if constraint.startswith("market_share_") and constraint.endswith(
@@ -243,6 +249,9 @@ TITLES: dict[str, str] = {
     "date_range_invalid": "Date range invalid",
     "company_mismatch": "Company mismatch",
     "category_requires_company": "Category requires a company",
+    "picture_subject_required": "Picture subject required",
+    "picture_type_unsupported": "Picture type unsupported",
+    "picture_too_large": "Picture too large",
 }
 
 
@@ -300,6 +309,9 @@ DETAILS: dict[str, dict[str, str]] = {
         "date_range_invalid": "The end date is before the start date.",
         "company_mismatch": "That record belongs to another company.",
         "category_requires_company": "A segment share must name a company.",
+        "picture_subject_required": "A picture belongs to one branch or one product.",
+        "picture_type_unsupported": "This file is not a JPEG, PNG or WebP picture.",
+        "picture_too_large": "The picture is too large. The limit is 10 MB.",
     },
     "ar": {
         "unauthenticated": "سجّل الدخول للمتابعة.",
@@ -344,6 +356,9 @@ DETAILS: dict[str, dict[str, str]] = {
         "date_range_invalid": "تاريخ النهاية قبل تاريخ البداية.",
         "company_mismatch": "هذا السجل ينتمي إلى شركة أخرى.",
         "category_requires_company": "يجب أن تحدد حصة القطاع شركةً.",
+        "picture_subject_required": "تنتمي الصورة إلى فرع واحد أو منتج واحد.",
+        "picture_type_unsupported": "هذا الملف ليس صورة بصيغة JPEG أو PNG أو WebP.",
+        "picture_too_large": "الصورة كبيرة جدًا. الحد الأقصى 10 ميغابايت.",
     },
 }
 

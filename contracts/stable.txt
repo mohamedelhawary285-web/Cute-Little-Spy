@@ -117,3 +117,7 @@ GET /product-categories
 # 2.12 Products and prices - spec 015 US12 (promoted 2026-12-24, T099)
 GET /product-prices
 GET /products/{id}/price-history
+
+# 2.13 Branches and pictures - spec 015 US13 (promoted 2026-12-24, T111)
+GET /branches
+POST /store-images/upload

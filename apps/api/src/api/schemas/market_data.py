@@ -96,7 +96,9 @@ Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
 
 #: How a column behaves on create: `req` must be given; `null` may be omitted
 #: or null; `dflt` may be omitted (the database default applies) but not null.
-Kind = Literal["req", "null", "dflt"]
+#: `given` is `req` in a body and may be null in a response: a row created
+#: another way can lack it (the address of an uploaded picture).
+Kind = Literal["req", "null", "dflt", "given"]
 
 _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
     "companies": {
@@ -169,9 +171,11 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "country": (Country, "req"),
     },
     "store-images": {
-        "product_id": (UUID, "req"),
-        "url": (Url, "req"),
+        "product_id": (UUID, "null"),
+        "location_id": (UUID, "null"),
+        "url": (Url, "given"),
         "alt_text": (Text, "null"),
+        "taken_on": (date, "null"),
     },
     "fx-rates": {
         "currency": (Currency, "req"),
@@ -227,7 +231,7 @@ class _GeoBody(_Body):
 def _field(tp: Any, kind: Kind, *, update: bool) -> tuple[Any, Any]:
     if kind == "null":
         return (tp | None, None)
-    if kind == "req" and not update:
+    if kind in ("req", "given") and not update:
         return (tp, ...)
     # Optional but never null: the `None` default is not validated, so an
     # absent key passes while an explicit `null` fails the declared type.
@@ -276,7 +280,7 @@ def _build_out(dim: Dimension) -> type[BaseModel]:
     fields: dict[str, Any] = {"id": (UUID, ...)}
     for name, (tp, kind) in spec.items():
         t = _out_type(dim, name, tp)
-        fields[name] = (t | None, ...) if kind == "null" else (t, ...)
+        fields[name] = (t | None, ...) if kind in ("null", "given") else (t, ...)
     if dim.geo:
         fields["lat"] = (float | None, ...)
         fields["long"] = (float | None, ...)

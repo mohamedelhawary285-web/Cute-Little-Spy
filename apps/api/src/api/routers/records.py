@@ -32,6 +32,7 @@ from py_core.domain.market_data import DIMENSIONS, Dimension
 from py_core.repositories.reviews import InvalidTransition, ReviewValidationFailed
 from py_core.services.market_data_service import MarketDataService
 
+from api import picture_files
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
@@ -62,6 +63,7 @@ _FILTER_TYPES: dict[str, Any] = {
     "company_id": Annotated[UUID | None, Query()],
     "product_id": Annotated[UUID | None, Query()],
     "region_id": Annotated[UUID | None, Query()],
+    "location_id": Annotated[UUID | None, Query()],
     "currency": Annotated[str | None, Query(pattern=r"^[A-Z]{3}$")],
     # spec 015's foundational filters (contracts/http-api.md §3)
     "category_id": Annotated[UUID | None, Query()],
@@ -219,6 +221,9 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
     if dim.slug == "companies":
         # companies_own_unique_per_tenant, on create or kind -> own.
         problems["409"] = ["own_company_exists"]
+    if dim.slug == "store-images":
+        # store_images_subject_chk: exactly one of product_id and location_id.
+        problems["422"].append("picture_subject_required")
     if dim.slug == "products":
         # products_*_sku_key.
         problems["409"] = ["duplicate_sku"]
@@ -289,6 +294,12 @@ def register_crud(
     def service(request: Request, tenant: TenantContext) -> MarketDataService:
         return MarketDataService(request.state.db, tenant.tenant_id)
 
+    async def present(*rows: Any) -> list[dict[str, Any]]:
+        bodies = [out(dim, row) for row in rows]
+        if dim.slug == "store-images":
+            await picture_files.sign(bodies)
+        return bodies
+
     if reads:
 
         async def list_rows(
@@ -311,7 +322,7 @@ def register_crud(
                 rows, limit, key=lambda r: r["created_at"], row_id=lambda r: r["id"]
             )
             body: dict[str, Any] = {
-                "items": [out(dim, r) for r in items],
+                "items": await present(*items),
                 "next_cursor": next_cursor,
             }
             if approved_only:
@@ -336,7 +347,8 @@ def register_crud(
         async def read_row(
             request: Request, tenant: Member, **kw: Any
         ) -> dict[str, Any]:
-            return out(dim, await service(request, tenant).get(dim, kw[id_param]))
+            row = await service(request, tenant).get(dim, kw[id_param])
+            return (await present(row))[0]
 
         _declare(read_row, ident)
         read_row.__name__ = _name(dim, "read")
@@ -353,7 +365,7 @@ def register_crud(
         row = await service(request, tenant).create(
             dim, _values(dim, body), expected_base_currency=_expected(body)
         )
-        return out(dim, row)
+        return (await present(row))[0]
 
     create_row.__name__ = _name(dim, "create")
     add(
@@ -400,7 +412,7 @@ def register_crud(
             # and the call (someone reopened it in the same instant): the
             # contract names this answer for the concurrent case.
             raise problem(request, "invalid_transition") from None
-        return out(dim, row)
+        return (await present(row))[0]
 
     _declare(update_row, ident)
     update_row.__name__ = _name(dim, "update")
@@ -423,6 +435,9 @@ def register_crud(
         reason = None
         if not dim.fx:
             reason = (await read_patch(request, DeleteReason, allow_empty=True)).reason
+        await picture_files.note_removed(
+            request, tenant.tenant_id, dim.slug, kw[id_param]
+        )
         try:
             await service(request, tenant).delete(
                 dim,
