@@ -10,6 +10,7 @@ All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design t
 |---|---|---|
 | `/` (dashboard) | US14 | Analysis readers |
 | `/competitors` | US14 | Analysis readers |
+| `/competitors/price-changes` | US14 | Analysis readers |
 | `/competitors/[id]/products` | US12 | Every member |
 | `/competitors/[id]/products/[productId]` | US12 | Every member |
 | `/competitors/[id]/branches` | US13 | Every member |
@@ -31,7 +32,8 @@ All text comes from `apps/web/messages/{en,ar}.json`. Colours come from design t
 | Screen | Must show |
 |---|---|
 | Dashboard | Four figures with the records behind them, price index by company with the average marked, latest changes, time of the data. "Needs your work" for editors only |
-| Competitors | Products, latest price change, branches and running campaigns of each; latest changes |
+| Competitors | Products, latest price change, branches and running campaigns of each; search; "Add competitor"; for editors, those not approved yet |
+| Price changes | The records behind the dashboard's price changes of one month |
 | Products | Picture, name, category, current price, change, start date; filters; "Add price" on each row |
 | Product | Price history as a step chart and a table with where each price was seen; campaigns that overlap it; pictures |
 | Branches | Map and list, numbered to match; ours differ in shape; distance to our nearest; count not on the map; pictures of the chosen branch |

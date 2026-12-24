@@ -50,3 +50,15 @@ V1, V2, V5 and V6 keep their earlier numbers. V3, V4 and V7 to V20 are retired.
 ## Performance
 
 Seed 20 competitors and 50,000 approved records with `pnpm run db:seed:scale`, extended for the new records. Measure SC-001, and LCP on a production build of the dashboard.
+
+Measured on 24 December 2026, on the development computer:
+
+| What | Result | Target |
+|---|---|---|
+| Dashboard LCP, production build, mobile (simulated slow 4G, 4x slower CPU), median of 3 | 0.79 s | 2.5 s |
+| The same, desktop | 0.22 s | 2.5 s |
+| Layout shift, both | 0.000 | 0.1 |
+| `app.market_summary` with 50,000 approved records | 0.75 s | - |
+| First page of `GET /price-changes` with 50,000 approved records, query only | 0.12 s | - |
+
+LCP is measured with the seeded data (`pnpm e2e:prod:lcp`), the two queries with the larger data inside a transaction that was rolled back.

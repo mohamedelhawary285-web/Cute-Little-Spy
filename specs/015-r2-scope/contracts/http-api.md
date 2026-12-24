@@ -54,12 +54,20 @@ With `approved_only=true` both lists return `total`.
   "competitor_branches": { "records": 17, "own": 3, "unplaced": 1 },
   "running_campaigns": { "records": 3, "upcoming": 1 },
   "companies": [ { "id": "…", "name": "…", "products": 5, "branches": 5, "running_campaigns": 2,
-      "latest_price_change": { "product_id": "…", "product": "…", "change": 5, "change_pct": 12.8, "currency": "SAR", "on": "2026-10-01" } } ],
-  "latest_changes": [ { "kind": "price|campaign|branch|picture", "company_id": "…", "id": "…", "text_data": {}, "on": "…" } ],
-  "work": { "awaiting_review": 4, "branches_without_location": 1, "products_without_price": 1 } }
+      "latest_price_change": { "product_id": "…", "product": "…", "change": "5.00", "change_pct": "12.8", "currency": "SAR", "on": "2026-10-01" } } ],
+  "latest_changes": [ { "kind": "price|campaign|branch|picture", "company_id": "…", "company": "…", "id": "…", "on": "…",
+      "text_data": { "name": "…", "product_id": "…", "location_id": "…", "direction": "up|down", "amount": "44.00", "currency": "SAR" } } ],
+  "work": { "awaiting_review": 4, "branches_without_location": 1, "products_without_price": 1,
+      "awaiting_companies": 0, "awaiting_elsewhere": 0,
+      "companies": [ { "id": "…", "name": "…", "awaiting_products": 2, "awaiting_branches": 1, "awaiting_campaigns": 1,
+          "branches_without_location": 1, "products_without_price": 1 } ] } }
 ```
 
-`work` is absent for a Viewer. `latest_changes` holds at most 10. The price index comes from the existing `GET /analysis/dashboard/executive`; its contract does not change.
+`work` is absent for a Viewer. `latest_changes` holds at most 10, for prices the latest change of each product; a branch is dated by when it was added. The client writes the sentences. `work.companies` says on which pages the work is; `awaiting_elsewhere` counts records of kinds that no page shows yet.
+
+`GET /price-changes?month=2026-12-01&cursor=&limit=`, for analysis readers, lists the records behind `price_changes`, newest first. Its `total` equals `price_changes.records` (V31).
+
+The price index comes from the existing `GET /analysis/comparison`, whose contract does not change: it has the index of every company, and spec `010` FR-017 makes ours the same figure as in `GET /analysis/dashboard/executive`. No screen calls the second one any more.
 
 ## 6. Problem slugs
 
