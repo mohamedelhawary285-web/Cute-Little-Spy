@@ -97,7 +97,7 @@ export default async function ComparisonPage({
   if (!context) {
     return (
       <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="text-xl font-semibold">{t('title')}</h1>
         <p className="text-base text-muted-foreground">{t('signedOut')}</p>
         <p className="text-sm text-muted-foreground">{t('signedOutHint')}</p>
       </main>
@@ -233,7 +233,7 @@ export default async function ComparisonPage({
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <h1 className="text-xl font-semibold">{t('title')}</h1>
 
       {loadError ? (
         <p className="text-sm text-destructive" role="alert">
@@ -294,7 +294,7 @@ export default async function ComparisonPage({
       ) : hasFigures ? (
         <div className="flex flex-col gap-lg">
           <section aria-labelledby="matrix-heading" className="flex flex-col gap-sm">
-            <h2 id="matrix-heading" className="text-lg font-semibold tracking-tight">
+            <h2 id="matrix-heading" className="text-lg font-semibold">
               {t('matrix.heading')}
             </h2>
             {features.length === 0 ? (

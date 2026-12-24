@@ -101,7 +101,7 @@ export function FeatureMatrix({
           <tr className="bg-card">
             <th
               scope="col"
-              className="sticky start-0 z-20 w-40 bg-card px-md py-sm text-start font-medium"
+              className="sticky start-0 z-20 w-40 bg-card px-md py-sm text-start font-semibold"
             >
               {labels.feature}
             </th>
@@ -110,7 +110,7 @@ export function FeatureMatrix({
                 key={company.id}
                 scope="col"
                 className={cn(
-                  'px-md py-sm text-start font-medium',
+                  'px-md py-sm text-start font-semibold',
                   company.isOwn && 'sticky start-40 z-10 bg-card border-s border-primary/40'
                 )}
               >

@@ -8,6 +8,9 @@
     "body": "Competitor and market research for multi-tenant teams, in English and Arabic.",
     "scaffoldNotice": "This is the Phase 0 application scaffold. Screens arrive with the app-shell specification."
   },
+  "Shell": {
+    "home": "LCCS, home"
+  },
   "States": {
     "loading": "Loading…",
     "empty": "Nothing here yet.",

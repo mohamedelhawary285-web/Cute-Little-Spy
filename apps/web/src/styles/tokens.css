@@ -5,57 +5,71 @@
  */
 
 :root {
-  --token-font-arabic: "IBM Plex Sans Arabic", Tahoma, sans-serif;
-  --token-font-latin: Inter, system-ui, sans-serif;
+  --token-font-arabic: var(--font-open-sans), var(--font-noto-sans-arabic), system-ui, sans-serif;
+  --token-font-latin: var(--font-open-sans), var(--font-noto-sans-arabic), system-ui, sans-serif;
+  --token-font-size-2xl: 2.75rem;
+  --token-font-size-base: 1rem;
   --token-font-size-lg: 1.25rem;
-  --token-font-size-md: 1rem;
   --token-font-size-sm: 0.875rem;
+  --token-font-size-xl: 1.75rem;
+  --token-font-size-xs: 0.75rem;
+  --token-font-weight-light: 300;
+  --token-font-weight-normal: 400;
+  --token-font-weight-semibold: 600;
   --token-letter-spacing-arabic: 0em;
   --token-letter-spacing-latin: 0em;
   --token-line-height-arabic: 1.8;
-  --token-line-height-latin: 1.5;
+  --token-line-height-latin: 1.55;
   --token-radius-lg: 0.75rem;
   --token-radius-md: 0.5rem;
   --token-radius-sm: 0.25rem;
-  --token-shadow-md: 0px 4px 8px 0px rgb(0 0 0 / 0.32);
-  --token-shadow-sm: 0px 1px 2px 0px rgb(0 0 0 / 0.24);
   --token-spacing-lg: 1.5rem;
   --token-spacing-md: 1rem;
   --token-spacing-sm: 0.5rem;
   --token-spacing-xl: 2rem;
   --token-spacing-xs: 0.25rem;
-  --background: #0b0f14;
-  --border: #21262d;
-  --card: #111820;
-  --chart-competitor: #8b949e;
-  --chart-grid: #21262d;
-  --chart-label: #8b949e;
-  --chart-own: #58a6ff;
-  --destructive: #f85149;
-  --foreground: #e6edf3;
-  --muted: #1c2430;
-  --muted-foreground: #8b949e;
-  --primary: #58a6ff;
-  --primary-foreground: #0b0f14;
+  --background: #2B2B2B;
+  --border: #5C505D;
+  --card: #2B2B2B;
+  --chart-competitor: #D8CBCB;
+  --chart-grid: #5C505D;
+  --chart-label: #D8CBCB;
+  --chart-own: #D8CBCB;
+  --destructive: #FCF9F5;
+  --foreground: #FCF9F5;
+  --input: #D8CBCB;
+  --logo-glass: #F0F4F7;
+  --logo-ink: #01282D;
+  --logo-shine: #FCFCFD;
+  --logo-tile: #FCF9F5;
+  --muted: #5C505D;
+  --muted-foreground: #D8CBCB;
+  --primary: #D8CBCB;
+  --primary-foreground: #2B2B2B;
   --token-font-default: var(--token-font-latin);
   --token-line-height-default: var(--token-line-height-latin);
   --token-letter-spacing-default: var(--token-letter-spacing-latin);
 }
 
 [data-theme='light'] {
-  --background: #ffffff;
-  --border: #d0d7de;
-  --card: #f6f8fa;
-  --chart-competitor: #57606a;
-  --chart-grid: #d0d7de;
-  --chart-label: #57606a;
-  --chart-own: #0969da;
-  --destructive: #cf222e;
-  --foreground: #0b0f14;
-  --muted: #eef1f4;
-  --muted-foreground: #57606a;
-  --primary: #0969da;
-  --primary-foreground: #ffffff;
+  --background: #FCF9F5;
+  --border: #D8CBCB;
+  --card: #FCF9F5;
+  --chart-competitor: #5C505D;
+  --chart-grid: #D8CBCB;
+  --chart-label: #5C505D;
+  --chart-own: #5C505D;
+  --destructive: #2B2B2B;
+  --foreground: #2B2B2B;
+  --input: #5C505D;
+  --logo-glass: #F0F4F7;
+  --logo-ink: #01282D;
+  --logo-shine: #FCFCFD;
+  --logo-tile: #D8CBCB;
+  --muted: #D8CBCB;
+  --muted-foreground: #5C505D;
+  --primary: #5C505D;
+  --primary-foreground: #FCF9F5;
 }
 
 [dir='rtl'] {

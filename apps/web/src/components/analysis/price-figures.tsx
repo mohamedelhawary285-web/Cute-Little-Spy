@@ -60,7 +60,7 @@ export function PriceFigures({
 
   return (
     <section aria-labelledby="prices-heading" className="flex flex-col gap-sm">
-      <h2 id="prices-heading" className="text-lg font-semibold tracking-tight">
+      <h2 id="prices-heading" className="text-lg font-semibold">
         {labels.heading}
       </h2>
 
@@ -74,19 +74,19 @@ export function PriceFigures({
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="bg-card">
-              <th scope="col" className="px-md py-sm text-start font-medium">
+              <th scope="col" className="px-md py-sm text-start font-semibold">
                 {labels.company}
               </th>
-              <th scope="col" className="px-md py-sm text-end font-medium">
+              <th scope="col" className="px-md py-sm text-end font-semibold">
                 {labels.min}
               </th>
-              <th scope="col" className="px-md py-sm text-end font-medium">
+              <th scope="col" className="px-md py-sm text-end font-semibold">
                 {labels.avg}
               </th>
-              <th scope="col" className="px-md py-sm text-end font-medium">
+              <th scope="col" className="px-md py-sm text-end font-semibold">
                 {labels.max}
               </th>
-              <th scope="col" className="px-md py-sm text-end font-medium">
+              <th scope="col" className="px-md py-sm text-end font-semibold">
                 {labels.index}
               </th>
             </tr>

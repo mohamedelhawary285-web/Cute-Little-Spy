@@ -172,7 +172,7 @@ export function ComparisonFilters({
       aria-labelledby="filters-heading"
       className="flex flex-col gap-md rounded-lg border bg-card p-md"
     >
-      <h2 id="filters-heading" className="text-sm font-medium text-foreground">
+      <h2 id="filters-heading" className="text-sm font-semibold text-foreground">
         {labels.heading}
       </h2>
 
@@ -184,7 +184,7 @@ export function ComparisonFilters({
               type="checkbox"
               checked={allSelected}
               onChange={toggleAll}
-              className="size-4 accent-(--color-primary)"
+              className="size-4 accent-primary"
             />
             <span>{labels.selectAll}</span>
           </label>
@@ -208,7 +208,7 @@ export function ComparisonFilters({
                     value={company.id}
                     checked={selected.includes(company.id)}
                     onChange={toggleCompetitor}
-                    className="size-4 accent-(--color-primary)"
+                    className="size-4 accent-primary"
                   />
                   <span className={cn(company.archived && 'text-muted-foreground line-through')}>
                     {company.name}
@@ -239,7 +239,7 @@ export function ComparisonFilters({
                 const [first] = periodStarts(option.value, new Date())
                 setPeriodStart(first ?? periodStart)
               }}
-              className="size-4 accent-(--color-primary)"
+              className="size-4 accent-primary"
             />
             <span>{option.label}</span>
           </label>
@@ -252,7 +252,7 @@ export function ComparisonFilters({
           <select
             value={periods.includes(periodStart) ? periodStart : periods[0]}
             onChange={(event) => setPeriodStart(event.target.value)}
-            className="rounded-md border bg-background px-sm py-xs text-sm"
+            className="rounded-md border border-input bg-background px-sm py-xs text-sm"
           >
             {periods.map((period) => (
               <option key={period} value={period}>
@@ -268,7 +268,7 @@ export function ComparisonFilters({
             <select
               value={regionId}
               onChange={(event) => setRegionId(event.target.value)}
-              className="rounded-md border bg-background px-sm py-xs text-sm"
+              className="rounded-md border border-input bg-background px-sm py-xs text-sm"
             >
               <option value="">{labels.allRegions ?? ''}</option>
               {regions.map((option) => (
@@ -286,7 +286,7 @@ export function ComparisonFilters({
             <select
               value={productCategoryId}
               onChange={(event) => setProductCategoryId(event.target.value)}
-              className="rounded-md border bg-background px-sm py-xs text-sm"
+              className="rounded-md border border-input bg-background px-sm py-xs text-sm"
             >
               <option value="">{labels.allCategories ?? ''}</option>
               {categories.map((option) => (
@@ -304,7 +304,7 @@ export function ComparisonFilters({
             <select
               value={projectId}
               onChange={(event) => setProjectId(event.target.value)}
-              className="rounded-md border bg-background px-sm py-xs text-sm"
+              className="rounded-md border border-input bg-background px-sm py-xs text-sm"
             >
               <option value="">{labels.noProject ?? ''}</option>
               {projects.map((option) => (

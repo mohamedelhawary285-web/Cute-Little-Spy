@@ -43,10 +43,8 @@ export function SnapshotStateBanner({
     <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
       {asOfText}
       {state === 'stale' && recomputingText ? (
-        // Foreground on a primary tint, not primary on primary: #0969da on the
-        // 15% light-theme tint composites to #dae8f9 and measures 4.17:1, below
-        // the 4.5:1 WCAG AA floor (axe flags it serious). The tint still carries
-        // the accent; the text stays readable in both themes.
+        // Foreground on the tint, not primary on primary, which axe measured below
+        // 4.5:1. The tint carries the accent and the text stays readable.
         <span className="ms-sm rounded-sm bg-primary/15 px-xs text-foreground">
           {recomputingText}
         </span>

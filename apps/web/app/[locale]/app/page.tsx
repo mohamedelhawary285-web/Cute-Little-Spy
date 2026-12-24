@@ -102,7 +102,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   if (!context) {
     return (
       <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+        <h1 className="text-xl font-semibold">{t('title')}</h1>
         <p className="text-base text-muted-foreground">{t('signedOut')}</p>
         <p className="text-sm text-muted-foreground">{t('signedOutHint')}</p>
       </main>
@@ -251,7 +251,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('title')}</h1>
+      <h1 className="text-xl font-semibold">{t('title')}</h1>
 
       {loadError ? (
         <p className="text-sm text-destructive" role="alert">

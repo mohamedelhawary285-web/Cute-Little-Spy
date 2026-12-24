@@ -117,9 +117,14 @@ describe('PriceIndexChart under prefers-reduced-motion', () => {
       '.recharts-bar-rectangle path, .recharts-bar-rectangle rect'
     )
     expect(shapes.length).toBeGreaterThanOrEqual(2)
-    const fills = [...shapes].map((shape) => shape.getAttribute('fill'))
-    expect(fills).toContain('var(--chart-own)')
-    expect(fills).toContain('var(--chart-competitor)')
+    // We are solid and competitors are outlined (spec 015 ui-contract §4), so
+    // the two differ in shape and not only in colour.
+    const drawn = [...shapes].map((shape) => [
+      shape.getAttribute('fill'),
+      shape.getAttribute('stroke')
+    ])
+    expect(drawn).toContainEqual(['var(--chart-own)', 'var(--chart-own)'])
+    expect(drawn).toContainEqual(['var(--card)', 'var(--chart-competitor)'])
   })
 
   it('keeps the JS animation (and holds the signal) when no preference is reported', async () => {

@@ -53,7 +53,7 @@ export function KpiTile({
         {value === null ? (
           <p className="text-sm text-foreground">{emptyText}</p>
         ) : (
-          <p className="text-2xl font-semibold tabular-nums tracking-tight">{value}</p>
+          <p className="text-xl font-semibold tabular-nums">{value}</p>
         )}
       </div>
       {period || asOf ? (
@@ -65,7 +65,7 @@ export function KpiTile({
         </p>
       ) : null}
       {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
-      {href && openLabel ? <p className="text-xs font-medium text-primary">{openLabel}</p> : null}
+      {href && openLabel ? <p className="text-xs font-semibold text-primary">{openLabel}</p> : null}
     </div>
   )
 
