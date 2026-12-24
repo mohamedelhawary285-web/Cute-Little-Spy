@@ -15,7 +15,7 @@ import { Field, FormDialog } from './form-dialog'
 import { PicturePicker } from './picture-upload'
 import { forget, sendPictures, undescribed, type PictureDraft } from './pictures'
 
-export type EditableBranch = {
+type EditableBranch = {
   id: string
   name: string
   address: string | null

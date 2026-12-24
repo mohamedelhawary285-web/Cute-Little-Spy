@@ -364,27 +364,20 @@ class MarketDataRepository(TenantRepository):
         return int(total)
 
 
-_CLASSES: dict[str, type[MarketDataRepository]] = {}
-
-
-def _class_for(dim: Dimension) -> type[MarketDataRepository]:
-    cls = _CLASSES.get(dim.slug)
-    if cls is None:
-        cls = type(
-            f"{dim.entity}Repository",
-            (MarketDataRepository,),
-            {"table": dim.table, "columns": dim.columns, "dimension": dim},
-        )
-        _CLASSES[dim.slug] = cls
-    return cls
-
-
-for _dim in (COMPANIES, *DIMENSIONS.values()):
-    _class_for(_dim)
+#: One class per dimension, all built here so the base class checks each table
+#: and column name when the module loads.
+_CLASSES: Mapping[str, type[MarketDataRepository]] = {
+    dim.slug: type(
+        f"{dim.entity}Repository",
+        (MarketDataRepository,),
+        {"table": dim.table, "columns": dim.columns, "dimension": dim},
+    )
+    for dim in (COMPANIES, *DIMENSIONS.values())
+}
 
 
 def repository_for(
     dim: Dimension, conn: Connection, tenant_id: UUID
 ) -> MarketDataRepository:
     """The repository for `dim`, bound to the acting tenant."""
-    return _class_for(dim)(conn, tenant_id)
+    return _CLASSES[dim.slug](conn, tenant_id)

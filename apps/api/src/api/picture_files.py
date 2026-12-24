@@ -82,11 +82,8 @@ class Clean:
     mime: str
 
 
-def clean_picture(raw: bytes) -> Clean:
-    """`raw` decoded, set upright and written again without its metadata.
-
-    CPU-bound: call it in a thread.
-    """
+def _decoded(raw: bytes) -> tuple[Image.Image, str, bytes | None]:
+    """The pixels, set upright, with the format and the colour profile."""
     try:
         with Image.open(io.BytesIO(raw), formats=tuple(_FORMATS)) as img:
             if img.width * img.height > MAX_PIXELS:
@@ -107,7 +104,15 @@ def clean_picture(raw: bytes) -> Clean:
         # Decoders raise many types on a damaged or hostile file; all of them
         # mean the same thing here.
         raise PictureRefused("picture_type_unsupported") from None
+    return pixels, fmt, colours
 
+
+def clean_picture(raw: bytes) -> Clean:
+    """`raw` decoded, set upright and written again without its metadata.
+
+    CPU-bound: call it in a thread.
+    """
+    pixels, fmt, colours = _decoded(raw)
     pixels.thumbnail((MAX_EDGE, MAX_EDGE))
     # `info` is where Pillow carries metadata from one file to the next.
     pixels.info = {}

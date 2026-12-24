@@ -13,8 +13,7 @@ const TOTAL = 'py-3.5 pe-4 align-top'
 const FIGURE =
   'inline-flex min-h-11 min-w-11 items-center text-base font-semibold underline underline-offset-4'
 
-export const priceChangesHref = (month: string) =>
-  `/app/competitors/price-changes?month=${month}` as const
+const priceChangesHref = (month: string) => `/app/competitors/price-changes?month=${month}` as const
 
 /**
  * The competitors with what each has (US14). Every number opens the page that

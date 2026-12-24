@@ -10,15 +10,22 @@ Viewer, and the response keeps it out: an absent key, not a null.
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import date
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
 
 from api.contract import contract
-from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
+from api.deps.require_role import AnalysisReader
+from api.pagination import (
+    DEFAULT_LIMIT,
+    Cursor,
+    Limit,
+    day_and_time,
+    decode_cursor,
+    page_of,
+)
 from api.problems import problem
-from api.routers.records import AnalysisReader
 from api.schemas.market_summary import MarketSummary, PriceChangePage
 
 router = APIRouter(tags=["market-data"])
@@ -50,12 +57,6 @@ def _month(request: Request, month: date) -> str:
     if month.day != 1:
         raise problem(request, "analysis_period_invalid")
     return month.isoformat()
-
-
-def _key(value: Any) -> tuple[date, datetime]:
-    if not isinstance(value, list) or len(value) != 2:
-        raise ValueError("not a price change cursor")
-    return date.fromisoformat(value[0]), datetime.fromisoformat(value[1])
 
 
 @router.get(
@@ -96,7 +97,7 @@ async def list_price_changes(
     `total` is that figure, from the same count.
     """
     after = (
-        decode_cursor(request, cursor, key=_key)
+        decode_cursor(request, cursor, key=day_and_time)
         if cursor is not None
         else ((None, None), None)
     )

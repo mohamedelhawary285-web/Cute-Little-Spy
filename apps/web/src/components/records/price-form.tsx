@@ -9,7 +9,7 @@ import { CURRENCIES, SOURCE_KINDS, type SourceKind } from '@/lib/records/types'
 
 import { Field, FormDialog } from './form-dialog'
 
-export type EditablePrice = {
+type EditablePrice = {
   id: string
   amount: string
   currency: string

@@ -291,3 +291,6 @@ logs/
 # so this one local file is ignored by exact path. It is a scratch role note
 # written on one machine, not a shared agent brief.
 .claude/agents/project-manager.txt
+
+# desloppify (code health scanner) keeps local state here.
+.desloppify/

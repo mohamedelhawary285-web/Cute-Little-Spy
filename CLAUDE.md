@@ -211,8 +211,8 @@ connects as. `db:verify` therefore re-provisions it (`db:provision`) after the r
 run `pnpm run db:reset` on its own, run `pnpm run db:provision` before the pytest gate or
 every test fails with `password authentication failed for user "api_user"`.
 
-As of 2026-12-24 the DB gate is **green** (70 files / 1,335 pgTAP tests). `apps/api` is **1770P/4S/0F**
-(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 191P, Playwright 178P/14S — the 4 API skips are the spec-009 `research_project_companies` cases,
+As of 2026-12-24 the DB gate is **green** (70 files / 1,335 pgTAP tests). `apps/api` is **1774P/4S/0F**
+(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 205P, Playwright 178P/14S — the 4 API skips are the spec-009 `research_project_companies` cases,
 which skip until that table lands.
 
 ## Gotchas

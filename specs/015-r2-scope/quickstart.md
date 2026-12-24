@@ -47,17 +47,17 @@ V1, V2, V5 and V6 keep their earlier numbers. V3, V4 and V7 to V20 are retired.
 | V33 | Once spec `002` has built the sign-in page: move the mouse; then turn on reduced motion; then hide the tab | The eyes follow; then stay still; then stop |
 | V34 | Repeat the screens in Arabic and in the light theme | Correct direction, no clipped text |
 
-## Results of 24 December 2026
+## Results of 24 and 25 December 2026
 
 Every gate passed on the local stack:
 
 | Gate | Result |
 |---|---|
 | Database (`db:verify`) | 70 files, 1,335 tests passed; 67 migrations, forward only |
-| API | 1,770 passed, 4 skipped (they wait for spec `009`) |
+| API | 1,774 passed, 4 skipped (they wait for spec `009`) |
 | Worker | 24 passed |
 | Lint, types, formatting, client drift | Clean |
-| Web unit tests | 191 passed |
+| Web unit tests | 205 passed |
 | Browser, both languages (`pnpm e2e`) | 178 passed, 14 skipped |
 | Browser against the real API (`pnpm e2e:live`) | 14 passed |
 | Production build with a real sign-in (`pnpm e2e:prod`) | Sign-in 3 passed, page times 1 passed, LCP 1 passed |
@@ -82,7 +82,7 @@ Each scenario is covered by a test that ran in those gates:
 
 ## Performance
 
-`pnpm run db:seed:scale` loads one customer with 20 competitors and 59,453 approved records: 420 products, 26,040 prices, 3,150 branches, 3,990 pictures, 504 campaigns and 1,512 offers. Then run each of these on its own:
+`pnpm run db:seed:scale` loads one customer with 20 competitors and 59,453 approved records, and refreshes the statistics the database plans with: 420 products, 26,040 prices, 3,150 branches, 3,990 pictures, 504 campaigns and 1,512 offers. Then run each of these on its own:
 
 ```bash
 # The pages in a browser: production build, real sign-in

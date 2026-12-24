@@ -8,7 +8,7 @@ import { saveProduct } from '@/lib/records/actions'
 
 import { Field, FormDialog } from './form-dialog'
 
-export type EditableProduct = {
+type EditableProduct = {
   id: string
   name: string
   sku: string

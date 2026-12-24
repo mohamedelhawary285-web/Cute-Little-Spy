@@ -17,20 +17,13 @@ from __future__ import annotations
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Query, Request
 
 from api.contract import contract
-from api.deps.active_tenant import TenantContext
-from api.deps.require_role import require_role
+from api.deps.require_role import WRITERS, Member
 from api.schemas.branches import BranchList
 
 router = APIRouter(tags=["market-data"])
-
-_EDITORS = frozenset({"owner", "admin", "analyst"})
-Member = Annotated[
-    TenantContext,
-    Depends(require_role(*sorted(_EDITORS), "viewer", "field_supervisor")),
-]
 
 _BRANCHES = """
 select l.id, l.name, l.address,
@@ -77,7 +70,7 @@ async def list_branches(
     branches that are on the map; `unplaced` counts the items that are not."""
     conn = request.state.db
     rows = await conn.fetch(
-        _BRANCHES, tenant.tenant_id, company_id, tenant.role in _EDITORS
+        _BRANCHES, tenant.tenant_id, company_id, tenant.role in WRITERS
     )
     own = await conn.fetch(_OWN, tenant.tenant_id, company_id)
     same = ("id", "name", "address", "lat", "lng", "review_state")

@@ -10,7 +10,7 @@ import { CURRENCIES, type Company } from '@/lib/records/types'
 import { DatesFields } from './dates-fields'
 import { Field, FormDialog } from './form-dialog'
 
-export type EditableCampaign = {
+type EditableCampaign = {
   id: string
   name: string
   channel: string

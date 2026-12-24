@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-22 · **Rewritten**: 2026-12-24
 
-**Status**: Scope decided by the product owner on 2026-12-24 (D68). This text awaits their approval
+**Status**: Built, 2026-12-24, in the scope the product owner decided (D68). Three things wait: the map file upload (T051), file import (T076) and export (T077)
 
 **Input**: "I don't want sales pages or sales data collection. I want only pages to track the competitors' products and their prices, branches' locations and pictures, and marketing campaigns."
 

@@ -14,7 +14,7 @@ from uuid import uuid4
 import pytest
 from _market_data_fixtures import WRITERS, client, world
 
-from api.routers.records import ANALYSIS_READERS
+from api.deps.require_role import ANALYSIS_READERS
 
 PENDING = ("submitted", "under_review", "resubmitted")
 

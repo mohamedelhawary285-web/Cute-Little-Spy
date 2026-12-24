@@ -29,8 +29,7 @@
     "loading": "Loading…",
     "empty": "Nothing here yet.",
     "error": "Something went wrong.",
-    "retry": "Try again",
-    "partial": "{count, plural, one {# record awaits review} other {# records await review}}"
+    "retry": "Try again"
   },
   "Comparison": {
     "title": "Market comparison",
@@ -55,7 +54,6 @@
       "periodStart": "Period",
       "apply": "Apply",
       "directoryPending": "The full list arrives with the directory routes",
-      "activeSummary": "Showing: {competitors} · {period} · {region} · {category}{project}",
       "project": "Project",
       "allRegions": "All regions",
       "allCategories": "All categories",
@@ -65,12 +63,7 @@
       "projectNarrows": "Selecting a project narrows the comparison to that project."
     },
     "statement": {
-      "competitors": "{count, plural, one {# competitor} other {# competitors}}",
-      "allCompanies": "every company",
-      "period": "{granularity} starting {period}",
-      "region": "region {name}",
-      "category": "category {name}",
-      "project": "project {name}"
+      "competitors": "{count, plural, one {# competitor} other {# competitors}}"
     },
     "matrix": {
       "heading": "Feature matrix",

@@ -9,7 +9,7 @@ import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl'
  * asks nobody for fonts or icons.
  */
 
-export type MapLook = {
+type MapLook = {
   land: string
   street: string
   label: string

@@ -80,7 +80,7 @@ The repository rule wins:
 ### Not used for this feature
 
 - `fullstack-dev`: works across layers, so its changes are hard to review one layer at a time.
-- `code-clean`: installs a tool and refactors the whole repository.
+- `code-clean`: installs a tool and refactors the whole repository. *(Used once, on 2026-12-24, at the product owner's request and only on what this feature changed: T125.)*
 - `senior-ai-data-engineer`: this scope has no AI work. `product-manager`: the spec is finished.
 - `.claude/agents/consensus/*` and `swarm/*`: built for distributed systems and large agent swarms. `performance-benchmarker` measures consensus protocols, not SQL.
 - `.claude/agents/sparc/*` and `core/planner`: spec-kit already covers these steps.
@@ -389,3 +389,4 @@ Foundational (done) → Scope change (T089, T090, T093, T094) → US12 → US13 
 ## Phase 9: Convergence
 
 - [x] T124 Give the dashboard, the competitors page and the price changes page a loading state, as the company pages have, per `contracts/ui-contract.md` §2 item 4 (partial) — **Ticked 2026-12-24 on evidence:** one `page-loading.tsx` for all six pages, and a browser test in both languages that a click answers before the figures are there. The dashboard moved to `app/(dashboard)/` and the list to `competitors/(list)/`, so that the loading state covers only that page; addresses did not change.
+- [x] T125 Clean the feature's code and documents before the push, at the product owner's request, following `.opencode/agents/code-clean.md` on the files this feature changed — **Ticked 2026-12-25 on evidence:** three API files over 500 lines are now under it (`record_docs.py`, `problem_texts.py` and `price_lists.py` hold what moved), one set of role gates and list cursors instead of four, unused code and texts removed, and the plan and data model say what was built. The published API document is unchanged. It found one fault, now fixed: a made-up `cursor` with a NUL in it made `/locations` and `/product-categories` answer 500; both answer `validation_failed`.

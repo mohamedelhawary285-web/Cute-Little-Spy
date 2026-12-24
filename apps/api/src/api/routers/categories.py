@@ -20,20 +20,23 @@ nothing on this route is region-scoped.
 
 from __future__ import annotations
 
-from typing import Annotated, Any
-from uuid import UUID
+from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 
 from api.contract import contract
-from api.deps.active_tenant import TenantContext
-from api.deps.require_role import require_role
-from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
+from api.deps.require_role import Member
+from api.pagination import (
+    DEFAULT_LIMIT,
+    Cursor,
+    Limit,
+    page_of,
+    plain_text,
+    start_after,
+)
 from api.schemas.market_data import ProductCategoryPage
 
 router = APIRouter(tags=["market-data"])
-
-_MEMBERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 
 
 @router.get(
@@ -44,15 +47,11 @@ _MEMBERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 @contract("stable")
 async def list_product_categories(
     request: Request,
-    tenant: Annotated[TenantContext, Depends(require_role(*_MEMBERS))],
+    tenant: Member,
     cursor: Cursor = None,
     limit: Limit = DEFAULT_LIMIT,
 ) -> Any:
-    after = (
-        decode_cursor(request, cursor, key=str, row_id=UUID)
-        if cursor is not None
-        else None
-    )
+    after = start_after(request, cursor, key=plain_text)
     rows = await request.state.db.fetch(
         """
         select pc.id, pc.name
@@ -67,8 +66,7 @@ async def list_product_categories(
          limit $4
         """,
         tenant.tenant_id,
-        after[0] if after else None,
-        after[1] if after else None,
+        *after,
         limit + 1,
     )
     items, next_cursor = page_of(

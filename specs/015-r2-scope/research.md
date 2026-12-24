@@ -10,7 +10,7 @@ Entry numbers are kept. R3 to R5, R7 to R9 and R12 (old form) supported parked o
 
 ## R2 — Period labels get one format (built)
 
-`YYYY`, `YYYY-Qn` or `YYYY-MM`, checked by a trigger on `market_share`. T089 removes the same trigger from `revenue`, so that table stays as it is on `main`: parked, unused and without API routes (A35).
+`YYYY`, `YYYY-Qn` or `YYYY-MM`, checked by a trigger on `market_share`. `revenue` has no such check: it stays as it is on `main`, parked, unused and without API routes (A35).
 
 ## R6 — Live reads, not snapshots (changed 2026-12-24)
 
@@ -39,7 +39,7 @@ Recharts `3.11.3`, already installed, under D58 / ADR 0015. The price history is
 
 **Proof (T050)**: a throwaway page, since deleted, in a production build with a 2 MB extract of central Riyadh. English and Arabic labels, Arabic letters joined and in the right order, dark and light themes. Requests went to two addresses only: the app and the tile file. The library loads after the page, so other pages do not carry it.
 
-The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The address is `NEXT_PUBLIC_MAP_TILES_URL`, one per environment. The map shows OpenStreetMap attribution. T050 proves these versions work together before a screen depends on them; T049 records the storage location (ADR 0016).
+The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The address is `NEXT_PUBLIC_MAP_TILES_URL`, one per environment. The map shows OpenStreetMap attribution. ADR 0016 records the storage location.
 
 ## R12 — Nearest branch
 
@@ -47,9 +47,9 @@ PostGIS nearest-neighbour search on the existing `locations_geom_gix` index, in 
 
 ## R13 — Last editor of a draft (built, `0062`)
 
-Before `0062`, someone who edited a pending record could still approve it, because `app.transition_record` reads the last editor from `record_history` and draft edits were not written there. Constitution X forbids this. The fix belonged to the parked US9 and is now action **A36**, so parking the screens does not hide it.
+Before `0062`, someone who edited a pending record could still approve it, because `app.transition_record` reads the last editor from `record_history` and draft edits were not written there. Constitution X forbids this. The fix belonged to the parked US9 and was made on its own as action **A36**.
 
-**Design (task T123)**: a trigger writes a `record_history` version, with the fixed reason `Draft edit`, when a user edits a record that is not approved. The approved-edit functions keep writing their own version. The trigger tells them apart by the row: they act only on one that **was** approved, and a transition changes nothing but the state. It does not use `app.review_write_intent()`, as first planned, because that marker lasts to the end of the transaction and would hide a draft edit made after a review step. `app.transition_record` then sees the last editor and refuses. Edits made before the change cannot be recovered.
+**Design (T123)**: a trigger writes a `record_history` version, with the fixed reason `Draft edit`, when a user edits a record that is not approved. The approved-edit functions keep writing their own version. The trigger tells them apart by the row: they act only on one that **was** approved, and a transition changes nothing but the state. It does not use `app.review_write_intent()`, as first planned, because that marker lasts to the end of the transaction and would hide a draft edit made after a review step. `app.transition_record` now sees the last editor and refuses. Edits made before the change cannot be recovered.
 
 ## R14 — Import and export
 
@@ -62,9 +62,9 @@ Before `0062`, someone who edited a pending record could still approve it, becau
 
 `GET /prices` and `GET /locations` page with a cursor and return the full `total`. This closed A30.
 
-## R16 — Pictures attach to a branch or a product
+## R16 — Pictures attach to a branch or a product (built, `0064`)
 
-**Finding**: `store_images` can only name a product, and it holds a typed web address. No picture is stored anywhere today.
+**Finding**: `store_images` could only name a product, and held a typed web address. No picture was stored anywhere.
 
 **Decision**: Add `location_id` beside `product_id`, with exactly one set, and `storage_path` beside `url`, with exactly one set. Rows that exist stay valid.
 
@@ -78,7 +78,7 @@ Before `0062`, someone who edited a pending record could still approve it, becau
 
 **Alternatives considered**: Uploading straight from the browser is faster, but an unchecked file is stored first and needs a clean-up job. Waiting for spec `006` leaves R2 without branch pictures.
 
-**Open**: The image library and its version are chosen in T106 from the package registry, not from memory.
+**Library**: Pillow, chosen from the package registry in T106.
 
 ## R18 — Logo
 

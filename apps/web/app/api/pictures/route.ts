@@ -40,6 +40,30 @@ function codeFor(error: ApiError): string {
   return field === 'taken_on' ? 'day' : field === 'alt_text' ? 'text' : 'failed'
 }
 
+/** The same body to the API, as this user. */
+async function passOn(
+  request: Request,
+  token: string,
+  tenantId: string | null
+): Promise<StoreImage> {
+  const headers = new Headers({
+    'content-type': request.headers.get('content-type') ?? '',
+    authorization: `Bearer ${token}`
+  })
+  const length = request.headers.get('content-length')
+  if (length) headers.set('content-length', length)
+  if (tenantId) headers.set('x-tenant-id', tenantId)
+  const reply = await fetch(
+    new URL('/store-images/upload', process.env.API_BASE_URL ?? 'http://localhost:8000'),
+    { method: 'POST', headers, body: request.body, duplex: 'half' } as RequestInit
+  )
+  const body: unknown = await reply.json().catch(() => null)
+  if (!reply.ok) {
+    throw new ApiError(isProblemDetails(body) ? body : fallbackProblem(reply.status))
+  }
+  return body as StoreImage
+}
+
 export async function POST(request: Request): Promise<Response> {
   if (!fromOurPages(request)) return answer({ code: 'forbidden' }, 403)
   const type = request.headers.get('content-type') ?? ''
@@ -51,28 +75,9 @@ export async function POST(request: Request): Promise<Response> {
   const api = await getApi()
   if (!token || !api) return answer({ code: 'signedOut' }, 401)
 
-  const length = request.headers.get('content-length')
   let picture: StoreImage
   try {
-    const reply = await fetch(
-      new URL('/store-images/upload', process.env.API_BASE_URL ?? 'http://localhost:8000'),
-      {
-        method: 'POST',
-        headers: {
-          'content-type': type,
-          ...(length ? { 'content-length': length } : {}),
-          authorization: `Bearer ${token}`,
-          ...(api.tenantId ? { 'x-tenant-id': api.tenantId } : {})
-        },
-        body: request.body,
-        duplex: 'half'
-      } as RequestInit
-    )
-    const body: unknown = await reply.json().catch(() => null)
-    if (!reply.ok) {
-      throw new ApiError(isProblemDetails(body) ? body : fallbackProblem(reply.status))
-    }
-    picture = body as StoreImage
+    picture = await passOn(request, token, api.tenantId)
   } catch (cause) {
     // Without an answer it may have been added, so never "try again".
     if (!(cause instanceof ApiError)) return answer({ code: 'unknown' }, 502)

@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from py_core.domain.market_data import DIMENSIONS
 from py_core.services.market_data_service import MarketDataService
 from pydantic import ValidationError
@@ -23,16 +23,13 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from api import picture_files
 from api.contract import contract
-from api.deps.active_tenant import TenantContext
-from api.deps.require_role import require_role
+from api.deps.require_role import Writer
 from api.problems import problem
 from api.schemas.branches import PictureFields
 from api.schemas.market_data import MODELS, out
 from api.schemas.patch_body import _code
 
 router = APIRouter(tags=["market-data"])
-
-Editor = Annotated[TenantContext, Depends(require_role("owner", "admin", "analyst"))]
 
 _PICTURES = DIMENSIONS["store-images"]
 
@@ -84,9 +81,8 @@ _FORM_SCHEMA = {
 }
 
 
-async def _read_form(request: Request) -> tuple[bytes, dict[str, Any]]:
-    """The file's bytes and the text fields, never holding more than one
-    full-size upload in memory."""
+async def _received(request: Request) -> list[bytes]:
+    """The request's body, never holding more than one full-size upload."""
     declared = request.headers.get("content-length", "")
     if declared.isdigit() and int(declared) > _MAX_DRAIN:
         raise problem(request, "picture_too_large")
@@ -102,6 +98,12 @@ async def _read_form(request: Request) -> tuple[bytes, dict[str, Any]]:
             chunks.clear()
     if size > _MAX_BODY:
         raise problem(request, "picture_too_large")
+    return chunks
+
+
+async def _read_form(request: Request) -> tuple[bytes, dict[str, Any]]:
+    """The file's bytes and the text fields."""
+    chunks = await _received(request)
 
     async def body() -> AsyncIterator[bytes]:
         for chunk in chunks:
@@ -144,7 +146,7 @@ async def _read_form(request: Request) -> tuple[bytes, dict[str, Any]]:
     openapi_extra=_FORM_SCHEMA,
 )
 @contract("stable")
-async def upload_picture(request: Request, tenant: Editor) -> dict[str, Any]:
+async def upload_picture(request: Request, tenant: Writer) -> dict[str, Any]:
     """Checked by content, stripped of EXIF data including GPS, then stored."""
     data, raw = await _read_form(request)
     try:

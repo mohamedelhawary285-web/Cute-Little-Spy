@@ -29,8 +29,7 @@
     "loading": "جارٍ التحميل…",
     "empty": "لا يوجد شيء هنا بعد.",
     "error": "حدث خطأ ما.",
-    "retry": "أعد المحاولة",
-    "partial": "{count, plural, one {سجل واحد بانتظار المراجعة} other {# سجلات بانتظار المراجعة}}"
+    "retry": "أعد المحاولة"
   },
   "Comparison": {
     "title": "مقارنة السوق",
@@ -55,7 +54,6 @@
       "periodStart": "الفترة",
       "apply": "تطبيق",
       "directoryPending": "تصل القائمة الكاملة مع مسارات الدليل",
-      "activeSummary": "العرض: {competitors} · {period} · {region} · {category}{project}",
       "project": "المشروع",
       "allRegions": "كل المناطق",
       "allCategories": "كل الفئات",
@@ -65,12 +63,7 @@
       "projectNarrows": "اختيار مشروع يضيّق المقارنة على هذا المشروع."
     },
     "statement": {
-      "competitors": "{count, plural, one {منافس واحد} two {منافسان} few {# منافسين} many {# منافسًا} other {# منافس}}",
-      "allCompanies": "كل الشركات",
-      "period": "{granularity} بدءًا من {period}",
-      "region": "منطقة {name}",
-      "category": "فئة {name}",
-      "project": "مشروع {name}"
+      "competitors": "{count, plural, one {منافس واحد} two {منافسان} few {# منافسين} many {# منافسًا} other {# منافس}}"
     },
     "matrix": {
       "heading": "مصفوفة الميزات",

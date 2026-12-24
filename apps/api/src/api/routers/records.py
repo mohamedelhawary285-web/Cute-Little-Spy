@@ -25,11 +25,13 @@ publish one useless operation (see `market_data.py`'s module docstring).
 
 import inspect
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from fastapi import APIRouter, Header, Query, Request, Response
 from py_core.domain.analysis import GRANULARITIES
 from py_core.domain.market_data import DIMENSIONS, Dimension
 from py_core.repositories.reviews import InvalidTransition, ReviewValidationFailed
@@ -38,24 +40,15 @@ from py_core.services.market_data_service import MarketDataService
 from api import picture_files
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
-from api.deps.require_role import require_role
+from api.deps.require_role import AnalysisReader, Member, Writer
 from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.problems import problem
 from api.schemas.market_data import MODELS, DeleteReason, out, read_body
-from api.schemas.patch_body import openapi_body, read_patch
+from api.schemas.patch_body import read_patch
+from api.schemas.record_docs import body_extra, delete_extra, list_extra, read_extra
 
-__all__ = ["READERS", "WRITERS", "register_crud", "router"]
+__all__ = ["register_crud", "router"]
 
-READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
-ANALYSIS_READERS = ("owner", "admin", "analyst", "viewer")
-WRITERS = ("owner", "admin", "analyst")
-
-Member = Annotated[TenantContext, Depends(require_role(*READERS))]
-AnalysisReader = Annotated[
-    TenantContext,
-    Depends(require_role(*ANALYSIS_READERS, refusal="role_not_permitted")),
-]
-Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
 ExpectedBase = Annotated[
     str | None,
     Header(alias="X-Expected-Base-Currency", pattern=r"^[A-Z]{3}$"),
@@ -169,210 +162,63 @@ def _declare(func: Any, extra: dict[str, Any]) -> None:
     func.__signature__ = sig.replace(parameters=params)
 
 
-#: The FX problems an FX write can answer besides `validation_failed`
-#: (http-api.md §FX rates), published by `contract.openapi_document`.
-_FX_PROBLEMS = {
-    "409": ["base_currency_moved"],
-    "422": ["expected_base_currency_required"],
-}
-#: The named 422s EVERY market-data write can answer: a body naming
-#: `review_state` (refused by `read_body` before validation) and a provenance
-#: method whose writer does not exist yet (0015's manual-only trigger).
-#: Declared per operation so the document never advertises another route's
-#: slug. `cross_tenant_reference` is added per dimension below -- `companies`
-#: has no composite FK to another tenant-owned table, so it cannot answer it.
-_WRITE_422 = ["review_state_not_writable", "provenance_method_not_yet_supported"]
-
-#: market-share: exactly one non-null subject (FR-009). Inside `allOf` so the
-#: generated client keeps the shared properties (a top-level `oneOf` becomes a
-#: bare union there); validators still enforce it.
-_SUBJECTS = ("subject_company_id", "subject_product_id", "subject_region_id")
-_ONE_SUBJECT = {
-    "oneOf": [
-        {
-            "required": [chosen],
-            "properties": {
-                s: (
-                    {"type": "string", "format": "uuid"}
-                    if s == chosen
-                    else {"type": "null"}
-                )
-                for s in _SUBJECTS
-            },
-        }
-        for chosen in _SUBJECTS
-    ]
-}
+@contextmanager
+def _review_refusals(request: Request) -> Iterator[None]:
+    """The two refusals of the approved-record functions, as problems."""
+    try:
+        yield
+    except ReviewValidationFailed:
+        # `app.edit_approved_record` or `app.delete_approved_record` refused
+        # the request's own shape: reachable here only as the missing reason
+        # (the column vocabulary is registry-validated before the call), so
+        # the answer names that field.
+        raise problem(
+            request,
+            "validation_failed",
+            errors=[{"field": "reason", "code": "required"}],
+        ) from None
+    except InvalidTransition:
+        # The record stopped being approved between the route's read and the
+        # call (someone reopened it in the same instant): the contract names
+        # this answer for the concurrent case.
+        raise problem(request, "invalid_transition") from None
 
 
-#: A decimal sent as a string: plain or exponent notation, as `Decimal` parses
-#: it. The precision limits are stated per field in `_DECIMAL_LIMITS`.
-_DECIMAL_TEXT = r"^-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$"
-_OFFER_VALUE = (
-    "Above 0; at most 100 when `value_kind` is `percent`. "
-    "At most 4 decimal places and 18 digits in all; refused, never rounded."
-)
-_DECIMAL_LIMITS = {
-    "spend_estimate": "0 or more, at most 4 decimal places and 18 digits in all; "
-    "refused, never rounded.",
-    "amount": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
-    "rate_to_base": "Positive; at most 38 digits in fixed-point form.",
-    "value": "Between 0 and 1; at most 38 digits in fixed-point form.",
-    "confidence": "Between 0 and 1, at most 2 decimal places.",
-}
+class _Records:
+    """The routes of one dimension. Each `add_*` registers one operation."""
 
-#: `lat`/`long`: two numbers (set the point), two nulls (clear it), or neither
-#: key (create: no point; PATCH: unchanged). `dependentRequired` alone checks
-#: only that both KEYS are present, not that their values agree.
-_POINT = {
-    "oneOf": [
-        {
-            "required": ["lat", "long"],
-            "properties": {"lat": {"type": "number"}, "long": {"type": "number"}},
-        },
-        {
-            "required": ["lat", "long"],
-            "properties": {"lat": {"type": "null"}, "long": {"type": "null"}},
-        },
-        {"not": {"anyOf": [{"required": ["lat"]}, {"required": ["long"]}]}},
-    ]
-}
+    def __init__(self, target: APIRouter, dim: Dimension, id_param: str) -> None:
+        self.target = target
+        self.dim = dim
+        self.models = MODELS[dim.slug]
+        self.id_param = id_param
+        self.path = f"/{dim.slug}"
+        self.item = f"{self.path}/{{{id_param}}}"
+        self.reader = AnalysisReader if dim.analysis_only else Member
+        self.added: list[str] = []
 
-
-def _tighten_decimals(properties: dict[str, Any]) -> None:
-    """Publish each decimal field's accepted string syntax and limits."""
-    for name, limits in _DECIMAL_LIMITS.items():
-        field = properties.get(name)
-        if not field:
-            continue
-        for branch in field.get("anyOf", []):
-            if branch.get("type") == "string":
-                branch["pattern"] = _DECIMAL_TEXT
-        field["description"] = limits
-
-
-def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
-    """`openapi_extra` for a write body: the model, plus the rules the model
-    alone cannot state (review findings: the document must say what the
-    route enforces)."""
-    extra = openapi_body(model)
-    schema = extra["requestBody"]["content"]["application/json"]["schema"]
-    properties = schema.get("properties", {})
-    _tighten_decimals(properties)
-    # Per operation: only what THIS write can answer.
-    problems: dict[str, list[str]] = {"422": list(_WRITE_422)}
-    if dim.slug != "companies":
-        problems["422"].append("cross_tenant_reference")
-    if dim.slug == "market-share":
-        problems["422"].append("market_share_subject_invalid")
-        # 0061's category check (a segment needs a company subject).
-        problems["422"].append("category_requires_company")
-        # 0060's period-label trigger.
-        problems["422"].append("period_label_invalid")
-    if dim.analysis_only:
-        # campaigns_dates_chk, promotions_dates_chk (FR-019).
-        problems["422"].append("date_range_invalid")
-    if dim.slug == "promotions":
-        properties["value"]["description"] = _OFFER_VALUE
-        # promotions_same_company_*: what it names is another company's.
-        problems["422"].append("company_mismatch")
-    if dim.slug == "companies":
-        # companies_own_unique_per_tenant, on create or kind -> own.
-        problems["409"] = ["own_company_exists"]
-    if dim.slug == "store-images":
-        # store_images_subject_chk: exactly one of product_id and location_id.
-        problems["422"].append("picture_subject_required")
-    if dim.slug == "products":
-        # products_*_sku_key.
-        problems["409"] = ["duplicate_sku"]
-    if dim.fx:
-        schema["required"] = [*schema.get("required", []), "expected_base_currency"]
-        # Non-null: a null expectation cannot authorize the write (0055).
-        properties["expected_base_currency"] = {
-            "type": "string",
-            "pattern": r"^[A-Z]{3}$",
-            "description": "The base currency this rate was computed against.",
-        }
-        # base_currency_moved (P0023) and the (tenant, currency, valid_from)
-        # unique key.
-        problems["409"] = ["base_currency_moved", "duplicate_fx_rate"]
-        problems["422"].append("expected_base_currency_required")
-    if dim.geo:
-        schema.setdefault("allOf", []).append(_POINT)
-        schema["description"] = (
-            "`lat` and `long` together, or neither; on PATCH two explicit "
-            "nulls clear the point and omitting both leaves it unchanged."
-        )
-    if dim.slug == "market-share":
-        if create:
-            schema.setdefault("allOf", []).append(_ONE_SUBJECT)
-        else:
-            schema["description"] = (
-                "Exactly one subject must be set on the row AFTER the patch "
-                "(market_share_subject_invalid otherwise)."
-            )
-    if not create and not dim.fx:
-        # spec 005 T022: an `approved` target routes through the
-        # approved-edit policies, so the edit can also answer the
-        # Analyst-under-`allow_with_audit` refusal and the
-        # concurrent-reopen 409.
-        problems["403"] = ["forbidden"]
-        # Merged, not overwritten: a companies/products PATCH can answer its
-        # uniqueness 409 AND the approved-path invalid_transition.
-        problems.setdefault("409", []).append("invalid_transition")
-    extra["x-problems"] = problems
-    return extra
-
-
-def register_crud(
-    target: APIRouter,
-    dim: Dimension,
-    *,
-    reads: bool = True,
-    id_param: str = "id",
-) -> list[str]:
-    """Register `dim`'s routes on `target`; return the function names added.
-
-    `id_param` names the path parameter, so the writes of `prices` and
-    `locations` share the template their existing reads publish
-    (`/prices/{price_id}`): OpenAPI treats two templates differing only in the
-    parameter name as the same path, and a document must not hold both.
-    """
-    models = MODELS[dim.slug]
-    path = f"/{dim.slug}"
-    item = f"{path}/{{{id_param}}}"
-    ident = {id_param: UUID}
-    added: list[str] = []
-
-    def add(func: Any, route: str, method: str, **kw: Any) -> None:
+    def _add(self, func: Any, name: str, method: str, route: str, **kw: Any) -> None:
+        func.__name__ = name
         contract("stable")(func)
-        target.add_api_route(route, func, methods=[method], name=func.__name__, **kw)
-        added.append(func.__name__)
+        self.target.add_api_route(route, func, methods=[method], name=name, **kw)
+        self.added.append(name)
 
-    def service(request: Request, tenant: TenantContext) -> MarketDataService:
+    @staticmethod
+    def _service(request: Request, tenant: TenantContext) -> MarketDataService:
         return MarketDataService(request.state.db, tenant.tenant_id)
 
-    async def present(*rows: Any) -> list[dict[str, Any]]:
-        bodies = [out(dim, row) for row in rows]
-        if dim.slug == "store-images":
+    async def _present(self, *rows: Any) -> list[dict[str, Any]]:
+        bodies = [out(self.dim, row) for row in rows]
+        if self.dim.slug == "store-images":
             await picture_files.sign(bodies)
         return bodies
 
-    if reads:
-        Reader = AnalysisReader if dim.analysis_only else Member
-        read_extra: dict[str, Any] = {}
-        if dim.analysis_only:
-            read_extra = {"x-problems": {"403": ["role_not_permitted"]}}
-        list_extra = dict(read_extra)
-        if "period_start" in dim.filters:
-            list_extra["x-problems"] = {
-                **read_extra.get("x-problems", {}),
-                "422": ["analysis_granularity_invalid", "analysis_period_invalid"],
-            }
+    def add_list(self) -> None:
+        dim = self.dim
 
         async def list_rows(
             request: Request,
-            tenant: Reader,  # type: ignore[valid-type]
+            tenant: self.reader,  # type: ignore[name-defined]
             approved_only: Annotated[bool, Query()] = False,
             cursor: Cursor = None,
             limit: Limit = DEFAULT_LIMIT,
@@ -390,191 +236,182 @@ def register_crud(
                     filters.pop("period_start"),
                 )
             after = decode_cursor(request, cursor) if cursor is not None else None
-            rows = await service(request, tenant).page(
+            service = self._service(request, tenant)
+            rows = await service.page(
                 dim, filters, after=after, limit=limit, approved_only=approved_only
             )
             items, next_cursor = page_of(
                 rows, limit, key=lambda r: r["created_at"], row_id=lambda r: r["id"]
             )
             body: dict[str, Any] = {
-                "items": await present(*items),
+                "items": await self._present(*items),
                 "next_cursor": next_cursor,
             }
             if approved_only:
                 # contract §3: with approved_only=true the response adds
                 # `total`, the full matching count -- the page is a window.
-                body["total"] = await service(request, tenant).count(
-                    dim, filters, approved_only=True
-                )
+                body["total"] = await service.count(dim, filters, approved_only=True)
             return body
 
         # Exactly the dimension's T042 parameters, and no other.
         _declare(list_rows, {f: _FILTER_TYPES[f] for f in dim.filters})
-        list_rows.__name__ = _name(dim, "list", plural=True)
-        add(
+        self._add(
             list_rows,
-            path,
+            _name(dim, "list", plural=True),
             "GET",
-            response_model=models.page,
+            self.path,
+            response_model=self.models.page,
             summary=f"List {dim.slug}",
-            openapi_extra=list_extra or None,
+            openapi_extra=list_extra(dim),
         )
+
+    def add_read(self) -> None:
+        dim = self.dim
 
         async def read_row(
             request: Request,
-            tenant: Reader,  # type: ignore[valid-type]
+            tenant: self.reader,  # type: ignore[name-defined]
             **kw: Any,
         ) -> dict[str, Any]:
-            row = await service(request, tenant).get(dim, kw[id_param])
-            return (await present(row))[0]
+            row = await self._service(request, tenant).get(dim, kw[self.id_param])
+            return (await self._present(row))[0]
 
-        _declare(read_row, ident)
-        read_row.__name__ = _name(dim, "read")
-        add(
+        _declare(read_row, {self.id_param: UUID})
+        self._add(
             read_row,
-            item,
+            _name(dim, "read"),
             "GET",
-            response_model=models.out,
+            self.item,
+            response_model=self.models.out,
             summary=f"Read one of {dim.slug}",
-            openapi_extra=read_extra or None,
+            openapi_extra=read_extra(dim),
         )
 
-    async def create_row(request: Request, tenant: Writer) -> dict[str, Any]:
-        body = await read_body(request, models.create)
-        row = await service(request, tenant).create(
-            dim, _values(dim, body), expected_base_currency=_expected(body)
-        )
-        return (await present(row))[0]
+    def add_create(self) -> None:
+        dim = self.dim
 
-    create_row.__name__ = _name(dim, "create")
-    add(
-        create_row,
-        path,
-        "POST",
-        status_code=201,
-        response_model=models.out,
-        summary=f"Create one of {dim.slug} (always draft)",
-        openapi_extra=_body_extra(dim, models.create, create=True),
-    )
-
-    async def update_row(request: Request, tenant: Writer, **kw: Any) -> dict[str, Any]:
-        body = await read_body(
-            request, models.update, read_only=frozenset(dim.create_only)
-        )
-        values = _values(dim, body)
-        if not values:
-            raise problem(
-                request,
-                "validation_failed",
-                errors=[{"field": "", "code": "empty_patch"}],
+        async def create_row(request: Request, tenant: Writer) -> dict[str, Any]:
+            body = await read_body(request, self.models.create)
+            row = await self._service(request, tenant).create(
+                dim, _values(dim, body), expected_base_currency=_expected(body)
             )
-        try:
-            row = await service(request, tenant).update(
-                dim,
-                kw[id_param],
-                values,
-                expected_base_currency=_expected(body),
-                reason=getattr(body, "reason", None),
-            )
-        except ReviewValidationFailed:
-            # `app.edit_approved_record` refused the request's own shape:
-            # reachable here only as the mandatory `allow_with_audit`
-            # reason (the column vocabulary is registry-validated before
-            # the call), so the answer names that field.
-            raise problem(
-                request,
-                "validation_failed",
-                errors=[{"field": "reason", "code": "required"}],
-            ) from None
-        except InvalidTransition:
-            # The record stopped being approved between the route's read
-            # and the call (someone reopened it in the same instant): the
-            # contract names this answer for the concurrent case.
-            raise problem(request, "invalid_transition") from None
-        return (await present(row))[0]
+            return (await self._present(row))[0]
 
-    _declare(update_row, ident)
-    update_row.__name__ = _name(dim, "update")
-    add(
-        update_row,
-        item,
-        "PATCH",
-        response_model=models.out,
-        summary=f"Edit one of {dim.slug}",
-        openapi_extra=_body_extra(dim, models.update, create=False),
-    )
-
-    async def delete_row(request: Request, tenant: Writer, **kw: Any) -> Response:
-        # DELETE has no body in spec 004; spec 005 T022 gives the reviewable
-        # dimensions an optional `{reason}` one, mandatory when the row is
-        # `approved` (FR-010) -- the service routes an approved target to
-        # `app.delete_approved_record`, which demands it. An FX delete keeps
-        # naming its expected base in the `X-Expected-Base-Currency` header
-        # (http-api.md §FX rates) and ignores any body.
-        reason = None
-        if not dim.fx:
-            reason = (await read_patch(request, DeleteReason, allow_empty=True)).reason
-        await picture_files.note_removed(
-            request, tenant.tenant_id, dim.slug, kw[id_param]
+        self._add(
+            create_row,
+            _name(dim, "create"),
+            "POST",
+            self.path,
+            status_code=201,
+            response_model=self.models.out,
+            summary=f"Create one of {dim.slug} (always draft)",
+            openapi_extra=body_extra(dim, self.models.create, create=True),
         )
-        try:
-            await service(request, tenant).delete(
-                dim,
-                kw[id_param],
-                expected_base_currency=kw.get("expected_base_currency"),
-                reason=reason,
-            )
-        except ReviewValidationFailed:
-            # An approved deletion without a (non-blank) reason.
-            raise problem(
-                request,
-                "validation_failed",
-                errors=[{"field": "reason", "code": "required"}],
-            ) from None
-        except InvalidTransition:
-            raise problem(request, "invalid_transition") from None
-        return Response(status_code=204)
 
-    _declare(
-        delete_row,
-        {**ident, **({"expected_base_currency": ExpectedBase} if dim.fx else {})},
-    )
-    delete_row.__name__ = _name(dim, "delete")
-    add(
-        delete_row,
-        item,
-        "DELETE",
-        status_code=204,
-        response_class=Response,
-        summary=f"Delete one of {dim.slug}",
-        openapi_extra=(
+    def add_update(self) -> None:
+        dim = self.dim
+
+        async def update_row(
+            request: Request, tenant: Writer, **kw: Any
+        ) -> dict[str, Any]:
+            body = await read_body(
+                request, self.models.update, read_only=frozenset(dim.create_only)
+            )
+            values = _values(dim, body)
+            if not values:
+                raise problem(
+                    request,
+                    "validation_failed",
+                    errors=[{"field": "", "code": "empty_patch"}],
+                )
+            with _review_refusals(request):
+                row = await self._service(request, tenant).update(
+                    dim,
+                    kw[self.id_param],
+                    values,
+                    expected_base_currency=_expected(body),
+                    reason=getattr(body, "reason", None),
+                )
+            return (await self._present(row))[0]
+
+        _declare(update_row, {self.id_param: UUID})
+        self._add(
+            update_row,
+            _name(dim, "update"),
+            "PATCH",
+            self.item,
+            response_model=self.models.out,
+            summary=f"Edit one of {dim.slug}",
+            openapi_extra=body_extra(dim, self.models.update, create=False),
+        )
+
+    def add_delete(self) -> None:
+        dim = self.dim
+
+        async def delete_row(request: Request, tenant: Writer, **kw: Any) -> Response:
+            # DELETE has no body in spec 004; spec 005 T022 gives the reviewable
+            # dimensions an optional `{reason}` one, mandatory when the row is
+            # `approved` (FR-010) -- the service routes an approved target to
+            # `app.delete_approved_record`, which demands it. An FX delete keeps
+            # naming its expected base in the `X-Expected-Base-Currency` header
+            # (http-api.md §FX rates) and ignores any body.
+            reason = None
+            if not dim.fx:
+                body = await read_patch(request, DeleteReason, allow_empty=True)
+                reason = body.reason
+            await picture_files.note_removed(
+                request, tenant.tenant_id, dim.slug, kw[self.id_param]
+            )
+            with _review_refusals(request):
+                await self._service(request, tenant).delete(
+                    dim,
+                    kw[self.id_param],
+                    expected_base_currency=kw.get("expected_base_currency"),
+                    reason=reason,
+                )
+            return Response(status_code=204)
+
+        _declare(
+            delete_row,
             {
-                "x-problems": _FX_PROBLEMS,
-                "x-required-headers": ["X-Expected-Base-Currency"],
-            }
-            if dim.fx
-            else {
-                # Optional: a bodyless DELETE is conformant for the
-                # non-approved rows (spec 005 T022); the reason is demanded
-                # at runtime only when the target is `approved`.
-                **openapi_body(DeleteReason, required=False),
-                # spec 005 T022: an approved target answers the approved-path
-                # refusals too -- the reason rule (422 carries the
-                # ValidationProblem already) and the Owner/Admin gate (403).
-                # company_in_use is companies' RESTRICT parent; `conflict` is
-                # the mapper's fallback for any other blocked parent.
-                "x-problems": {
-                    "403": ["forbidden"],
-                    "409": [
-                        "invalid_transition",
-                        "conflict",
-                        *(["company_in_use"] if dim.slug == "companies" else []),
-                    ],
-                },
-            }
-        ),
-    )
-    return added
+                self.id_param: UUID,
+                **({"expected_base_currency": ExpectedBase} if dim.fx else {}),
+            },
+        )
+        self._add(
+            delete_row,
+            _name(dim, "delete"),
+            "DELETE",
+            self.item,
+            status_code=204,
+            response_class=Response,
+            summary=f"Delete one of {dim.slug}",
+            openapi_extra=delete_extra(dim),
+        )
+
+
+def register_crud(
+    target: APIRouter,
+    dim: Dimension,
+    *,
+    reads: bool = True,
+    id_param: str = "id",
+) -> list[str]:
+    """Register `dim`'s routes on `target`; return the function names added.
+
+    `id_param` names the path parameter, so the writes of `prices` and
+    `locations` share the template their existing reads publish
+    (`/prices/{price_id}`): OpenAPI treats two templates differing only in the
+    parameter name as the same path, and a document must not hold both.
+    """
+    records = _Records(target, dim, id_param)
+    if reads:
+        records.add_list()
+        records.add_read()
+    records.add_create()
+    records.add_update()
+    records.add_delete()
+    return records.added
 
 
 #: `prices` and `locations` keep their reads in `market_data.py`.

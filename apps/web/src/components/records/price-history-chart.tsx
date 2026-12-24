@@ -14,7 +14,7 @@ import {
 
 import { formatAmount, formatDay, formatMonth } from '@/lib/records/format'
 
-export type PricePoint = { day: string; amount: string }
+type PricePoint = { day: string; amount: string }
 
 /** Up to this many prices each one is labelled; beyond it only the last is. */
 const LABEL_ALL = 6
@@ -24,7 +24,7 @@ const DAY = 86_400_000
 const at = (day: string) => Date.parse(`${day}T00:00:00Z`)
 
 /** The first of some months in the range, so the axis reads as a calendar. */
-export function monthTicks(from: number, to: number): number[] {
+function monthTicks(from: number, to: number): number[] {
   const first = new Date(from)
   const all: number[] = []
   for (let m = 1; ; m++) {

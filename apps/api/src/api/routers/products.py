@@ -15,27 +15,28 @@ exactly what an unknown one does.
 
 from __future__ import annotations
 
-from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Query, Request
 from py_core.repositories.base import RecordNotFound
 
 from api.contract import contract
-from api.deps.active_tenant import TenantContext
-from api.deps.require_role import require_role
-from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
+from api.deps.require_role import WRITERS, Member
+from api.pagination import (
+    DEFAULT_LIMIT,
+    Cursor,
+    Limit,
+    day_and_time,
+    decode_cursor,
+    page_of,
+    plain_text,
+    start_after,
+)
 from api.schemas.product_prices import PriceHistoryPage, ProductPricePage
 
 router = APIRouter(tags=["market-data"])
-
-_EDITORS = frozenset({"owner", "admin", "analyst"})
-Member = Annotated[
-    TenantContext,
-    Depends(require_role(*sorted(_EDITORS), "viewer", "field_supervisor")),
-]
 
 #: A NUL cannot be stored in a Postgres text, so it is refused as input here.
 Search = Annotated[str | None, Query(max_length=200, pattern=r"^[^\x00]*$")]
@@ -118,13 +119,6 @@ def _change(row: Any) -> dict[str, Any]:
     }
 
 
-def _step_key(value: Any) -> tuple[date, datetime]:
-    """The history's sort key out of a cursor: start date and time recorded."""
-    if not isinstance(value, list) or len(value) != 2:
-        raise ValueError("not a price history cursor")
-    return date.fromisoformat(value[0]), datetime.fromisoformat(value[1])
-
-
 @router.get(
     "/product-prices",
     summary="List a company's products with their current price",
@@ -145,20 +139,15 @@ async def list_product_prices(
 
     `total` is the full count under the same filters, on every page.
     """
-    after = (
-        decode_cursor(request, cursor, key=_name_key, row_id=UUID)
-        if cursor is not None
-        else None
-    )
+    after = start_after(request, cursor, key=plain_text)
     rows = await request.state.db.fetch(
         _LIST.format(change=_CHANGE[change] if change else "true"),
         tenant.tenant_id,
         company_id,
-        tenant.role in _EDITORS,
+        tenant.role in WRITERS,
         category_id,
         (q or "").strip() or None,
-        after[0] if after else None,
-        after[1] if after else None,
+        *after,
         limit + 1,
     )
     # One row of nulls carries the total when there is nothing to list.
@@ -200,12 +189,6 @@ async def list_product_prices(
     }
 
 
-def _name_key(value: Any) -> str:
-    if not isinstance(value, str) or "\x00" in value:
-        raise ValueError("not a product list cursor")
-    return value
-
-
 @router.get(
     "/products/{id}/price-history",
     summary="List a product's approved prices, newest first",
@@ -224,9 +207,9 @@ async def product_price_history(
     A price that starts later is included, marked `upcoming`.
     """
     after = (
-        decode_cursor(request, cursor, key=_step_key, row_id=UUID)
+        decode_cursor(request, cursor, key=day_and_time)
         if cursor is not None
-        else None
+        else ((None, None), None)
     )
     conn = request.state.db
     known = await conn.fetchval(
@@ -238,7 +221,7 @@ async def product_price_history(
         """,
         tenant.tenant_id,
         id,
-        tenant.role in _EDITORS,
+        tenant.role in WRITERS,
     )
     if not known:
         # The one refusal path, so a cross-tenant probe is still recorded.
@@ -254,9 +237,8 @@ async def product_price_history(
         _HISTORY,
         tenant.tenant_id,
         id,
-        after[0][0] if after else None,
-        after[0][1] if after else None,
-        after[1] if after else None,
+        *after[0],
+        after[1],
         limit + 1,
     )
     items, next_cursor = page_of(

@@ -41,7 +41,6 @@ from pydantic import (
 from py_core.domain.market_data import (
     COMPANIES,
     DIMENSIONS,
-    PROVENANCE_READ,
     Dimension,
     MAX_NUMERIC_WIDTH,
     amount_fits,
@@ -399,7 +398,6 @@ def out(dim: Dimension, row: Any) -> dict[str, Any]:
         elif isinstance(value, datetime):
             value = iso_z(value)
         body[key] = value
-    assert set(PROVENANCE_READ) <= set(body)
     return body
 
 
@@ -438,7 +436,6 @@ async def read_body(
             loc = err.get("loc") or ()
             errors.append({"field": str(loc[0]) if loc else "", "code": _code(err)})
         parsed = None
-    if errors:
+    if errors or parsed is None:
         raise problem(request, "validation_failed", errors=errors)
-    assert parsed is not None
     return parsed

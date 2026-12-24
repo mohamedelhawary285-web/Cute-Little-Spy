@@ -10,7 +10,7 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 
 **Language/Version**: Python 3.15 target, 3.14 floor; TypeScript strict; SQL and PL/pgSQL on Postgres 17
 
-**Primary Dependencies**: FastAPI, Pydantic v2, asyncpg; Next.js 16.5.1, React 19.3.1, next-intl, Tailwind v4, Recharts 3.11.3. New: MapLibre GL, PMTiles, Protomaps basemap styles and the Arabic text plugin (research R11); an image library in the API (research R17)
+**Primary Dependencies**: FastAPI, Pydantic v2, asyncpg; Next.js 16.5.1, React 19.3.1, next-intl, Tailwind v4, Recharts 3.11.3. New: MapLibre GL and PMTiles (research R11); Pillow in the API (research R17)
 
 **Storage**: Supabase Postgres with PostGIS and pgmq. One private picture bucket (D70). One static map file in Frankfurt (D64)
 
@@ -29,7 +29,7 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 | Principle | How the design meets it |
 |---|---|
 | I. Tenant isolation | New tables follow the house rules with four policies each. Picture files are readable only through their row's policy |
-| II. Spec-driven | Spec, plan and tasks rewritten before more code; `/speckit-analyze` runs again (T090) |
+| II. Spec-driven | Spec, plan and tasks were rewritten before more code, and `/speckit-analyze` ran again (T090) |
 | III. Test-first | Every story starts with failing tests, and P1 stories have Playwright tests in both languages |
 | IV. Bilingual and RTL | `contracts/ui-contract.md` §4 and §6 |
 | V. Provenance and review | New records enter review as drafts. Figures read `v_approved_*` only |
@@ -43,10 +43,10 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 
 | Story | Status |
 |---|---|
-| US12 Products and prices | Build first. MVP |
-| US13 Branches and pictures | Build. D70 accepted |
-| US2 Campaigns and promotions | Build |
-| US14 Dashboard | Build last |
+| US12 Products and prices | Built. MVP |
+| US13 Branches and pictures | Built. The map file is not uploaded yet (T051) |
+| US2 Campaigns and promotions | Built |
+| US14 Dashboard | Built |
 | US1, US3 to US11 | Parked. See spec, Parked stories |
 
 File import (spec `006`) and export (spec `012`) are blocked tasks. **R2 is not complete until both are done** or the product owner removes them.
@@ -54,12 +54,14 @@ File import (spec `006`) and export (spec `012`) are blocked tasks. **R2 is not 
 ## Source Code
 
 ```text
-supabase/migrations/         # 0062 onward, one concern per file
-supabase/tests/              # 520 onward
-packages/py-core/src/py_core/{domain,repositories,services}/
-apps/api/src/api/routers/    # products.py, branches.py, pictures.py, market_summary.py (new)
-apps/web/app/[locale]/app/   # page.tsx, competitors/
-apps/web/src/components/     # records/, map/, brand/ (new)
+supabase/migrations/         # 0058 to 0067, one concern per file
+supabase/tests/              # 500 to 540
+packages/py-core/src/py_core/{domain,repositories,services}/   # repositories/price_lists.py
+apps/api/src/api/routers/    # categories.py, products.py, branches.py, pictures.py, market_summary.py
+apps/api/src/api/            # picture_files.py: cleaning, storing and signing pictures
+apps/web/app/[locale]/app/   # (dashboard)/, competitors/
+apps/web/src/components/     # records/, map/, brand/
+apps/web/src/lib/records/    # reading, form values, server actions, formats
 apps/web/design/tokens.json  # the D69 palette
 ```
 
@@ -67,7 +69,7 @@ apps/web/design/tokens.json  # the D69 palette
 
 | File | Contents |
 |---|---|
-| `0058` to `0061` | Built in Phase 2. Never pushed, so T089 may still edit them in place |
+| `0058` to `0061` | Enum values, product categories, period labels, market share by segment (Phase 2) |
 | `0062_draft_edit_history.sql` | The last editor of a pending record cannot approve it (T123) |
 | `0063_price_steps.sql` | Price source, `app.tenant_today`, price-step view |
 | `0064_branch_pictures.sql` | Pictures on branches, `app.branch_distances` |
@@ -75,16 +77,16 @@ apps/web/design/tokens.json  # the D69 palette
 | `0066_campaigns_promotions.sql` | Tables and review registration |
 | `0067_market_summary.sql` | Dashboard figures |
 
-The earlier `0062` and `0063` (company revenue, sales estimates) were never pushed and are deleted, so their numbers are free. If another branch merges first, renumber before pushing.
+The earlier `0062` and `0063` (company revenue, sales estimates) were never pushed and are deleted, and their numbers were used again. If another branch merges first, renumber before pushing.
 
 ## Risks
 
 | Risk | Response |
 |---|---|
-| A picture is readable by another tenant or before approval | The file's policy follows its row. Claude Code writes those tests first (T105) |
-| Upload needs a storage key in the API | Claude Code writes that part. The key stays in the server environment and is never logged |
-| Live dashboard figures are slow at 50,000 records | Measure with the scale seed before the screen is built; add an index before adding a cache |
-| The new palette changes the existing comparison page | T094 changes tokens in one place and re-runs the visual and accessibility tests |
+| A picture is readable by another tenant or before approval | The file's policy follows its row. Those tests were written first and pass (T105) |
+| Upload needs a storage key in the API | Claude Code wrote that part. The key stays in the server environment and is never logged |
+| Live figures are slow at 50,000 records | Measured with the scale seed: every page under 2 seconds, with no cache (`quickstart.md`, Performance) |
+| The new palette changes the existing comparison page | Colours changed in one place (T094), and the visual and accessibility tests passed again |
 | R1 is due on 4 February with six specs unwritten | Those specs come first |
 
 ## Complexity Tracking

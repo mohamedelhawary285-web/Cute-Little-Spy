@@ -24,7 +24,16 @@ from api.problems import problem
 from api.security.security_events import note_refusal
 from py_core.domain.roles import MemberRole
 
-__all__ = ["ROLES", "require_role"]
+__all__ = [
+    "ANALYSIS_READERS",
+    "READERS",
+    "ROLES",
+    "WRITERS",
+    "AnalysisReader",
+    "Member",
+    "Writer",
+    "require_role",
+]
 
 #: The five membership roles, as wire values -- the database enum values
 #: verbatim (contract §1 "Enums").
@@ -63,3 +72,21 @@ def require_role(*roles: str, refusal: str = "forbidden") -> Callable:
         return tenant
 
     return _gate
+
+
+# ---------------------------------------------------------------------------
+# The gates the market-data routes share (specs 004 and 015)
+# ---------------------------------------------------------------------------
+
+#: Who may read market data, and what only editors see or change.
+READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
+WRITERS = ("owner", "admin", "analyst")
+#: The dashboard, campaigns and promotions: no Field Supervisor (015 D66).
+ANALYSIS_READERS = ("owner", "admin", "analyst", "viewer")
+
+Member = Annotated[TenantContext, Depends(require_role(*READERS))]
+Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
+AnalysisReader = Annotated[
+    TenantContext,
+    Depends(require_role(*ANALYSIS_READERS, refusal="role_not_permitted")),
+]

@@ -14,10 +14,8 @@ Every **reviewable** table also carries the provenance block of spec `004` §2 a
 |---|---|
 | `app.promotion_mechanic` (built, `0058`) | `discount`, `bundle`, `gift`, `other` |
 | `app.promotion_value_kind` (built, `0058`) | `percent`, `amount` |
-| `app.price_source_kind` (new) | `store_visit`, `website`, `campaign`, `flyer`, `other` |
-| `app.reviewable_dimension` (domain, extended) | adds `campaigns`, `promotions` |
-
-T089 removes `app.figure_basis`, the six unused `app.analysis_view_kind` values and the three unused `app.analysis_dimension` values from `0058`. No pushed code uses them.
+| `app.price_source_kind` (built, `0063`) | `store_visit`, `website`, `campaign`, `flyer`, `other` |
+| `app.reviewable_dimension` (built, `0066`; extended) | adds `campaigns`, `promotions` |
 
 ## 3. ProductCategory — `product_categories` (built, `0059`)
 
@@ -38,7 +36,7 @@ Written only by the trigger and by `app.resolve_product_category`. Clients can s
 
 `category_id` and the period-label check exist and stay, because the spec `010` comparison uses them. No R2 screen shows them.
 
-### Price — `prices`
+### Price — `prices` (built, `0063`)
 
 | Field | Type | Rules |
 |---|---|---|
@@ -46,20 +44,20 @@ Written only by the trigger and by `app.resolve_product_category`. Clients can s
 
 The note goes in the existing `source_locator`.
 
-### Picture — `store_images`
+### Picture — `store_images` (built, `0064`)
 
 | Field | Type | Rules |
 |---|---|---|
-| `product_id` | uuid | Becomes nullable |
-| `location_id` | uuid | New, nullable. Composite foreign key to `locations`. Not changeable after creation. Exactly one of `product_id` and `location_id` is set |
-| `storage_path` | text | New, nullable, unique per tenant. Starts with the tenant's id. Set by the server, never by a client |
-| `url` | text | Becomes nullable. Exactly one of `url` and `storage_path` is set |
-| `taken_on` | date | New, nullable. Not in the future |
-| `alt_text` | text | Stays nullable for rows that exist. Required, 1–300 characters, when `storage_path` is set |
+| `product_id` | uuid | Nullable |
+| `location_id` | uuid | Nullable. Composite foreign key to `locations`. Not changeable after creation. Exactly one of `product_id` and `location_id` is set |
+| `storage_path` | text | Nullable, unique per tenant. Starts with the tenant's id. Set by the server, never by a client |
+| `url` | text | Nullable. Exactly one of `url` and `storage_path` is set |
+| `taken_on` | date | Nullable. Not in the future |
+| `alt_text` | text | Nullable for rows from before `0064`. Required, 1–300 characters, when `storage_path` is set |
 
 Deleting a branch or product deletes its pictures' rows. The files are removed by the same request, and a leftover file is never readable without its row.
 
-## 5. Campaign — `campaigns` (new, reviewable)
+## 5. Campaign — `campaigns` (built, `0066`, reviewable)
 
 | Field | Type | Rules |
 |---|---|---|
@@ -73,7 +71,7 @@ Deleting a branch or product deletes its pictures' rows. The files are removed b
 | `currency` | char(3) | Required if and only if `spend_estimate` is set |
 | `description` | text | Nullable, up to 4000 characters |
 
-## 6. Promotion — `promotions` (new, reviewable)
+## 6. Promotion — `promotions` (built, `0066`, reviewable)
 
 | Field | Type | Rules |
 |---|---|---|
@@ -97,9 +95,9 @@ A product or campaign that a promotion refers to cannot be deleted until the ref
 | View | Purpose |
 |---|---|
 | `v_approved_price_steps` | Each approved price with the one before it: `previous_amount`, `previous_currency`, `is_current`. Change is null when the currencies differ |
-| `v_approved_store_images` | Redefined with the new columns |
+| `v_approved_store_images` | Approved pictures, with the branch and stored file |
 | `v_approved_campaigns`, `v_approved_promotions` | Approved rows of companies that are not archived |
-| `v_review_queue` (redefined) | Adds the two new dimensions |
+| `v_review_queue` | Every dimension, campaigns and promotions included |
 
 All are `security_invoker`. "Current" is judged on today's date in the tenant's timezone.
 

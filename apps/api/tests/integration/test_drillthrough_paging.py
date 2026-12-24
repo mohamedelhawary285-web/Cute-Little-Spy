@@ -15,8 +15,10 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 from typing import Any
+from uuid import uuid4
 
 import pytest
+from api.pagination import encode_cursor
 from _market_data_fixtures import client, world
 
 
@@ -196,3 +198,18 @@ async def test_a_malformed_cursor_is_validation_failed(api, md_world) -> None:
     )
     assert r.status_code == 422, r.text
     assert r.json()["type"] == "/problems/validation_failed"
+
+
+@pytest.mark.parametrize("path", ("/locations", "/product-categories"))
+@pytest.mark.parametrize("name", ("a\x00b", 7))
+async def test_a_made_up_name_in_a_cursor_is_validation_failed(
+    api, md_world, path, name
+) -> None:
+    """Postgres refuses a NUL in a text, which used to answer 500."""
+    r = await api.get(
+        path,
+        params={"cursor": encode_cursor(name, uuid4())},
+        headers=md_world["h"]["owner"],
+    )
+    assert r.status_code == 422, r.text
+    assert r.json()["errors"] == [{"field": "cursor", "code": "invalid_cursor"}]

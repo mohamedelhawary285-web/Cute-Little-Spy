@@ -15,7 +15,7 @@ export const SOURCE_KINDS = ['store_visit', 'website', 'campaign', 'flyer', 'oth
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 
 /** The pages a company has. */
-export const COMPANY_TABS = ['products', 'branches', 'campaigns'] as const
+const COMPANY_TABS = ['products', 'branches', 'campaigns'] as const
 /** Those a Field Supervisor may not open, and so does not see (D66). */
 export const tabsFor = (canAnalyse: boolean) =>
   COMPANY_TABS.filter((tab) => canAnalyse || tab !== 'campaigns')

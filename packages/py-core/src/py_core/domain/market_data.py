@@ -375,11 +375,9 @@ def amount_fits(value: Decimal) -> bool:
     removed). The scale is the value's own, trailing zeros included, as
     Postgres keeps it: `1.00000` has scale 5 and is refused, like the CHECK.
     """
-    if not value.is_finite():
-        return False
     exponent = value.as_tuple().exponent
-    assert isinstance(exponent, int)  # finite
-    if -exponent > MAX_SCALE:
+    # A NaN or an infinity has a letter here, not a number.
+    if not isinstance(exponent, int) or -exponent > MAX_SCALE:
         return False
     return fixed_width(value) <= MAX_DIGITS
 
@@ -399,7 +397,8 @@ def fixed_width(value: Decimal) -> int:
     ran. The integer part is at least "0"; then exactly `scale` digits."""
     sign_digits_exponent = value.as_tuple()
     exponent = sign_digits_exponent.exponent
-    assert isinstance(exponent, int), "finite values only"
+    if not isinstance(exponent, int):
+        raise ValueError("finite values only")
     coefficient = len(sign_digits_exponent.digits)
     if exponent >= 0:
         return coefficient + exponent if value else 1

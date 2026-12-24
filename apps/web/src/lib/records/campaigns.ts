@@ -25,7 +25,7 @@ const days = (day: string) => Date.parse(`${day}T00:00:00Z`) / DAY
 const dayOf = (count: number) => new Date(count * DAY).toISOString().slice(0, 10)
 
 /** The first day of the month `offset` months from the one `day` is in. */
-export function monthStart(day: string, offset = 0): string {
+function monthStart(day: string, offset = 0): string {
   return new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1 + offset, 1))
     .toISOString()
     .slice(0, 10)

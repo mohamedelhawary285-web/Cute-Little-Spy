@@ -15,7 +15,7 @@ import {
 import { DatesFields } from './dates-fields'
 import { Field, FormDialog } from './form-dialog'
 
-export type EditableOffer = {
+type EditableOffer = {
   id: string
   title: string
   mechanic: Mechanic
@@ -32,7 +32,7 @@ export type EditableOffer = {
 }
 
 /** What an offer of this company can point to. */
-export type OfferSubjects = {
+type OfferSubjects = {
   campaigns: Choice[]
   products: Choice[]
   branches: Choice[]
