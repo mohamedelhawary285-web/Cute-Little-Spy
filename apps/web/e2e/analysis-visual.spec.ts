@@ -4,6 +4,11 @@ const routes: { name: string; path: string; query?: string }[] = [
   { name: 'dashboard', path: '/app' },
   { name: 'comparison', path: '/app/comparison' },
   { name: 'competitors', path: '/app/competitors' },
+  {
+    name: 'price-changes',
+    path: '/app/competitors/price-changes',
+    query: '&month=2026-12-01'
+  },
   { name: 'products', path: '/app/competitors/22222222-2222-2222-2222-222222222222/products' },
   {
     name: 'product',

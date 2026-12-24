@@ -11,6 +11,7 @@
  *   unpriced-*   we have no approved price in the month
  *   alone-*      no competitor has one
  *   computing-*, stale-*, failed-*  the states of the price index
+ *   slow-*       the comparison takes 4 s, the rest does not
  *   noindex-*    the comparison answers 500, the rest works
  */
 

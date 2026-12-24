@@ -130,6 +130,27 @@ test('the index says when it is late, being worked out or not loaded', async ({ 
   await expect(title(page)).toHaveText(words(info).Records.page.failed)
 })
 
+test('the figures do not wait for an index that takes long', async ({ page }, info) => {
+  const t = words(info).Dashboard
+  const url = info.project.use.baseURL!
+  await page.context().addCookies([{ name: 'active-tenant', value: `slow-${randomUUID()}`, url }])
+  await page.goto(`/${info.project.name}${DECEMBER}`, { waitUntil: 'commit' })
+  await expect(title(page)).toHaveText(t.computing)
+  await expect(page.locator('tfoot')).toContainText('24')
+  // It takes its place without a reload.
+  await expect(title(page)).toHaveText(fill(t.below, { pct: 4 }))
+  await expect(page.locator('figure[aria-label]').first()).toBeVisible()
+  await expect(title(page)).toHaveCount(1)
+})
+
+test('a click answers at once, before the figures are there', async ({ page }, info) => {
+  await open(page, info, '/app/competitors', 'slow')
+  const t = words(info)
+  await page.getByRole('navigation').getByRole('link', { name: t.Dashboard.title }).first().click()
+  await expect(page.getByRole('status').filter({ hasText: t.States.loading })).toBeAttached()
+  await expect(page.locator('tfoot')).toContainText('24')
+})
+
 test('V31: a figure opens a list with as many records', async ({ page }, info) => {
   await open(page, info)
   const beta = () => rowOf(page, 'Beta')

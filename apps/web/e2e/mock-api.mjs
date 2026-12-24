@@ -196,6 +196,8 @@ const server = http.createServer(async (req, res) => {
         'Select at least one competitor to compare.'
       )
     }
+    if (String(req.headers['x-tenant-id']).startsWith('slow-'))
+      await new Promise((done) => setTimeout(done, 4000))
     const answer = comparisonFor(
       String(req.headers['x-tenant-id'] ?? ''),
       comparisonBody(url, mode)
