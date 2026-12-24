@@ -95,6 +95,8 @@ SQLSTATE_SLUGS: dict[str, str] = {
     "P0009": "review_state_not_writable",
     "P0010": "provenance_method_not_yet_supported",
     # 0055: raised only by tg_fx_rates_expected_base (004 data-model §4.12)
+    # spec 010 sql-interface §4: a date that does not begin the named period
+    "P0022": "analysis_period_invalid",
     "P0023": "base_currency_moved",
     "P0024": "expected_base_currency_required",
     # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
@@ -132,6 +134,7 @@ def _slug_for_23505(constraint: str) -> str:
 _DELETE_BLOCKED_BY = {
     "regions_parent_fk": "region_in_use",  # the region has children
     "user_assignments_region_fk": "region_in_use",  # assignments name it
+    "promotions_tenant_region_fkey": "region_in_use",  # an offer names it
     "products_tenant_company_fkey": "company_in_use",  # the company has products
 }
 

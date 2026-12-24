@@ -78,12 +78,22 @@ Text = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 LongText = Annotated[str, StringConstraints(max_length=20_000)]
+Title = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+Channel = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
 Url = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)
 ]
 Country = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Money = Annotated[Decimal, Field(allow_inf_nan=False), AfterValidator(_money)]
+Spend = Annotated[Decimal, Field(ge=0, allow_inf_nan=False), AfterValidator(_money)]
+OfferValue = Annotated[
+    Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_money)
+]
 Rate = Annotated[Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_finite)]
 Share = Annotated[
     Decimal, Field(ge=0, le=1, allow_inf_nan=False), AfterValidator(_finite)
@@ -181,6 +191,34 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "currency": (Currency, "req"),
         "rate_to_base": (Rate, "req"),
         "valid_from": (date, "req"),
+    },
+    "campaigns": {
+        "company_id": (UUID, "req"),
+        "name": (Title, "req"),
+        "channel": (Channel, "req"),
+        "objective": (Text, "null"),
+        "starts_on": (date, "req"),
+        "ends_on": (date, "null"),
+        "spend_estimate": (Spend, "null"),
+        "currency": (Currency, "null"),
+        "description": (
+            Annotated[str, StringConstraints(max_length=4000)],
+            "null",
+        ),
+    },
+    "promotions": {
+        "company_id": (UUID, "req"),
+        "campaign_id": (UUID, "null"),
+        "product_id": (UUID, "null"),
+        "region_id": (UUID, "null"),
+        "location_id": (UUID, "null"),
+        "title": (Title, "req"),
+        "mechanic": (Literal["discount", "bundle", "gift", "other"], "req"),
+        "value": (OfferValue, "null"),
+        "value_kind": (Literal["percent", "amount"], "null"),
+        "currency": (Currency, "null"),
+        "starts_on": (date, "req"),
+        "ends_on": (date, "null"),
     },
 }
 

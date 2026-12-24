@@ -59,7 +59,7 @@ class _Conn:
         return self.status
 
 
-def test_the_contracts_ten_slugs() -> None:
+def test_the_contracts_twelve_slugs() -> None:
     assert set(DIMENSIONS) == {
         "products",
         "features",
@@ -71,6 +71,8 @@ def test_the_contracts_ten_slugs() -> None:
         "locations",
         "store-images",
         "fx-rates",
+        "campaigns",
+        "promotions",
     }
     assert by_slug("companies") is COMPANIES
     assert DIMENSIONS["market-share"].table == "market_share"
@@ -235,6 +237,47 @@ async def test_non_fx_write_ignores_an_expected_base() -> None:
     assert conn.calls[0][0].startswith("select")
     assert "review_state" in conn.calls[0][0]
     assert conn.calls[1][0].startswith("delete from public.products")
+
+
+def test_campaigns_and_promotions_are_registered_as_the_contract_says() -> None:
+    """spec 015 T037: the filters of http-api §4, and a company that is fixed."""
+    campaigns, promotions = DIMENSIONS["campaigns"], DIMENSIONS["promotions"]
+    period = {"granularity", "period_start"}
+    assert set(campaigns.filters) == {"company_id", "channel", "status"} | period
+    assert set(promotions.filters) == (
+        {"company_id", "campaign_id", "product_id"} | period
+    )
+    for dim in (campaigns, promotions):
+        assert dim.create_only == ("company_id",)
+        assert dim.analysis_only
+    assert [d.slug for d in DIMENSIONS.values() if d.analysis_only] == [
+        "campaigns",
+        "promotions",
+    ]
+
+
+@pytest.mark.parametrize("slug", ["campaigns", "promotions"])
+async def test_a_period_is_an_overlap_with_an_open_end(slug: str) -> None:
+    conn = _Conn()
+    window = object()
+    await repository_for(DIMENSIONS[slug], conn, TENANT).page(
+        {"period": window, "company_id": None}, after=None, limit=10
+    )
+    sql, args = conn.calls[0]
+    assert "daterange(starts_on, ends_on, '[]') && $2::daterange" in sql
+    assert args == (TENANT, window, 11)
+
+
+async def test_campaign_status_is_judged_on_the_tenants_own_day() -> None:
+    conn = _Conn()
+    await repository_for(DIMENSIONS["campaigns"], conn, TENANT).page(
+        {"status": "running", "channel": "TV"}, after=None, limit=10, approved_only=True
+    )
+    sql, args = conn.calls[0]
+    assert "app.tenant_today($1)" in sql
+    assert "current_date" not in sql
+    assert "public.v_approved_campaigns" in sql
+    assert args == (TENANT, "TV", "running", 11)
 
 
 def test_r2_registry_columns_and_request_keys() -> None:

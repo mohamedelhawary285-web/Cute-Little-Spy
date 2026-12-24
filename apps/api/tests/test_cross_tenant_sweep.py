@@ -73,7 +73,8 @@ ADMIN_DSN = os.environ.get(
 #: `POST /reviews/{dimension}/{id}/transition`.
 #: + 2 (spec 015 US12): the product price list and one product's history.
 #: + 2 (spec 015 US13): a company's branches and the picture upload.
-EXPECTED_OPERATIONS = 81
+#: + 10 (spec 015 US2): campaigns and promotions, five operations each.
+EXPECTED_OPERATIONS = 91
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]

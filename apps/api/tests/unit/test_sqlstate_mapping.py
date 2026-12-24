@@ -53,6 +53,7 @@ def test_region_errors_carry_their_reason() -> None:
     assert reason_for_sqlstate("P0007") == "depth_exceeded"
     assert map_sqlstate("42501") == "forbidden"
     assert map_sqlstate("P0020") == "validation_failed"
+    assert map_sqlstate("P0022") == "analysis_period_invalid"
 
 
 @pytest.mark.parametrize(

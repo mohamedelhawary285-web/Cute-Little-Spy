@@ -55,6 +55,11 @@ GET /analysis/dashboard/executive
 # 2.10 Market data - spec 004 (promoted 2026-12-17, T035): twelve resources
 # (the eleven dimensions + companies) x five operations. The review-lifecycle
 # routes of spec 005 stay `draft` -- see contracts/CHANGELOG.md.
+GET /campaigns
+POST /campaigns
+GET /campaigns/{id}
+PATCH /campaigns/{id}
+DELETE /campaigns/{id}
 GET /companies
 POST /companies
 GET /companies/{id}
@@ -95,6 +100,11 @@ POST /prices
 GET /prices/{price_id}
 PATCH /prices/{price_id}
 DELETE /prices/{price_id}
+GET /promotions
+POST /promotions
+GET /promotions/{id}
+PATCH /promotions/{id}
+DELETE /promotions/{id}
 GET /products
 POST /products
 GET /products/{id}

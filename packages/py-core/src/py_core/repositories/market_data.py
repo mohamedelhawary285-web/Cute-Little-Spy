@@ -74,7 +74,27 @@ _THROUGH_CATEGORY = (
     "product_id in (select p.id from public.products p"
     " where p.tenant_id = $1 and p.category_id = {})"
 )
+#: The record's days touch the period's (FR-018). A null end is an open range,
+#: so a record with no known end is in every period after its start.
+_IN_PERIOD = "daterange(starts_on, ends_on, '[]') && {}::daterange"
 _FILTERS: Mapping[str, Mapping[str, str]] = {
+    "campaigns": {
+        "company_id": "company_id = {}",
+        "channel": "channel = {}",
+        "period": _IN_PERIOD,
+        # On the tenant's own calendar day; the last day still counts.
+        "status": "case {}::text"
+        " when 'running' then starts_on <= app.tenant_today($1)"
+        " and (ends_on is null or ends_on >= app.tenant_today($1))"
+        " when 'upcoming' then starts_on > app.tenant_today($1)"
+        " when 'ended' then ends_on < app.tenant_today($1) end",
+    },
+    "promotions": {
+        "company_id": "company_id = {}",
+        "campaign_id": "campaign_id = {}",
+        "product_id": "product_id = {}",
+        "period": _IN_PERIOD,
+    },
     "products": {"company_id": "company_id = {}", "category_id": "category_id = {}"},
     "headcount": {
         "company_id": "company_id = {}",
@@ -132,6 +152,8 @@ _APPROVED_VIEWS: Mapping[str, str] = {
     "store_images": "v_approved_store_images",
     "locations": "v_approved_locations",
     "market_share": "v_approved_market_share",
+    "campaigns": "v_approved_campaigns",
+    "promotions": "v_approved_promotions",
 }
 
 #: `latest` with `approved_only`: the same newest-per-company pick, but among

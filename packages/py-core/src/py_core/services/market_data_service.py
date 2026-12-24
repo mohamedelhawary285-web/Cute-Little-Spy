@@ -1,4 +1,4 @@
-"""Create, edit and delete for companies and the eleven dimensions (spec 004 T032).
+"""Create, edit and delete for companies and the thirteen dimensions (spec 004 T032).
 
 **The database is the sole audit writer.** Each market-data table carries an
 audit trigger that records exactly one `audit_log` row per INSERT, UPDATE and

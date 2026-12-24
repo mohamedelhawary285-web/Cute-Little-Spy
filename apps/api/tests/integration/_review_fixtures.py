@@ -50,6 +50,8 @@ REVIEWABLE: dict[str, str] = {
     "headcount": "headcount",
     "locations": "locations",
     "store-images": "store_images",
+    "campaigns": "campaigns",
+    "promotions": "promotions",
 }
 
 #: The seven lifecycle states (data-model §7), for parametrising sweeps.

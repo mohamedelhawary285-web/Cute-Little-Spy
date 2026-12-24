@@ -33,8 +33,11 @@ __all__ = ["ROLES", "require_role"]
 ROLES = tuple(role.value for role in MemberRole)
 
 
-def require_role(*roles: str) -> Callable:
-    """Build a dependency admitting exactly `roles` and nothing else."""
+def require_role(*roles: str, refusal: str = "forbidden") -> Callable:
+    """Build a dependency admitting exactly `roles` and nothing else.
+
+    `refusal` is the problem a refused member gets: the analysis reads of spec
+    015 answer `role_not_permitted`, as `/analysis/*` does."""
     if not roles:
         raise ValueError(
             "require_role needs at least one role: an empty gate admits nobody"
@@ -56,7 +59,7 @@ def require_role(*roles: str) -> Callable:
         )
         if not ok:
             note_refusal(request, "role_refused", target_tenant=tenant.tenant_id)
-            raise problem(request, "forbidden")
+            raise problem(request, refusal)
         return tenant
 
     return _gate

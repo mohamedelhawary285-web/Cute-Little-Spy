@@ -18,6 +18,7 @@ import uuid
 
 import pytest
 from _market_data_fixtures import (
+    ANALYSIS_ONLY,
     PATHS,
     READ_ONLY,
     RESOURCES,
@@ -98,9 +99,13 @@ async def test_writer_roles_create_edit_and_delete(api, md_world, res, role) -> 
 
 @pytest.mark.parametrize("role", ROLES)
 @pytest.mark.parametrize("res", RESOURCES)
-async def test_every_role_may_read(api, md_world, res, role) -> None:
+async def test_every_role_may_read(api, md_world, problem_json, res, role) -> None:
     w, h = md_world, md_world["h"][role]
     row = await create(api, w, res)
+    if res in ANALYSIS_ONLY and role == "field_supervisor":  # spec 015 V30, D66
+        for url in (PATHS[res], f"{PATHS[res]}/{row['id']}"):
+            problem_json(await api.get(url, headers=h), 403, "role_not_permitted")
+        return
     if res != "fx-rates":  # data-model.md §2: fx_rates is exempt from the review
         await _approve(w, res, row["id"])  # gate and keeps P0009 (draft only)
 

@@ -75,6 +75,32 @@ export type BulkApproveResult = {
   "approved": number
 }
 
+export type Campaign = {
+  "channel": string
+  "company_id": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string | null
+  "description": string | null
+  "ends_on": string | null
+  "id": string
+  "method": string
+  "name": string
+  "objective": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "spend_estimate": string | null
+  "starts_on": string
+  "updated_at": string
+}
+
+export type CampaignPage = {
+  "items": Array<Campaign>
+  "next_cursor": string | null
+  "total"?: number | null
+}
+
 export type Company = {
   "archived_at": string | null
   "confidence": string | null
@@ -516,6 +542,35 @@ export type ProductPriceRow = {
   "product": PricedProduct
 }
 
+export type Promotion = {
+  "campaign_id": string | null
+  "company_id": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string | null
+  "ends_on": string | null
+  "id": string
+  "location_id": string | null
+  "mechanic": "discount" | "bundle" | "gift" | "other"
+  "method": string
+  "product_id": string | null
+  "region_id": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "starts_on": string
+  "title": string
+  "updated_at": string
+  "value": string | null
+  "value_kind": "percent" | "amount" | null
+}
+
+export type PromotionPage = {
+  "items": Array<Promotion>
+  "next_cursor": string | null
+  "total"?: number | null
+}
+
 export type QueueItem = {
   "confidence": string | null
   "created_at": string
@@ -737,6 +792,32 @@ export const branchListSchema = z.object({
 
 export const bulkApproveResultSchema = z.object({
   approved: z.number().int()
+})
+
+export const campaignSchema = z.object({
+  channel: z.string(),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.union([z.string(), z.null()]),
+  description: z.union([z.string(), z.null()]),
+  ends_on: z.union([z.string(), z.null()]),
+  id: z.string().uuid(),
+  method: z.string(),
+  name: z.string(),
+  objective: z.union([z.string(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  spend_estimate: z.union([z.string(), z.null()]),
+  starts_on: z.string(),
+  updated_at: z.string()
+})
+
+export const campaignPageSchema = z.object({
+  items: z.array(campaignSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const companySchema = z.object({
@@ -1182,6 +1263,35 @@ export const productPricePageSchema = z.object({
   total: z.number().int()
 })
 
+export const promotionSchema = z.object({
+  campaign_id: z.union([z.string().uuid(), z.null()]),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.union([z.string(), z.null()]),
+  ends_on: z.union([z.string(), z.null()]),
+  id: z.string().uuid(),
+  location_id: z.union([z.string().uuid(), z.null()]),
+  mechanic: z.enum(["discount", "bundle", "gift", "other"]),
+  method: z.string(),
+  product_id: z.union([z.string().uuid(), z.null()]),
+  region_id: z.union([z.string().uuid(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  starts_on: z.string(),
+  title: z.string(),
+  updated_at: z.string(),
+  value: z.union([z.string(), z.null()]),
+  value_kind: z.union([z.enum(["percent", "amount"]), z.null()])
+})
+
+export const promotionPageSchema = z.object({
+  items: z.array(promotionSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
+})
+
 export const queueItemSchema = z.object({
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
@@ -1368,6 +1478,28 @@ export interface Operations {
     response: AssignmentOut
     responseStatus: 201
   }
+  create_campaign_campaigns_post: {
+    method: 'POST'
+    path: '/campaigns'
+    contractStatus: 'stable'
+    body: {
+  "channel": string
+  "company_id": string
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "description"?: string | null
+  "ends_on"?: string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name": string
+  "objective"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "spend_estimate"?: number | string | null
+  "starts_on": string
+}
+    response: Campaign
+    responseStatus: 201
+  }
   create_company_companies_post: {
     method: 'POST'
     path: '/companies'
@@ -1535,6 +1667,31 @@ export interface Operations {
     response: Product
     responseStatus: 201
   }
+  create_promotion_promotions_post: {
+    method: 'POST'
+    path: '/promotions'
+    contractStatus: 'stable'
+    body: {
+  "campaign_id"?: string | null
+  "company_id": string
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "ends_on"?: string | null
+  "location_id"?: string | null
+  "mechanic": "discount" | "bundle" | "gift" | "other"
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id"?: string | null
+  "region_id"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "starts_on": string
+  "title": string
+  "value"?: number | string | null
+  "value_kind"?: "percent" | "amount" | null
+}
+    response: Promotion
+    responseStatus: 201
+  }
   create_region_regions_post: {
     method: 'POST'
     path: '/regions'
@@ -1577,6 +1734,19 @@ export interface Operations {
 }
     response: StoreImage
     responseStatus: 201
+  }
+  delete_campaign_campaigns__id__delete: {
+    method: 'DELETE'
+    path: '/campaigns/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "reason"?: string | null
+}
+    response: unknown
+    responseStatus: 204
   }
   delete_company_companies__id__delete: {
     method: 'DELETE'
@@ -1695,6 +1865,19 @@ export interface Operations {
     response: unknown
     responseStatus: 204
   }
+  delete_promotion_promotions__id__delete: {
+    method: 'DELETE'
+    path: '/promotions/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "reason"?: string | null
+}
+    response: unknown
+    responseStatus: 204
+  }
   delete_region_regions__id__delete: {
     method: 'DELETE'
     path: '/regions/{id}'
@@ -1774,6 +1957,23 @@ export interface Operations {
     "company_id": string
     }
     response: BranchList
+    responseStatus: 200
+  }
+  list_campaigns_campaigns_get: {
+    method: 'GET'
+    path: '/campaigns'
+    contractStatus: 'stable'
+    query: {
+    "approved_only"?: boolean
+    "channel"?: string | null
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "granularity"?: string | null
+    "limit"?: number
+    "period_start"?: string | null
+    "status"?: "running" | "upcoming" | "ended" | null
+    }
+    response: CampaignPage
     responseStatus: 200
   }
   list_companies_companies_get: {
@@ -1962,6 +2162,23 @@ export interface Operations {
     response: ProductPage
     responseStatus: 200
   }
+  list_promotions_promotions_get: {
+    method: 'GET'
+    path: '/promotions'
+    contractStatus: 'stable'
+    query: {
+    "approved_only"?: boolean
+    "campaign_id"?: string | null
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "granularity"?: string | null
+    "limit"?: number
+    "period_start"?: string | null
+    "product_id"?: string | null
+    }
+    response: PromotionPage
+    responseStatus: 200
+  }
   list_regions_regions_get: {
     method: 'GET'
     path: '/regions'
@@ -2049,6 +2266,16 @@ export interface Operations {
     "to"?: string | null
     }
     response: AuditLogPage
+    responseStatus: 200
+  }
+  read_campaign_campaigns__id__get: {
+    method: 'GET'
+    path: '/campaigns/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    response: Campaign
     responseStatus: 200
   }
   read_company_companies__id__get: {
@@ -2152,6 +2379,16 @@ export interface Operations {
     "id": string
     }
     response: Product
+    responseStatus: 200
+  }
+  read_promotion_promotions__id__get: {
+    method: 'GET'
+    path: '/promotions/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    response: Promotion
     responseStatus: 200
   }
   read_review_reviews__id__get: {
@@ -2272,6 +2509,31 @@ export interface Operations {
   "to_state": "draft" | "submitted" | "under_review" | "correction_requested" | "resubmitted" | "approved" | "rejected"
 }
     response: TransitionResult
+    responseStatus: 200
+  }
+  update_campaign_campaigns__id__patch: {
+    method: 'PATCH'
+    path: '/campaigns/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "channel"?: string
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "description"?: string | null
+  "ends_on"?: string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name"?: string
+  "objective"?: string | null
+  "reason"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "spend_estimate"?: number | string | null
+  "starts_on"?: string
+}
+    response: Campaign
     responseStatus: 200
   }
   update_company_companies__id__patch: {
@@ -2476,6 +2738,34 @@ export interface Operations {
     response: Product
     responseStatus: 200
   }
+  update_promotion_promotions__id__patch: {
+    method: 'PATCH'
+    path: '/promotions/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "campaign_id"?: string | null
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "ends_on"?: string | null
+  "location_id"?: string | null
+  "mechanic"?: "discount" | "bundle" | "gift" | "other"
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id"?: string | null
+  "reason"?: string | null
+  "region_id"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "starts_on"?: string
+  "title"?: string
+  "value"?: number | string | null
+  "value_kind"?: "percent" | "amount" | null
+}
+    response: Promotion
+    responseStatus: 200
+  }
   update_region_regions__id__patch: {
     method: 'PATCH'
     path: '/regions/{id}'
@@ -2559,7 +2849,7 @@ export interface Operations {
 export type OperationId = keyof Operations
 
 /** Operations whose request body the contract marks optional. */
-export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
+export type OptionalBodyOperations = 'delete_campaign_campaigns__id__delete' | 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_promotion_promotions__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
 
 /**
  * The request arguments of one operation, DERIVED from `Operations[K]` rather
@@ -2587,6 +2877,7 @@ export const operationPaths = {
   change_member_role_members__user_id__patch: {method: 'PATCH', path: '/members/{user_id}'},
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
   create_assignment_assignments_post: {method: 'POST', path: '/assignments'},
+  create_campaign_campaigns_post: {method: 'POST', path: '/campaigns'},
   create_company_companies_post: {method: 'POST', path: '/companies'},
   create_feature_features_post: {method: 'POST', path: '/features'},
   create_fx_rate_fx_rates_post: {method: 'POST', path: '/fx-rates'},
@@ -2597,9 +2888,11 @@ export const operationPaths = {
   create_messaging_messaging_post: {method: 'POST', path: '/messaging'},
   create_price_prices_post: {method: 'POST', path: '/prices'},
   create_product_products_post: {method: 'POST', path: '/products'},
+  create_promotion_promotions_post: {method: 'POST', path: '/promotions'},
   create_region_regions_post: {method: 'POST', path: '/regions'},
   create_review_reviews_post: {method: 'POST', path: '/reviews'},
   create_store_image_store_images_post: {method: 'POST', path: '/store-images'},
+  delete_campaign_campaigns__id__delete: {method: 'DELETE', path: '/campaigns/{id}'},
   delete_company_companies__id__delete: {method: 'DELETE', path: '/companies/{id}'},
   delete_feature_features__id__delete: {method: 'DELETE', path: '/features/{id}'},
   delete_fx_rate_fx_rates__id__delete: {method: 'DELETE', path: '/fx-rates/{id}'},
@@ -2609,6 +2902,7 @@ export const operationPaths = {
   delete_messaging_messaging__id__delete: {method: 'DELETE', path: '/messaging/{id}'},
   delete_price_prices__price_id__delete: {method: 'DELETE', path: '/prices/{price_id}'},
   delete_product_products__id__delete: {method: 'DELETE', path: '/products/{id}'},
+  delete_promotion_promotions__id__delete: {method: 'DELETE', path: '/promotions/{id}'},
   delete_region_regions__id__delete: {method: 'DELETE', path: '/regions/{id}'},
   delete_review_reviews__id__delete: {method: 'DELETE', path: '/reviews/{id}'},
   delete_store_image_store_images__id__delete: {method: 'DELETE', path: '/store-images/{id}'},
@@ -2616,6 +2910,7 @@ export const operationPaths = {
   healthz_healthz_get: {method: 'GET', path: '/healthz'},
   list_assignments_assignments_get: {method: 'GET', path: '/assignments'},
   list_branches_branches_get: {method: 'GET', path: '/branches'},
+  list_campaigns_campaigns_get: {method: 'GET', path: '/campaigns'},
   list_companies_companies_get: {method: 'GET', path: '/companies'},
   list_features_features_get: {method: 'GET', path: '/features'},
   list_fx_rates_fx_rates_get: {method: 'GET', path: '/fx-rates'},
@@ -2629,6 +2924,7 @@ export const operationPaths = {
   list_product_categories_product_categories_get: {method: 'GET', path: '/product-categories'},
   list_product_prices_product_prices_get: {method: 'GET', path: '/product-prices'},
   list_products_products_get: {method: 'GET', path: '/products'},
+  list_promotions_promotions_get: {method: 'GET', path: '/promotions'},
   list_regions_regions_get: {method: 'GET', path: '/regions'},
   list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
   list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
@@ -2636,6 +2932,7 @@ export const operationPaths = {
   password_reset_auth_password_reset_post: {method: 'POST', path: '/auth/password-reset'},
   product_price_history_products__id__price_history_get: {method: 'GET', path: '/products/{id}/price-history'},
   read_audit_log_audit_log_get: {method: 'GET', path: '/audit-log'},
+  read_campaign_campaigns__id__get: {method: 'GET', path: '/campaigns/{id}'},
   read_company_companies__id__get: {method: 'GET', path: '/companies/{id}'},
   read_feature_features__id__get: {method: 'GET', path: '/features/{id}'},
   read_fx_rate_fx_rates__id__get: {method: 'GET', path: '/fx-rates/{id}'},
@@ -2646,6 +2943,7 @@ export const operationPaths = {
   read_messaging_messaging__id__get: {method: 'GET', path: '/messaging/{id}'},
   read_price_prices__price_id__get: {method: 'GET', path: '/prices/{price_id}'},
   read_product_products__id__get: {method: 'GET', path: '/products/{id}'},
+  read_promotion_promotions__id__get: {method: 'GET', path: '/promotions/{id}'},
   read_review_reviews__id__get: {method: 'GET', path: '/reviews/{id}'},
   read_store_image_store_images__id__get: {method: 'GET', path: '/store-images/{id}'},
   read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
@@ -2658,6 +2956,7 @@ export const operationPaths = {
   sign_in_auth_sign_in_post: {method: 'POST', path: '/auth/sign-in'},
   transfer_ownership_members_transfer_ownership_post: {method: 'POST', path: '/members/transfer-ownership'},
   transition_record_route_reviews__dimension___id__transition_post: {method: 'POST', path: '/reviews/{dimension}/{id}/transition'},
+  update_campaign_campaigns__id__patch: {method: 'PATCH', path: '/campaigns/{id}'},
   update_company_companies__id__patch: {method: 'PATCH', path: '/companies/{id}'},
   update_feature_features__id__patch: {method: 'PATCH', path: '/features/{id}'},
   update_fx_rate_fx_rates__id__patch: {method: 'PATCH', path: '/fx-rates/{id}'},
@@ -2668,6 +2967,7 @@ export const operationPaths = {
   update_messaging_messaging__id__patch: {method: 'PATCH', path: '/messaging/{id}'},
   update_price_prices__price_id__patch: {method: 'PATCH', path: '/prices/{price_id}'},
   update_product_products__id__patch: {method: 'PATCH', path: '/products/{id}'},
+  update_promotion_promotions__id__patch: {method: 'PATCH', path: '/promotions/{id}'},
   update_region_regions__id__patch: {method: 'PATCH', path: '/regions/{id}'},
   update_review_reviews__id__patch: {method: 'PATCH', path: '/reviews/{id}'},
   update_store_image_store_images__id__patch: {method: 'PATCH', path: '/store-images/{id}'},

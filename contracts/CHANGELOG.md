@@ -4,6 +4,25 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-24 - campaigns and promotions (spec 015 US2, T038)
+
+- **Ten new operations, promoted to `stable` in the same change**, because
+  migration `0066`, its row-level security and their tests exist: `GET`, `POST`,
+  `GET /{id}`, `PATCH /{id}` and `DELETE /{id}` on `/campaigns` and
+  `/promotions`. Both are review dimensions like the others.
+- **Reads are for the analysis readers.** A Field Supervisor gets
+  `403 role_not_permitted` (D66).
+- `granularity` with `period_start` returns every record whose dates touch the
+  period. A record without an end date is in every period after its start. One
+  parameter without the other is a `422`.
+- `GET /campaigns?status=` takes `running`, `upcoming` or `ended`, judged on the
+  tenant's own calendar day. A campaign still runs on its last day.
+- The company of a campaign or promotion cannot be changed. A product, branch,
+  region or campaign that a promotion names cannot be deleted until the
+  promotion no longer names it (`409`).
+- **Corrected**: `GET /prices` with a `period_start` that does not begin the
+  period now answers `422 analysis_period_invalid`. It used to answer `500`.
+
 ## 2026-12-24 - branches and pictures (spec 015 US13, T111)
 
 - **Two new operations, promoted to `stable` in the same change**, because

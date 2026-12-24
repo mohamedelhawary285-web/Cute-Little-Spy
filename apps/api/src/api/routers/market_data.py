@@ -121,7 +121,11 @@ def _state_arg(state: str) -> str | None:
     return None if state == "any" else state
 
 
-@router.get("/prices", summary="List approved prices")
+@router.get(
+    "/prices",
+    summary="List approved prices",
+    openapi_extra={"x-problems": {"422": ["analysis_period_invalid"]}},
+)
 @contract("stable")
 async def list_prices(
     request: Request,

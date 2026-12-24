@@ -108,6 +108,9 @@ class Dimension:
     `server_managed` are columns that exist in the table and the response but
     that no client body may name: the database trigger or the service is their
     only writer (`products.category_id`, `market_share.category_id`).
+
+    `analysis_only` marks what a Field Supervisor may not read (D66): their
+    areas cannot be enforced on it yet, and its row-level security agrees.
     """
 
     slug: str
@@ -122,6 +125,7 @@ class Dimension:
     fx: bool = False
     request_only: tuple[str, ...] = ()
     server_managed: tuple[str, ...] = ()
+    analysis_only: bool = False
 
     def __post_init__(self) -> None:
         for name in (
@@ -164,6 +168,9 @@ class Dimension:
 
 
 _PRODUCT_CHILD_FILTERS = ("product_id", "company_id")
+#: One period, given as two parameters; the route turns them into the dates the
+#: repository's `period` filter takes.
+_PERIOD = ("granularity", "period_start")
 
 COMPANIES = Dimension(
     slug="companies",
@@ -298,6 +305,49 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 filters=("currency",),
                 decimals=("rate_to_base",),
                 fx=True,
+            ),
+            Dimension(
+                slug="campaigns",
+                table="campaigns",
+                entity="Campaign",
+                fields=(
+                    "company_id",
+                    "name",
+                    "channel",
+                    "objective",
+                    "starts_on",
+                    "ends_on",
+                    "spend_estimate",
+                    "currency",
+                    "description",
+                ),
+                create_only=("company_id",),
+                filters=("company_id", "channel", "status", *_PERIOD),
+                decimals=("spend_estimate",),
+                analysis_only=True,
+            ),
+            Dimension(
+                slug="promotions",
+                table="promotions",
+                entity="Promotion",
+                fields=(
+                    "company_id",
+                    "campaign_id",
+                    "product_id",
+                    "region_id",
+                    "location_id",
+                    "title",
+                    "mechanic",
+                    "value",
+                    "value_kind",
+                    "currency",
+                    "starts_on",
+                    "ends_on",
+                ),
+                create_only=("company_id",),
+                filters=("company_id", "campaign_id", "product_id", *_PERIOD),
+                decimals=("value",),
+                analysis_only=True,
             ),
         )
     }

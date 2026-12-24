@@ -6,7 +6,8 @@ which would shadow `/tenant`, `/healthz` and `/readyz` by router order and
 publish one useless operation (see `market_data.py`'s module docstring).
 
 * **Read = any member, write = Owner/Admin/Analyst** (http-api.md, FR-008),
-  through `require_role`. `require_scope` is not used, for the reason
+  through `require_role`. Campaigns and promotions are read by the analysis
+  readers only (spec 015 D66), so a Field Supervisor is refused. `require_scope` is not used, for the reason
   `market_data.py` records.
 * **Lists read the base tables under RLS**, newest first by `(created_at, id)`
   with spec 001 cursor pagination, and accept exactly the parent ids the T042
@@ -24,10 +25,12 @@ publish one useless operation (see `market_data.py`'s module docstring).
 
 import inspect
 import re
-from typing import Annotated, Any
+from datetime import date
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
+from py_core.domain.analysis import GRANULARITIES
 from py_core.domain.market_data import DIMENSIONS, Dimension
 from py_core.repositories.reviews import InvalidTransition, ReviewValidationFailed
 from py_core.services.market_data_service import MarketDataService
@@ -44,9 +47,14 @@ from api.schemas.patch_body import openapi_body, read_patch
 __all__ = ["READERS", "WRITERS", "register_crud", "router"]
 
 READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
+ANALYSIS_READERS = ("owner", "admin", "analyst", "viewer")
 WRITERS = ("owner", "admin", "analyst")
 
 Member = Annotated[TenantContext, Depends(require_role(*READERS))]
+AnalysisReader = Annotated[
+    TenantContext,
+    Depends(require_role(*ANALYSIS_READERS, refusal="role_not_permitted")),
+]
 Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
 ExpectedBase = Annotated[
     str | None,
@@ -70,6 +78,12 @@ _FILTER_TYPES: dict[str, Any] = {
     "name": Annotated[str | None, Query(max_length=200)],
     "overall": Annotated[bool | None, Query()],
     "latest": Annotated[bool | None, Query()],
+    # spec 015 US2 (contracts/http-api.md §4)
+    "campaign_id": Annotated[UUID | None, Query()],
+    "channel": Annotated[str | None, Query(max_length=100)],
+    "status": Annotated[Literal["running", "upcoming", "ended"] | None, Query()],
+    "granularity": Annotated[str | None, Query()],
+    "period_start": Annotated[date | None, Query()],
 }
 
 #: Boolean filters that are a predicate only when TRUE: `overall=false` must
@@ -98,6 +112,37 @@ def _values(dim: Dimension, body: Any) -> dict[str, Any]:
             None if body.lat is None else (body.lat, body.long)  # type: ignore[attr-defined]
         )
     return values
+
+
+async def _period(
+    request: Request, tenant: TenantContext, granularity: str | None, start: date | None
+) -> Any:
+    """The days of the named period, or None when no period is asked for.
+
+    Both parameters or neither: half a period would silently be no filter.
+    `app.analysis_period_bounds` decides what a period is, in the tenant's
+    timezone, and refuses a date that does not begin one (P0022)."""
+    if granularity is None and start is None:
+        return None
+    if granularity is None or start is None:
+        missing = "period_start" if start is None else "granularity"
+        raise problem(
+            request,
+            "validation_failed",
+            errors=[{"field": missing, "code": "required"}],
+        )
+    if granularity not in GRANULARITIES:
+        raise problem(request, "analysis_granularity_invalid")
+    return await request.state.db.fetchval(
+        "select daterange((lower(b.p) at time zone t.timezone)::date,"
+        " (upper(b.p) at time zone t.timezone)::date)"
+        " from public.tenants t, lateral (select app.analysis_period_bounds("
+        "t.id, $2::app.analysis_period_granularity, $3::date) as p) b"
+        " where t.id = $1",
+        tenant.tenant_id,
+        granularity,
+        start,
+    )
 
 
 def _expected(body: Any) -> str | None:
@@ -163,7 +208,13 @@ _ONE_SUBJECT = {
 #: A decimal sent as a string: plain or exponent notation, as `Decimal` parses
 #: it. The precision limits are stated per field in `_DECIMAL_LIMITS`.
 _DECIMAL_TEXT = r"^-?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?$"
+_OFFER_VALUE = (
+    "Above 0; at most 100 when `value_kind` is `percent`. "
+    "At most 4 decimal places and 18 digits in all; refused, never rounded."
+)
 _DECIMAL_LIMITS = {
+    "spend_estimate": "0 or more, at most 4 decimal places and 18 digits in all; "
+    "refused, never rounded.",
     "amount": "At most 4 decimal places and 18 digits in all; refused, never rounded.",
     "rate_to_base": "Positive; at most 38 digits in fixed-point form.",
     "value": "Between 0 and 1; at most 38 digits in fixed-point form.",
@@ -218,6 +269,13 @@ def _body_extra(dim: Dimension, model: Any, *, create: bool) -> dict[str, Any]:
         problems["422"].append("category_requires_company")
         # 0060's period-label trigger.
         problems["422"].append("period_label_invalid")
+    if dim.analysis_only:
+        # campaigns_dates_chk, promotions_dates_chk (FR-019).
+        problems["422"].append("date_range_invalid")
+    if dim.slug == "promotions":
+        properties["value"]["description"] = _OFFER_VALUE
+        # promotions_same_company_*: what it names is another company's.
+        problems["422"].append("company_mismatch")
     if dim.slug == "companies":
         # companies_own_unique_per_tenant, on create or kind -> own.
         problems["409"] = ["own_company_exists"]
@@ -301,10 +359,20 @@ def register_crud(
         return bodies
 
     if reads:
+        Reader = AnalysisReader if dim.analysis_only else Member
+        read_extra: dict[str, Any] = {}
+        if dim.analysis_only:
+            read_extra = {"x-problems": {"403": ["role_not_permitted"]}}
+        list_extra = dict(read_extra)
+        if "period_start" in dim.filters:
+            list_extra["x-problems"] = {
+                **read_extra.get("x-problems", {}),
+                "422": ["analysis_granularity_invalid", "analysis_period_invalid"],
+            }
 
         async def list_rows(
             request: Request,
-            tenant: Member,
+            tenant: Reader,  # type: ignore[valid-type]
             approved_only: Annotated[bool, Query()] = False,
             cursor: Cursor = None,
             limit: Limit = DEFAULT_LIMIT,
@@ -314,6 +382,13 @@ def register_crud(
             for flag in _FLAGS:
                 if flag in filters and not filters[flag]:
                     filters[flag] = None
+            if "period_start" in dim.filters:
+                filters["period"] = await _period(
+                    request,
+                    tenant,
+                    filters.pop("granularity"),
+                    filters.pop("period_start"),
+                )
             after = decode_cursor(request, cursor) if cursor is not None else None
             rows = await service(request, tenant).page(
                 dim, filters, after=after, limit=limit, approved_only=approved_only
@@ -342,10 +417,13 @@ def register_crud(
             "GET",
             response_model=models.page,
             summary=f"List {dim.slug}",
+            openapi_extra=list_extra or None,
         )
 
         async def read_row(
-            request: Request, tenant: Member, **kw: Any
+            request: Request,
+            tenant: Reader,  # type: ignore[valid-type]
+            **kw: Any,
         ) -> dict[str, Any]:
             row = await service(request, tenant).get(dim, kw[id_param])
             return (await present(row))[0]
@@ -358,6 +436,7 @@ def register_crud(
             "GET",
             response_model=models.out,
             summary=f"Read one of {dim.slug}",
+            openapi_extra=read_extra or None,
         )
 
     async def create_row(request: Request, tenant: Writer) -> dict[str, Any]:

@@ -347,12 +347,13 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
 }
 # Spec 004: every market-data operation (`md.operations()`), the four spec-010
 # reads (`GET /prices`, `/prices/{price_id}`, `/locations`,
-# `/locations/{location_id}`) included, refused with require_role's `forbidden`.
+# `/locations/{location_id}`) included, refused with require_role's `forbidden`;
+# the campaign and promotion reads (spec 015 §4) with `role_not_permitted`.
 for _op, (_area, _mop, _req) in md.matrix_requests().items():
     CELLS[_op] = (
         _area,
         _mop,
-        "forbidden",
+        "role_not_permitted" if _area == "analysis" else "forbidden",
         lambda w, r=_req: (r[0], r[1].format(**w), r[2]),
     )
 
