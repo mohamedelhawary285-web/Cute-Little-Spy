@@ -59,7 +59,8 @@ The review trail: one row per accepted transition (FR-007).
 ## 4. `record_history` (T005, migration `0029`)
 
 The version log for approved-record edits (FR-009) and the last-editor source for the
-self-approval ban (research R1).
+self-approval ban (research R1). Since migration `0062` (spec `015` T123) a trigger also writes a
+version, with the reason `Draft edit`, when a user edits a record that is not approved.
 
 | Column | Type | Rule |
 |---|---|---|

@@ -80,7 +80,7 @@ created_by, created_at, updated_at
 | Table | Purpose |
 |---|---|
 | `record_reviews` **NEW** | one row per state transition: entity_type, entity_id, from_state, to_state, actor_id, reason, created_at — the approval audit trail |
-| `record_history` | full row before/after for every data change, written by a generic trigger |
+| `record_history` | full row before and after for each edit a user makes to a reviewable record: a trigger writes draft edits (`0062`), and `app.edit_approved_record` writes approved ones |
 
 State changes go through `app.transition_record()`, which validates the transition, the actor's
 role and scope, and the no-self-approval rule. See `data-lifecycle.md`.
