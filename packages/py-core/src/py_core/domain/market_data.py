@@ -200,7 +200,14 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 slug="prices",
                 table="prices",
                 entity="Price",
-                fields=("product_id", "amount", "currency", "effective_from"),
+                fields=(
+                    "product_id",
+                    "amount",
+                    "currency",
+                    "effective_from",
+                    # Where it was seen (0063); the note is `source_locator`.
+                    "source_kind",
+                ),
                 create_only=("product_id",),
                 decimals=("amount",),
             ),

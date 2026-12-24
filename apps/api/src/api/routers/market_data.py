@@ -154,7 +154,8 @@ async def list_prices(
     The extra filters are the drill-through's (contracts/http-api.md §3):
     `product_id` and `category_id` narrow by the product,
     `uncategorised=true` keeps products with no category, `in_force_on`
-    keeps each product's LATEST price in force on that date and then
+    keeps each product's LATEST price in force on that date (of two with one
+    start date, the one recorded last, as `v_approved_price_steps`) and then
     `convertible=true` keeps only those with a usable rate -- so a newest
     price with no rate leaves its product absent, never an older one.
     `approved_only` is accepted on both surfaces and keeps only rows the
@@ -225,7 +226,8 @@ async def list_prices(
                                          where ap.tenant_id = $1)
                              and p2.id in (select ap.id from public.v_approved_products ap
                                             where ap.tenant_id = $1)))
-                  order by p2.id, pr2.effective_from desc, pr2.id))
+                  order by p2.id, pr2.effective_from desc,
+                           pr2.created_at desc, pr2.id desc))
            and ($10::boolean is not true or exists (
                  select 1 from public.fx_rates f
                   where f.tenant_id = pr.tenant_id and f.currency = pr.currency
@@ -279,7 +281,8 @@ async def list_prices(
                    join public.v_approved_products p2
                      on p2.tenant_id = ap2.tenant_id and p2.id = ap2.product_id
                   where ap2.tenant_id = $1 and ap2.effective_from <= $7
-                  order by p2.id, ap2.effective_from desc, ap2.id))
+                  order by p2.id, ap2.effective_from desc,
+                           ap2.created_at desc, ap2.id desc))
         """
         source = """from public.v_prices_base_currency bc
                     join public.v_approved_products p

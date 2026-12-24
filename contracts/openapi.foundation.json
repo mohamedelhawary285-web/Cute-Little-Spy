@@ -611,6 +611,36 @@
         "title": "ComparisonResponse",
         "type": "object"
       },
+      "CurrentPrice": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "currency",
+          "effective_from"
+        ],
+        "title": "CurrentPrice",
+        "type": "object"
+      },
       "DataFreshnessItem": {
         "additionalProperties": false,
         "description": "The freshness KPI (contract \u00a75): the oldest `as of` on the screen, and\nwhether any contributing figure is currently recomputing.",
@@ -2268,6 +2298,24 @@
         "title": "PresenceFigure",
         "type": "object"
       },
+      "PreviousPrice": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "title": "PreviousPrice",
+        "type": "object"
+      },
       "Price": {
         "properties": {
           "amount": {
@@ -2317,6 +2365,24 @@
             "title": "Review State",
             "type": "string"
           },
+          "source_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "store_visit",
+                  "website",
+                  "campaign",
+                  "flyer",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Kind"
+          },
           "source_locator": {
             "anyOf": [
               {
@@ -2351,6 +2417,7 @@
           "amount",
           "currency",
           "effective_from",
+          "source_kind",
           "review_state",
           "method",
           "confidence",
@@ -2428,6 +2495,199 @@
           "currency"
         ],
         "title": "PriceFigure",
+        "type": "object"
+      },
+      "PriceHistoryItem": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_current": {
+            "title": "Is Current",
+            "type": "boolean"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "store_visit",
+                  "website",
+                  "campaign",
+                  "flyer",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Kind"
+          },
+          "source_locator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Locator"
+          },
+          "upcoming": {
+            "title": "Upcoming",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "amount",
+          "currency",
+          "effective_from",
+          "previous",
+          "change",
+          "change_pct",
+          "source_kind",
+          "source_locator",
+          "is_current",
+          "upcoming"
+        ],
+        "title": "PriceHistoryItem",
+        "type": "object"
+      },
+      "PriceHistoryPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PriceHistoryItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "PriceHistoryPage",
+        "type": "object"
+      },
+      "PricedProduct": {
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "sku",
+          "category",
+          "category_id",
+          "review_state"
+        ],
+        "title": "PricedProduct",
         "type": "object"
       },
       "Problem": {
@@ -2660,6 +2920,102 @@
           "next_cursor"
         ],
         "title": "ProductPage",
+        "type": "object"
+      },
+      "ProductPricePage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductPriceRow"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "total"
+        ],
+        "title": "ProductPricePage",
+        "type": "object"
+      },
+      "ProductPriceRow": {
+        "properties": {
+          "awaiting_review": {
+            "title": "Awaiting Review",
+            "type": "boolean"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "change_pct": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Pct"
+          },
+          "current": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "product": {
+            "$ref": "#/components/schemas/PricedProduct"
+          }
+        },
+        "required": [
+          "product",
+          "current",
+          "previous",
+          "change",
+          "change_pct",
+          "awaiting_review"
+        ],
+        "title": "ProductPriceRow",
         "type": "object"
       },
       "QueueItem": {
@@ -10264,7 +10620,7 @@
     },
     "/prices": {
       "get": {
-        "description": "Approved, convertible prices -- the rows behind `figures.prices[id].records`.\n\nWith `review_state` (C18) this is the editing surface instead: the base\n`prices` table under RLS, every state the caller may see (`any`) or one,\nunder the SAME company/period/segment predicates, each row in the full\ncreate/edit shape.\n\n`limit` and `cursor` page the list (research R15, closing A30) while\n`total` stays the FULL matching count: a page is a window, never a smaller\nlist. The sort key is `(effective_from desc, id)`, so the cursor carries a\ndate and an id.\n\nThe extra filters are the drill-through's (contracts/http-api.md \u00a73):\n`product_id` and `category_id` narrow by the product,\n`uncategorised=true` keeps products with no category, `in_force_on`\nkeeps each product's LATEST price in force on that date and then\n`convertible=true` keeps only those with a usable rate -- so a newest\nprice with no rate leaves its product absent, never an older one.\n`approved_only` is accepted on both surfaces and keeps only rows the\napproved views expose: the price in `v_approved_prices` and its product in\n`v_approved_products`, both read under the caller's RLS (so a Viewer's\ncheck sees only what the Viewer may see); the approved surface is already\napproved.\n\nThe approved source is `v_prices_base_currency`, built FROM\n`v_approved_prices`, which drops an approved price having no FX rate at its\nown effective date -- deliberately, and it is what makes the identity with\nthe figure exact (unconvertible rows are reported separately). The\n`in_force_on` pick is made among `v_approved_prices` before that\nconversion, so an unconvertible latest price drops the product.",
+        "description": "Approved, convertible prices -- the rows behind `figures.prices[id].records`.\n\nWith `review_state` (C18) this is the editing surface instead: the base\n`prices` table under RLS, every state the caller may see (`any`) or one,\nunder the SAME company/period/segment predicates, each row in the full\ncreate/edit shape.\n\n`limit` and `cursor` page the list (research R15, closing A30) while\n`total` stays the FULL matching count: a page is a window, never a smaller\nlist. The sort key is `(effective_from desc, id)`, so the cursor carries a\ndate and an id.\n\nThe extra filters are the drill-through's (contracts/http-api.md \u00a73):\n`product_id` and `category_id` narrow by the product,\n`uncategorised=true` keeps products with no category, `in_force_on`\nkeeps each product's LATEST price in force on that date (of two with one\nstart date, the one recorded last, as `v_approved_price_steps`) and then\n`convertible=true` keeps only those with a usable rate -- so a newest\nprice with no rate leaves its product absent, never an older one.\n`approved_only` is accepted on both surfaces and keeps only rows the\napproved views expose: the price in `v_approved_prices` and its product in\n`v_approved_products`, both read under the caller's RLS (so a Viewer's\ncheck sees only what the Viewer may see); the approved surface is already\napproved.\n\nThe approved source is `v_prices_base_currency`, built FROM\n`v_approved_prices`, which drops an approved price having no FX rate at its\nown effective date -- deliberately, and it is what makes the identity with\nthe figure exact (unconvertible rows are reported separately). The\n`in_force_on` pick is made among `v_approved_prices` before that\nconversion, so an unconvertible latest price drops the product.",
         "operationId": "list_prices_prices_get",
         "parameters": [
           {
@@ -10572,6 +10928,24 @@
                     "format": "uuid",
                     "title": "Product Id",
                     "type": "string"
+                  },
+                  "source_kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "store_visit",
+                          "website",
+                          "campaign",
+                          "flyer",
+                          "other"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Source Kind"
                   },
                   "source_locator": {
                     "anyOf": [
@@ -10948,6 +11322,24 @@
                     ],
                     "title": "Reason"
                   },
+                  "source_kind": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "store_visit",
+                          "website",
+                          "campaign",
+                          "flyer",
+                          "other"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Source Kind"
+                  },
                   "source_locator": {
                     "anyOf": [
                       {
@@ -11146,6 +11538,147 @@
           }
         },
         "summary": "List product categories",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/product-prices": {
+      "get": {
+        "description": "One row per product, by name. `q` searches the name and the code.\n\n`total` is the full count under the same filters, on every page.",
+        "operationId": "list_product_prices_product_prices_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "pattern": "^[^\\x00]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "change",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "up",
+                    "down",
+                    "none"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Change"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": true,
+            "schema": {
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPricePage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List a company's products with their current price",
         "tags": [
           "market-data"
         ],
@@ -11852,6 +12385,91 @@
           }
         },
         "summary": "Edit one of products",
+        "tags": [
+          "market-data"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/products/{id}/price-history": {
+      "get": {
+        "description": "Every approved price with its change and where it was seen.\n\nA price that starts later is included, marked `upcoming`.",
+        "operationId": "product_price_history_products__id__price_history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+            "in": "header",
+            "name": "X-Tenant-Id",
+            "required": true,
+            "schema": {
+              "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
+              "title": "X-Tenant-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "List a product's approved prices, newest first",
         "tags": [
           "market-data"
         ],

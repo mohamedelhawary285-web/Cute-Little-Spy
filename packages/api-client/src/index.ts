@@ -106,6 +106,13 @@ export type ComparisonResponse = {
   "unconvertible_prices"?: number
 }
 
+export type CurrentPrice = {
+  "amount": string
+  "currency": string
+  "effective_from": string
+  "id": string
+}
+
 export type DataFreshnessItem = {
   "oldest_computed_at"?: string | null
   "recomputing"?: boolean
@@ -363,6 +370,11 @@ export type PresenceFigure = {
   "region_id"?: string | null
 }
 
+export type PreviousPrice = {
+  "amount": string
+  "currency": string
+}
+
 export type Price = {
   "amount": string
   "confidence": string | null
@@ -373,6 +385,7 @@ export type Price = {
   "method": string
   "product_id": string
   "review_state": string
+  "source_kind": "store_visit" | "website" | "campaign" | "flyer" | "other" | null
   "source_locator": string | null
   "source_upload_id": string | null
   "updated_at": string
@@ -386,6 +399,35 @@ export type PriceFigure = {
   "min"?: number | null
   "records"?: number
   "unconvertible"?: number
+}
+
+export type PriceHistoryItem = {
+  "amount": string
+  "change": string | null
+  "change_pct": string | null
+  "currency": string
+  "effective_from": string
+  "id": string
+  "is_current": boolean
+  "previous": PreviousPrice | null
+  "source_kind": "store_visit" | "website" | "campaign" | "flyer" | "other" | null
+  "source_locator": string | null
+  "upcoming": boolean
+}
+
+export type PriceHistoryPage = {
+  "items": Array<PriceHistoryItem>
+  "next_cursor": string | null
+  "total": number
+}
+
+export type PricedProduct = {
+  "category": string | null
+  "category_id": string | null
+  "id": string
+  "name": string
+  "review_state": string
+  "sku": string
 }
 
 export type Problem = {
@@ -426,6 +468,21 @@ export type ProductPage = {
   "items": Array<Product>
   "next_cursor": string | null
   "total"?: number | null
+}
+
+export type ProductPricePage = {
+  "items": Array<ProductPriceRow>
+  "next_cursor": string | null
+  "total": number
+}
+
+export type ProductPriceRow = {
+  "awaiting_review": boolean
+  "change": string | null
+  "change_pct": string | null
+  "current": CurrentPrice | null
+  "previous": PreviousPrice | null
+  "product": PricedProduct
 }
 
 export type QueueItem = {
@@ -695,6 +752,13 @@ export const comparisonResponseSchema = z.object({
   unconvertible_prices: z.number().int().optional()
 })
 
+export const currentPriceSchema = z.object({
+  amount: z.string(),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid()
+})
+
 export const dataFreshnessItemSchema = z.object({
   oldest_computed_at: z.union([z.string().datetime(), z.null()]).optional(),
   recomputing: z.boolean().optional()
@@ -948,6 +1012,11 @@ export const passwordResetRequestSchema = z.object({
   email: z.string()
 })
 
+export const previousPriceSchema = z.object({
+  amount: z.string(),
+  currency: z.string()
+})
+
 export const priceSchema = z.object({
   amount: z.string(),
   confidence: z.union([z.string(), z.null()]),
@@ -958,9 +1027,39 @@ export const priceSchema = z.object({
   method: z.string(),
   product_id: z.string().uuid(),
   review_state: z.string(),
+  source_kind: z.union([z.enum(["store_visit", "website", "campaign", "flyer", "other"]), z.null()]),
   source_locator: z.union([z.string(), z.null()]),
   source_upload_id: z.union([z.string().uuid(), z.null()]),
   updated_at: z.string()
+})
+
+export const priceHistoryItemSchema = z.object({
+  amount: z.string(),
+  change: z.union([z.string(), z.null()]),
+  change_pct: z.union([z.string(), z.null()]),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid(),
+  is_current: z.boolean(),
+  previous: z.union([previousPriceSchema, z.null()]),
+  source_kind: z.union([z.enum(["store_visit", "website", "campaign", "flyer", "other"]), z.null()]),
+  source_locator: z.union([z.string(), z.null()]),
+  upcoming: z.boolean()
+})
+
+export const priceHistoryPageSchema = z.object({
+  items: z.array(priceHistoryItemSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.number().int()
+})
+
+export const pricedProductSchema = z.object({
+  category: z.union([z.string(), z.null()]),
+  category_id: z.union([z.string().uuid(), z.null()]),
+  id: z.string().uuid(),
+  name: z.string(),
+  review_state: z.string(),
+  sku: z.string()
 })
 
 export const problemSchema = z.object({
@@ -1001,6 +1100,21 @@ export const productPageSchema = z.object({
   items: z.array(productSchema),
   next_cursor: z.union([z.string(), z.null()]),
   total: z.union([z.number().int(), z.null()]).optional()
+})
+
+export const productPriceRowSchema = z.object({
+  awaiting_review: z.boolean(),
+  change: z.union([z.string(), z.null()]),
+  change_pct: z.union([z.string(), z.null()]),
+  current: z.union([currentPriceSchema, z.null()]),
+  previous: z.union([previousPriceSchema, z.null()]),
+  product: pricedProductSchema
+})
+
+export const productPricePageSchema = z.object({
+  items: z.array(productPriceRowSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.number().int()
 })
 
 export const queueItemSchema = z.object({
@@ -1329,6 +1443,7 @@ export interface Operations {
   "effective_from": string
   "method"?: "manual" | "mapped" | "ai"
   "product_id": string
+  "source_kind"?: "store_visit" | "website" | "campaign" | "flyer" | "other" | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -1738,6 +1853,21 @@ export interface Operations {
     response: ProductCategoryPage
     responseStatus: 200
   }
+  list_product_prices_product_prices_get: {
+    method: 'GET'
+    path: '/product-prices'
+    contractStatus: 'stable'
+    query: {
+    "category_id"?: string | null
+    "change"?: "up" | "down" | "none" | null
+    "company_id": string
+    "cursor"?: string | null
+    "limit"?: number
+    "q"?: string | null
+    }
+    response: ProductPricePage
+    responseStatus: 200
+  }
   list_products_products_get: {
     method: 'GET'
     path: '/products'
@@ -1808,6 +1938,20 @@ export interface Operations {
     body: PasswordResetRequest
     response: unknown
     responseStatus: 204
+  }
+  product_price_history_products__id__price_history_get: {
+    method: 'GET'
+    path: '/products/{id}/price-history'
+    contractStatus: 'stable'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    pathParams: {
+    "id": string
+    }
+    response: PriceHistoryPage
+    responseStatus: 200
   }
   read_audit_log_audit_log_get: {
     method: 'GET'
@@ -2224,6 +2368,7 @@ export interface Operations {
   "effective_from"?: string
   "method"?: "manual" | "mapped" | "ai"
   "reason"?: string | null
+  "source_kind"?: "store_visit" | "website" | "campaign" | "flyer" | "other" | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2391,12 +2536,14 @@ export const operationPaths = {
   list_messaging_messaging_get: {method: 'GET', path: '/messaging'},
   list_prices_prices_get: {method: 'GET', path: '/prices'},
   list_product_categories_product_categories_get: {method: 'GET', path: '/product-categories'},
+  list_product_prices_product_prices_get: {method: 'GET', path: '/product-prices'},
   list_products_products_get: {method: 'GET', path: '/products'},
   list_regions_regions_get: {method: 'GET', path: '/regions'},
   list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
   list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
   magic_link_auth_magic_link_post: {method: 'POST', path: '/auth/magic-link'},
   password_reset_auth_password_reset_post: {method: 'POST', path: '/auth/password-reset'},
+  product_price_history_products__id__price_history_get: {method: 'GET', path: '/products/{id}/price-history'},
   read_audit_log_audit_log_get: {method: 'GET', path: '/audit-log'},
   read_company_companies__id__get: {method: 'GET', path: '/companies/{id}'},
   read_feature_features__id__get: {method: 'GET', path: '/features/{id}'},

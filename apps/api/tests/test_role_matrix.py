@@ -318,6 +318,19 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         "forbidden",
         lambda w: ("GET", "/product-categories", None),
     ),
+    # spec 015 US12: products with their prices -- every member too.
+    "GET /product-prices": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", f"/product-prices?company_id={w['unknown']}", None),
+    ),
+    "GET /products/{id}/price-history": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", f"/products/{w['unknown']}/price-history", None),
+    ),
 }
 # Spec 004: every market-data operation (`md.operations()`), the four spec-010
 # reads (`GET /prices`, `/prices/{price_id}`, `/locations`,

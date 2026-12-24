@@ -51,6 +51,7 @@ from py_core.domain.market_data import (
 from api.pagination import iso_z
 from api.problems import problem
 from api.schemas.patch_body import _bounded_body, _code
+from api.schemas.product_prices import PriceSourceKind
 
 __all__ = ["MODELS", "DeleteReason", "DimensionModels", "out", "read_body"]
 
@@ -124,6 +125,7 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "amount": (Money, "req"),
         "currency": (Currency, "req"),
         "effective_from": (date, "req"),
+        "source_kind": (PriceSourceKind, "null"),
     },
     "market-share": {
         "value": (Share, "req"),

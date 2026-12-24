@@ -4,6 +4,23 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-24 - products and prices (spec 015 US12, T099)
+
+- **Two new operations, promoted to `stable` in the same change**, because
+  migration `0063`, its row-level security and their tests exist:
+  - `GET /product-prices`: a company's products, each with its current price,
+    the one before it, the change and `awaiting_review`.
+  - `GET /products/{id}/price-history`: a product's approved prices, newest
+    first, each with its change and where it was seen.
+- **Additive field**: `prices` accepts and returns `source_kind`
+  (`store_visit`, `website`, `campaign`, `flyer`, `other`, or null).
+- **Changed tie rule**: when a product has two prices with one start date,
+  `GET /prices?in_force_on=` now picks the one recorded last. It used to pick
+  the lower id, which was arbitrary. All three reads now agree.
+- `POST /reviews/{dimension}/{id}/transition` **stays `draft`** for the reasons
+  given on its entry below. The product pages call it for one step only,
+  `draft` to `submitted`, which neither open point concerns.
+
 ## 2026-12-24 - revenue removed from the API (T122)
 
 - **Five `stable` operations removed**: `GET` and `POST /revenue`, and `GET`,

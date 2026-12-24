@@ -149,6 +149,7 @@ def create_app() -> FastAPI:
         market_data,
         me,
         members,
+        products,
         records,
         regions,
         reviews,
@@ -178,6 +179,8 @@ def create_app() -> FastAPI:
     # spec 015: the category read surface. A concrete path, like the
     # dimensions above, so it shadows nothing.
     app.include_router(categories.router)
+    # spec 015 US12: /product-prices and /products/{id}/price-history.
+    app.include_router(products.router)
     # spec 004 writes, and the nine other dimensions' reads: concrete paths
     # too, one per dimension. /prices and /locations writes are registered
     # here while their GETs stay in market_data above -- one handler per

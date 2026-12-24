@@ -1,7 +1,7 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 78 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 79 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
@@ -69,7 +69,8 @@ ADMIN_DSN = os.environ.get(
 #: merge, `create_app()` has only 22 and this test fails by design.
 #: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
 #: `POST /reviews/{dimension}/{id}/transition`.
-EXPECTED_OPERATIONS = 77
+#: + 2 (spec 015 US12): the product price list and one product's history.
+EXPECTED_OPERATIONS = 79
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -190,6 +191,12 @@ PROBES: dict[str, Probe] = {
     "GET /locations/{location_id}": Probe(ids=(_r("GET", "/locations/{location}"),)),
     # spec 015: a read of the tenant's in-use product categories.
     "GET /product-categories": Probe(plain=_r("GET", "/product-categories")),
+    "GET /product-prices": Probe(
+        ids=(_r("GET", "/product-prices?company_id={company}"),)
+    ),
+    "GET /products/{id}/price-history": Probe(
+        ids=(_r("GET", "/products/{product}/price-history"),)
+    ),
     # Region is probed on the dashboard: /analysis/comparison refuses an
     # empty competitor set (422) before it ever looks at the region, so a
     # region probe there would test the competitor gate instead.

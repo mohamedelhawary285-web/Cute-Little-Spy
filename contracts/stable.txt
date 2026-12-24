@@ -113,3 +113,7 @@ DELETE /store-images/{id}
 
 # 2.11 Product categories - spec 015 (promoted 2026-12-23, T020)
 GET /product-categories
+
+# 2.12 Products and prices - spec 015 US12 (promoted 2026-12-24, T099)
+GET /product-prices
+GET /products/{id}/price-history
