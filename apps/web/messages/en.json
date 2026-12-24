@@ -20,7 +20,8 @@
     "otherLanguage": "العربية",
     "tabs": {
       "products": "Products and prices",
-      "branches": "Branches"
+      "branches": "Branches",
+      "campaigns": "Campaigns"
     }
   },
   "States": {
@@ -275,7 +276,9 @@
       "noPictures": "Choose at least one picture.",
       "describe": "Say what each picture shows, then save again.",
       "picturesLeft": "The pictures above were not added. Any others were.",
-      "branchPicturesLeft": "The branch is saved, but the pictures above were not added."
+      "branchPicturesLeft": "The branch is saved, but the pictures above were not added.",
+      "campaignInUse": "This campaign still has offers. Remove them or move them to another campaign first.",
+      "offerNamesIt": "An offer names this, so it cannot be removed. Change or remove the offer first."
     },
     "page": {
       "signedOut": "You are signed out",
@@ -338,6 +341,34 @@
       "taken_on": {
         "required": "This is needed.",
         "invalid": "The day cannot be in the future."
+      },
+      "title": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 200 characters."
+      },
+      "channel": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 100 characters."
+      },
+      "starts_on": {
+        "required": "Choose the first day."
+      },
+      "ends_on": {
+        "invalid": "Choose the last day, or leave it empty.",
+        "before": "The last day, {end}, is before the first day, {start}."
+      },
+      "spend_estimate": {
+        "required": "This is needed.",
+        "invalid": "Enter an amount such as 25000, with at most four decimals."
+      },
+      "mechanic": {
+        "required": "This is needed.",
+        "invalid": "This is needed."
+      },
+      "value": {
+        "required": "This is needed.",
+        "invalid": "Enter a number above 0, with at most four decimals.",
+        "percent": "A percentage is at most 100."
       }
     },
     "map": {
@@ -436,6 +467,116 @@
       "removeTitle": "Remove this picture?",
       "removeText": "The file is deleted for everyone. You cannot undo this.",
       "remove": "Remove picture"
+    },
+    "status": {
+      "running": "Running now",
+      "upcoming": "Coming up",
+      "ended": "Ended"
+    },
+    "dates": {
+      "start": "First day",
+      "end": "Last day",
+      "endHint": "Leave it empty if there is no known end.",
+      "sinceOpen": "Since {day}, no known end",
+      "fromOpen": "From {day}, no known end"
+    },
+    "campaign": {
+      "add": "Add campaign",
+      "edit": "Edit campaign",
+      "save": "Save campaign",
+      "name": "Campaign name",
+      "channel": "Channel",
+      "channelHint": "Where it runs, such as social media, outdoor or in store.",
+      "spend": "Estimated spend",
+      "objective": "What it is for",
+      "description": "Description",
+      "saved": "Campaign saved. It is awaiting review.",
+      "savedNotSent": "Campaign saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this campaign?",
+      "removeText": "You cannot undo this. Its offers have to be removed or moved first.",
+      "remove": "Remove campaign"
+    },
+    "offer": {
+      "add": "Add offer",
+      "addTo": "to {campaign}",
+      "edit": "Edit offer",
+      "save": "Save offer",
+      "title": "Offer",
+      "titleHint": "In a few words, such as “Buy 2, get 1 free”.",
+      "mechanic": "Kind of offer",
+      "mechanics": {
+        "discount": "Discount",
+        "bundle": "Bundle",
+        "gift": "Gift",
+        "other": "Other"
+      },
+      "saving": "Saving",
+      "kinds": {
+        "none": "Not a number",
+        "percent": "A percentage",
+        "amount": "An amount"
+      },
+      "percent": "Percent off",
+      "amount": "Amount off",
+      "product": "Product",
+      "noProduct": "No single product",
+      "campaign": "Part of campaign",
+      "noCampaign": "No campaign",
+      "area": "Where",
+      "everywhere": "Everywhere",
+      "inRegion": "Region: {name}",
+      "inBranch": "Branch: {name}",
+      "notListed": "The one chosen before",
+      "percentOff": "{value}% off",
+      "amountOff": "<money></money> off",
+      "on": "on <product></product>",
+      "partOf": "Part of <campaign></campaign>",
+      "onlyIn": "Only in {place}",
+      "onlySome": "Only in some places",
+      "saved": "Offer saved. It is awaiting review.",
+      "savedNotSent": "Offer saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this offer?",
+      "removeText": "You cannot undo this.",
+      "remove": "Remove offer"
+    },
+    "campaigns": {
+      "title": "{count, plural, =0 {<name>{company}</name> is running no campaigns} one {<name>{company}</name> is running # campaign} other {<name>{company}</name> is running # campaigns}}",
+      "next": "{count, plural, one {One more starts on {day}.} other {# more are coming up, the next on {day}.}}",
+      "waiting": "{count, plural, one {# is not approved yet and is not counted.} other {# are not approved yet and are not counted.}}",
+      "status": "Status",
+      "anyStatus": "All",
+      "channel": "Channel",
+      "anyChannel": "All channels",
+      "period": "Period",
+      "always": "All dates",
+      "months": "Months",
+      "years": "Years",
+      "today": "Today, {day}",
+      "table": "Campaigns",
+      "columns": {
+        "name": "Campaign",
+        "status": "Status",
+        "dates": "Dates",
+        "offers": "Offers"
+      },
+      "spent": "Estimated spend: <money></money>",
+      "noOffers": "No offers recorded",
+      "hiddenOffers": "Its offers do not match these choices",
+      "other": "Other offers",
+      "otherText": "Offers without a campaign, or whose campaign is not in the list above.",
+      "empty": "No campaigns yet",
+      "emptyEditor": "Add the first campaign, or an offer that has none.",
+      "emptyReader": "They appear here once someone adds them and they are approved.",
+      "noMatch": "Nothing ran in this view",
+      "noMatchText": "Choose other dates, or show every campaign.",
+      "showAll": "Show every campaign",
+      "onProduct": "Campaigns and offers",
+      "onProductText": "Those of {company} since the first price here, latest first.",
+      "offersHere": "Offer on this product",
+      "noneHere": "None on this product",
+      "noneOnProduct": "No campaign has run since the first price here.",
+      "all": "All campaigns of {company}",
+      "show": "Show"
     }
   }
 }

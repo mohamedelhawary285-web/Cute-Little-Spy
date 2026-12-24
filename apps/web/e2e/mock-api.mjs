@@ -1,6 +1,7 @@
 import http from 'node:http'
 
 import { answerBranches, servePublic } from './mock-branches.mjs'
+import { answerCampaigns } from './mock-campaigns.mjs'
 import { answerRecords } from './mock-records.mjs'
 
 const PORT = 4010
@@ -275,6 +276,7 @@ const server = http.createServer(async (req, res) => {
       ? JSON.parse(raw)
       : {}
   const answer =
+    answerCampaigns(req.method, url, tenant, body) ??
     (await answerBranches(req.method, url, tenant, body)) ??
     answerRecords(req.method, url, tenant, body)
   if (answer) {

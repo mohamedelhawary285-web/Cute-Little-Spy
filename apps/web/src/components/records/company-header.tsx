@@ -5,14 +5,22 @@ import { useTranslations } from 'next-intl'
 import { currentFor } from '@/components/shell/app-nav'
 import { Icon } from '@/components/ui/icon'
 import { Link, usePathname } from '@/i18n/navigation'
-import { COMPANY_TABS, companyHref, type Company } from '@/lib/records/types'
+import { companyHref, tabsFor, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
 
 /**
  * The company's name with a switch to another one, and its pages as tabs
  * (T100). Shown where the side rail, which has both, does not fit.
  */
-export function CompanyHeader({ company, companies }: { company: Company; companies: Company[] }) {
+export function CompanyHeader({
+  company,
+  companies,
+  canAnalyse
+}: {
+  company: Company
+  companies: Company[]
+  canAnalyse: boolean
+}) {
   const t = useTranslations('Shell')
   const path = usePathname()
   const others = companies.filter((c) => c.id !== company.id)
@@ -43,7 +51,7 @@ export function CompanyHeader({ company, companies }: { company: Company; compan
       )}
       <nav aria-label={company.name}>
         <ul className="flex flex-wrap gap-2">
-          {COMPANY_TABS.map((tab) => {
+          {tabsFor(canAnalyse).map((tab) => {
             const current = currentFor(path, companyHref(company.id, tab))
             return (
               <li key={tab}>

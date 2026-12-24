@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { setRequestLocale } from 'next-intl/server'
 
 import { CompanyHeader } from '@/components/records/company-header'
-import { getApi, getCompanies, getCompany } from '@/lib/records/server'
+import { getAccess, getApi, getCompanies, getCompany } from '@/lib/records/server'
 import { UUID } from '@/lib/records/types'
 
 /** The pages of one company share its header. */
@@ -24,9 +24,10 @@ export default async function CompanyLayout({
   }
   if (!company) notFound()
 
+  const [companies, access] = await Promise.all([getCompanies(), getAccess()])
   return (
     <>
-      <CompanyHeader company={company} companies={await getCompanies()} />
+      <CompanyHeader company={company} companies={companies} canAnalyse={access.canAnalyse} />
       {children}
     </>
   )

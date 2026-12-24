@@ -14,7 +14,7 @@ export function RemoveForm({
   approved,
   companyId
 }: {
-  kind: 'price' | 'product' | 'branch' | 'picture'
+  kind: 'price' | 'product' | 'branch' | 'picture' | 'campaign' | 'offer'
   id: string
   /** The record in words, so the button says what it removes. */
   what: string

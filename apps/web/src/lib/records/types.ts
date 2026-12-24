@@ -14,8 +14,19 @@ export type Company = { id: string; name: string; isOwn: boolean }
 export const SOURCE_KINDS = ['store_visit', 'website', 'campaign', 'flyer', 'other'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 
-/** The pages a company has. Campaigns join with their story. */
-export const COMPANY_TABS = ['products', 'branches'] as const
+/** The pages a company has. */
+export const COMPANY_TABS = ['products', 'branches', 'campaigns'] as const
+/** Those a Field Supervisor may not open, and so does not see (D66). */
+export const tabsFor = (canAnalyse: boolean) =>
+  COMPANY_TABS.filter((tab) => canAnalyse || tab !== 'campaigns')
+
+/** Offered in a form; the customer's own and the record's own are added. */
+export const CURRENCIES = ['SAR', 'AED', 'BHD', 'EGP', 'EUR', 'KWD', 'OMR', 'QAR', 'USD']
+
+export const MECHANICS = ['discount', 'bundle', 'gift', 'other'] as const
+export type Mechanic = (typeof MECHANICS)[number]
+/** Something a form can point to. */
+export type Choice = { id: string; name: string }
 
 export const companyHref = (id: string, tab: (typeof COMPANY_TABS)[number] = 'products') =>
   `/app/competitors/${id}/${tab}`

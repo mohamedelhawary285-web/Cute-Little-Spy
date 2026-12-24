@@ -2,7 +2,8 @@ import 'server-only'
 
 import type { ApiClient } from '@/lib/api/client'
 
-export type Dimension = 'prices' | 'products' | 'locations' | 'store-images'
+export type Dimension =
+  'prices' | 'products' | 'locations' | 'store-images' | 'campaigns' | 'promotions'
 export type Saved = { id: string; review_state: string }
 
 /**

@@ -109,7 +109,7 @@ export function FormDialog({
           ref={dialog}
           aria-labelledby={titleId}
           onClose={() => setOpen(false)}
-          className="m-auto w-96 rounded-md border border-input bg-card p-5 text-start text-base font-normal whitespace-normal text-foreground backdrop:bg-background/80"
+          className="m-auto max-h-dvh w-96 overflow-y-auto rounded-md border border-input bg-card p-5 text-start text-base font-normal whitespace-normal text-foreground backdrop:bg-background/80"
         >
           <form onSubmit={send} noValidate className="flex flex-col gap-4">
             <div>
@@ -154,6 +154,7 @@ export function Field({
   hint,
   optional,
   options,
+  multiline,
   ...rest
 }: {
   name: string
@@ -163,6 +164,9 @@ export function Field({
   optional?: boolean
   /** Turns the field into a list of choices. */
   options?: ReadonlyArray<{ value: string; label: string }>
+  /** For a text of several lines. */
+  multiline?: boolean
+  onChange?: (event: { target: { value: string } }) => void
   defaultValue?: string
   max?: string
   type?: 'text' | 'date'
@@ -191,13 +195,22 @@ export function Field({
         ) : null}
       </label>
       {options ? (
-        <select {...control} defaultValue={rest.defaultValue}>
+        <select {...control} defaultValue={rest.defaultValue} onChange={rest.onChange}>
           {options.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
+      ) : multiline ? (
+        <textarea
+          {...control}
+          rows={3}
+          dir="auto"
+          maxLength={rest.maxLength}
+          defaultValue={rest.defaultValue}
+          className={`${CONTROL} py-2`}
+        />
       ) : (
         <input {...control} autoComplete="off" {...rest} />
       )}

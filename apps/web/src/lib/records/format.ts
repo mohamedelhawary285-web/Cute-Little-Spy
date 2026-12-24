@@ -34,6 +34,41 @@ export function formatDay(locale: string, day: string): string {
   }).format(new Date(`${day}T00:00:00Z`))
 }
 
+/** From one day to another, saying a shared month or year once. */
+export function formatSpan(locale: string, from: string, to: string): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
+}
+
+/** From one month to another, as the choice of a period says it. */
+export function formatMonths(locale: string, from: string, to: string): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))
+}
+
+/** A mark on the time line: a day and month, a month, or a month with its year. */
+export function formatTick(locale: string, day: string, unit: 'day' | 'month' | 'year'): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    month: 'short',
+    ...(unit === 'day' ? { day: 'numeric' } : {}),
+    ...(unit === 'year' ? { year: 'numeric' } : {}),
+    timeZone: 'UTC'
+  }).format(new Date(`${day}T00:00:00Z`))
+}
+
+/** A percentage of an offer, without the zeros the API stores. */
+export const formatNumber = (locale: string, value: string) =>
+  new Intl.NumberFormat(tag(locale), { maximumFractionDigits: 4 }).format(
+    value as Intl.StringNumericLiteral
+  )
+
 /** A distance on the ground: metres below 100, then kilometres. */
 export function formatDistance(locale: string, metres: number): string {
   const near = metres < 100

@@ -5,12 +5,9 @@ import { useLocale, useTranslations } from 'next-intl'
 import { Icon } from '@/components/ui/icon'
 import { savePrice } from '@/lib/records/actions'
 import { formatAmount } from '@/lib/records/format'
-import { SOURCE_KINDS, type SourceKind } from '@/lib/records/types'
+import { CURRENCIES, SOURCE_KINDS, type SourceKind } from '@/lib/records/types'
 
 import { Field, FormDialog } from './form-dialog'
-
-/** Offered in the list; the customer's own and the price's own are added. */
-const CURRENCIES = ['SAR', 'AED', 'BHD', 'EGP', 'EUR', 'KWD', 'OMR', 'QAR', 'USD']
 
 export type EditablePrice = {
   id: string

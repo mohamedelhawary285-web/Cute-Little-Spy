@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const routes = [
+const routes: { name: string; path: string; query?: string }[] = [
   { name: 'dashboard', path: '/app' },
   { name: 'comparison', path: '/app/comparison' },
   { name: 'products', path: '/app/competitors/22222222-2222-2222-2222-222222222222/products' },
@@ -8,7 +8,12 @@ const routes = [
     name: 'product',
     path: '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001'
   },
-  { name: 'branches', path: '/app/competitors/22222222-2222-2222-2222-222222222222/branches' }
+  { name: 'branches', path: '/app/competitors/22222222-2222-2222-2222-222222222222/branches' },
+  {
+    name: 'campaigns',
+    path: '/app/competitors/22222222-2222-2222-2222-222222222222/campaigns',
+    query: '&period=all'
+  }
 ]
 
 const themes = ['dark', 'light'] as const
@@ -61,6 +66,13 @@ const ENGLISH_UI = [
   'Add pictures',
   'Set location',
   'Our branches',
+  'Add campaign',
+  'Add offer',
+  'Running now',
+  'Coming up',
+  'Ended',
+  'no known end',
+  'All channels',
   'latest',
   'since'
 ]
@@ -205,7 +217,9 @@ for (const route of routes) {
       // Explicit period: the screen defaults to the current month, so without
       // this the baseline's period text (and the select) would change on the
       // first of every month.
-      await page.goto(`/${locale}${route.path}?granularity=month&period_start=2026-12-01`)
+      await page.goto(
+        `/${locale}${route.path}?granularity=month&period_start=2026-12-01${route.query ?? ''}`
+      )
 
       await settleForCapture(page)
 
@@ -234,9 +248,15 @@ for (const route of routes) {
         animations: 'disabled',
         // The price history is drawn on to today, so its picture changes daily.
         // products.spec.ts checks what it shows.
+        // The time line of campaigns and the periods offered move with today too;
+        // campaigns.spec.ts checks them.
         // The picture tool shrinks the window for a moment and the map follows,
         // so what it shows is checked in branches.spec.ts.
-        mask: [page.locator('figure.price-history'), page.locator('[data-map]')],
+        mask: [
+          page.locator('figure.price-history'),
+          page.locator('[data-map]'),
+          page.locator('[data-timeline]')
+        ],
         maxDiffPixelRatio: 0.02,
         // Headroom, not a retry in disguise. e2e/global-setup.ts removes the
         // cold compile that caused this to flake, but these are FULL-PAGE

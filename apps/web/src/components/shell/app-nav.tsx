@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '@/components/ui/icon'
 import { Link, usePathname } from '@/i18n/navigation'
-import { COMPANY_TABS, companyHref, type Company } from '@/lib/records/types'
+import { companyHref, tabsFor, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
 
 /** `page` on the page itself, `true` on a page below it. */
@@ -47,9 +47,12 @@ function Item({
  */
 export function AppNav({
   companies,
+  canAnalyse,
   logo
 }: {
   companies: Company[]
+  /** False for a Field Supervisor, who has no campaigns page (D66). */
+  canAnalyse: boolean
   /** Drawn by the server layout, so the logo sends no script (ui-contract §5). */
   logo: { phone: ReactNode; rail: ReactNode }
 }) {
@@ -82,7 +85,7 @@ export function AppNav({
         </Link>
         {open ? (
           <ul>
-            {COMPANY_TABS.map((tab) => (
+            {tabsFor(canAnalyse).map((tab) => (
               <li key={tab}>
                 <Item
                   href={companyHref(c.id, tab)}

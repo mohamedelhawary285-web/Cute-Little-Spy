@@ -1,8 +1,11 @@
 import 'server-only'
 
 import type {
+  Campaign,
   CompanyPage,
   Location,
+  Product,
+  Promotion,
   RegionPage,
   StoreImage,
   StoreImagePage
@@ -13,7 +16,7 @@ import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { getServerApiContext } from '@/lib/auth/server'
 
-import type { Company, Region } from './types'
+import type { Choice, Company, Region } from './types'
 
 /** The API as the signed-in user, or null when nobody is signed in. */
 export const getApi = cache(async () => {
@@ -34,6 +37,8 @@ export type Access = {
   canEdit: boolean
   /** Owner or Admin: may remove an approved record. */
   canRemoveApproved: boolean
+  /** Everyone but a Field Supervisor: may read campaigns and offers (D66). */
+  canAnalyse: boolean
 }
 
 /**
@@ -53,7 +58,8 @@ export const getAccess = cache(async (): Promise<Access> => {
   }
   return {
     canEdit: role === 'owner' || role === 'admin' || role === 'analyst',
-    canRemoveApproved: role === 'owner' || role === 'admin'
+    canRemoveApproved: role === 'owner' || role === 'admin',
+    canAnalyse: ['owner', 'admin', 'analyst', 'viewer'].includes(role as string)
   }
 })
 
@@ -161,6 +167,57 @@ export async function getBranchRegions(companyId: string): Promise<Record<string
   } catch {
     return {}
   }
+}
+
+const latestFirst = (a: Campaign | Promotion, b: Campaign | Promotion) =>
+  b.starts_on.localeCompare(a.starts_on) || a.id.localeCompare(b.id)
+
+/** A company's campaigns, latest start first. A Viewer gets approved ones. */
+export async function getCampaigns(companyId: string): Promise<Campaign[]> {
+  const api = await getApi()
+  if (!api) return []
+  const rows = await everyPage<Campaign>((query) =>
+    api.client.call('list_campaigns_campaigns_get', { query: { ...query, company_id: companyId } })
+  )
+  return rows.sort(latestFirst)
+}
+
+/** The offers of a company, latest start first. */
+export async function getOffers(companyId: string): Promise<Promotion[]> {
+  const api = await getApi()
+  if (!api) return []
+  const rows = await everyPage<Promotion>((query) =>
+    api.client.call('list_promotions_promotions_get', {
+      query: { ...query, company_id: companyId }
+    })
+  )
+  return rows.sort(latestFirst)
+}
+
+/**
+ * The products and branches an offer of this company can name. Only names: a
+ * page that cannot read them still shows the offers.
+ */
+export async function getOfferSubjects(
+  companyId: string,
+  editor: boolean
+): Promise<{ products: Choice[]; branches: Choice[] }> {
+  const api = await getApi()
+  if (!api) return { products: [], branches: [] }
+  const byName = (rows: Choice[]) =>
+    rows.map(({ id, name }) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))
+  const [products, branches] = await Promise.all([
+    everyPage<Product>((query) =>
+      api.client.call('list_products_products_get', { query: { ...query, company_id: companyId } })
+    ).catch(() => []),
+    everyPage<Location>(
+      (query) =>
+        api.client.call('list_locations_locations_get', {
+          query: { ...query, company_id: companyId, ...(editor ? { review_state: 'any' } : {}) }
+        }) as Promise<{ items: Location[]; next_cursor: string | null }>
+    ).catch(() => [])
+  ])
+  return { products: byName(products), branches: byName(branches) }
 }
 
 /**

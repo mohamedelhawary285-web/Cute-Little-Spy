@@ -1,8 +1,16 @@
-import type { Price, PriceHistoryPage, Product, StoreImage } from '@cute-little-spy/api-client'
+import type {
+  Campaign,
+  Price,
+  PriceHistoryPage,
+  Product,
+  Promotion,
+  StoreImage
+} from '@cute-little-spy/api-client'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
+import { ProductCampaigns } from '@/components/records/product-campaigns'
 import { LoadFailed, PageMessage } from '@/components/records/page-message'
 import { PictureGallery } from '@/components/records/picture-gallery'
 import { PictureUpload } from '@/components/records/picture-upload'
@@ -17,7 +25,15 @@ import { Link } from '@/i18n/navigation'
 import { loadAllCategories } from '@/lib/analysis/categories'
 import { ApiError } from '@/lib/api/errors'
 import { formatAmount, formatDay, todayIn } from '@/lib/records/format'
-import { getAccess, getApi, getCompany, getPictures, getTenant } from '@/lib/records/server'
+import {
+  getAccess,
+  getApi,
+  getCampaigns,
+  getCompany,
+  getOffers,
+  getPictures,
+  getTenant
+} from '@/lib/records/server'
 import { companyHref, UUID } from '@/lib/records/types'
 
 const CELL = 'border-t border-border py-3.5 pe-3 align-middle'
@@ -62,6 +78,8 @@ export default async function ProductPage({
   let shown: PriceHistoryPage
   let waiting: Price[] = []
   let pictures: StoreImage[]
+  let campaigns: Campaign[] = []
+  let offers: Promotion[] = []
   try {
     const history = (query: { limit: number; cursor?: string }) =>
       api.client.call('product_price_history_products__id__price_history_get', {
@@ -75,6 +93,10 @@ export default async function ProductPage({
       getPictures({ product_id: productId })
     ])
     shown = cursor ? await history({ limit: 200, cursor }) : newest
+    // A Field Supervisor may not read them (D66), so they are not asked for.
+    if (access.canAnalyse) {
+      ;[campaigns, offers] = await Promise.all([getCampaigns(id), getOffers(id)])
+    }
     if (access.canEdit) {
       const all = await api.client.call('list_prices_prices_get', {
         query: { product_id: productId, review_state: 'any', limit: 200 }
@@ -331,6 +353,19 @@ export default async function ProductPage({
           ) : null}
         </section>
       )}
+
+      {access.canAnalyse ? (
+        <ProductCampaigns
+          company={company}
+          productId={product.id}
+          campaigns={campaigns}
+          offers={offers}
+          // The list is newest first and holds 200 prices, so this is the
+          // first price of any product with fewer.
+          since={newest.items.at(-1)?.effective_from ?? null}
+          today={today}
+        />
+      ) : null}
 
       <section aria-labelledby="pictures" className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-4">

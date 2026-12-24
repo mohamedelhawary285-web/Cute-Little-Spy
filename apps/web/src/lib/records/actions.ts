@@ -9,10 +9,18 @@ import { ApiError } from '@/lib/api/errors'
 import { readAmount } from './input'
 import { sendForReview, type Dimension, type Saved } from './review'
 import { getApi, getRegions, getTenant } from './server'
-import { companyHref, SOURCE_KINDS, UUID, type SaveState, type SourceKind } from './types'
+import {
+  companyHref,
+  MECHANICS,
+  SOURCE_KINDS,
+  UUID,
+  type Mechanic,
+  type SaveState,
+  type SourceKind
+} from './types'
 
 /**
- * The writes of the product and branch pages (spec 015 T101, T112).
+ * The writes of a company's pages (spec 015 T101, T112, T039).
  *
  * The API decides who may do what and records it; these functions read a form,
  * call it as the signed-in user and turn its answer into something the form
@@ -37,6 +45,11 @@ function explain(cause: unknown): SaveState {
   switch (cause.slug) {
     case 'duplicate_sku':
       return refused({ sku: 'taken' })
+    case 'date_range_invalid':
+      return refused({ ends_on: 'before' })
+    // What the form named was moved or removed after the page was loaded.
+    case 'company_mismatch':
+    case 'cross_tenant_reference':
     case 'invalid_transition':
     case 'not_found':
       return refused({}, 'changed')
@@ -220,6 +233,117 @@ export async function savePicture(form: FormData): Promise<SaveState> {
   return send(api, 'store-images', saved)
 }
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+/** The two days of a campaign or offer, and what is wrong with them. */
+function readDates(form: FormData, fields: Record<string, string>) {
+  const starts_on = text(form, 'starts_on')
+  const ends_on = text(form, 'ends_on') || null
+  if (!DAY.test(starts_on)) fields.starts_on = 'required'
+  if (ends_on && !DAY.test(ends_on)) fields.ends_on = 'invalid'
+  else if (ends_on && ends_on < starts_on) fields.ends_on = 'before'
+  return { starts_on, ends_on }
+}
+
+export async function saveCampaign(form: FormData): Promise<SaveState> {
+  const id = text(form, 'id')
+  const companyId = text(form, 'company_id')
+  const name = text(form, 'name')
+  const channel = text(form, 'channel')
+  const spent = text(form, 'spend_estimate')
+  const spend = spent ? readAmount(spent) : null
+  const currency = text(form, 'currency')
+
+  const fields: Record<string, string> = {}
+  if (!name) fields.name = 'required'
+  if (!channel) fields.channel = 'required'
+  const dates = readDates(form, fields)
+  if (spent && spend === null) fields.spend_estimate = 'invalid'
+  if (spend !== null && !/^[A-Z]{3}$/.test(currency)) fields.currency = 'invalid'
+  if (Object.keys(fields).length) return refused(fields)
+  if (id ? !UUID.test(id) : !UUID.test(companyId)) return refused({}, 'failed')
+
+  const api = await getApi()
+  if (!api) return refused({}, 'signedOut')
+  const body = {
+    name,
+    channel,
+    objective: text(form, 'objective') || null,
+    description: text(form, 'description') || null,
+    ...dates,
+    spend_estimate: spend,
+    currency: spend === null ? null : currency
+  }
+  let saved
+  try {
+    saved = id
+      ? await api.client.call('update_campaign_campaigns__id__patch', {
+          pathParams: { id },
+          body: { ...body, reason: text(form, 'reason') || null }
+        })
+      : await api.client.call('create_campaign_campaigns_post', {
+          body: { ...body, company_id: companyId }
+        })
+  } catch (cause) {
+    return explain(cause)
+  }
+  return send(api, 'campaigns', saved)
+}
+
+export async function saveOffer(form: FormData): Promise<SaveState> {
+  const id = text(form, 'id')
+  const companyId = text(form, 'company_id')
+  const title = text(form, 'title')
+  const mechanic = text(form, 'mechanic')
+  const asked = text(form, 'value_kind')
+  const kind: 'percent' | 'amount' | null = asked === 'percent' || asked === 'amount' ? asked : null
+  const value = kind ? readAmount(text(form, 'value')) : null
+  const currency = text(form, 'currency')
+  // One list holds both, because an offer has a region or a branch, never both.
+  const [area, areaId = ''] = text(form, 'area').split(':')
+
+  const fields: Record<string, string> = {}
+  if (!title) fields.title = 'required'
+  if (!MECHANICS.includes(mechanic as Mechanic)) fields.mechanic = 'required'
+  if (kind && (value === null || Number(value) === 0)) fields.value = 'invalid'
+  if (kind === 'percent' && Number(value) > 100) fields.value = 'percent'
+  if (kind === 'amount' && !/^[A-Z]{3}$/.test(currency)) fields.currency = 'invalid'
+  const dates = readDates(form, fields)
+  if (Object.keys(fields).length) return refused(fields)
+  const named = [text(form, 'campaign_id'), text(form, 'product_id'), areaId]
+  if (named.some((n) => n && !UUID.test(n))) return refused({}, 'failed')
+  if (id ? !UUID.test(id) : !UUID.test(companyId)) return refused({}, 'failed')
+
+  const api = await getApi()
+  if (!api) return refused({}, 'signedOut')
+  const body = {
+    title,
+    mechanic: mechanic as Mechanic,
+    campaign_id: named[0] || null,
+    product_id: named[1] || null,
+    region_id: area === 'region' ? areaId : null,
+    location_id: area === 'branch' ? areaId : null,
+    value,
+    value_kind: kind,
+    currency: kind === 'amount' ? currency : null,
+    ...dates
+  }
+  let saved
+  try {
+    saved = id
+      ? await api.client.call('update_promotion_promotions__id__patch', {
+          pathParams: { id },
+          body: { ...body, reason: text(form, 'reason') || null }
+        })
+      : await api.client.call('create_promotion_promotions_post', {
+          body: { ...body, company_id: companyId }
+        })
+  } catch (cause) {
+    return explain(cause)
+  }
+  return send(api, 'promotions', saved)
+}
+
 export async function removeRecord(form: FormData): Promise<SaveState> {
   const id = text(form, 'id')
   const kind = text(form, 'kind')
@@ -240,6 +364,10 @@ export async function removeRecord(form: FormData): Promise<SaveState> {
         pathParams: { id },
         body
       })
+    } else if (kind === 'campaign') {
+      await api.client.call('delete_campaign_campaigns__id__delete', { pathParams: { id }, body })
+    } else if (kind === 'offer') {
+      await api.client.call('delete_promotion_promotions__id__delete', { pathParams: { id }, body })
     } else {
       await api.client.call('delete_price_prices__price_id__delete', {
         pathParams: { price_id: id },
@@ -247,6 +375,10 @@ export async function removeRecord(form: FormData): Promise<SaveState> {
       })
     }
   } catch (cause) {
+    // An offer names it, and what an offer names stays (data-model §6).
+    if (cause instanceof ApiError && cause.slug === 'conflict') {
+      return refused({}, kind === 'campaign' ? 'campaignInUse' : 'offerNamesIt')
+    }
     const answer = explain(cause)
     // What was reviewed stays, so the product or branch it belongs to does too.
     if (answer.status === 'error' && answer.code === 'forbidden') {

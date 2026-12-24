@@ -7,6 +7,7 @@
  * the mode:
  *
  *   viewer-*     /me answers Viewer; approved records only
+ *   supervisor-* /me answers Field Supervisor; no campaigns (mock-campaigns.mjs)
  *   empty-*      no products
  *   broken-*     the product list answers 500
  *   forbidden-*  the product list answers 403
@@ -115,11 +116,12 @@ export function answerRecords(method, url, tenant, body) {
   const path = url.pathname
   const mode = tenant.split('-')[0]
   const editor = mode !== 'viewer'
+  const role = { viewer: 'viewer', supervisor: 'field_supervisor' }[mode] ?? 'analyst'
   const state = stateOf(tenant)
   const get = (name) => url.searchParams.get(name)
 
   if (path === '/me') {
-    return [200, { memberships: [{ tenant_id: tenant, role: editor ? 'analyst' : 'viewer' }] }]
+    return [200, { memberships: [{ tenant_id: tenant, role }] }]
   }
   if (path === '/tenant') return [200, { base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
   if (path === '/companies') return [200, page(COMPANIES)]
