@@ -92,6 +92,39 @@ bring-your-own key, which is stored in **Supabase Vault** and referenced by name
 here. Rotation is in the runbook; no secret is ever committed, and the product owner enters every
 key value personally.
 
+**Pictures (spec `015`, D70).** The API stores and signs product and branch pictures with
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Only the `api` container gets that key: never `web`,
+never a browser, never a log.
+
+| Environment | Where the key comes from |
+|---|---|
+| Local | the local stack; the tests and the live run sign their own and read no file |
+| Development, staging, production | the environment's own secret, entered by the product owner |
+
+Without the two values pictures cannot be added, and the pages say an existing one could not be
+loaded. Everything else works.
+
+**Addresses the `web` container reads when it runs** (not secrets, and not fixed in the image, so one
+image still serves staging and production):
+
+| Variable | Value | Without it |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | the Supabase project's address | nobody can sign in, and the browser refuses pictures |
+| `NEXT_PUBLIC_MAP_TILES_URL` | the full address of the street map file (ADR 0016, **proposed**) | branches are shown in their places without streets |
+
+`src/lib/public-addresses.ts` reads them and, through `proxy.ts`, allows the browser to load data and pictures only from the app itself and
+these two addresses.
+
+**The street map file.** `node scripts/build_map_tiles.mjs` cuts the area of ADR 0016 from the newest
+free build, checks it, and writes its size and SHA-256 beside it. The upload is a manual step that
+needs the product owner's approval:
+
+1. Upload the file under its own dated name. Never overwrite the one in use.
+2. Download it from the public address and compare its SHA-256 with the written one.
+3. Check that a request with `Range: bytes=0-99` answers `206` and carries
+   `Access-Control-Allow-Origin` for the app's address.
+4. Set `NEXT_PUBLIC_MAP_TILES_URL` and restart `web`. To go back, set the old value.
+
 ## 5. Deployment topology
 
 Three Bunny Magic Containers apps per environment, all in **Frankfurt** (the nearest regions to

@@ -26,16 +26,20 @@ Recharts `3.11.3`, already installed, under D58 / ADR 0015. The price history is
 
 ## R11 — Map
 
-**Decision**: MapLibre GL with self-hosted vector tiles in one PMTiles file (product owner, 2026-12-22, D64). Versions read from the npm registry on 2026-12-22:
+**Decision**: MapLibre GL with self-hosted vector tiles in one PMTiles file (product owner, 2026-12-22, D64). Versions read from the npm registry on 2026-12-22, proven on 2026-12-24 (T050):
 
 | Package | Version | Licence |
 |---|---|---|
 | `maplibre-gl` | 6.23.1 | BSD-3-Clause |
 | `pmtiles` | 4.5.0 | BSD-3-Clause |
-| `@protomaps/basemaps` | 5.7.2 | BSD-3-Clause |
-| `@mapbox/mapbox-gl-rtl-text` | 1.0.0 | BSD-2-Clause |
 
-The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The Arabic plugin, fonts and icons are served from `apps/web/public/map/`. The address is `NEXT_PUBLIC_MAP_TILES_URL`, one per environment. The map shows OpenStreetMap attribution. T050 proves these versions work together before a screen depends on them; T049 records the storage location (ADR 0016).
+**Two planned packages are not needed.** `@mapbox/mapbox-gl-rtl-text`: MapLibre 6 shapes Arabic itself and marks the plugin as deprecated. `@protomaps/basemaps`: its styles use many colours, and ours may use four (FR-074), so `map-style.ts` is our own short style.
+
+**No font or icon files either.** Without a `glyphs` address the library draws letters in the browser with the fonts the page already has, so the map uses Open Sans and Noto Sans Arabic. `apps/web/public/map/` is not needed.
+
+**Proof (T050)**: a throwaway page, since deleted, in a production build with a 2 MB extract of central Riyadh. English and Arabic labels, Arabic letters joined and in the right order, dark and light themes. Requests went to two addresses only: the app and the tile file. The library loads after the page, so other pages do not carry it.
+
+The file is an OpenStreetMap extract for the Gulf region, served from Frankfurt by HTTP range requests. The address is `NEXT_PUBLIC_MAP_TILES_URL`, one per environment. The map shows OpenStreetMap attribution. T050 proves these versions work together before a screen depends on them; T049 records the storage location (ADR 0016).
 
 ## R12 — Nearest branch
 

@@ -22,10 +22,10 @@ Every route needs `Authorization` and `X-Tenant-Id`. Errors are problem+json (sp
 
 | Operation | Roles | Notes |
 |---|---|---|
-| `GET /branches?company_id=` | Every member | `{items: [{id, name, address, lat, lng, nearest: {branch_id, name, metres} \| null, pictures, latest_picture_on}], own: [{id, name, lat, lng}], unplaced}` |
+| `GET /branches?company_id=` | Every member | `{items: [{id, name, address, lat, lng, review_state, nearest: {branch_id, name, metres} \| null, pictures, latest_picture_on}], own: [{id, name, lat, lng}], unplaced}` |
 | `POST`, `PATCH`, `DELETE` on `/locations` | Editors | Exist |
 | `GET /store-images?location_id=` or `?product_id=` | Every member | Exists. Gains `location_id`, `taken_on` and `src`, an address that expires after 10 minutes |
-| `POST /store-images/upload` | Editors | One file, multipart: `file`, `alt_text`, `taken_on`, and `location_id` or `product_id`. The server checks size and content, removes EXIF data including GPS, stores the file, then creates the draft row. If the row fails, the file is removed |
+| `POST /store-images/upload` | Editors | One file, multipart: `file`, `alt_text`, `taken_on`, and `location_id` or `product_id`. The server checks size and content, removes EXIF data including GPS, creates the draft row, then stores the file. A refused row never had a file; if the file cannot be stored, the row goes too |
 | `DELETE /store-images/{id}` | Editors | Exists. Also removes the file |
 
 ## 4. Campaigns and promotions (US2)
