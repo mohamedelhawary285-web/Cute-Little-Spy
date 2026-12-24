@@ -16,3 +16,13 @@ export function readAmount(typed: string): string | null {
   const amount = plain.replace(/,/g, '')
   return amount.split('.')[0]!.length <= 14 ? amount : null
 }
+
+/** A website as someone typed it, as a whole web address, or null. */
+export function readWebsite(typed: string): string | null {
+  const plain = typed.trim()
+  const address = /^[a-z][a-z\d+.-]*:/i.test(plain) ? plain : `https://${plain}`
+  if (/\s/.test(plain) || !URL.canParse(address)) return null
+  const { protocol, hostname, username } = new URL(address)
+  const web = protocol === 'https:' || protocol === 'http:'
+  return web && !username && /[^.]\.[^.]/.test(hostname) ? address : null
+}

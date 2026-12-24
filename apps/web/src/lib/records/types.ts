@@ -23,6 +23,9 @@ export const tabsFor = (canAnalyse: boolean) =>
 /** Offered in a form; the customer's own and the record's own are added. */
 export const CURRENCIES = ['SAR', 'AED', 'BHD', 'EGP', 'EUR', 'KWD', 'OMR', 'QAR', 'USD']
 
+/** Where a competitor can be from; the customer's own country is added. */
+export const COUNTRIES = ['SA', 'AE', 'BH', 'EG', 'JO', 'KW', 'OM', 'QA']
+
 export const MECHANICS = ['discount', 'bundle', 'gift', 'other'] as const
 export type Mechanic = (typeof MECHANICS)[number]
 /** Something a form can point to. */

@@ -6,7 +6,7 @@ import { getLocale } from 'next-intl/server'
 import { redirect } from '@/i18n/navigation'
 import { ApiError } from '@/lib/api/errors'
 
-import { readAmount } from './input'
+import { readAmount, readWebsite } from './input'
 import { sendForReview, type Dimension, type Saved } from './review'
 import { getApi, getRegions, getTenant } from './server'
 import {
@@ -74,6 +74,36 @@ async function send(api: Api, dimension: Dimension, record: Saved): Promise<Save
   const sent = await sendForReview(api.client, dimension, record)
   refresh()
   return { status: 'saved', sent, id: record.id }
+}
+
+/** Adds a competitor and sends it for review. It joins the lists once approved. */
+export async function saveCompetitor(form: FormData): Promise<SaveState> {
+  const name = text(form, 'name')
+  const country = text(form, 'country')
+  const typed = text(form, 'website')
+  // The API takes any text here, so what is not an address is refused by us.
+  const website = typed ? readWebsite(typed) : null
+  const fields: Record<string, string> = {}
+  if (!name) fields.name = 'required'
+  if (typed && !website) fields.website = 'invalid'
+  if (Object.keys(fields).length) return refused(fields)
+
+  const api = await getApi()
+  if (!api) return refused({}, 'signedOut')
+  let saved
+  try {
+    saved = await api.client.call('create_company_companies_post', {
+      body: {
+        kind: 'competitor',
+        name,
+        country: /^[A-Z]{2}$/.test(country) ? country : null,
+        website
+      }
+    })
+  } catch (cause) {
+    return explain(cause)
+  }
+  return send(api, 'companies', saved)
 }
 
 export async function savePrice(form: FormData): Promise<SaveState> {

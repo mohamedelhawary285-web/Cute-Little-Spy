@@ -1,7 +1,11 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
+
+import ar from '../messages/ar.json' with { type: 'json' }
+import en from '../messages/en.json' with { type: 'json' }
 
 /**
- * LIVE dashboard coverage (spec 010 US9/US10/US14).
+ * LIVE dashboard and comparison (spec 015 US14, spec 010 US9). Each run leaves
+ * one new competitor per language awaiting review; `pnpm db:verify` clears it.
  *
  * Skipped unless `E2E_LIVE_API=1`. Unlike `analysis.spec.ts`, nothing here is
  * faked: the Next server component calls a real FastAPI process, which runs
@@ -35,44 +39,6 @@ const competitorB = process.env.E2E_COMPETITOR_B_ID ?? ''
 // seed's rows are fixed, so this value is stable.
 const PERIOD = process.env.E2E_PERIOD_START ?? '2026-12-01'
 
-const tileLabels = {
-  en: [
-    'Competitors tracked',
-    'Approved records added in the period',
-    'Our price index vs market',
-    'Features where we lead',
-    'Features where we lag',
-    'Largest share',
-    'Our locations vs competitors',
-    'Review queue',
-    'Data freshness'
-  ],
-  ar: [
-    'المنافسون المتابعون',
-    'السجلات المعتمدة المضافة في الفترة',
-    'مؤشر أسعارنا مقابل السوق',
-    'الميزات التي نتقدم فيها',
-    'الميزات التي نتأخر فيها',
-    'أكبر حصة',
-    'مواقعنا مقابل المنافسين',
-    'قائمة المراجعة',
-    'حداثة البيانات'
-  ]
-} as const
-
-// Empty-state copy: a tile showing one of these has NO data, which is the
-// failure this suite exists to catch. It must never appear when the live API
-// has the seeded figures.
-const emptyCopy = [
-  'No competitors tracked yet',
-  'No approved records in this period',
-  'No approved price in this period',
-  'No approved feature data in this period',
-  'No approved market share in this period',
-  'No approved locations in this region',
-  'No computed figures yet'
-]
-
 function dashboardQuery(competitorIds: string[], granularity = 'month', periodStart = PERIOD) {
   const params = new URLSearchParams()
   for (const id of competitorIds) params.append('competitor_ids', id)
@@ -81,52 +47,32 @@ function dashboardQuery(competitorIds: string[], granularity = 'month', periodSt
   return params.toString()
 }
 
-const tilesOf = (page: Page) =>
-  page.locator('main section[aria-label] a, main section[aria-label] article')
+const words = (info: TestInfo) => (info.project.name === 'ar' ? ar : en)
+
+const PRODUCTS = 'main tbody tr'
+const BRANCHES = 'main li:has(> a[href*="branch="])'
 
 /**
- * Assert the figures are on screen, or fail with the reason.
- *
- * A cold snapshot cache is the NORMAL state right after `db verify`: the first
- * request for a filter set computes inline, and when that overruns the API's
- * bound the dashboard answers `computing` -- eight `aria-hidden` skeletons and
- * no tiles (contract §3, FR-030) -- while the comparison route skeletons its
- * panels. Asserting straight against that renders the least useful message
- * possible ("expected 9 tiles, got 0") for a screen that is working correctly.
- * The harness warms the cache before Playwright starts; the retries below are
- * the belt to its braces and cover the concurrent case, where both locale
- * projects request the same digest at the same moment.
+ * How many approved records the list on screen holds, over all its pages. An
+ * Analyst's list also has the others, which say so beside the name.
  */
-async function expectFigures(page: Page) {
-  const alert = page.getByRole('main').getByRole('alert')
-  if (await alert.count()) {
-    // An API refusal does not fix itself on a reload: surface what it said.
-    throw new Error(`the live API answered with an error: ${(await alert.innerText()).trim()}`)
+async function approved(page: Page, info: TestInfo, rows: string) {
+  const t = words(info).Records
+  const other = new RegExp(Object.values(t.state).join('|'))
+  const next = page.getByRole('main').getByRole('link', { name: t.list.nextPage, exact: true })
+  let count = 0
+  for (;;) {
+    const all = page.locator(rows)
+    const name = rows === PRODUCTS ? all.locator('th') : all
+    count += (await all.count()) - (await name.filter({ hasText: other }).count())
+    if (!(await next.count())) return count
+    const before = page.url()
+    await next.click()
+    await expect(page).not.toHaveURL(before)
   }
-  await expect(tilesOf(page)).toHaveCount(9)
 }
 
-/** Navigate, re-navigating while the screen is still computing. */
-async function openFigures(page: Page, url: string) {
-  await expect(async () => {
-    await page.goto(url)
-    await expectFigures(page)
-  }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
-}
-
-/**
- * Re-settle the CURRENT url after a client-side re-render. Without this, a
- * re-render that lands on `computing` removes the tile, and `not.toHaveText`
- * passes vacuously against a tile that is not there at all.
- */
-async function settleFigures(page: Page) {
-  await expect(async () => {
-    if ((await tilesOf(page).count()) !== 9) await page.reload()
-    await expectFigures(page)
-  }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
-}
-
-test.describe('spec 010 live dashboard (real API, real database)', () => {
+test.describe('live dashboard and comparison (real API, real database)', () => {
   test.skip(
     !live,
     'live suite: run `pnpm e2e:live` -- it starts the API, mints the token and warms the cache'
@@ -145,86 +91,56 @@ test.describe('spec 010 live dashboard (real API, real database)', () => {
     }
   })
 
-  test('renders all 9 KPI tiles with live values', async ({ page }, testInfo) => {
-    const locale = testInfo.project.name as 'en' | 'ar'
-    // Pinned filter set, not a bare `/app`: the default period is the current
-    // month, and the seed's approved rows are not in it.
-    await openFigures(page, `/${locale}/app?${dashboardQuery([competitorA, competitorB])}`)
+  // Spec 015 US14: the dashboard, against the real database.
+  test('shows our index, and each figure opens as many records (V31)', async ({ page }, info) => {
+    test.setTimeout(120_000)
+    const t = words(info)
+    const dashboard = `/${info.project.name}/app?period_start=${PERIOD}`
+    // A first question is answered with `computing`; ask again until it is there.
+    await expect(async () => {
+      await page.goto(dashboard)
+      await expect(page.locator('[data-standing="down"]')).toHaveCount(1)
+    }).toPass({ timeout: 90_000, intervals: [500, 1_000, 2_000, 5_000] })
+    await expect(page.locator('[data-standing="down"]')).toContainText('Acme Retail Co')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/%|تساوي|match/)
+    await expect(page.getByRole('heading', { name: t.Dashboard.needsWork })).toBeVisible()
 
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    // Scoped to `main`: the Next dev-tools badge is itself role="alert", and a
-    // whole-page locator would fail on the harness rather than on the product.
-    await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
-    await expect(page.getByText(/sign in|سجّل الدخول/i)).toHaveCount(0)
-
-    for (const label of tileLabels[locale]) {
-      await expect(page.getByText(label, { exact: true })).toBeVisible()
+    const table = page.getByRole('main').getByRole('table')
+    await expect(table.locator('tbody tr')).toHaveCount(4)
+    const row = table.locator('tbody tr').filter({ hasText: 'Competitor A' })
+    for (const [column, address, rows] of [
+      [0, /products$/, PRODUCTS],
+      [2, /branches$/, BRANCHES]
+    ] as const) {
+      const figure = row.locator('td').nth(column).getByRole('link')
+      const stated = Number(await figure.innerText())
+      const href = (await figure.getAttribute('href'))!
+      expect(href).toMatch(address)
+      await page.goto(href)
+      expect(await approved(page, info, rows), href).toBe(stated)
+      await page.goto(dashboard)
     }
-
-    await expect(tilesOf(page)).toHaveCount(9)
-
-    // Every tile carries a real figure, not an empty state. The numeric tiles
-    // must show a numeral; `\p{Nd}` is used because ar-SA renders Arabic-Indic
-    // digits, which `\d` does not match.
-    for (const label of tileLabels[locale].slice(0, 7)) {
-      const tile = page.getByRole('link', { name: new RegExp(`^${label}`) })
-      await expect(tile).toBeVisible()
-      await expect(tile).toContainText(/\p{Nd}/u)
-    }
-
-    for (const text of emptyCopy) {
-      await expect(page.getByText(text)).toHaveCount(0)
-    }
-
-    // Review queue is an affordance, and its target is a real route.
-    const reviewQueue = page.getByRole('link', { name: new RegExp(tileLabels[locale][7]) })
-    await expect(reviewQueue).toBeVisible()
-    await expect(reviewQueue).toHaveAttribute('href', /\/app\//)
+    // The seed has no price change; test_market_summary.py and the mock suite do.
   })
 
-  test('populates the competitor control from the live comparison and re-fetches on change', async ({
-    page
-  }, testInfo) => {
-    const locale = testInfo.project.name as 'en' | 'ar'
-    const query = dashboardQuery([competitorA, competitorB])
-    await openFigures(page, `/${locale}/app?${query}`)
-
-    // "Select all", then the companies the live API returned, by name.
-    const options = page.locator('form fieldset').first().getByRole('checkbox')
-    await expect(options).toHaveCount(3)
-    await expect(page.getByRole('checkbox', { name: 'Competitor A' })).toBeChecked()
-    await expect(page.getByRole('checkbox', { name: 'Competitor B' })).toBeChecked()
-    // Own company is not selectable as a competitor.
-    await expect(page.getByRole('checkbox', { name: 'Acme Retail Co' })).toHaveCount(0)
-
-    const competitorsTile = page.getByRole('link', {
-      name: new RegExp(`^${tileLabels[locale][0]}`)
-    })
-    await expect(competitorsTile).toHaveCount(1)
-    const before = (await competitorsTile.innerText()).trim()
-
-    // Removing one competitor must change the figure, and the figure can only
-    // come from the API: a cached page could not produce a different value.
-    await page.getByRole('checkbox', { name: 'Competitor B' }).uncheck()
-    const rerender = page.waitForResponse(
-      (response) =>
-        response.url().includes(`/${locale}/app`) && response.request().resourceType() === 'fetch'
+  test('a competitor is added, and refused with a wrong website', async ({ page }, info) => {
+    const t = words(info).Records
+    const name = `Live ${info.project.name} ${Date.now()}`
+    await page.goto(`/${info.project.name}/app/competitors`)
+    await page.waitForFunction(
+      () => document.documentElement.getAttribute('data-hydrated') === 'true'
     )
-    await page.getByRole('button', { name: /Apply|تطبيق/i }).click()
-    await rerender
-    // The new filter set is a new digest, so the re-render can land on
-    // `computing` before the comparison below: settle it, or the assertion
-    // would pass against a tile that is absent rather than changed.
-    await settleFigures(page)
-
-    await expect(page).toHaveURL(new RegExp(`competitor_ids=${competitorA}`))
-    await expect(page).not.toHaveURL(new RegExp(`competitor_ids=${competitorB}`))
-    await expect(page).toHaveURL(new RegExp(`granularity=month`))
-    await expect(page).toHaveURL(new RegExp(`period_start=${PERIOD}`))
-
-    // The rendered value follows the filter set, which is the end-to-end proof
-    // that the server called the API again rather than replaying a cache.
-    await expect(competitorsTile).not.toHaveText(before)
+    await page.getByRole('button', { name: t.competitor.add }).click()
+    const form = page.getByRole('dialog')
+    await form.getByLabel(t.competitor.name).fill(name)
+    await form.getByLabel(t.competitor.website).fill('not an address')
+    await form.getByRole('button', { name: t.competitor.save }).click()
+    await expect(form.getByLabel(t.competitor.website)).toHaveAttribute('aria-invalid', 'true')
+    await form.getByLabel(t.competitor.website).fill('example.com')
+    await form.getByRole('button', { name: t.competitor.save }).click()
+    await expect(form).toHaveCount(0, { timeout: 20_000 })
+    const waiting = page.getByRole('listitem').filter({ hasText: name })
+    await expect(waiting).toContainText(t.state.awaiting, { timeout: 15_000 })
   })
 
   test('comparison route renders live figures for the same filter set', async ({

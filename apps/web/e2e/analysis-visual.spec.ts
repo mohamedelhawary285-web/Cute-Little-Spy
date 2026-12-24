@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 const routes: { name: string; path: string; query?: string }[] = [
   { name: 'dashboard', path: '/app' },
   { name: 'comparison', path: '/app/comparison' },
+  { name: 'competitors', path: '/app/competitors' },
   { name: 'products', path: '/app/competitors/22222222-2222-2222-2222-222222222222/products' },
   {
     name: 'product',
@@ -40,10 +41,16 @@ const ENGLISH_UI = [
   'Period',
   'Apply',
   'Market comparison',
-  'Executive dashboard',
-  'Open details',
-  'Data freshness',
-  'Review queue',
+  'market average',
+  'Average 100',
+  'What changed',
+  'Needs your work',
+  'Review them',
+  'Latest price change',
+  'Campaigns now',
+  'No change',
+  'Find a competitor',
+  'Add competitor',
   'Company',
   'Average',
   'Min',
@@ -121,6 +128,8 @@ async function assertNoOverlappingLabels(page: Page) {
         rect.height > 0 &&
         style.visibility !== 'hidden' &&
         style.display !== 'none' &&
+        // False inside a closed list, which has a size but is not drawn.
+        el.checkVisibility() &&
         (el.textContent || '').trim()
       )
     })

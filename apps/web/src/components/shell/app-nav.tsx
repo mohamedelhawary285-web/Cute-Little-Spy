@@ -51,7 +51,7 @@ export function AppNav({
   logo
 }: {
   companies: Company[]
-  /** False for a Field Supervisor, who has no campaigns page (D66). */
+  /** False for a Field Supervisor, who has no dashboard, comparison or campaigns (D66). */
   canAnalyse: boolean
   /** Drawn by the server layout, so the logo sends no script (ui-contract §5). */
   logo: { phone: ReactNode; rail: ReactNode }
@@ -107,14 +107,32 @@ export function AppNav({
   const list = (
     <>
       <nav aria-label={t('main')} className="flex flex-col gap-1 py-5">
-        <Item href="/app" current={path === '/app' ? 'page' : undefined}>
-          <Icon name="home" />
-          {t('dashboard')}
-        </Item>
-        <Item href="/app/comparison" current={currentFor(path, '/app/comparison')}>
-          <Icon name="compare" />
-          {t('comparison')}
-        </Item>
+        {canAnalyse ? (
+          <>
+            <Item href="/app" current={path === '/app' ? 'page' : undefined}>
+              <Icon name="home" />
+              {t('dashboard')}
+            </Item>
+            {/* A company's own pages are marked further down, under its name. */}
+            <Item
+              href="/app/competitors"
+              current={
+                path === '/app/competitors/price-changes'
+                  ? 'true'
+                  : path === '/app/competitors'
+                    ? 'page'
+                    : undefined
+              }
+            >
+              <Icon name="eye" />
+              {t('competitors')}
+            </Item>
+            <Item href="/app/comparison" current={currentFor(path, '/app/comparison')}>
+              <Icon name="compare" />
+              {t('comparison')}
+            </Item>
+          </>
+        ) : null}
         {own.length ? (
           <>
             <h2 className="mt-5 ps-8 text-sm font-semibold">{t('ourCompany')}</h2>

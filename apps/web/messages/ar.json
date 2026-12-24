@@ -22,7 +22,8 @@
       "products": "المنتجات والأسعار",
       "branches": "الفروع",
       "campaigns": "الحملات"
-    }
+    },
+    "competitors": "المنافسون"
   },
   "States": {
     "loading": "جارٍ التحميل…",
@@ -106,48 +107,103 @@
     "retry": "أعد المحاولة"
   },
   "Dashboard": {
-    "title": "لوحة المؤشرات التنفيذية",
-    "signedOut": "سجّل الدخول للاطلاع على اللوحة.",
-    "signedOutHint": "ستصل عملية تسجيل الدخول مع غلاف التطبيق.",
-    "loadFailed": "تعذّر تحميل اللوحة.",
-    "asOf": "حتى {time}",
-    "staleNotice": "جارٍ إعادة الحساب - الأرقام المعروضة هي آخر القيم المحسوبة.",
-    "computingTitle": "نجري هذا الحساب للمرة الأولى.",
-    "computeError": "فشلت إعادة الحساب: {error}. تُعرض آخر القيم المحسوبة.",
-    "noPriorFigure": "لا توجد قيمة محسوبة لهذا السؤال بعد.",
-    "openTile": "فتح التفاصيل",
-    "tilePeriod": "الفترة: {period}",
-    "tiles": {
-      "competitorsTracked": "المنافسون المتابعون",
-      "approvedRecordsAdded": "السجلات المعتمدة المضافة في الفترة",
-      "ownPriceIndex": "مؤشر أسعارنا مقابل السوق",
-      "featuresLeading": "الميزات التي نتقدم فيها",
-      "featuresLagging": "الميزات التي نتأخر فيها",
-      "ownShareLargestSegment": "أكبر حصة",
-      "ownShareOverall": "الحصة الإجمالية",
-      "ownVsCompetitorLocations": "مواقعنا مقابل المنافسين",
-      "reviewQueue": "قائمة المراجعة",
-      "dataFreshness": "حداثة البيانات"
+    "title": "لوحة المؤشرات",
+    "above": "أسعارنا أعلى من متوسط السوق بنسبة {pct}%",
+    "below": "أسعارنا أقل من متوسط السوق بنسبة {pct}%",
+    "equal": "أسعارنا تساوي متوسط السوق",
+    "from": "بناءً على {count, plural, one {سعر واحد معتمد} two {سعرين معتمدين} few {# أسعار معتمدة} many {# سعرًا معتمدًا} other {# سعر معتمد}}، {time}",
+    "period": "الفترة",
+    "show": "إظهار",
+    "asOf": "السجلات المعتمدة، {time}",
+    "missing": {
+      "competitors": {
+        "title": "لا تتابع أي منافس بعد",
+        "text": "تُقارن الأسعار بعد إضافة منافس واعتماده."
+      },
+      "ours": {
+        "title": "لا مؤشر أسعار لشهر {month}",
+        "text": "لا يبدأ أي من أسعارنا المعتمدة في هذا الشهر. اختر شهرًا آخر، أو أضف أسعارنا واعتمدها."
+      },
+      "theirs": {
+        "title": "لا مؤشر أسعار لشهر {month}",
+        "text": "لا يبدأ أي سعر معتمد لمنافس في هذا الشهر. اختر شهرًا آخر، أو أضف أسعارهم واعتمدها."
+      }
     },
-    "empty": {
-      "competitorsTracked": "لا يوجد منافسون متابعون بعد - أضف منافسًا للبدء.",
-      "approvedRecordsAdded": "لا توجد سجلات معتمدة في هذه الفترة - اعتمد سجلات لعرض هذا الرقم.",
-      "ownPriceIndex": "لا يوجد سعر معتمد في هذه الفترة - اعتمد قائمة أسعار لعرض المؤشر.",
-      "featuresLeading": "لا توجد بيانات ميزات معتمدة في هذه الفترة - اعتمد سجلات الميزات للمقارنة.",
-      "featuresLagging": "لا توجد بيانات ميزات معتمدة في هذه الفترة - اعتمد سجلات الميزات للمقارنة.",
-      "ownShareLargestSegment": "لا توجد حصة سوقية معتمدة في هذه الفترة - اعتمد سجل حصة لعرضها.",
-      "ownVsCompetitorLocations": "لا توجد مواقع معتمدة في هذه المنطقة - اعتمد سجلات المواقع لعرض التواجد.",
-      "dataFreshness": "لا توجد أرقام محسوبة بعد."
+    "ourPrices": "افتح أسعارنا",
+    "computing": "يجري حساب مؤشر الأسعار",
+    "computingText": "يستغرق هذا لحظات في المرة الأولى. أعد تحميل الصفحة لرؤيته.",
+    "notLoaded": "لم يُحمَّل مؤشر الأسعار",
+    "notLoadedText": "لا يؤثر ذلك في الأرقام أدناه.",
+    "recomputing": "تغيّرت أسعار بعد ذلك، ويجري حساب المؤشر الجديد.",
+    "failed": "تغيّرت أسعار بعد ذلك، لكن تعذّر حساب المؤشر الجديد.",
+    "leftOut": "{count, plural, one {لم يُحسب سعر واحد لأن عملته بلا سعر صرف.} two {لم يُحسب سعران لأن عملتيهما بلا سعر صرف.} few {لم تُحسب # أسعار لأن عملاتها بلا سعر صرف.} many {لم يُحسب # سعرًا لأن عملاتها بلا سعر صرف.} other {لم يُحسب # سعر لأن عملاتها بلا سعر صرف.}}",
+    "firstOnly": "يقارن المؤشر أسعارنا بأول {count} منافسين حسب الاسم. اختر غيرهم في <link>مقارنة السوق</link>.",
+    "competitors": "المنافسون",
+    "changed": "ما الذي تغيّر",
+    "needsWork": "بانتظار عملك",
+    "needsWorkWho": "لا يرى هذا إلا المحللون والمشرفون والمالكون",
+    "index": {
+      "label": "مؤشر الأسعار لكل شركة",
+      "us": "<name>{company}</name>، نحن",
+      "average": "المتوسط 100",
+      "cheaper": "أرخص",
+      "dearer": "أغلى",
+      "meaning": "100 هو متوسط الشركات الظاهرة."
     },
-    "reviewQueueCta": "فتح قائمة المراجعة",
-    "reviewQueueHint": "راجع السجلات المعلّقة في قائمة المراجعة.",
-    "locationsOwn": "مواقعنا",
-    "locationsCompetitors": "المنافسون",
-    "freshnessAge": "أقدم رقم محسوب {age}",
-    "freshnessRecomputing": "جارٍ إعادة الحساب الآن",
-    "freshnessCurrent": "محدّث",
-    "retry": "أعد المحاولة",
-    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
+    "table": {
+      "label": "المنافسون",
+      "columns": {
+        "name": "المنافس",
+        "products": "المنتجات",
+        "change": "آخر تغيّر في السعر",
+        "branches": "الفروع",
+        "campaigns": "الحملات الآن"
+      },
+      "none": "لا يوجد",
+      "neverChanged": "لا تغيّر بعد",
+      "changed": "<link>{product}</link>، {day}",
+      "all": "{count, plural, one {الإجمالي} other {الكل (#)}}",
+      "changes": "{count, plural, one {تغيّر واحد} two {تغيّران} few {# تغيّرات} many {# تغيّرًا} other {# تغيّر}} في {month}: {up} ارتفاع، {down} انخفاض",
+      "noChanges": "لا تغيّر في {month}",
+      "unplaced": "{count} بلا موقع محدد",
+      "own": "لدينا {count}",
+      "upcoming": "{count} قادمة",
+      "productsOf": "{company}، المنتجات: {count}",
+      "branchesOf": "{company}، الفروع: {count}",
+      "campaignsOf": "{company}، الحملات الآن: {count}",
+      "totals": "{branches, plural, =0 {لا فروع} one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}} و{campaigns, plural, =0 {لا حملات} one {حملة واحدة} two {حملتان} few {# حملات} many {# حملة} other {# حملة}} في المجموع.",
+      "has": "{products, plural, =0 {لا منتجات} one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}، {branches, plural, =0 {لا فروع} one {فرع واحد} two {فرعان} few {# فروع} many {# فرعًا} other {# فرع}}، {campaigns, plural, =0 {لا حملات الآن} one {حملة واحدة الآن} two {حملتان الآن} few {# حملات الآن} many {# حملة الآن} other {# حملة الآن}}"
+    },
+    "news": {
+      "empty": "لا شيء بعد. تظهر هنا الأسعار والحملات والفروع والصور المعتمدة.",
+      "up": "رفعت <who>{company}</who> سعر <link>{what}</link> إلى <price></price>",
+      "down": "خفّضت <who>{company}</who> سعر <link>{what}</link> إلى <price></price>",
+      "campaign": "بدأت <who>{company}</who> حملة <link>{what}</link>",
+      "branch": "أُضيف الفرع <link>{what}</link> التابع لشركة <who>{company}</who>",
+      "picture": "صورة: <link>{what}</link>، <who>{company}</who>"
+    },
+    "work": {
+      "nothing": "لا شيء بانتظارك.",
+      "review": {
+        "waiting": "{count, plural, one {سجل واحد بانتظار المراجعة} two {سجلان بانتظار المراجعة} few {# سجلات بانتظار المراجعة} many {# سجلًا بانتظار المراجعة} other {# سجل بانتظار المراجعة}}",
+        "action": "راجعها"
+      },
+      "location": {
+        "waiting": "{count, plural, one {فرع واحد بلا موقع محدد} two {فرعان بلا موقع محدد} few {# فروع بلا موقع محدد} many {# فرعًا بلا موقع محدد} other {# فرع بلا موقع محدد}}",
+        "action": "حدّد الموقع"
+      },
+      "price": {
+        "waiting": "{count, plural, one {منتج واحد بلا سعر} two {منتجان بلا سعر} few {# منتجات بلا سعر} many {# منتجًا بلا سعر} other {# منتج بلا سعر}}",
+        "action": "أضف سعرًا"
+      },
+      "at": {
+        "products": "<name>{company}</name>، المنتجات والأسعار: {count}",
+        "branches": "<name>{company}</name>، الفروع: {count}",
+        "campaigns": "<name>{company}</name>، الحملات: {count}",
+        "companies": "منافسون جدد: {count}",
+        "elsewhere": "ميزات وحصص سوقية وسجلات أخرى بلا صفحة بعد: {count}"
+      }
+    }
   },
   "Records": {
     "actions": "الإجراءات",
@@ -369,6 +425,9 @@
         "required": "هذا الحقل مطلوب.",
         "invalid": "أدخل رقمًا أكبر من 0 بأربع منازل عشرية على الأكثر.",
         "percent": "لا تتجاوز النسبة 100."
+      },
+      "website": {
+        "invalid": "أدخل عنوانًا مثل https://example.com."
       }
     },
     "map": {
@@ -577,6 +636,39 @@
       "noneOnProduct": "لم تُقم أي حملة منذ أول سعر هنا.",
       "all": "كل حملات {company}",
       "show": "إظهار"
+    },
+    "competitors": {
+      "title": "المنافسون",
+      "count": "{count, plural, =0 {لا تتابع أي منافس بعد.} one {تتابع منافسًا واحدًا.} two {تتابع منافسَين.} few {تتابع # منافسين.} many {تتابع # منافسًا.} other {تتابع # منافس.}}",
+      "find": "ابحث عن منافس",
+      "emptyEditor": "أضف أول منافس لتتابع أسعاره وفروعه وحملاته.",
+      "emptyReader": "يظهرون هنا بعد إضافتهم واعتمادهم.",
+      "noMatch": "لا منافس يطابق البحث",
+      "noMatchText": "جرّب كلمة أخرى، أو اعرض كل المنافسين.",
+      "showAll": "عرض كل المنافسين",
+      "waiting": "لم يُعتمدوا بعد",
+      "waitingText": "ينضمون إلى القائمة ويمكنك إضافة منتجاتهم بعد اعتمادهم."
+    },
+    "competitor": {
+      "add": "إضافة منافس",
+      "name": "الاسم",
+      "country": "الدولة",
+      "website": "الموقع الإلكتروني",
+      "save": "حفظ المنافس",
+      "saved": "حُفظ المنافس، وهو بانتظار المراجعة.",
+      "savedNotSent": "حُفظ المنافس كمسودة، ولم يُرسل للمراجعة."
+    },
+    "priceChanges": {
+      "title": "{count, plural, =0 {لم يتغيّر أي سعر في {month}} one {تغيّر سعر واحد في {month}} two {تغيّر سعران في {month}} few {# تغيّرات في الأسعار في {month}} many {# تغيّرًا في الأسعار في {month}} other {# تغيّر في الأسعار في {month}}}",
+      "text": "أسعار معتمدة للمنافسين تختلف عن السعر السابق.",
+      "empty": "اختر شهرًا آخر لرؤية تغيّرات سابقة.",
+      "columns": {
+        "day": "اليوم",
+        "product": "المنتج",
+        "from": "قبل",
+        "to": "بعد",
+        "change": "التغيّر"
+      }
     }
   }
 }

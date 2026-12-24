@@ -1,442 +1,204 @@
+import type { MarketSummary } from '@cute-little-spy/api-client'
+import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 
-import { ActiveFilters } from '@/components/analysis/active-filters'
-import {
-  ComparisonFilters,
-  type FilterCompanyOption,
-  type FilterSelectOption,
-  type FilterValues,
-  type Granularity
-} from '@/components/analysis/comparison-filters'
-import { KpiTile } from '@/components/analysis/kpi-tile'
-import { SnapshotStateBanner, type SnapshotBannerState } from '@/components/analysis/snapshot-state'
-import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
-import { loadAllCategories } from '@/lib/analysis/categories'
-import { createApiClient } from '@/lib/api/client'
+import { CompanyTable } from '@/components/records/company-table'
+import { CompetitorForm } from '@/components/records/competitor-form'
+import { LatestChanges } from '@/components/records/latest-changes'
+import { LoadFailed, PageMessage } from '@/components/records/page-message'
+import { PriceStanding } from '@/components/records/price-standing'
+import { WorkList } from '@/components/records/work-list'
+import { buttonClass } from '@/components/ui/button'
+import { Link } from '@/i18n/navigation'
+import { periodStarts } from '@/lib/analysis/periods'
 import { ApiError } from '@/lib/api/errors'
+import { formatMoment, formatMonth, todayIn } from '@/lib/records/format'
+import { MOST_COMPARED, priceIndexOf, readMonth, type PriceIndex } from '@/lib/records/market'
 import {
-  normalizeDashboardResponse,
-  type ExecutiveDashboardResponse
-} from '@/lib/analysis/dashboard'
-import { getServerApiContext } from '@/lib/auth/server'
+  getAccess,
+  getApi,
+  getCompanies,
+  getComparison,
+  getMarket,
+  getTenant
+} from '@/lib/records/server'
+import { companyHref } from '@/lib/records/types'
 
-const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
+const MAIN = 'flex flex-col gap-10 px-4 py-8 lg:gap-12 lg:px-12 lg:py-10'
+const HEADLINE = 'max-w-140 text-xl leading-tight font-light text-balance lg:text-2xl'
 
-type SearchInput = Record<string, string | string[] | undefined>
-
-function normalizeIds(value: string | string[] | undefined): string[] {
-  const raw = Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
-  const seen = new Set<string>()
-  for (const entry of raw) {
-    if (UUID_PATTERN.test(entry)) seen.add(entry)
-  }
-  return [...seen]
+export async function generateMetadata({ params }: PageProps<'/[locale]/app'>): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'Dashboard' })
+  return { title: t('title') }
 }
 
-function normalizeGranularity(value: string | undefined): Granularity {
-  return value === 'quarter' || value === 'year' ? value : 'month'
-}
-
-function normalizeOptionalId(value: string | string[] | undefined): string | null {
-  const raw = Array.isArray(value) ? value[0] : value
-  return typeof raw === 'string' && UUID_PATTERN.test(raw) ? raw : null
-}
-
-function formatDateTime(locale: string, iso: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(iso)
-  )
-}
-
-function formatNumber(locale: string, value: number): string {
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)
-}
-
-function formatPercent(locale: string, value: number): string {
-  // Share values are expressed as a percentage number in the API examples; format as a plain number with locale.
-  // Use percent style only when clearly a ratio.
-  const ratio = value > 0 && value <= 1 ? value : value / 100
-  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(ratio)
-}
-
-function formatAge(locale: string, iso: string): string {
-  const ms = Date.now() - new Date(iso).getTime()
-  const minutes = Math.round(ms / 60000)
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  if (Math.abs(minutes) < 60) return rtf.format(-minutes, 'minute')
-  const hours = Math.round(minutes / 60)
-  if (Math.abs(hours) < 24) return rtf.format(-hours, 'hour')
-  const days = Math.round(hours / 24)
-  return rtf.format(-days, 'day')
-}
-
+/** Where we stand, what competitors did, and what waits for the reader (US14). */
 export default async function DashboardPage({ params, searchParams }: PageProps<'/[locale]/app'>) {
   const { locale } = await params
-  const search: SearchInput = await searchParams
   setRequestLocale(locale)
-
   const t = await getTranslations({ locale, namespace: 'Dashboard' })
-  const tc = await getTranslations({ locale, namespace: 'Comparison' })
+  const page = await getTranslations({ locale, namespace: 'Records.page' })
+  const { period_start: asked } = await searchParams
 
-  const granularity = normalizeGranularity(
-    typeof search.granularity === 'string' ? search.granularity : undefined
-  )
-  const periodStart =
-    typeof search.period_start === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(search.period_start)
-      ? search.period_start
-      : (periodStarts(granularity, new Date(), 1)[0] ?? '')
-
-  const filters: FilterValues = {
-    competitorIds: normalizeIds(search.competitor_ids),
-    granularity,
-    periodStart,
-    regionId: normalizeOptionalId(search.region_id),
-    productCategoryId: normalizeOptionalId(search.product_category_id),
-    projectId: normalizeOptionalId(search.project_id)
-  }
-
-  const context = await getServerApiContext()
-  let response: ExecutiveDashboardResponse | null = null
-  let loadError: string | null = null
-
-  if (!context) {
+  if (!(await getApi())) {
     return (
-      <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
-        <h1 className="text-xl font-semibold">{t('title')}</h1>
-        <p className="text-base text-muted-foreground">{t('signedOut')}</p>
-        <p className="text-sm text-muted-foreground">{t('signedOutHint')}</p>
+      <main className={MAIN}>
+        <PageMessage level={1} title={page('signedOut')} text={page('signedOutText')} />
       </main>
     )
   }
 
-  let comparisonCompanies: FilterCompanyOption[] = []
-  // spec 015 T019: the category control's options come from
-  // GET /product-categories, every page of it; a failed fetch leaves the list
-  // empty rather than failing the screen.
-  let categories: FilterSelectOption[] = []
+  const [tenant, companies, access] = await Promise.all([getTenant(), getCompanies(), getAccess()])
+  const today = todayIn(tenant.timezone)
+  const month = readMonth(asked, today)
+  const rivals = companies.filter((c) => !c.isOwn)
+  const compared = rivals.slice(0, MOST_COMPARED)
+
+  let market: MarketSummary
+  let index: PriceIndex | null = null
   try {
-    const client = createApiClient({
-      baseUrl: process.env.API_BASE_URL ?? 'http://localhost:8000',
-      getAccessToken: context.getAccessToken,
-      getTenantId: context.getTenantId
-    })
-    categories = await loadAllCategories(client)
-    const [rawDashboard, rawComparison] = await Promise.all([
-      client.call('executive_dashboard_analysis_dashboard_executive_get', {
-        query: {
-          competitor_ids: filters.competitorIds,
-          granularity: filters.granularity,
-          period_start: filters.periodStart,
-          region_id: filters.regionId,
-          product_category_id: filters.productCategoryId,
-          project_id: filters.projectId
-        }
-      }),
-      client
-        .call('comparison_analysis_comparison_get', {
-          query: {
-            competitor_ids: filters.competitorIds,
-            granularity: filters.granularity,
-            period_start: filters.periodStart,
-            region_id: filters.regionId,
-            product_category_id: filters.productCategoryId,
-            project_id: filters.projectId
-          }
-        })
-        .catch(() => null)
+    const [found, comparison] = await Promise.all([
+      getMarket(month),
+      compared.length
+        ? getComparison(
+            month,
+            compared.map((c) => c.id)
+          )
+        : null
     ])
-    response = normalizeDashboardResponse(rawDashboard)
-    const companiesRaw = (rawComparison?.figures?.companies ?? []) as Array<{
-      company_id: string
-      name: string
-      is_own: boolean
-      archived?: boolean
-    }>
-    comparisonCompanies = companiesRaw.map((company) => ({
-      id: company.company_id,
-      name: company.name,
-      isOwn: company.is_own,
-      archived: company.archived ?? false
-    }))
+    market = found
+    if (!found.companies.length) index = { state: 'missing', what: 'competitors' }
+    else if (comparison) index = priceIndexOf(comparison, companies)
   } catch (cause) {
-    const problem = cause instanceof ApiError ? cause.problem : null
-    loadError = problem?.detail ?? problem?.title ?? t('loadFailed')
+    const forbidden = cause instanceof ApiError && cause.problem.status === 403
+    return (
+      <main className={MAIN}>
+        <LoadFailed forbidden={forbidden} again={`/${locale}/app`} />
+      </main>
+    )
   }
 
-  const hasFigures = response !== null && response.figures !== null
-  const isComputing = !loadError && response?.state === 'computing'
-  const bannerState: SnapshotBannerState = loadError
-    ? 'fresh'
-    : response === null
-      ? 'computing'
-      : response.state === 'computing'
-        ? 'computing'
-        : response.state === 'stale'
-          ? response.compute_error
-            ? 'stale_error'
-            : 'stale'
-          : 'fresh'
-
-  const computedAtText =
-    response?.computed_at != null
-      ? t('asOf', { time: formatDateTime(locale, response.computed_at) })
-      : null
-  const granularityLabels: Record<Granularity, string> = {
-    month: tc('filters.month'),
-    quarter: tc('filters.quarter'),
-    year: tc('filters.year')
-  }
-  const activeFilters = [
-    {
-      label: tc('filters.competitors'),
-      value: tc('statement.competitors', { count: filters.competitorIds.length })
-    },
-    {
-      label: tc('filters.periodStart'),
-      value: `${granularityLabels[filters.granularity]} / ${filters.periodStart}`
-    },
-    { label: tc('filters.region'), value: filters.regionId ?? tc('filters.allRegions') },
-    {
-      label: tc('filters.category'),
-      value: filters.productCategoryId ?? tc('filters.allCategories')
-    },
-    { label: tc('filters.project'), value: filters.projectId ?? tc('filters.noProject') }
-  ]
-
-  const figures = response?.figures ?? null
-  const query = new URLSearchParams()
-  for (const id of filters.competitorIds) query.append('competitor_ids', id)
-  query.set('granularity', filters.granularity)
-  query.set('period_start', filters.periodStart)
-  if (filters.regionId) query.set('region_id', filters.regionId)
-  if (filters.productCategoryId) query.set('product_category_id', filters.productCategoryId)
-  if (filters.projectId) query.set('project_id', filters.projectId)
-  const comparisonHref = `/app/comparison?${query.toString()}`
-  const companies: FilterCompanyOption[] = comparisonCompanies
-  const freshness = figures?.data_freshness
-  const freshnessValue = freshness?.oldest_computed_at
-    ? t('freshnessAge', { age: formatAge(locale, freshness.oldest_computed_at) })
-    : null
-  const freshnessNote = freshness?.recomputing
-    ? t('freshnessRecomputing')
-    : freshness?.oldest_computed_at
-      ? t('freshnessCurrent')
-      : null
-  // FR-015 / ui-contract §5: every market tile carries its period and the
-  // dashboard's "as of" time. The eight share one period -- the filter
-  // set's -- so it is read off the first value KPI the API attaches it to.
-  // The freshness KPI is a time itself and arrives without a period.
-  const periodLabel = figures?.competitors_tracked?.period?.label ?? null
-  const periodText = periodLabel ? t('tilePeriod', { period: periodLabel }) : null
-
-  function withFilterSet(href: string | undefined, fallback: string): string {
-    const base = href ?? fallback
-    const [pathPart, existingQuery = ''] = base.split('?')
-    const path = pathPart || base
-    const merged = new URLSearchParams(existingQuery)
-    // Carry the active filter set so drill-through preserves provenance (FR-002/FR-011).
-    for (const id of filters.competitorIds) {
-      if (!merged.getAll('competitor_ids').includes(id)) merged.append('competitor_ids', id)
-    }
-    if (!merged.has('granularity')) merged.set('granularity', filters.granularity)
-    if (!merged.has('period_start')) merged.set('period_start', filters.periodStart)
-    if (filters.regionId && !merged.has('region_id')) merged.set('region_id', filters.regionId)
-    if (filters.productCategoryId && !merged.has('product_category_id')) {
-      merged.set('product_category_id', filters.productCategoryId)
-    }
-    if (filters.projectId && !merged.has('project_id')) merged.set('project_id', filters.projectId)
-    const qs = merged.toString()
-    return qs ? `${path}?${qs}` : path
-  }
+  const monthName = (day: string) => formatMonth(locale, Date.parse(`${day}T00:00:00Z`))
+  const months = periodStarts('month', new Date(`${today}T00:00:00Z`))
+  if (!months.includes(month)) months.push(month)
+  const moment = (at: string) => formatMoment(locale, at, tenant.timezone)
+  const own = companies.find((c) => c.isOwn)
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
-      <h1 className="text-xl font-semibold">{t('title')}</h1>
-
-      {loadError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {t('loadFailed')} <span className="text-muted-foreground">{loadError}</span>
-        </p>
-      ) : (
-        <SnapshotStateBanner
-          state={bannerState}
-          asOfText={computedAtText}
-          recomputingText={bannerState === 'stale' ? t('staleNotice') : null}
-          computingText={bannerState === 'computing' ? t('computingTitle') : null}
-          errorText={
-            bannerState === 'stale_error' && response?.compute_error
-              ? t('computeError', { error: response.compute_error })
-              : null
-          }
-          retryText={bannerState === 'stale_error' ? t('retry') : null}
-          retryHref={bannerState === 'stale_error' ? `/${locale}/app` : null}
-        />
-      )}
-
-      <ActiveFilters heading={tc('filters.heading')} items={activeFilters} />
-
-      <ComparisonFilters
-        companies={companies}
-        categories={categories}
-        values={filters}
-        labels={{
-          heading: tc('filters.heading'),
-          competitors: tc('filters.competitors'),
-          competitorsMax: tc('filters.competitorsMax', { max: MAX_COMPETITORS }),
-          granularity: tc('filters.granularity'),
-          month: tc('filters.month'),
-          quarter: tc('filters.quarter'),
-          year: tc('filters.year'),
-          periodStart: tc('filters.periodStart'),
-          apply: tc('filters.apply'),
-          region: tc('filters.region'),
-          allRegions: tc('filters.allRegions'),
-          category: tc('filters.category'),
-          allCategories: tc('filters.allCategories'),
-          project: tc('filters.project'),
-          noProject: tc('filters.noProject'),
-          projectNarrows: tc('filters.projectNarrows'),
-          selectAll: tc('filters.selectAll'),
-          directoryPending: tc('filters.directoryPending')
-        }}
-      />
-
-      {loadError ? null : isComputing ? (
-        <div className="grid gap-md md:grid-cols-2 xl:grid-cols-4" aria-hidden="true">
-          {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="h-32 animate-pulse rounded-lg border bg-card" />
-          ))}
+    <main className={MAIN}>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          {index?.state === 'ready' ? (
+            <>
+              <h1 className={HEADLINE}>
+                {index.ours
+                  ? t(index.ours > 0 ? 'above' : 'below', { pct: Math.abs(index.ours) })
+                  : t('equal')}
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {index.at ? t('from', { count: index.records, time: moment(index.at) }) : null}
+              </p>
+              {index.late ? <p className="text-sm">{t(index.late)}</p> : null}
+              {index.skipped ? (
+                <p className="text-sm">{t('leftOut', { count: index.skipped })}</p>
+              ) : null}
+              {rivals.length > compared.length ? (
+                <p className="text-sm">
+                  {t.rich('firstOnly', {
+                    count: compared.length,
+                    link: (c) => (
+                      <Link href="/app/comparison" className="underline underline-offset-4">
+                        {c}
+                      </Link>
+                    )
+                  })}
+                </p>
+              ) : null}
+            </>
+          ) : index?.state === 'missing' ? (
+            <>
+              <h1 className={HEADLINE}>
+                {t(`missing.${index.what}.title`, { month: monthName(month) })}
+              </h1>
+              <p className="mt-2 max-w-140">{t(`missing.${index.what}.text`)}</p>
+              {index.what === 'ours' && own ? (
+                <Link href={companyHref(own.id)} className={`${buttonClass('outline')} mt-4`}>
+                  {t('ourPrices')}
+                </Link>
+              ) : null}
+              {index.what === 'competitors' && access.canEdit ? (
+                <div className="mt-4">
+                  <CompetitorForm country={tenant.country} />
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <h1 className={HEADLINE}>{t(index ? 'computing' : 'notLoaded')}</h1>
+              <p className="mt-2 max-w-140">{t(index ? 'computingText' : 'notLoadedText')}</p>
+              {/* A plain link on purpose: it asks the server for the whole page again. */}
+              <a
+                href={`/${locale}/app?period_start=${month}`}
+                className={`${buttonClass('outline')} mt-4`}
+              >
+                {page('again')}
+              </a>
+            </>
+          )}
         </div>
-      ) : hasFigures ? (
-        <section aria-label={t('title')} className="grid gap-md md:grid-cols-2 xl:grid-cols-4">
-          <KpiTile
-            label={t('tiles.competitorsTracked')}
-            value={
-              figures?.competitors_tracked?.value == null
-                ? null
-                : formatNumber(locale, figures.competitors_tracked.value)
-            }
-            emptyText={t('empty.competitorsTracked')}
-            href={withFilterSet(figures?.competitors_tracked?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
-          <KpiTile
-            label={t('tiles.approvedRecordsAdded')}
-            value={
-              figures?.approved_records_added?.value == null
-                ? null
-                : formatNumber(locale, figures.approved_records_added.value)
-            }
-            emptyText={t('empty.approvedRecordsAdded')}
-            href={withFilterSet(figures?.approved_records_added?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
-          <KpiTile
-            label={t('tiles.ownPriceIndex')}
-            value={
-              figures?.own_price_index?.value == null
-                ? null
-                : formatNumber(locale, figures.own_price_index.value)
-            }
-            emptyText={t('empty.ownPriceIndex')}
-            href={withFilterSet(figures?.own_price_index?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
-          <KpiTile
-            label={t('tiles.featuresLeading')}
-            value={
-              figures?.features_leading?.value == null
-                ? null
-                : formatNumber(locale, figures.features_leading.value)
-            }
-            emptyText={t('empty.featuresLeading')}
-            href={withFilterSet(figures?.features_leading?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
-          <KpiTile
-            label={t('tiles.featuresLagging')}
-            value={
-              figures?.features_lagging?.value == null
-                ? null
-                : formatNumber(locale, figures.features_lagging.value)
-            }
-            emptyText={t('empty.featuresLagging')}
-            href={withFilterSet(figures?.features_lagging?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
-          <KpiTile
-            label={t('tiles.ownShareLargestSegment')}
-            value={
-              figures?.own_share_largest_segment?.value == null
-                ? null
-                : formatPercent(locale, figures.own_share_largest_segment.value)
-            }
-            emptyText={t('empty.ownShareLargestSegment')}
-            href={withFilterSet(figures?.own_share_largest_segment?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-            note={
-              figures?.own_share_largest_segment?.segment ??
-              (figures?.own_share_largest_segment?.overall ? t('tiles.ownShareOverall') : null)
-            }
-          />
-          <KpiTile
-            label={t('tiles.ownVsCompetitorLocations')}
-            value={(() => {
-              const locations = figures?.own_vs_competitor_locations
-              if (locations?.own == null || locations?.competitors == null) return null
-              return t('locationsValue', {
-                ownLabel: t('locationsOwn'),
-                own: formatNumber(locale, locations.own),
-                competitorsLabel: t('locationsCompetitors'),
-                competitors: formatNumber(locale, locations.competitors)
-              })
-            })()}
-            emptyText={t('empty.ownVsCompetitorLocations')}
-            href={withFilterSet(figures?.own_vs_competitor_locations?.link, comparisonHref)}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
-          {figures?.review_queue ? (
-            <KpiTile
-              label={t('tiles.reviewQueue')}
-              value={null}
-              emptyText={t('reviewQueueHint')}
-              href={withFilterSet(figures.review_queue.href, figures.review_queue.href)}
-              openLabel={t('reviewQueueCta')}
-              tone="muted"
-            />
-          ) : null}
-          {/* The API sends the freshness KPI with no link of its own (contract
-              §5), and ui-contract §5 makes every tile activatable. It describes
-              the figures on the comparison, so that is the view it opens, with
-              the same filter set as every other tile. */}
-          <KpiTile
-            label={t('tiles.dataFreshness')}
-            value={freshnessValue}
-            emptyText={t('empty.dataFreshness')}
-            note={freshnessNote}
-            href={comparisonHref}
-            openLabel={t('openTile')}
-            period={periodText}
-            asOf={computedAtText}
-          />
+        <form action={`/${locale}/app`} className="flex flex-wrap items-end gap-3 text-sm">
+          <label className="flex flex-col gap-1 text-muted-foreground">
+            {t('period')}
+            <select
+              name="period_start"
+              defaultValue={month}
+              className="min-h-11 w-44 rounded-md border border-input bg-card px-3 text-base text-foreground"
+            >
+              {months.map((m) => (
+                <option key={m} value={m}>
+                  {monthName(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className={buttonClass('outline')}>
+            {t('show')}
+          </button>
+        </form>
+      </div>
+
+      {index?.state === 'ready' ? <PriceStanding standings={index.standings} /> : null}
+
+      {market.companies.length ? (
+        <section aria-labelledby="competitors">
+          <h2 id="competitors" className="text-lg font-semibold">
+            {t('competitors')}
+          </h2>
+          <p className="mb-4 text-sm text-muted-foreground">
+            {t('asOf', { time: moment(market.as_of) })}
+          </p>
+          <CompanyTable market={market} />
         </section>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t('noPriorFigure')}</p>
-      )}
+      ) : null}
+
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+        <section aria-labelledby="changed">
+          <h2 id="changed" className="mb-4 text-lg font-semibold">
+            {t('changed')}
+          </h2>
+          <LatestChanges news={market.latest_changes} />
+        </section>
+        {market.work ? (
+          <section aria-labelledby="work">
+            <h2 id="work" className="text-lg font-semibold">
+              {t('needsWork')}
+            </h2>
+            <p className="mb-4 text-sm text-muted-foreground">{t('needsWorkWho')}</p>
+            <WorkList work={market.work} />
+          </section>
+        ) : null}
+      </div>
     </main>
   )
 }

@@ -101,6 +101,19 @@ export function formatMonth(locale: string, time: number): string {
   }).format(new Date(time))
 }
 
+/** A day and time in the customer's timezone. */
+export function formatMoment(locale: string, at: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(tag(locale), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone
+  }).format(new Date(at))
+}
+
 /** Today's date in a timezone, as `YYYY-MM-DD`. */
 export function todayIn(timeZone: string, now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {

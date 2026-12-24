@@ -318,7 +318,7 @@ export default async function BranchesPage({
                 />
               ) : null}
               <PictureUpload
-                key={shown.id}
+                key={`pictures-${shown.id}`}
                 subject={{ location_id: shown.id }}
                 name={shown.name}
                 today={today}

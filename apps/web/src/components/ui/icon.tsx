@@ -10,6 +10,7 @@ const PATHS = {
   menu: 'M4 7h16M4 12h16M4 17h16',
   open: 'M6 9l6 6 6-6',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
+  eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   compare: 'M4 4h7v7H4zM13 13h7v7h-7zM11 7h6v6'
 } as const
 

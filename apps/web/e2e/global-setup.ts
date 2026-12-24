@@ -40,7 +40,14 @@ async function globalSetup(config: FullConfig) {
           '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001',
           '/app/competitors/22222222-2222-2222-2222-222222222222/branches'
         ]
-  const paths = ['', '/app', '/app/comparison', ...products]
+  const paths = [
+    '',
+    '/app',
+    '/app/comparison',
+    '/app/competitors',
+    '/app/competitors/price-changes',
+    ...products
+  ]
 
   const targets = locales.flatMap((locale) => paths.map((p) => `${baseURL}/${locale}${p}`))
 

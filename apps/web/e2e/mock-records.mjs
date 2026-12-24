@@ -31,7 +31,7 @@ const COFFEE = ['0c5f0a4e-0000-4000-8000-000000000001', 'Premium']
 const SNACKS = ['0c5f0a4e-0000-4000-8000-000000000002', 'Snacks']
 const product = (n) => `aaaaaaaa-0000-4000-8000-00000000000${n}`
 
-function seed(empty) {
+function seed(empty, tenant) {
   const products = [
     [1, 'Arabica beans 250 g', COFFEE],
     [2, 'Cold brew 330 ml', COFFEE],
@@ -65,12 +65,13 @@ function seed(empty) {
     source_locator,
     review_state: 'approved'
   }))
-  return empty ? { products: [], prices: [] } : { products, prices }
+  const companies = COMPANIES.filter((c) => c.kind === 'own' || !tenant.startsWith('nobody-'))
+  return empty ? { companies, products: [], prices: [] } : { companies, products, prices }
 }
 
 const tenants = new Map()
 function stateOf(tenant) {
-  if (!tenants.has(tenant)) tenants.set(tenant, seed(tenant.startsWith('empty-')))
+  if (!tenants.has(tenant)) tenants.set(tenant, seed(tenant.startsWith('empty-'), tenant))
   return tenants.get(tenant)
 }
 
@@ -124,9 +125,17 @@ export function answerRecords(method, url, tenant, body) {
     return [200, { memberships: [{ tenant_id: tenant, role }] }]
   }
   if (path === '/tenant') return [200, { base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
-  if (path === '/companies') return [200, page(COMPANIES)]
+  if (path === '/companies' && method === 'GET') {
+    return [200, page(state.companies.filter((c) => editor || c.review_state === 'approved'))]
+  }
+  if (path === '/companies') {
+    if (!editor) return [403, 'forbidden']
+    const added = { ...body, id: randomUUID(), archived_at: null, review_state: 'draft' }
+    state.companies.push(added)
+    return [201, added]
+  }
   if (path.startsWith('/companies/')) {
-    const found = COMPANIES.find((c) => path === `/companies/${c.id}`)
+    const found = state.companies.find((c) => path === `/companies/${c.id}`)
     return found ? [200, found] : NOT_FOUND
   }
 

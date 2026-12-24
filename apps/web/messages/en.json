@@ -22,7 +22,8 @@
       "products": "Products and prices",
       "branches": "Branches",
       "campaigns": "Campaigns"
-    }
+    },
+    "competitors": "Competitors"
   },
   "States": {
     "loading": "Loading…",
@@ -106,48 +107,103 @@
     "retry": "Try again"
   },
   "Dashboard": {
-    "title": "Executive dashboard",
-    "signedOut": "Sign in to see your dashboard.",
-    "signedOutHint": "The sign-in flow arrives with the app shell.",
-    "loadFailed": "The dashboard could not be loaded.",
-    "asOf": "As of {time}",
-    "staleNotice": "Recomputing - the figures are the last computed values.",
-    "computingTitle": "Working this out for the first time.",
-    "computeError": "Recomputation failed: {error}. The last computed values are shown.",
-    "noPriorFigure": "No figure for this question yet.",
-    "openTile": "Open details",
-    "tilePeriod": "Period: {period}",
-    "tiles": {
-      "competitorsTracked": "Competitors tracked",
-      "approvedRecordsAdded": "Approved records added in the period",
-      "ownPriceIndex": "Our price index vs market",
-      "featuresLeading": "Features where we lead",
-      "featuresLagging": "Features where we lag",
-      "ownShareLargestSegment": "Largest share",
-      "ownShareOverall": "Overall share",
-      "ownVsCompetitorLocations": "Our locations vs competitors",
-      "reviewQueue": "Review queue",
-      "dataFreshness": "Data freshness"
+    "title": "Dashboard",
+    "above": "Our prices are {pct}% above the market average",
+    "below": "Our prices are {pct}% below the market average",
+    "equal": "Our prices match the market average",
+    "from": "From {count, plural, one {one approved price} other {# approved prices}}, {time}",
+    "period": "Period",
+    "show": "Show",
+    "asOf": "Approved records, {time}",
+    "missing": {
+      "competitors": {
+        "title": "You do not follow a competitor yet",
+        "text": "Prices are compared once a competitor is added and approved."
+      },
+      "ours": {
+        "title": "No price index for {month}",
+        "text": "None of our approved prices starts in this month. Choose another month, or add our prices and have them approved."
+      },
+      "theirs": {
+        "title": "No price index for {month}",
+        "text": "No approved price of a competitor starts in this month. Choose another month, or add their prices and have them approved."
+      }
     },
-    "empty": {
-      "competitorsTracked": "No competitors tracked yet - add a competitor to begin.",
-      "approvedRecordsAdded": "No approved records in this period - approve records to see this figure.",
-      "ownPriceIndex": "No approved price in this period - approve a price list to see your index.",
-      "featuresLeading": "No approved feature data in this period - approve feature records to compare.",
-      "featuresLagging": "No approved feature data in this period - approve feature records to compare.",
-      "ownShareLargestSegment": "No approved market share in this period - approve a share record to see it.",
-      "ownVsCompetitorLocations": "No approved locations in this region - approve location records to see presence.",
-      "dataFreshness": "No computed figures yet."
+    "ourPrices": "Open our prices",
+    "computing": "The price index is being worked out",
+    "computingText": "This takes a moment the first time. Load the page again to see it.",
+    "notLoaded": "The price index did not load",
+    "notLoadedText": "The figures below are not affected.",
+    "recomputing": "Prices changed since. The new index is being worked out.",
+    "failed": "Prices changed since, but the new index could not be worked out.",
+    "leftOut": "{count, plural, one {One price is left out: its currency has no exchange rate.} other {# prices are left out: their currency has no exchange rate.}}",
+    "firstOnly": "The index compares us with the first {count} competitors by name. Choose others in <link>Comparison</link>.",
+    "competitors": "Competitors",
+    "changed": "What changed",
+    "needsWork": "Needs your work",
+    "needsWorkWho": "Only Analysts, Admins and Owners see this",
+    "index": {
+      "label": "Price index by company",
+      "us": "<name>{company}</name>, us",
+      "average": "Average 100",
+      "cheaper": "Cheaper",
+      "dearer": "Dearer",
+      "meaning": "100 is the average of the companies shown."
     },
-    "reviewQueueCta": "Open review queue",
-    "reviewQueueHint": "Review pending records in the review queue.",
-    "locationsOwn": "Ours",
-    "locationsCompetitors": "Competitors",
-    "freshnessAge": "Oldest figure computed {age}",
-    "freshnessRecomputing": "Recomputing now",
-    "freshnessCurrent": "Up to date",
-    "retry": "Try again",
-    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
+    "table": {
+      "label": "Competitors",
+      "columns": {
+        "name": "Competitor",
+        "products": "Products",
+        "change": "Latest price change",
+        "branches": "Branches",
+        "campaigns": "Campaigns now"
+      },
+      "none": "None",
+      "neverChanged": "No change yet",
+      "changed": "<link>{product}</link>, {day}",
+      "all": "{count, plural, one {Total} other {All #}}",
+      "changes": "{count, plural, one {One change} other {# changes}} in {month}: {up} up, {down} down",
+      "noChanges": "No change in {month}",
+      "unplaced": "{count} without a location",
+      "own": "We have {count}",
+      "upcoming": "{count} coming up",
+      "productsOf": "{company}: {count, plural, one {# product} other {# products}}",
+      "branchesOf": "{company}: {count, plural, one {# branch} other {# branches}}",
+      "campaignsOf": "{company}: {count, plural, one {# campaign} other {# campaigns}} now",
+      "totals": "{branches, plural, =0 {No branches} one {One branch} other {# branches}} and {campaigns, plural, =0 {no campaign} one {one campaign} other {# campaigns}} in total.",
+      "has": "{products, plural, =0 {No products} one {One product} other {# products}}, {branches, plural, =0 {no branches} one {one branch} other {# branches}}, {campaigns, plural, =0 {no campaign} one {one campaign} other {# campaigns}} now"
+    },
+    "news": {
+      "empty": "Nothing yet. Approved prices, campaigns, branches and pictures appear here.",
+      "up": "<who>{company}</who> raised <link>{what}</link> to <price></price>",
+      "down": "<who>{company}</who> lowered <link>{what}</link> to <price></price>",
+      "campaign": "<who>{company}</who> started <link>{what}</link>",
+      "branch": "The branch <link>{what}</link> of <who>{company}</who> was added",
+      "picture": "A picture of <link>{what}</link>, <who>{company}</who>"
+    },
+    "work": {
+      "nothing": "Nothing waits for you.",
+      "review": {
+        "waiting": "{count, plural, one {One record awaits review} other {# records await review}}",
+        "action": "Review them"
+      },
+      "location": {
+        "waiting": "{count, plural, one {One branch has no location} other {# branches have no location}}",
+        "action": "Set location"
+      },
+      "price": {
+        "waiting": "{count, plural, one {One product has no price} other {# products have no price}}",
+        "action": "Add price"
+      },
+      "at": {
+        "products": "<name>{company}</name>, products and prices: {count}",
+        "branches": "<name>{company}</name>, branches: {count}",
+        "campaigns": "<name>{company}</name>, campaigns: {count}",
+        "companies": "New competitors: {count}",
+        "elsewhere": "Features, market share and other records without a page yet: {count}"
+      }
+    }
   },
   "Records": {
     "actions": "Actions",
@@ -369,6 +425,9 @@
         "required": "This is needed.",
         "invalid": "Enter a number above 0, with at most four decimals.",
         "percent": "A percentage is at most 100."
+      },
+      "website": {
+        "invalid": "Enter an address such as https://example.com."
       }
     },
     "map": {
@@ -577,6 +636,39 @@
       "noneOnProduct": "No campaign has run since the first price here.",
       "all": "All campaigns of {company}",
       "show": "Show"
+    },
+    "competitors": {
+      "title": "Competitors",
+      "count": "{count, plural, =0 {You do not follow a competitor yet.} one {You follow one competitor.} other {You follow # competitors.}}",
+      "find": "Find a competitor",
+      "emptyEditor": "Add the first one to follow its prices, branches and campaigns.",
+      "emptyReader": "They appear here once added and approved.",
+      "noMatch": "No competitor matches",
+      "noMatchText": "Try another word, or show all competitors.",
+      "showAll": "Show all competitors",
+      "waiting": "Not approved yet",
+      "waitingText": "They join the list, and you can add their products, once approved."
+    },
+    "competitor": {
+      "add": "Add competitor",
+      "name": "Name",
+      "country": "Country",
+      "website": "Website",
+      "save": "Save competitor",
+      "saved": "Competitor saved. It is awaiting review.",
+      "savedNotSent": "Competitor saved as a draft. It was not sent for review."
+    },
+    "priceChanges": {
+      "title": "{count, plural, =0 {No price changed in {month}} one {One price change in {month}} other {# price changes in {month}}}",
+      "text": "Approved prices of competitors that differ from the price before.",
+      "empty": "Choose another month to see earlier changes.",
+      "columns": {
+        "day": "Day",
+        "product": "Product",
+        "from": "Before",
+        "to": "After",
+        "change": "Change"
+      }
     }
   }
 }

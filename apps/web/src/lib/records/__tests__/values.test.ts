@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { barFor, changeOf, formatAmount, formatDay, scaleFor, todayIn } from '../format'
-import { readAmount } from '../input'
+import { readAmount, readWebsite } from '../input'
 
 describe('amounts and dates', () => {
   it('writes an amount with the decimals its currency uses, in both languages', () => {
@@ -71,4 +71,21 @@ describe('an amount someone typed', () => {
       expect(readAmount(typed)).toBeNull()
     }
   )
+})
+
+describe('a typed website', () => {
+  it.each([
+    ['https://example.com/a?b=1', 'https://example.com/a?b=1'],
+    ['http://example.com', 'http://example.com'],
+    [' example.com ', 'https://example.com']
+  ])('reads %s', (typed, address) => expect(readWebsite(typed)).toBe(address))
+
+  it.each([
+    'not an address',
+    'example',
+    'javascript:alert(1)',
+    'ftp://example.com',
+    'https://',
+    'https://me@example.com'
+  ])('refuses %s', (typed) => expect(readWebsite(typed)).toBeNull())
 })

@@ -1,16 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /**
- * Spec 010 frontend coverage (US9/US10/US14, T078).
+ * Spec 010 frontend coverage (US9, SC-009, T078). The dashboard is spec 015's
+ * now: e2e/dashboard-market.spec.ts.
  *
  * Runs against a deterministic local mock API (see e2e/mock-api.mjs) and an
  * explicit E2E-only server auth bypass (E2E_AUTH_BYPASS=1 set by Playwright
  * webServer env). This exercises the real signed-in server-rendered screens and
- * KPI tile rendering without touching backend/DB.
+ * figures without touching backend/DB.
  *
  * Both locales are real projects in playwright.config.ts, so every test below
  * runs once in `en` (LTR) and once in `ar` (RTL); a test never hard-codes a
- * language. Response MODES (viewer, forbidden, stale, ...) are carried by
+ * language. Response MODES (forbidden, stale, ...) are carried by
  * `project_id` because it is the one filter the screens forward verbatim --
  * the mapping is documented in mock-api.mjs.
  */
@@ -23,30 +24,22 @@ const T = {
     filters: 'Filters',
     allRegions: 'All regions',
     selectAtLeastOne: 'Select at least one competitor to compare.',
-    staleNotice: 'Recomputing - the figures are the last computed values.',
-    freshnessRecomputing: 'Recomputing now',
-    emptyPrice: 'No approved price in this period - approve a price list to see your index.',
-    computing: 'Working this out for the first time.',
     selectAll: 'Select all competitors',
     holds: 'Holds',
     doesNotHold: 'Does not hold',
     notKnown: 'Not known',
-    loadFailed: 'The dashboard could not be loaded.'
+    comparison: 'Comparison'
   },
   ar: {
     apply: 'تطبيق',
     filters: 'عوامل التصفية',
     allRegions: 'كل المناطق',
     selectAtLeastOne: 'اختر منافسًا واحدًا على الأقل للمقارنة.',
-    staleNotice: 'جارٍ إعادة الحساب - الأرقام المعروضة هي آخر القيم المحسوبة.',
-    freshnessRecomputing: 'جارٍ إعادة الحساب الآن',
-    emptyPrice: 'لا يوجد سعر معتمد في هذه الفترة - اعتمد قائمة أسعار لعرض المؤشر.',
-    computing: 'نجري هذا الحساب للمرة الأولى.',
     selectAll: 'تحديد كل المنافسين',
     holds: 'متوفرة',
     doesNotHold: 'غير متوفرة',
     notKnown: 'غير معروفة',
-    loadFailed: 'تعذّر تحميل اللوحة.'
+    comparison: 'مقارنة السوق'
   }
 } as const
 
@@ -70,9 +63,6 @@ async function signedIn(page: Page, locale: Locale, path: string) {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   await expect(page.getByText(/sign in|سجّل الدخول/i)).toHaveCount(0)
 }
-
-const tiles = (page: Page) =>
-  page.locator('main section[aria-label] a, main section[aria-label] article')
 
 test.describe('US9 - the comparison', () => {
   test('sc.1: three chosen competitors make four columns and the fourth never appears', async ({
@@ -163,80 +153,6 @@ test.describe('US9 - the comparison', () => {
   })
 })
 
-test.describe('US10 - the executive dashboard', () => {
-  test('sc.1: nine items for a reviewer, eight for a Viewer, no gap', async ({
-    page
-  }, testInfo) => {
-    const l = locale(testInfo)
-    await signedIn(page, l, '/app')
-    await expect(tiles(page)).toHaveCount(9)
-    await expect(page.getByRole('link', { name: /Review queue|قائمة المراجعة/i })).toBeVisible()
-
-    await signedIn(page, l, `/app?project_id=${mode(1)}`)
-    await expect(tiles(page)).toHaveCount(8)
-    await expect(page.getByRole('link', { name: /Review queue|قائمة المراجعة/i })).toHaveCount(0)
-  })
-
-  test('sc.2: activating a KPI opens its source view with the filter set applied', async ({
-    page
-  }, testInfo) => {
-    const l = locale(testInfo)
-    await signedIn(page, l, '/app')
-    await tiles(page).first().click()
-    await expect(page).toHaveURL(/\/app\/comparison/)
-    await expect(page).toHaveURL(/granularity=month/)
-    await expect(page).toHaveURL(/period_start=/)
-  })
-
-  test('sc.3: no approved price is a named empty state, never a bare zero', async ({
-    page
-  }, testInfo) => {
-    const l = locale(testInfo)
-    await signedIn(page, l, `/app?project_id=${mode(6)}`)
-    const tile = page.locator('a', { hasText: T[l].emptyPrice })
-    await expect(tile).toBeVisible()
-    await expect(tile).not.toHaveText(/^0$|^—$/)
-  })
-
-  test('sc.4: a refused session sees the standard problem and no aggregate', async ({
-    page
-  }, testInfo) => {
-    const l = locale(testInfo)
-    await page.goto(`/${l}/app?project_id=${mode(2)}`)
-    const alert = page.locator('main [role="alert"]')
-    await expect(alert).toBeVisible()
-    await expect(alert).toContainText(T[l].loadFailed)
-    await expect(tiles(page)).toHaveCount(0)
-  })
-
-  test('sc.5: a stale figure keeps its numbers and shows the recomputing marker', async ({
-    page
-  }, testInfo) => {
-    const l = locale(testInfo)
-    await signedIn(page, l, `/app?project_id=${mode(3)}`)
-    await expect(page.getByText(T[l].staleNotice)).toBeVisible()
-    await expect(page.getByText(T[l].freshnessRecomputing)).toBeVisible()
-    await expect(tiles(page)).toHaveCount(9)
-  })
-
-  test('a dead-lettered recompute shows the failure, not a spinner', async ({ page }, testInfo) => {
-    const l = locale(testInfo)
-    await signedIn(page, l, `/app?project_id=${mode(4)}`)
-    await expect(page.getByText(/TimeoutError: aggregate exceeded its budget/)).toBeVisible()
-    await expect(page.getByText(T[l].freshnessRecomputing)).toHaveCount(0)
-    await expect(tiles(page)).toHaveCount(9)
-  })
-
-  test('a first-ever question shows computing skeletons, not empty tiles', async ({
-    page
-  }, testInfo) => {
-    const l = locale(testInfo)
-    await page.goto(`/${l}/app?project_id=${mode(5)}`)
-    await expect(page.getByText(T[l].computing)).toBeVisible()
-    await expect(tiles(page)).toHaveCount(0)
-  })
-})
-
 test('SC-009: a comparison of at least three competitors in three interactions', async ({
   page
 }, testInfo) => {
@@ -247,7 +163,8 @@ test('SC-009: a comparison of at least three competitors in three interactions',
   // assertion, not gesture.
   let interactions = 0
 
-  await tiles(page).first().click() // 1: leave the landing view for the comparison
+  // 1: leave the landing view for the comparison
+  await page.getByRole('link', { name: T[l].comparison, exact: true }).first().click()
   interactions += 1
   await expect(page).toHaveURL(/\/app\/comparison/)
 

@@ -3,7 +3,10 @@ import 'server-only'
 import type {
   Campaign,
   CompanyPage,
+  ComparisonResponse,
   Location,
+  MarketSummary,
+  PriceChangePage,
   Product,
   Promotion,
   RegionPage,
@@ -117,6 +120,55 @@ export const getCompanies = cache(async (): Promise<Company[]> => {
   }
   return found.sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || a.name.localeCompare(b.name))
 })
+
+/** Competitors an editor added that nobody has approved yet. */
+export async function getWaitingCompanies(): Promise<
+  Array<{ id: string; name: string; state: string }>
+> {
+  const api = await getApi()
+  if (!api) return []
+  try {
+    const companies = await everyPage<CompanyPage['items'][number]>((query) =>
+      api.client.call('list_companies_companies_get', { query })
+    )
+    return companies
+      .filter((c) => c.kind === 'competitor' && !c.archived_at && c.review_state !== 'approved')
+      .map((c) => ({ id: c.id, name: c.name, state: c.review_state }))
+  } catch {
+    // The page still works without them.
+    return []
+  }
+}
+
+/** The dashboard's figures for the month that starts on this day (US14). */
+export async function getMarket(month: string): Promise<MarketSummary> {
+  const api = (await getApi())!
+  return api.client.call('market_summary_market_summary_get', { query: { month } })
+}
+
+/** The records behind the dashboard's price changes. */
+export async function getPriceChanges(month: string, cursor?: string): Promise<PriceChangePage> {
+  const api = (await getApi())!
+  return api.client.call('list_price_changes_price_changes_get', {
+    query: { month, ...(cursor ? { cursor } : {}) }
+  })
+}
+
+/** Everyone's price index in a month, or null when it could not be read. */
+export async function getComparison(
+  month: string,
+  competitors: string[]
+): Promise<ComparisonResponse | null> {
+  const api = (await getApi())!
+  try {
+    return await api.client.call('comparison_analysis_comparison_get', {
+      query: { competitor_ids: competitors, granularity: 'month', period_start: month }
+    })
+  } catch {
+    // The rest of the dashboard does not depend on it.
+    return null
+  }
+}
 
 /** One company, or null when it is unknown, archived or not this customer's. */
 export const getCompany = cache(async (id: string): Promise<Company | null> => {

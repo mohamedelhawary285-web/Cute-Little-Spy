@@ -14,6 +14,8 @@ import { expect, test } from '@playwright/test'
 const routes = [
   '/app',
   '/app/comparison',
+  '/app/competitors',
+  '/app/competitors/price-changes?month=2026-12-01',
   '/app/competitors/22222222-2222-2222-2222-222222222222/products',
   '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001',
   '/app/competitors/22222222-2222-2222-2222-222222222222/branches',
