@@ -241,5 +241,12 @@ which skip until that table lands.
 - **A version in a decision record is an intention until a registry confirms it.** Action A24
   exists for this: a `next-intl` figure taken from a secondary source reached thirteen documents
   before `npm view` showed the line was wrong.
+- **CodeRabbit does not review PRs here by itself** (the repo has under 10 stars). Run
+  `coderabbit review --agent --base-commit $(git merge-base origin/main HEAD)`. After a fix add `--fresh`:
+  `"reused":true` with 0 findings means nothing was reviewed.
+- **Compare with `origin/main`, not local `main`**, which is often far behind. The branch you need may be
+  checked out in another worktree: run `git worktree list` first.
+- **`packages/api-client/package.json` and `tsconfig.json` often show as modified with an empty
+  `git diff`**: only line endings. Do not commit them.
 - Environment here: Node **v26.13.1** (the plan pins 22 LTS; no `.nvmrc` or `engines` yet — both
   are P0.1c deliverables), Python **3.14.9**.
