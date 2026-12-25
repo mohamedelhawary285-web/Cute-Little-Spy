@@ -44,7 +44,7 @@ R2 adds pages for competitors' products and prices, branches with pictures, and 
 | Story | Status |
 |---|---|
 | US12 Products and prices | Built. MVP |
-| US13 Branches and pictures | Built. The map file is not uploaded yet (T051) |
+| US13 Branches and pictures | Built. The map file is uploaded (T051) |
 | US2 Campaigns and promotions | Built |
 | US14 Dashboard | Built |
 | US1, US3 to US11 | Parked. See spec, Parked stories |

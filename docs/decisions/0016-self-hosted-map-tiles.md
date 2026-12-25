@@ -1,6 +1,6 @@
 # 0016 — The street map is one file on our own storage
 
-**Status:** **Accepted** by the product owner on 24 December 2026. Uploading a file still needs a separate yes · **Date:** 2026-12-24 · **Decision:** D64 (the map library, accepted 2026-12-22)
+**Status:** **Accepted** by the product owner on 24 December 2026. Uploading a file needs a separate yes each time · **Date:** 2026-12-24 · **Decision:** D64 (the map library, accepted 2026-12-22)
 **Spec:** `015-r2-scope`, US13
 
 ## Context
@@ -24,7 +24,7 @@ Prices were read on 24 December 2026 from the providers' public pages and need c
 | New supplier | No. Bunny already hosts the app (ADR 0007) | No | Yes |
 | Storage, 1.3 GB | About $0.02 a month; the account minimum is $1 | Inside the Pro plan's 100 GB | None |
 | Delivery | $0.01 per GB in Europe; other regions cost more | Inside 250 GB a month, then $0.03 to $0.09 per GB | Per map view |
-| File size limit | To be checked with a test upload | Free plan: 50 MB, so it needs Pro (A3) | None |
+| File size limit | 130 GB | Free plan: 50 MB, so it needs Pro (A3) | None |
 | Who sees which places are viewed | Our supplier only | Our supplier only | **The map company** |
 
 ## Decision
@@ -39,11 +39,11 @@ Prices were read on 24 December 2026 from the providers' public pages and need c
 
 ## The first file
 
-Made and checked on 24 December 2026, on the developer's computer only. **Not uploaded.**
+Made and checked on 24 December 2026. Uploaded on 25 December 2026, with the product owner's approval, as `https://maps.littlecutespy.app/branches.pmtiles` (`../architecture/infrastructure.md` §4). That public name has no date, the one exception to the rule above; every later file gets a dated name.
 
 | | |
 |---|---|
-| Name | `gulf-20261224.pmtiles` |
+| Name when made | `gulf-20261224.pmtiles` |
 | Size | 1,348,245,508 bytes (1.3 GB) |
 | SHA-256 | `3eb914bc39f7456db2b7448eed01bcdde360a49f1b9af563be3d9f143c7600be` |
 
