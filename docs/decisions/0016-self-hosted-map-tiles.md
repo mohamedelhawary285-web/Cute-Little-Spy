@@ -39,11 +39,11 @@ Prices were read on 24 December 2026 from the providers' public pages and need c
 
 ## The first file
 
-Made and checked on 24 December 2026. Uploaded on 25 December 2026, with the product owner's approval, as `https://maps.littlecutespy.app/branches.pmtiles` (`../architecture/infrastructure.md` §4).
+Made and checked on 24 December 2026. Uploaded on 25 December 2026, with the product owner's approval, as `https://maps.littlecutespy.app/branches.pmtiles` (`../architecture/infrastructure.md` §4). That public name has no date, the one exception to the rule above; every later file gets a dated name.
 
 | | |
 |---|---|
-| Name | `gulf-20261224.pmtiles` |
+| Name when made | `gulf-20261224.pmtiles` |
 | Size | 1,348,245,508 bytes (1.3 GB) |
 | SHA-256 | `3eb914bc39f7456db2b7448eed01bcdde360a49f1b9af563be3d9f143c7600be` |
 

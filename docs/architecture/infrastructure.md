@@ -207,18 +207,29 @@ that needs the product owner's approval each time:
    - another website's `Origin` gets no `Access-Control-Allow-Origin`, or one of our addresses that the
      CDN kept from an earlier answer. A browser refuses both.
 3. The product owner confirms the zone name, the public address and these results.
-4. Upload the real file. The password goes to `curl` through its input, so that it is not in the list of
-   running programs, and Bunny refuses a damaged upload by its checksum (in capitals). The zone's page
-   shows the address to upload to:
+4. Upload the real file under a new dated name, `branches-<build>.pmtiles`. First look at the zone's file
+   list: that name must not be there, because an upload replaces a file without asking. The zone's page
+   also shows the address to upload to. Then, in the folder the script wrote to, with its build date:
 
    ```bash
-   printf 'AccessKey: %s\n' "$BUNNY_STORAGE_PASSWORD" | curl --fail-with-body -H @- \
-     -H "Checksum: $SHA256" -H "Content-Type: application/octet-stream" \
-     -T gulf-20261224.pmtiles https://storage.bunnycdn.com/lccs-maps/branches.pmtiles
+   (
+     set -euo pipefail
+     BUILD=20270324   # the date in the new file's name
+     : "${BUNNY_STORAGE_PASSWORD:?is not set}"
+     SHA256=$(node -p 'JSON.parse(fs.readFileSync(process.argv[1], "utf8")).sha256.toUpperCase()' "gulf-$BUILD.json")
+     printf 'AccessKey: %s\n' "$BUNNY_STORAGE_PASSWORD" | curl --fail-with-body -H @- \
+       -H "Checksum: $SHA256" -H "Content-Type: application/octet-stream" \
+       -T "gulf-$BUILD.pmtiles" "https://storage.bunnycdn.com/lccs-maps/branches-$BUILD.pmtiles"
+   )
    ```
+
+   The checksum comes from the script's `.json` file, in the capitals Bunny asks for, and Bunny refuses an
+   upload that does not match it. Without the checksum or the password, nothing is sent. The password goes
+   to `curl` through its input, so that it is not in the list of running programs.
 5. Download it from the public address and compare its SHA-256 with the written one. Repeat step 2 on
    it, and ask once for a range near its end: that must answer `206` within a second or two.
-6. Set `NEXT_PUBLIC_MAP_TILES_URL` and restart `web`. To go back, set the old value.
+6. Only then set `NEXT_PUBLIC_MAP_TILES_URL` to the new address and restart `web`. To go back, set the old
+   value and restart `web` again.
 
 ## 5. Deployment topology
 
