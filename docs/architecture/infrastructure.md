@@ -130,7 +130,10 @@ supplier. **Supabase Storage** is the alternative, and only after the organisati
 | Public address | `https://maps.littlecutespy.app/branches.pmtiles`: our own hostname, a CNAME to the Bunny pull zone, with TLS |
 | Upload | Approved by the product owner **on one condition**: they first confirm the zone name, the public address, and that the range and CORS checks below pass |
 
-**Nothing is uploaded yet**, and on 25 Dec 2026 the hostname did not exist in DNS.
+**State on 25 Dec 2026:** the storage zone, the pull zone (also named `lccs-maps`), the DNS record (in
+Cloudflare, "DNS only", so Cloudflare does not proxy it) and the certificate exist, with the settings
+below. Only the small `range-test.pmtiles` is uploaded, and it passed the checks of step 2 for all four
+app addresses, also in Chromium. **The real map is not uploaded.**
 
 **The storage password and any Bunny API key are never committed**, written in a document or pasted in
 a chat. The upload reads the password from the environment variable `BUNNY_STORAGE_PASSWORD`, set only
@@ -142,8 +145,7 @@ file. The first file's name has no date, unlike ADR 0016's rule; each later file
 (`branches-20270324.pmtiles`), and the switch is the value of `NEXT_PUBLIC_MAP_TILES_URL`.
 
 The browser reads small pieces of the file with `Range` requests, from another address than the
-page's. The settings below make that work. They come from the documentation of Bunny and Protomaps,
-read on 25 Dec 2026, and **none has been tried yet**.
+page's. The settings below make that work.
 
 | Where | Setting | Why |
 |---|---|---|
@@ -154,6 +156,7 @@ read on 25 Dec 2026, and **none has been tried yet**.
 | Pull zone, caching | Ignore the query string | One cached copy of each piece |
 | Pull zone, compression | None for `.pmtiles`; upload as `application/octet-stream` | The pieces are already compressed, and compressing again breaks byte positions |
 | Every answer to a `Range` request | **`206 Partial Content`**, never `200` with the whole file | The map library refuses a `200` that is longer than the piece it asked for |
+| Pull zone, edge rule for `OPTIONS` on `*.pmtiles` | **Set Status Code**: 204 | Bunny answers `405` without it, and a browser that asks for permission first would be refused |
 | Pull zone, logs | Keep IP addresses anonymised (Bunny's default) | A request shows roughly which area someone looks at |
 
 **CORS**, on every answer for `*.pmtiles`:
@@ -167,8 +170,10 @@ read on 25 Dec 2026, and **none has been tried yet**.
 | `Access-Control-Expose-Headers` | `Content-Range, Accept-Ranges, Content-Length, ETag` |
 
 The header holds one address, so use one edge rule (**Set Response Header**) per app address, matched
-on the request's `Origin`. Bunny's own CORS switch works by file extension; its documentation does
-not say that it can be limited to our addresses. This is a browser rule, not a lock: the file is public
+on the request's `Origin`. Bunny's own CORS switch is off: it works by file extension, and its
+documentation does not say that it can be limited to our addresses. Bunny sends no `ETag` while large
+object delivery is on. The map library works without one, which is one more reason never to overwrite
+a file. This is a browser rule, not a lock: the file is public
 street data and anyone with its address can download it.
 
 **The app's own policy (`connect-src`).** A page may only fetch from the app itself and from the host of
