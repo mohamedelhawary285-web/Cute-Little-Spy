@@ -1,8 +1,25 @@
 import { expect, test, type Page } from '@playwright/test'
 
-const routes = [
+const routes: { name: string; path: string; query?: string }[] = [
   { name: 'dashboard', path: '/app' },
-  { name: 'comparison', path: '/app/comparison' }
+  { name: 'comparison', path: '/app/comparison' },
+  { name: 'competitors', path: '/app/competitors' },
+  {
+    name: 'price-changes',
+    path: '/app/competitors/price-changes',
+    query: '&month=2026-12-01'
+  },
+  { name: 'products', path: '/app/competitors/22222222-2222-2222-2222-222222222222/products' },
+  {
+    name: 'product',
+    path: '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001'
+  },
+  { name: 'branches', path: '/app/competitors/22222222-2222-2222-2222-222222222222/branches' },
+  {
+    name: 'campaigns',
+    path: '/app/competitors/22222222-2222-2222-2222-222222222222/campaigns',
+    query: '&period=all'
+  }
 ]
 
 const themes = ['dark', 'light'] as const
@@ -29,10 +46,16 @@ const ENGLISH_UI = [
   'Period',
   'Apply',
   'Market comparison',
-  'Executive dashboard',
-  'Open details',
-  'Data freshness',
-  'Review queue',
+  'market average',
+  'Average 100',
+  'What changed',
+  'Needs your work',
+  'Review them',
+  'Latest price change',
+  'Campaigns now',
+  'No change',
+  'Find a competitor',
+  'Add competitor',
   'Company',
   'Average',
   'Min',
@@ -44,7 +67,26 @@ const ENGLISH_UI = [
   'We lead',
   'We lag',
   'Level',
-  'Select all competitors'
+  'Select all competitors',
+  'First price recorded',
+  'No price yet',
+  'Add price',
+  'Add product',
+  'Price history',
+  'Store visit',
+  'Add branch',
+  'Add pictures',
+  'Set location',
+  'Our branches',
+  'Add campaign',
+  'Add offer',
+  'Running now',
+  'Coming up',
+  'Ended',
+  'no known end',
+  'All channels',
+  'latest',
+  'since'
 ]
 
 /** A label is clipped when its own box hides its content (overflow hidden or
@@ -57,6 +99,8 @@ async function assertNoClippedLabels(page: Page) {
       const style = getComputedStyle(el)
       if (style.display === 'none' || style.visibility === 'hidden') continue
       if (!el.textContent?.trim()) continue
+      // Text for screen readers only is hidden on purpose (Tailwind's sr-only).
+      if (el.closest('.sr-only') && style.position !== 'static') continue
       const hides = (axis: 'X' | 'Y') =>
         ['hidden', 'clip'].includes(axis === 'X' ? style.overflowX : style.overflowY)
       const clippedX =
@@ -89,6 +133,8 @@ async function assertNoOverlappingLabels(page: Page) {
         rect.height > 0 &&
         style.visibility !== 'hidden' &&
         style.display !== 'none' &&
+        // False inside a closed list, which has a size but is not drawn.
+        el.checkVisibility() &&
         (el.textContent || '').trim()
       )
     })
@@ -160,6 +206,9 @@ async function settleForCapture(page: Page) {
     () => document.documentElement.getAttribute('data-hydrated') === 'true'
   )
 
+  const map = page.locator('[data-map]')
+  if (await map.count()) await expect(map).toHaveAttribute('data-map', 'drawn')
+
   const chart = page.locator('figure[data-chart-ready]')
   if (await chart.count()) {
     await expect(chart).toHaveAttribute('data-chart-ready', 'true')
@@ -182,7 +231,9 @@ for (const route of routes) {
       // Explicit period: the screen defaults to the current month, so without
       // this the baseline's period text (and the select) would change on the
       // first of every month.
-      await page.goto(`/${locale}${route.path}?granularity=month&period_start=2026-12-01`)
+      await page.goto(
+        `/${locale}${route.path}?granularity=month&period_start=2026-12-01${route.query ?? ''}`
+      )
 
       await settleForCapture(page)
 
@@ -209,6 +260,17 @@ for (const route of routes) {
       await expect(page).toHaveScreenshot(`${route.name}-${locale}-${theme}.png`, {
         fullPage: true,
         animations: 'disabled',
+        // The price history is drawn on to today, so its picture changes daily.
+        // products.spec.ts checks what it shows.
+        // The time line of campaigns and the periods offered move with today too;
+        // campaigns.spec.ts checks them.
+        // The picture tool shrinks the window for a moment and the map follows,
+        // so what it shows is checked in branches.spec.ts.
+        mask: [
+          page.locator('figure.price-history'),
+          page.locator('[data-map]'),
+          page.locator('[data-timeline]')
+        ],
         maxDiffPixelRatio: 0.02,
         // Headroom, not a retry in disguise. e2e/global-setup.ts removes the
         // cold compile that caused this to flake, but these are FULL-PAGE

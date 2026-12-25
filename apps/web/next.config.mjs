@@ -40,6 +40,15 @@ const nextConfig = {
   transpilePackages: ['@cute-little-spy/api-client'],
   poweredByHeader: false,
   reactStrictMode: true,
+  // Pages get their policy in proxy.ts, which knows the addresses of the
+  // environment. The map's worker is a file of its own, with a policy of its
+  // own: it asks nobody for anything.
+  headers: async () => [
+    {
+      source: '/_next/static/:path*',
+      headers: [{ key: 'Content-Security-Policy', value: "connect-src 'self'" }]
+    }
+  ],
   ...(e2eServer ? { devIndicators: false } : {})
 }
 

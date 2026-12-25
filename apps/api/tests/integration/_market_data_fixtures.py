@@ -33,19 +33,22 @@ ROLES = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 #: http-api.md:8 -- "write = Owner/Admin/Analyst, read = any member".
 WRITERS = ("owner", "admin", "analyst")
 READ_ONLY = ("viewer", "field_supervisor")
+#: spec 015 §4 (D66): read by the analysis readers, so no Field Supervisor.
+ANALYSIS_ONLY = ("campaigns", "promotions")
 BASE_CURRENCY = "SAR"
 
 # ---------------------------------------------------------------------------
 # THE PATH TABLE -- http-api.md §Dimensions, §Companies, §FX rates
 # ---------------------------------------------------------------------------
 
-#: slug -> collection path: the eleven dimensions, then companies. Each is
+#: slug -> collection path: the twelve dimensions, then companies. Each is
 #: mounted at `/{slug}` (http-api.md: "`{dimension}` in `products`, ...").
 PATHS: dict[str, str] = {
     slug: f"/{slug}"
     for slug in (
-        *("products", "features", "prices", "market-share", "revenue", "reviews"),
+        *("products", "features", "prices", "market-share", "reviews"),
         *("messaging", "headcount", "locations", "store-images", "fx-rates"),
+        *("campaigns", "promotions"),
         "companies",
     )
 }
@@ -92,7 +95,6 @@ _BY_PRODUCT = {"product_id": "product", "company_id": "company"}
 FILTERS: dict[str, dict[str, str]] = {
     "products": {"company_id": "company"},
     "features": _BY_PRODUCT,
-    "revenue": _BY_PRODUCT,
     "reviews": _BY_PRODUCT,
     "messaging": _BY_PRODUCT,
     "store-images": _BY_PRODUCT,
@@ -105,15 +107,23 @@ FILTERS: dict[str, dict[str, str]] = {
     "fx-rates": {"currency": "currency"},
     "prices": {"company_id": "company"},
     "locations": {"company_id": "company", "region_id": "region"},
+    "campaigns": {"company_id": "company"},
+    "promotions": {
+        "company_id": "company",
+        "campaign_id": "campaign",
+        "product_id": "product",
+    },
 }
 #: A parameter each list does NOT declare, so it must be ignored (not 422).
 UNDECLARED: dict[str, str] = {
-    **dict.fromkeys(("products", "features", "revenue", "reviews"), "region_id"),
+    **dict.fromkeys(("products", "features", "reviews"), "region_id"),
     **dict.fromkeys(("messaging", "store-images", "prices"), "region_id"),
     "headcount": "product_id",
     "market-share": "period_start",
     "fx-rates": "company_id",
     "locations": "period_start",
+    "campaigns": "product_id",
+    "promotions": "region_id",
 }
 #: Body fields of a create naming a parent, per variant (market-share has one
 #: variant per subject: exactly one may be set).
@@ -130,9 +140,11 @@ PARENT_SETS: dict[str, tuple[dict[str, str], ...]] = {
     "locations": ({"region_id": "region", "company_id": "company"},),
     **{
         d: ({"product_id": "product"},)
-        for d in ("features", "prices", "revenue", "reviews", "messaging")
+        for d in ("features", "prices", "reviews", "messaging")
     },
     "store-images": ({"product_id": "product"},),
+    "campaigns": ({"company_id": "company"},),
+    "promotions": ({"company_id": "company", "campaign_id": "campaign"},),
 }
 
 # ---------------------------------------------------------------------------
@@ -172,12 +184,6 @@ def create_body(
             "period": "2026-Q4",
             f"subject_{subject}_id": ref[subject],
         },
-        "revenue": lambda: {
-            "product_id": ref["product"],
-            "amount": "1000.25",
-            "currency": "SAR",
-            "period": "2026-Q4",
-        },
         "reviews": lambda: {"product_id": ref["product"], "rating": 4, "title": "ok"},
         "messaging": lambda: {
             "product_id": ref["product"],
@@ -199,6 +205,21 @@ def create_body(
             "product_id": ref["product"],
             "url": f"https://img.example/{n}.png",
         },
+        "campaigns": lambda: {
+            "company_id": ref["company"],
+            "name": f"Campaign {n}",
+            "channel": "Social media",
+            "starts_on": "2026-12-01",
+        },
+        "promotions": lambda: {
+            "company_id": ref["company"],
+            "title": f"Offer {n}",
+            "mechanic": "discount",
+            "value": "20.0000",
+            "value_kind": "percent",
+            "starts_on": "2026-12-01",
+            **{f"{k}_id": ref[k] for k in ("campaign", "product") if k in ref},
+        },
         "fx-rates": lambda: {
             "currency": "USD",
             "rate_to_base": "3.7500",
@@ -218,12 +239,13 @@ EDITS: dict[str, tuple[str, Any]] = {
     "features": ("name", "Renamed feature"),
     "prices": ("amount", "13.2500"),
     "market-share": ("value", "0.3000"),
-    "revenue": ("amount", "2000.5000"),
     "reviews": ("rating", 5),
     "messaging": ("content", "Edited"),
     "headcount": ("count", 77),
     "locations": ("name", "Renamed store"),
     "store-images": ("alt_text", "edited"),
+    "campaigns": ("channel", "Television"),
+    "promotions": ("mechanic", "bundle"),
     "fx-rates": ("rate_to_base", "3.8000"),
 }
 
@@ -310,12 +332,20 @@ with t as (insert into public.tenants (name, slug, country, base_currency, defau
             select t.id, c.id, 9, '2026-12-01', 'manual', 'approved' from t, c returning id),
      si as (insert into public.store_images (tenant_id, product_id, url, method, review_state)
             select t.id, p.id, 'https://img.example/s.png', 'manual', 'approved' from t, p
+            returning id),
+     ca as (insert into public.campaigns (tenant_id, company_id, name, channel, starts_on,
+                                          method, review_state)
+            select t.id, c.id, $1, 'web', '2026-12-01', 'manual', 'approved' from t, c
+            returning id),
+     po as (insert into public.promotions (tenant_id, company_id, title, mechanic, starts_on,
+                                           method, review_state)
+            select t.id, c.id, $1, 'gift', '2026-12-01', 'manual', 'approved' from t, c
             returning id)
 select t.id as tenant, r.id as region, c.id as company, p.id as product, fx.id as fx,
        pr.id as price, l.id as location, f.id as feature, ms.id as share,
        rv.id as revenue, rw.id as review, m.id as message, hc.id as headcount,
-       si.id as image
-  from t, r, c, p, fx, pr, l, f, ms, rv, rw, m, hc, si
+       si.id as image, ca.id as campaign, po.id as promotion
+  from t, r, c, p, fx, pr, l, f, ms, rv, rw, m, hc, si, ca, po
 """
 #: resource -> STOCK_SQL's column for its own row.
 STOCK_KEY = {
@@ -324,13 +354,14 @@ STOCK_KEY = {
     "features": "feature",
     "prices": "price",
     "market-share": "share",
-    "revenue": "revenue",
     "reviews": "review",
     "messaging": "message",
     "headcount": "headcount",
     "locations": "location",
     "store-images": "image",
     "fx-rates": "fx",
+    "campaigns": "campaign",
+    "promotions": "promotion",
 }
 
 
@@ -438,7 +469,7 @@ async def create(api, world, res: str, role: str = "analyst", **over: Any) -> di
 # Route-table entries for tests/test_cross_tenant_sweep.py and test_role_matrix.py
 # ---------------------------------------------------------------------------
 
-_HOLES = {"company": "{company}", "product": "{product}", "region": "{region}"}
+_HOLES = {k: f"{{{k}}}" for k in ("company", "product", "region", "campaign")}
 
 
 def sweep_requests() -> dict[str, tuple]:
@@ -480,15 +511,16 @@ def sweep_requests() -> dict[str, tuple]:
 
 def matrix_requests() -> dict[str, tuple[str, str, tuple]]:
     """op -> (area, matrix op, harmless request with `{unknown}`): reads are
-    `market_data` (any member), writes `market_data_write` (FR-008). A write
+    `market_data` (any member) or, for `ANALYSIS_ONLY`, `analysis`; writes `market_data_write` (FR-008). A write
     names `review_state`, so an allowed role gets a 422 and nothing is stored."""
     probe = {"review_state": "draft"}
     out = {}
     for op, res, verb in operations():
         base, one = PATHS[res], f"{PATHS[res]}/{{unknown}}"
+        readers = "analysis" if res in ANALYSIS_ONLY else "market_data"
         out[op] = {
-            "list": ("market_data", "R", ("GET", base, None)),
-            "read": ("market_data", "R", ("GET", one, None)),
+            "list": (readers, "R", ("GET", base, None)),
+            "read": (readers, "R", ("GET", one, None)),
             "create": ("market_data_write", "C", ("POST", base, probe)),
             "update": ("market_data_write", "U", ("PATCH", one, probe)),
             "delete": ("market_data_write", "D", ("DELETE", one, None)),

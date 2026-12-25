@@ -53,8 +53,72 @@ export type AuditLogPage = {
   "next_cursor": string | null
 }
 
+export type Branch = {
+  "address": string | null
+  "id": string
+  "lat": number | null
+  "latest_picture_on": string | null
+  "lng": number | null
+  "name": string
+  "nearest": NearestBranch | null
+  "pictures": number
+  "review_state": string
+}
+
+export type BranchCounts = {
+  "own": number
+  "records": number
+  "unplaced": number
+}
+
+export type BranchList = {
+  "items": Array<Branch>
+  "own": Array<OwnBranch>
+  "unplaced": number
+}
+
 export type BulkApproveResult = {
   "approved": number
+}
+
+export type Campaign = {
+  "channel": string
+  "company_id": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string | null
+  "description": string | null
+  "ends_on": string | null
+  "id": string
+  "method": string
+  "name": string
+  "objective": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "spend_estimate": string | null
+  "starts_on": string
+  "updated_at": string
+}
+
+export type CampaignCounts = {
+  "records": number
+  "upcoming": number
+}
+
+export type CampaignPage = {
+  "items": Array<Campaign>
+  "next_cursor": string | null
+  "total"?: number | null
+}
+
+export type ChangeText = {
+  "amount"?: string | null
+  "currency"?: string | null
+  "direction"?: "up" | "down" | null
+  "location_id"?: string | null
+  "name": string
+  "product_id"?: string | null
 }
 
 export type Company = {
@@ -74,9 +138,19 @@ export type Company = {
   "website": string | null
 }
 
+export type CompanyFigures = {
+  "branches": number
+  "id": string
+  "latest_price_change": LatestPriceChange | null
+  "name": string
+  "products": number
+  "running_campaigns": number
+}
+
 export type CompanyPage = {
   "items": Array<Company>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type CompanyRef = {
@@ -84,6 +158,16 @@ export type CompanyRef = {
   "company_id": string
   "is_own": boolean
   "name": string
+}
+
+export type CompanyWork = {
+  "awaiting_branches": number
+  "awaiting_campaigns": number
+  "awaiting_products": number
+  "branches_without_location": number
+  "id": string
+  "name": string
+  "products_without_price": number
 }
 
 export type ComparisonFigures = {
@@ -103,6 +187,13 @@ export type ComparisonResponse = {
   "stale_since"?: string | null
   "state": SnapshotState
   "unconvertible_prices"?: number
+}
+
+export type CurrentPrice = {
+  "amount": string
+  "currency": string
+  "effective_from": string
+  "id": string
 }
 
 export type DataFreshnessItem = {
@@ -151,6 +242,7 @@ export type Feature = {
 export type FeaturePage = {
   "items": Array<Feature>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type FeatureRow = {
@@ -176,6 +268,7 @@ export type FxRate = {
 export type FxRatePage = {
   "items": Array<FxRate>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type Headcount = {
@@ -195,6 +288,7 @@ export type Headcount = {
 export type HeadcountPage = {
   "items": Array<Headcount>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type Invitation = {
@@ -244,6 +338,24 @@ export type KpiPeriod = {
   "period_start"?: string | null
 }
 
+export type LatestChange = {
+  "company": string
+  "company_id": string
+  "id": string
+  "kind": "price" | "campaign" | "branch" | "picture"
+  "on": string
+  "text_data": ChangeText
+}
+
+export type LatestPriceChange = {
+  "change": string
+  "change_pct": string | null
+  "currency": string
+  "on": string
+  "product": string
+  "product_id": string
+}
+
 export type Location = {
   "address": string | null
   "company_id": string | null
@@ -275,6 +387,8 @@ export type MagicLinkRequest = {
 }
 
 export type MarketShare = {
+  "category": string | null
+  "category_id": string | null
   "confidence": string | null
   "created_at": string
   "id": string
@@ -298,6 +412,18 @@ export type MarketShareFigure = {
 export type MarketSharePage = {
   "items": Array<MarketShare>
   "next_cursor": string | null
+  "total"?: number | null
+}
+
+export type MarketSummary = {
+  "as_of": string
+  "companies": Array<CompanyFigures>
+  "competitor_branches": BranchCounts
+  "latest_changes": Array<LatestChange>
+  "month": string
+  "price_changes": PriceChangeCounts
+  "running_campaigns": CampaignCounts
+  "work"?: Work | null
 }
 
 export type Member = {
@@ -332,6 +458,20 @@ export type Messaging = {
 export type MessagingPage = {
   "items": Array<Messaging>
   "next_cursor": string | null
+  "total"?: number | null
+}
+
+export type NearestBranch = {
+  "branch_id": string
+  "metres": number
+  "name": string
+}
+
+export type OwnBranch = {
+  "id": string
+  "lat": number
+  "lng": number
+  "name": string
 }
 
 export type OwnershipTransfer = {
@@ -355,6 +495,11 @@ export type PresenceFigure = {
   "region_id"?: string | null
 }
 
+export type PreviousPrice = {
+  "amount": string
+  "currency": string
+}
+
 export type Price = {
   "amount": string
   "confidence": string | null
@@ -365,9 +510,36 @@ export type Price = {
   "method": string
   "product_id": string
   "review_state": string
+  "source_kind": "store_visit" | "website" | "campaign" | "flyer" | "other" | null
   "source_locator": string | null
   "source_upload_id": string | null
   "updated_at": string
+}
+
+export type PriceChange = {
+  "amount": string
+  "change": string
+  "change_pct": string | null
+  "company": string
+  "company_id": string
+  "currency": string
+  "effective_from": string
+  "id": string
+  "previous_amount": string
+  "product": string
+  "product_id": string
+}
+
+export type PriceChangeCounts = {
+  "down": number
+  "records": number
+  "up": number
+}
+
+export type PriceChangePage = {
+  "items": Array<PriceChange>
+  "next_cursor": string | null
+  "total": number
 }
 
 export type PriceFigure = {
@@ -380,6 +552,35 @@ export type PriceFigure = {
   "unconvertible"?: number
 }
 
+export type PriceHistoryItem = {
+  "amount": string
+  "change": string | null
+  "change_pct": string | null
+  "currency": string
+  "effective_from": string
+  "id": string
+  "is_current": boolean
+  "previous": PreviousPrice | null
+  "source_kind": "store_visit" | "website" | "campaign" | "flyer" | "other" | null
+  "source_locator": string | null
+  "upcoming": boolean
+}
+
+export type PriceHistoryPage = {
+  "items": Array<PriceHistoryItem>
+  "next_cursor": string | null
+  "total": number
+}
+
+export type PricedProduct = {
+  "category": string | null
+  "category_id": string | null
+  "id": string
+  "name": string
+  "review_state": string
+  "sku": string
+}
+
 export type Problem = {
   "detail"?: string
   "instance": string
@@ -390,6 +591,7 @@ export type Problem = {
 
 export type Product = {
   "category": string | null
+  "category_id": string | null
   "company_id": string
   "confidence": string | null
   "created_at": string
@@ -403,9 +605,64 @@ export type Product = {
   "updated_at": string
 }
 
+export type ProductCategory = {
+  "id": string
+  "name": string
+}
+
+export type ProductCategoryPage = {
+  "items": Array<ProductCategory>
+  "next_cursor": string | null
+}
+
 export type ProductPage = {
   "items": Array<Product>
   "next_cursor": string | null
+  "total"?: number | null
+}
+
+export type ProductPricePage = {
+  "items": Array<ProductPriceRow>
+  "next_cursor": string | null
+  "total": number
+}
+
+export type ProductPriceRow = {
+  "awaiting_review": boolean
+  "change": string | null
+  "change_pct": string | null
+  "current": CurrentPrice | null
+  "previous": PreviousPrice | null
+  "product": PricedProduct
+}
+
+export type Promotion = {
+  "campaign_id": string | null
+  "company_id": string
+  "confidence": string | null
+  "created_at": string
+  "currency": string | null
+  "ends_on": string | null
+  "id": string
+  "location_id": string | null
+  "mechanic": "discount" | "bundle" | "gift" | "other"
+  "method": string
+  "product_id": string | null
+  "region_id": string | null
+  "review_state": string
+  "source_locator": string | null
+  "source_upload_id": string | null
+  "starts_on": string
+  "title": string
+  "updated_at": string
+  "value": string | null
+  "value_kind": "percent" | "amount" | null
+}
+
+export type PromotionPage = {
+  "items": Array<Promotion>
+  "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type QueueItem = {
@@ -455,26 +712,6 @@ export type RegionUpdate = {
   "parent_region_id"?: string | null
 }
 
-export type Revenue = {
-  "amount": string
-  "confidence": string | null
-  "created_at": string
-  "currency": string
-  "id": string
-  "method": string
-  "period": string
-  "product_id": string
-  "review_state": string
-  "source_locator": string | null
-  "source_upload_id": string | null
-  "updated_at": string
-}
-
-export type RevenuePage = {
-  "items": Array<Revenue>
-  "next_cursor": string | null
-}
-
 export type Review = {
   "body": string | null
   "confidence": string | null
@@ -493,6 +730,7 @@ export type Review = {
 export type ReviewPage = {
   "items": Array<Review>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type ReviewQueueItem = {
@@ -518,6 +756,7 @@ export type SessionUser = {
 
 export type ShareKpiItem = {
   "link"?: string | null
+  "overall"?: boolean
   "period"?: KpiPeriod | null
   "segment"?: string | null
   "value"?: number | number | null
@@ -535,18 +774,22 @@ export type StoreImage = {
   "confidence": string | null
   "created_at": string
   "id": string
+  "location_id": string | null
   "method": string
-  "product_id": string
+  "product_id": string | null
   "review_state": string
   "source_locator": string | null
   "source_upload_id": string | null
+  "src": string | null
+  "taken_on": string | null
   "updated_at": string
-  "url": string
+  "url": string | null
 }
 
 export type StoreImagePage = {
   "items": Array<StoreImage>
   "next_cursor": string | null
+  "total"?: number | null
 }
 
 export type TransitionResult = {
@@ -563,6 +806,15 @@ export type ValidationProblem = {
   "status": number
   "title": string
   "type": string
+}
+
+export type Work = {
+  "awaiting_companies": number
+  "awaiting_elsewhere": number
+  "awaiting_review": number
+  "branches_without_location": number
+  "companies": Array<CompanyWork>
+  "products_without_price": number
 }
 
 // ---------------------------------------------------------------------------
@@ -610,8 +862,85 @@ export const auditLogPageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const nearestBranchSchema = z.object({
+  branch_id: z.string().uuid(),
+  metres: z.number(),
+  name: z.string()
+})
+
+export const branchSchema = z.object({
+  address: z.union([z.string(), z.null()]),
+  id: z.string().uuid(),
+  lat: z.union([z.number(), z.null()]),
+  latest_picture_on: z.union([z.string(), z.null()]),
+  lng: z.union([z.number(), z.null()]),
+  name: z.string(),
+  nearest: z.union([nearestBranchSchema, z.null()]),
+  pictures: z.number().int(),
+  review_state: z.string()
+})
+
+export const branchCountsSchema = z.object({
+  own: z.number().int(),
+  records: z.number().int(),
+  unplaced: z.number().int()
+})
+
+export const ownBranchSchema = z.object({
+  id: z.string().uuid(),
+  lat: z.number(),
+  lng: z.number(),
+  name: z.string()
+})
+
+export const branchListSchema = z.object({
+  items: z.array(branchSchema),
+  own: z.array(ownBranchSchema),
+  unplaced: z.number().int()
+})
+
 export const bulkApproveResultSchema = z.object({
   approved: z.number().int()
+})
+
+export const campaignSchema = z.object({
+  channel: z.string(),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.union([z.string(), z.null()]),
+  description: z.union([z.string(), z.null()]),
+  ends_on: z.union([z.string(), z.null()]),
+  id: z.string().uuid(),
+  method: z.string(),
+  name: z.string(),
+  objective: z.union([z.string(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  spend_estimate: z.union([z.string(), z.null()]),
+  starts_on: z.string(),
+  updated_at: z.string()
+})
+
+export const campaignCountsSchema = z.object({
+  records: z.number().int(),
+  upcoming: z.number().int()
+})
+
+export const campaignPageSchema = z.object({
+  items: z.array(campaignSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
+})
+
+export const changeTextSchema = z.object({
+  amount: z.union([z.string(), z.null()]).optional(),
+  currency: z.union([z.string(), z.null()]).optional(),
+  direction: z.union([z.enum(["up", "down"]), z.null()]).optional(),
+  location_id: z.union([z.string().uuid(), z.null()]).optional(),
+  name: z.string(),
+  product_id: z.union([z.string().uuid(), z.null()]).optional()
 })
 
 export const companySchema = z.object({
@@ -631,9 +960,28 @@ export const companySchema = z.object({
   website: z.union([z.string(), z.null()])
 })
 
+export const latestPriceChangeSchema = z.object({
+  change: z.string(),
+  change_pct: z.union([z.string(), z.null()]),
+  currency: z.string(),
+  on: z.string(),
+  product: z.string(),
+  product_id: z.string().uuid()
+})
+
+export const companyFiguresSchema = z.object({
+  branches: z.number().int(),
+  id: z.string().uuid(),
+  latest_price_change: z.union([latestPriceChangeSchema, z.null()]),
+  name: z.string(),
+  products: z.number().int(),
+  running_campaigns: z.number().int()
+})
+
 export const companyPageSchema = z.object({
   items: z.array(companySchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const companyRefSchema = z.object({
@@ -641,6 +989,16 @@ export const companyRefSchema = z.object({
   company_id: z.string().uuid(),
   is_own: z.boolean(),
   name: z.string()
+})
+
+export const companyWorkSchema = z.object({
+  awaiting_branches: z.number().int(),
+  awaiting_campaigns: z.number().int(),
+  awaiting_products: z.number().int(),
+  branches_without_location: z.number().int(),
+  id: z.string().uuid(),
+  name: z.string(),
+  products_without_price: z.number().int()
 })
 
 export const featureRowSchema = z.object({
@@ -691,6 +1049,13 @@ export const comparisonResponseSchema = z.object({
   unconvertible_prices: z.number().int().optional()
 })
 
+export const currentPriceSchema = z.object({
+  amount: z.string(),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid()
+})
+
 export const dataFreshnessItemSchema = z.object({
   oldest_computed_at: z.union([z.string().datetime(), z.null()]).optional(),
   recomputing: z.boolean().optional()
@@ -722,6 +1087,7 @@ export const reviewQueueItemSchema = z.object({
 
 export const shareKpiItemSchema = z.object({
   link: z.union([z.string(), z.null()]).optional(),
+  overall: z.boolean().optional(),
   period: z.union([kpiPeriodSchema, z.null()]).optional(),
   segment: z.union([z.string(), z.null()]).optional(),
   value: z.union([z.number(), z.number().int(), z.null()]).optional()
@@ -767,7 +1133,8 @@ export const featureSchema = z.object({
 
 export const featurePageSchema = z.object({
   items: z.array(featureSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const fxRateSchema = z.object({
@@ -786,7 +1153,8 @@ export const fxRateSchema = z.object({
 
 export const fxRatePageSchema = z.object({
   items: z.array(fxRateSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const headcountSchema = z.object({
@@ -805,7 +1173,8 @@ export const headcountSchema = z.object({
 
 export const headcountPageSchema = z.object({
   items: z.array(headcountSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const memberRoleSchema = z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
@@ -852,6 +1221,15 @@ export const invitationPageSchema = z.object({
   next_cursor: z.union([z.string(), z.null()])
 })
 
+export const latestChangeSchema = z.object({
+  company: z.string(),
+  company_id: z.string().uuid(),
+  id: z.string().uuid(),
+  kind: z.enum(["price", "campaign", "branch", "picture"]),
+  on: z.string(),
+  text_data: changeTextSchema
+})
+
 export const locationSchema = z.object({
   address: z.union([z.string(), z.null()]),
   company_id: z.union([z.string().uuid(), z.null()]),
@@ -876,6 +1254,8 @@ export const magicLinkRequestSchema = z.object({
 })
 
 export const marketShareSchema = z.object({
+  category: z.union([z.string(), z.null()]),
+  category_id: z.union([z.string().uuid(), z.null()]),
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
   id: z.string().uuid(),
@@ -893,7 +1273,34 @@ export const marketShareSchema = z.object({
 
 export const marketSharePageSchema = z.object({
   items: z.array(marketShareSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
+})
+
+export const priceChangeCountsSchema = z.object({
+  down: z.number().int(),
+  records: z.number().int(),
+  up: z.number().int()
+})
+
+export const workSchema = z.object({
+  awaiting_companies: z.number().int(),
+  awaiting_elsewhere: z.number().int(),
+  awaiting_review: z.number().int(),
+  branches_without_location: z.number().int(),
+  companies: z.array(companyWorkSchema),
+  products_without_price: z.number().int()
+})
+
+export const marketSummarySchema = z.object({
+  as_of: z.string().datetime(),
+  companies: z.array(companyFiguresSchema),
+  competitor_branches: branchCountsSchema,
+  latest_changes: z.array(latestChangeSchema),
+  month: z.string(),
+  price_changes: priceChangeCountsSchema,
+  running_campaigns: campaignCountsSchema,
+  work: z.union([workSchema, z.null()]).optional()
 })
 
 export const memberSchema = z.object({
@@ -925,7 +1332,8 @@ export const messagingSchema = z.object({
 
 export const messagingPageSchema = z.object({
   items: z.array(messagingSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const ownershipTransferSchema = z.object({
@@ -934,6 +1342,11 @@ export const ownershipTransferSchema = z.object({
 
 export const passwordResetRequestSchema = z.object({
   email: z.string()
+})
+
+export const previousPriceSchema = z.object({
+  amount: z.string(),
+  currency: z.string()
 })
 
 export const priceSchema = z.object({
@@ -946,9 +1359,59 @@ export const priceSchema = z.object({
   method: z.string(),
   product_id: z.string().uuid(),
   review_state: z.string(),
+  source_kind: z.union([z.enum(["store_visit", "website", "campaign", "flyer", "other"]), z.null()]),
   source_locator: z.union([z.string(), z.null()]),
   source_upload_id: z.union([z.string().uuid(), z.null()]),
   updated_at: z.string()
+})
+
+export const priceChangeSchema = z.object({
+  amount: z.string(),
+  change: z.string(),
+  change_pct: z.union([z.string(), z.null()]),
+  company: z.string(),
+  company_id: z.string().uuid(),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid(),
+  previous_amount: z.string(),
+  product: z.string(),
+  product_id: z.string().uuid()
+})
+
+export const priceChangePageSchema = z.object({
+  items: z.array(priceChangeSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.number().int()
+})
+
+export const priceHistoryItemSchema = z.object({
+  amount: z.string(),
+  change: z.union([z.string(), z.null()]),
+  change_pct: z.union([z.string(), z.null()]),
+  currency: z.string(),
+  effective_from: z.string(),
+  id: z.string().uuid(),
+  is_current: z.boolean(),
+  previous: z.union([previousPriceSchema, z.null()]),
+  source_kind: z.union([z.enum(["store_visit", "website", "campaign", "flyer", "other"]), z.null()]),
+  source_locator: z.union([z.string(), z.null()]),
+  upcoming: z.boolean()
+})
+
+export const priceHistoryPageSchema = z.object({
+  items: z.array(priceHistoryItemSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.number().int()
+})
+
+export const pricedProductSchema = z.object({
+  category: z.union([z.string(), z.null()]),
+  category_id: z.union([z.string().uuid(), z.null()]),
+  id: z.string().uuid(),
+  name: z.string(),
+  review_state: z.string(),
+  sku: z.string()
 })
 
 export const problemSchema = z.object({
@@ -961,6 +1424,7 @@ export const problemSchema = z.object({
 
 export const productSchema = z.object({
   category: z.union([z.string(), z.null()]),
+  category_id: z.union([z.string().uuid(), z.null()]),
   company_id: z.string().uuid(),
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
@@ -974,9 +1438,64 @@ export const productSchema = z.object({
   updated_at: z.string()
 })
 
+export const productCategorySchema = z.object({
+  id: z.string().uuid(),
+  name: z.string()
+})
+
+export const productCategoryPageSchema = z.object({
+  items: z.array(productCategorySchema),
+  next_cursor: z.union([z.string(), z.null()])
+})
+
 export const productPageSchema = z.object({
   items: z.array(productSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
+})
+
+export const productPriceRowSchema = z.object({
+  awaiting_review: z.boolean(),
+  change: z.union([z.string(), z.null()]),
+  change_pct: z.union([z.string(), z.null()]),
+  current: z.union([currentPriceSchema, z.null()]),
+  previous: z.union([previousPriceSchema, z.null()]),
+  product: pricedProductSchema
+})
+
+export const productPricePageSchema = z.object({
+  items: z.array(productPriceRowSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.number().int()
+})
+
+export const promotionSchema = z.object({
+  campaign_id: z.union([z.string().uuid(), z.null()]),
+  company_id: z.string().uuid(),
+  confidence: z.union([z.string(), z.null()]),
+  created_at: z.string(),
+  currency: z.union([z.string(), z.null()]),
+  ends_on: z.union([z.string(), z.null()]),
+  id: z.string().uuid(),
+  location_id: z.union([z.string().uuid(), z.null()]),
+  mechanic: z.enum(["discount", "bundle", "gift", "other"]),
+  method: z.string(),
+  product_id: z.union([z.string().uuid(), z.null()]),
+  region_id: z.union([z.string().uuid(), z.null()]),
+  review_state: z.string(),
+  source_locator: z.union([z.string(), z.null()]),
+  source_upload_id: z.union([z.string().uuid(), z.null()]),
+  starts_on: z.string(),
+  title: z.string(),
+  updated_at: z.string(),
+  value: z.union([z.string(), z.null()]),
+  value_kind: z.union([z.enum(["percent", "amount"]), z.null()])
+})
+
+export const promotionPageSchema = z.object({
+  items: z.array(promotionSchema),
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const queueItemSchema = z.object({
@@ -1026,26 +1545,6 @@ export const regionUpdateSchema = z.object({
   parent_region_id: z.union([z.string().uuid(), z.null()]).optional()
 })
 
-export const revenueSchema = z.object({
-  amount: z.string(),
-  confidence: z.union([z.string(), z.null()]),
-  created_at: z.string(),
-  currency: z.string(),
-  id: z.string().uuid(),
-  method: z.string(),
-  period: z.string(),
-  product_id: z.string().uuid(),
-  review_state: z.string(),
-  source_locator: z.union([z.string(), z.null()]),
-  source_upload_id: z.union([z.string().uuid(), z.null()]),
-  updated_at: z.string()
-})
-
-export const revenuePageSchema = z.object({
-  items: z.array(revenueSchema),
-  next_cursor: z.union([z.string(), z.null()])
-})
-
 export const reviewSchema = z.object({
   body: z.union([z.string(), z.null()]),
   confidence: z.union([z.string(), z.null()]),
@@ -1063,7 +1562,8 @@ export const reviewSchema = z.object({
 
 export const reviewPageSchema = z.object({
   items: z.array(reviewSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const roleChangeSchema = z.object({
@@ -1092,18 +1592,22 @@ export const storeImageSchema = z.object({
   confidence: z.union([z.string(), z.null()]),
   created_at: z.string(),
   id: z.string().uuid(),
+  location_id: z.union([z.string().uuid(), z.null()]),
   method: z.string(),
-  product_id: z.string().uuid(),
+  product_id: z.union([z.string().uuid(), z.null()]),
   review_state: z.string(),
   source_locator: z.union([z.string(), z.null()]),
   source_upload_id: z.union([z.string().uuid(), z.null()]),
+  src: z.union([z.string(), z.null()]),
+  taken_on: z.union([z.string(), z.null()]),
   updated_at: z.string(),
-  url: z.string()
+  url: z.union([z.string(), z.null()])
 })
 
 export const storeImagePageSchema = z.object({
   items: z.array(storeImageSchema),
-  next_cursor: z.union([z.string(), z.null()])
+  next_cursor: z.union([z.string(), z.null()]),
+  total: z.union([z.number().int(), z.null()]).optional()
 })
 
 export const transitionResultSchema = z.object({
@@ -1178,6 +1682,28 @@ export interface Operations {
     contractStatus: 'stable'
     body: AssignmentCreate
     response: AssignmentOut
+    responseStatus: 201
+  }
+  create_campaign_campaigns_post: {
+    method: 'POST'
+    path: '/campaigns'
+    contractStatus: 'stable'
+    body: {
+  "channel": string
+  "company_id": string
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "description"?: string | null
+  "ends_on"?: string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name": string
+  "objective"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "spend_estimate"?: number | string | null
+  "starts_on": string
+}
+    response: Campaign
     responseStatus: 201
   }
   create_company_companies_post: {
@@ -1281,6 +1807,7 @@ export interface Operations {
     path: '/market-share'
     contractStatus: 'stable'
     body: {
+  "category"?: string | null
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "period": string
@@ -1322,6 +1849,7 @@ export interface Operations {
   "effective_from": string
   "method"?: "manual" | "mapped" | "ai"
   "product_id": string
+  "source_kind"?: "store_visit" | "website" | "campaign" | "flyer" | "other" | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -1345,29 +1873,37 @@ export interface Operations {
     response: Product
     responseStatus: 201
   }
+  create_promotion_promotions_post: {
+    method: 'POST'
+    path: '/promotions'
+    contractStatus: 'stable'
+    body: {
+  "campaign_id"?: string | null
+  "company_id": string
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "ends_on"?: string | null
+  "location_id"?: string | null
+  "mechanic": "discount" | "bundle" | "gift" | "other"
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id"?: string | null
+  "region_id"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "starts_on": string
+  "title": string
+  "value"?: number | string | null
+  "value_kind"?: "percent" | "amount" | null
+}
+    response: Promotion
+    responseStatus: 201
+  }
   create_region_regions_post: {
     method: 'POST'
     path: '/regions'
     contractStatus: 'stable'
     body: RegionCreate
     response: RegionOut
-    responseStatus: 201
-  }
-  create_revenue_revenue_post: {
-    method: 'POST'
-    path: '/revenue'
-    contractStatus: 'stable'
-    body: {
-  "amount": number | string
-  "confidence"?: number | string | null
-  "currency": string
-  "method"?: "manual" | "mapped" | "ai"
-  "period": string
-  "product_id": string
-  "source_locator"?: string | null
-  "source_upload_id"?: string | null
-}
-    response: Revenue
     responseStatus: 201
   }
   create_review_reviews_post: {
@@ -1394,14 +1930,29 @@ export interface Operations {
     body: {
   "alt_text"?: string | null
   "confidence"?: number | string | null
+  "location_id"?: string | null
   "method"?: "manual" | "mapped" | "ai"
-  "product_id": string
+  "product_id"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
+  "taken_on"?: string | null
   "url": string
 }
     response: StoreImage
     responseStatus: 201
+  }
+  delete_campaign_campaigns__id__delete: {
+    method: 'DELETE'
+    path: '/campaigns/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "reason"?: string | null
+}
+    response: unknown
+    responseStatus: 204
   }
   delete_company_companies__id__delete: {
     method: 'DELETE'
@@ -1520,19 +2071,9 @@ export interface Operations {
     response: unknown
     responseStatus: 204
   }
-  delete_region_regions__id__delete: {
+  delete_promotion_promotions__id__delete: {
     method: 'DELETE'
-    path: '/regions/{id}'
-    contractStatus: 'stable'
-    pathParams: {
-    "id": string
-    }
-    response: unknown
-    responseStatus: 204
-  }
-  delete_revenue_revenue__id__delete: {
-    method: 'DELETE'
-    path: '/revenue/{id}'
+    path: '/promotions/{id}'
     contractStatus: 'stable'
     pathParams: {
     "id": string
@@ -1540,6 +2081,16 @@ export interface Operations {
     body: {
   "reason"?: string | null
 }
+    response: unknown
+    responseStatus: 204
+  }
+  delete_region_regions__id__delete: {
+    method: 'DELETE'
+    path: '/regions/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
     response: unknown
     responseStatus: 204
   }
@@ -1604,11 +2155,39 @@ export interface Operations {
     response: AssignmentPage
     responseStatus: 200
   }
+  list_branches_branches_get: {
+    method: 'GET'
+    path: '/branches'
+    contractStatus: 'stable'
+    query: {
+    "company_id": string
+    }
+    response: BranchList
+    responseStatus: 200
+  }
+  list_campaigns_campaigns_get: {
+    method: 'GET'
+    path: '/campaigns'
+    contractStatus: 'stable'
+    query: {
+    "approved_only"?: boolean
+    "channel"?: string | null
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "granularity"?: string | null
+    "limit"?: number
+    "period_start"?: string | null
+    "status"?: "running" | "upcoming" | "ended" | null
+    }
+    response: CampaignPage
+    responseStatus: 200
+  }
   list_companies_companies_get: {
     method: 'GET'
     path: '/companies'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "cursor"?: string | null
     "limit"?: number
     }
@@ -1620,9 +2199,12 @@ export interface Operations {
     path: '/features'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
+    "name"?: string | null
     "product_id"?: string | null
     }
     response: FeaturePage
@@ -1633,6 +2215,7 @@ export interface Operations {
     path: '/fx-rates'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "currency"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1645,8 +2228,10 @@ export interface Operations {
     path: '/headcount'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
+    "latest"?: boolean | null
     "limit"?: number
     }
     response: HeadcountPage
@@ -1669,7 +2254,11 @@ export interface Operations {
     path: '/locations'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean | null
     "company_id"?: string | null
+    "cursor"?: string | null
+    "has_coordinates"?: boolean | null
+    "limit"?: number
     "region_id"?: string | null
     "review_state"?: string | null
     }
@@ -1681,9 +2270,12 @@ export interface Operations {
     path: '/market-share'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
+    "overall"?: boolean | null
     "product_id"?: string | null
     "region_id"?: string | null
     }
@@ -1706,6 +2298,7 @@ export interface Operations {
     path: '/messaging'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1714,17 +2307,63 @@ export interface Operations {
     response: MessagingPage
     responseStatus: 200
   }
+  list_price_changes_price_changes_get: {
+    method: 'GET'
+    path: '/price-changes'
+    contractStatus: 'stable'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    "month": string
+    }
+    response: PriceChangePage
+    responseStatus: 200
+  }
   list_prices_prices_get: {
     method: 'GET'
     path: '/prices'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean | null
+    "category_id"?: string | null
     "company_id"?: string | null
+    "convertible"?: boolean | null
+    "cursor"?: string | null
     "granularity"?: string
+    "in_force_on"?: string | null
+    "limit"?: number
     "period_start"?: string | null
+    "product_id"?: string | null
     "review_state"?: string | null
+    "uncategorised"?: boolean | null
     }
     response: Record<string, unknown>
+    responseStatus: 200
+  }
+  list_product_categories_product_categories_get: {
+    method: 'GET'
+    path: '/product-categories'
+    contractStatus: 'stable'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    response: ProductCategoryPage
+    responseStatus: 200
+  }
+  list_product_prices_product_prices_get: {
+    method: 'GET'
+    path: '/product-prices'
+    contractStatus: 'stable'
+    query: {
+    "category_id"?: string | null
+    "change"?: "up" | "down" | "none" | null
+    "company_id": string
+    "cursor"?: string | null
+    "limit"?: number
+    "q"?: string | null
+    }
+    response: ProductPricePage
     responseStatus: 200
   }
   list_products_products_get: {
@@ -1732,11 +2371,30 @@ export interface Operations {
     path: '/products'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
     }
     response: ProductPage
+    responseStatus: 200
+  }
+  list_promotions_promotions_get: {
+    method: 'GET'
+    path: '/promotions'
+    contractStatus: 'stable'
+    query: {
+    "approved_only"?: boolean
+    "campaign_id"?: string | null
+    "company_id"?: string | null
+    "cursor"?: string | null
+    "granularity"?: string | null
+    "limit"?: number
+    "period_start"?: string | null
+    "product_id"?: string | null
+    }
+    response: PromotionPage
     responseStatus: 200
   }
   list_regions_regions_get: {
@@ -1751,24 +2409,13 @@ export interface Operations {
     response: RegionPage
     responseStatus: 200
   }
-  list_revenue_revenue_get: {
-    method: 'GET'
-    path: '/revenue'
-    contractStatus: 'stable'
-    query: {
-    "company_id"?: string | null
-    "cursor"?: string | null
-    "limit"?: number
-    "product_id"?: string | null
-    }
-    response: RevenuePage
-    responseStatus: 200
-  }
   list_reviews_reviews_get: {
     method: 'GET'
     path: '/reviews'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
+    "category_id"?: string | null
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
@@ -1782,9 +2429,11 @@ export interface Operations {
     path: '/store-images'
     contractStatus: 'stable'
     query: {
+    "approved_only"?: boolean
     "company_id"?: string | null
     "cursor"?: string | null
     "limit"?: number
+    "location_id"?: string | null
     "product_id"?: string | null
     }
     response: StoreImagePage
@@ -1798,6 +2447,16 @@ export interface Operations {
     response: unknown
     responseStatus: 204
   }
+  market_summary_market_summary_get: {
+    method: 'GET'
+    path: '/market-summary'
+    contractStatus: 'stable'
+    query: {
+    "month": string
+    }
+    response: MarketSummary
+    responseStatus: 200
+  }
   password_reset_auth_password_reset_post: {
     method: 'POST'
     path: '/auth/password-reset'
@@ -1805,6 +2464,20 @@ export interface Operations {
     body: PasswordResetRequest
     response: unknown
     responseStatus: 204
+  }
+  product_price_history_products__id__price_history_get: {
+    method: 'GET'
+    path: '/products/{id}/price-history'
+    contractStatus: 'stable'
+    query: {
+    "cursor"?: string | null
+    "limit"?: number
+    }
+    pathParams: {
+    "id": string
+    }
+    response: PriceHistoryPage
+    responseStatus: 200
   }
   read_audit_log_audit_log_get: {
     method: 'GET'
@@ -1821,6 +2494,16 @@ export interface Operations {
     "to"?: string | null
     }
     response: AuditLogPage
+    responseStatus: 200
+  }
+  read_campaign_campaigns__id__get: {
+    method: 'GET'
+    path: '/campaigns/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    response: Campaign
     responseStatus: 200
   }
   read_company_companies__id__get: {
@@ -1926,14 +2609,14 @@ export interface Operations {
     response: Product
     responseStatus: 200
   }
-  read_revenue_revenue__id__get: {
+  read_promotion_promotions__id__get: {
     method: 'GET'
-    path: '/revenue/{id}'
+    path: '/promotions/{id}'
     contractStatus: 'stable'
     pathParams: {
     "id": string
     }
-    response: Revenue
+    response: Promotion
     responseStatus: 200
   }
   read_review_reviews__id__get: {
@@ -2056,6 +2739,31 @@ export interface Operations {
     response: TransitionResult
     responseStatus: 200
   }
+  update_campaign_campaigns__id__patch: {
+    method: 'PATCH'
+    path: '/campaigns/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "channel"?: string
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "description"?: string | null
+  "ends_on"?: string | null
+  "method"?: "manual" | "mapped" | "ai"
+  "name"?: string
+  "objective"?: string | null
+  "reason"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "spend_estimate"?: number | string | null
+  "starts_on"?: string
+}
+    response: Campaign
+    responseStatus: 200
+  }
   update_company_companies__id__patch: {
     method: 'PATCH'
     path: '/companies/{id}'
@@ -2169,6 +2877,7 @@ export interface Operations {
     "id": string
     }
     body: {
+  "category"?: string | null
   "confidence"?: number | string | null
   "method"?: "manual" | "mapped" | "ai"
   "period"?: string
@@ -2230,6 +2939,7 @@ export interface Operations {
   "effective_from"?: string
   "method"?: "manual" | "mapped" | "ai"
   "reason"?: string | null
+  "source_kind"?: "store_visit" | "website" | "campaign" | "flyer" | "other" | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
 }
@@ -2256,6 +2966,34 @@ export interface Operations {
     response: Product
     responseStatus: 200
   }
+  update_promotion_promotions__id__patch: {
+    method: 'PATCH'
+    path: '/promotions/{id}'
+    contractStatus: 'stable'
+    pathParams: {
+    "id": string
+    }
+    body: {
+  "campaign_id"?: string | null
+  "confidence"?: number | string | null
+  "currency"?: string | null
+  "ends_on"?: string | null
+  "location_id"?: string | null
+  "mechanic"?: "discount" | "bundle" | "gift" | "other"
+  "method"?: "manual" | "mapped" | "ai"
+  "product_id"?: string | null
+  "reason"?: string | null
+  "region_id"?: string | null
+  "source_locator"?: string | null
+  "source_upload_id"?: string | null
+  "starts_on"?: string
+  "title"?: string
+  "value"?: number | string | null
+  "value_kind"?: "percent" | "amount" | null
+}
+    response: Promotion
+    responseStatus: 200
+  }
   update_region_regions__id__patch: {
     method: 'PATCH'
     path: '/regions/{id}'
@@ -2265,26 +3003,6 @@ export interface Operations {
     }
     body: RegionUpdate
     response: RegionOut
-    responseStatus: 200
-  }
-  update_revenue_revenue__id__patch: {
-    method: 'PATCH'
-    path: '/revenue/{id}'
-    contractStatus: 'stable'
-    pathParams: {
-    "id": string
-    }
-    body: {
-  "amount"?: number | string
-  "confidence"?: number | string | null
-  "currency"?: string
-  "method"?: "manual" | "mapped" | "ai"
-  "period"?: string
-  "reason"?: string | null
-  "source_locator"?: string | null
-  "source_upload_id"?: string | null
-}
-    response: Revenue
     responseStatus: 200
   }
   update_review_reviews__id__patch: {
@@ -2321,6 +3039,7 @@ export interface Operations {
   "reason"?: string | null
   "source_locator"?: string | null
   "source_upload_id"?: string | null
+  "taken_on"?: string | null
   "url"?: string
 }
     response: StoreImage
@@ -2345,12 +3064,20 @@ export interface Operations {
     response: Record<string, unknown>
     responseStatus: 200
   }
+  upload_picture_store_images_upload_post: {
+    method: 'POST'
+    path: '/store-images/upload'
+    contractStatus: 'stable'
+    body: Record<string, never>
+    response: StoreImage
+    responseStatus: 201
+  }
 }
 
 export type OperationId = keyof Operations
 
 /** Operations whose request body the contract marks optional. */
-export type OptionalBodyOperations = 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_revenue_revenue__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
+export type OptionalBodyOperations = 'delete_campaign_campaigns__id__delete' | 'delete_company_companies__id__delete' | 'delete_feature_features__id__delete' | 'delete_headcount_headcount__id__delete' | 'delete_location_locations__location_id__delete' | 'delete_market_share_market_share__id__delete' | 'delete_messaging_messaging__id__delete' | 'delete_price_prices__price_id__delete' | 'delete_product_products__id__delete' | 'delete_promotion_promotions__id__delete' | 'delete_review_reviews__id__delete' | 'delete_store_image_store_images__id__delete'
 
 /**
  * The request arguments of one operation, DERIVED from `Operations[K]` rather
@@ -2378,6 +3105,7 @@ export const operationPaths = {
   change_member_role_members__user_id__patch: {method: 'PATCH', path: '/members/{user_id}'},
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
   create_assignment_assignments_post: {method: 'POST', path: '/assignments'},
+  create_campaign_campaigns_post: {method: 'POST', path: '/campaigns'},
   create_company_companies_post: {method: 'POST', path: '/companies'},
   create_feature_features_post: {method: 'POST', path: '/features'},
   create_fx_rate_fx_rates_post: {method: 'POST', path: '/fx-rates'},
@@ -2388,10 +3116,11 @@ export const operationPaths = {
   create_messaging_messaging_post: {method: 'POST', path: '/messaging'},
   create_price_prices_post: {method: 'POST', path: '/prices'},
   create_product_products_post: {method: 'POST', path: '/products'},
+  create_promotion_promotions_post: {method: 'POST', path: '/promotions'},
   create_region_regions_post: {method: 'POST', path: '/regions'},
-  create_revenue_revenue_post: {method: 'POST', path: '/revenue'},
   create_review_reviews_post: {method: 'POST', path: '/reviews'},
   create_store_image_store_images_post: {method: 'POST', path: '/store-images'},
+  delete_campaign_campaigns__id__delete: {method: 'DELETE', path: '/campaigns/{id}'},
   delete_company_companies__id__delete: {method: 'DELETE', path: '/companies/{id}'},
   delete_feature_features__id__delete: {method: 'DELETE', path: '/features/{id}'},
   delete_fx_rate_fx_rates__id__delete: {method: 'DELETE', path: '/fx-rates/{id}'},
@@ -2401,13 +3130,15 @@ export const operationPaths = {
   delete_messaging_messaging__id__delete: {method: 'DELETE', path: '/messaging/{id}'},
   delete_price_prices__price_id__delete: {method: 'DELETE', path: '/prices/{price_id}'},
   delete_product_products__id__delete: {method: 'DELETE', path: '/products/{id}'},
+  delete_promotion_promotions__id__delete: {method: 'DELETE', path: '/promotions/{id}'},
   delete_region_regions__id__delete: {method: 'DELETE', path: '/regions/{id}'},
-  delete_revenue_revenue__id__delete: {method: 'DELETE', path: '/revenue/{id}'},
   delete_review_reviews__id__delete: {method: 'DELETE', path: '/reviews/{id}'},
   delete_store_image_store_images__id__delete: {method: 'DELETE', path: '/store-images/{id}'},
   executive_dashboard_analysis_dashboard_executive_get: {method: 'GET', path: '/analysis/dashboard/executive'},
   healthz_healthz_get: {method: 'GET', path: '/healthz'},
   list_assignments_assignments_get: {method: 'GET', path: '/assignments'},
+  list_branches_branches_get: {method: 'GET', path: '/branches'},
+  list_campaigns_campaigns_get: {method: 'GET', path: '/campaigns'},
   list_companies_companies_get: {method: 'GET', path: '/companies'},
   list_features_features_get: {method: 'GET', path: '/features'},
   list_fx_rates_fx_rates_get: {method: 'GET', path: '/fx-rates'},
@@ -2417,15 +3148,21 @@ export const operationPaths = {
   list_market_share_market_share_get: {method: 'GET', path: '/market-share'},
   list_members_members_get: {method: 'GET', path: '/members'},
   list_messaging_messaging_get: {method: 'GET', path: '/messaging'},
+  list_price_changes_price_changes_get: {method: 'GET', path: '/price-changes'},
   list_prices_prices_get: {method: 'GET', path: '/prices'},
+  list_product_categories_product_categories_get: {method: 'GET', path: '/product-categories'},
+  list_product_prices_product_prices_get: {method: 'GET', path: '/product-prices'},
   list_products_products_get: {method: 'GET', path: '/products'},
+  list_promotions_promotions_get: {method: 'GET', path: '/promotions'},
   list_regions_regions_get: {method: 'GET', path: '/regions'},
-  list_revenue_revenue_get: {method: 'GET', path: '/revenue'},
   list_reviews_reviews_get: {method: 'GET', path: '/reviews'},
   list_store_images_store_images_get: {method: 'GET', path: '/store-images'},
   magic_link_auth_magic_link_post: {method: 'POST', path: '/auth/magic-link'},
+  market_summary_market_summary_get: {method: 'GET', path: '/market-summary'},
   password_reset_auth_password_reset_post: {method: 'POST', path: '/auth/password-reset'},
+  product_price_history_products__id__price_history_get: {method: 'GET', path: '/products/{id}/price-history'},
   read_audit_log_audit_log_get: {method: 'GET', path: '/audit-log'},
+  read_campaign_campaigns__id__get: {method: 'GET', path: '/campaigns/{id}'},
   read_company_companies__id__get: {method: 'GET', path: '/companies/{id}'},
   read_feature_features__id__get: {method: 'GET', path: '/features/{id}'},
   read_fx_rate_fx_rates__id__get: {method: 'GET', path: '/fx-rates/{id}'},
@@ -2436,7 +3173,7 @@ export const operationPaths = {
   read_messaging_messaging__id__get: {method: 'GET', path: '/messaging/{id}'},
   read_price_prices__price_id__get: {method: 'GET', path: '/prices/{price_id}'},
   read_product_products__id__get: {method: 'GET', path: '/products/{id}'},
-  read_revenue_revenue__id__get: {method: 'GET', path: '/revenue/{id}'},
+  read_promotion_promotions__id__get: {method: 'GET', path: '/promotions/{id}'},
   read_review_reviews__id__get: {method: 'GET', path: '/reviews/{id}'},
   read_store_image_store_images__id__get: {method: 'GET', path: '/store-images/{id}'},
   read_tenant_tenant_get: {method: 'GET', path: '/tenant'},
@@ -2449,6 +3186,7 @@ export const operationPaths = {
   sign_in_auth_sign_in_post: {method: 'POST', path: '/auth/sign-in'},
   transfer_ownership_members_transfer_ownership_post: {method: 'POST', path: '/members/transfer-ownership'},
   transition_record_route_reviews__dimension___id__transition_post: {method: 'POST', path: '/reviews/{dimension}/{id}/transition'},
+  update_campaign_campaigns__id__patch: {method: 'PATCH', path: '/campaigns/{id}'},
   update_company_companies__id__patch: {method: 'PATCH', path: '/companies/{id}'},
   update_feature_features__id__patch: {method: 'PATCH', path: '/features/{id}'},
   update_fx_rate_fx_rates__id__patch: {method: 'PATCH', path: '/fx-rates/{id}'},
@@ -2459,11 +3197,12 @@ export const operationPaths = {
   update_messaging_messaging__id__patch: {method: 'PATCH', path: '/messaging/{id}'},
   update_price_prices__price_id__patch: {method: 'PATCH', path: '/prices/{price_id}'},
   update_product_products__id__patch: {method: 'PATCH', path: '/products/{id}'},
+  update_promotion_promotions__id__patch: {method: 'PATCH', path: '/promotions/{id}'},
   update_region_regions__id__patch: {method: 'PATCH', path: '/regions/{id}'},
-  update_revenue_revenue__id__patch: {method: 'PATCH', path: '/revenue/{id}'},
   update_review_reviews__id__patch: {method: 'PATCH', path: '/reviews/{id}'},
   update_store_image_store_images__id__patch: {method: 'PATCH', path: '/store-images/{id}'},
   update_tenant_tenant_patch: {method: 'PATCH', path: '/tenant'},
+  upload_picture_store_images_upload_post: {method: 'POST', path: '/store-images/upload'},
 } as const satisfies Record<OperationId, {method: string; path: string}>
 
 // ---------------------------------------------------------------------------

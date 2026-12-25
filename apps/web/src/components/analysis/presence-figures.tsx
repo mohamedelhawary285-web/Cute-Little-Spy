@@ -29,7 +29,7 @@ export function PresenceFigures({
 
   return (
     <section aria-labelledby="presence-heading" className="flex flex-col gap-sm">
-      <h2 id="presence-heading" className="text-lg font-semibold tracking-tight">
+      <h2 id="presence-heading" className="text-lg font-semibold">
         {heading}
       </h2>
 
@@ -38,9 +38,9 @@ export function PresenceFigures({
       ) : (
         <ul className="flex flex-wrap gap-md">
           {ordered.map((row) => (
-            <li key={row.id} className="rounded-lg border bg-card px-md py-sm text-sm">
-              <span className="font-medium">{row.name}</span>
-              <span className="ms-sm tabular-nums text-muted-foreground">
+            <li key={row.id} className="flex gap-sm rounded-lg border bg-card px-md py-sm text-sm">
+              <span className="font-semibold">{row.name}</span>
+              <span className="tabular-nums text-muted-foreground">
                 {row.locations === null ? '—' : new Intl.NumberFormat(locale).format(row.locations)}
               </span>
             </li>

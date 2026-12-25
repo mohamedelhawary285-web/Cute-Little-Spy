@@ -15,7 +15,7 @@ from __future__ import annotations
 import base64
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Generic, TypeVar
 from uuid import UUID
 
@@ -30,12 +30,15 @@ __all__ = [
     "Cursor",
     "Limit",
     "Page",
+    "day_and_time",
     "decode_cursor",
     "encode_cursor",
     "iso_z",
     "page",
     "page_of",
     "parse_cursor",
+    "plain_text",
+    "start_after",
 ]
 
 T = TypeVar("T")
@@ -53,7 +56,10 @@ class Page(BaseModel, Generic[T]):
 
 
 def _plain(value: Any) -> Any:
-    if isinstance(value, datetime):
+    # date before datetime is not needed: datetime is a date, and isoformat is
+    # the same call -- but a bare date (a price's effective_from) is not a
+    # datetime and json cannot encode it at all.
+    if isinstance(value, (datetime, date)):
         return value.isoformat()
     if isinstance(value, UUID):
         return str(value)
@@ -82,6 +88,33 @@ def decode_cursor(
             "validation_failed",
             errors=[{"field": "cursor", "code": "invalid_cursor"}],
         ) from None
+
+
+def start_after(
+    request: Request,
+    cursor: str | None,
+    key: Callable[[Any], Any] = datetime.fromisoformat,
+) -> tuple[Any, Any]:
+    """`decode_cursor`, or a pair of nulls for the first page: the two binds of
+    a query whose keyset predicate begins `$n is null or ...`."""
+    return (None, None) if cursor is None else decode_cursor(request, cursor, key=key)
+
+
+def plain_text(value: Any) -> str:
+    """The sort key of a list ordered by name.
+
+    A NUL cannot be sent to Postgres as text: without this check a made-up
+    cursor would answer 500 instead of `validation_failed`."""
+    if not isinstance(value, str) or "\x00" in value:
+        raise ValueError("not a text sort key")
+    return value
+
+
+def day_and_time(value: Any) -> tuple[date, datetime]:
+    """The sort key of a list ordered by start date, then by time recorded."""
+    if not isinstance(value, list) or len(value) != 2:
+        raise ValueError("not a day and a time")
+    return date.fromisoformat(value[0]), datetime.fromisoformat(value[1])
 
 
 def page_of(

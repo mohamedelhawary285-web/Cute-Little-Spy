@@ -11,6 +11,11 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme inline {
+  --color-*: initial;
+  --text-*: initial;
+  --font-weight-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
   --color-background: var(--background);
   --color-border: var(--border);
   --color-card: var(--card);
@@ -20,6 +25,11 @@
   --color-chart-own: var(--chart-own);
   --color-destructive: var(--destructive);
   --color-foreground: var(--foreground);
+  --color-input: var(--input);
+  --color-logo-glass: var(--logo-glass);
+  --color-logo-ink: var(--logo-ink);
+  --color-logo-shine: var(--logo-shine);
+  --color-logo-tile: var(--logo-tile);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-primary: var(--primary);
@@ -27,9 +37,15 @@
   --font-arabic: var(--token-font-arabic);
   --font-latin: var(--token-font-latin);
   --font-sans: var(--token-font-default);
+  --text-2xl: var(--token-font-size-2xl);
+  --text-base: var(--token-font-size-base);
   --text-lg: var(--token-font-size-lg);
-  --text-md: var(--token-font-size-md);
   --text-sm: var(--token-font-size-sm);
+  --text-xl: var(--token-font-size-xl);
+  --text-xs: var(--token-font-size-xs);
+  --font-weight-light: var(--token-font-weight-light);
+  --font-weight-normal: var(--token-font-weight-normal);
+  --font-weight-semibold: var(--token-font-weight-semibold);
   --tracking-arabic: var(--token-letter-spacing-arabic);
   --tracking-latin: var(--token-letter-spacing-latin);
   --leading-arabic: var(--token-line-height-arabic);
@@ -38,8 +54,6 @@
   --radius-lg: var(--token-radius-lg);
   --radius-md: var(--token-radius-md);
   --radius-sm: var(--token-radius-sm);
-  --shadow-md: var(--token-shadow-md);
-  --shadow-sm: var(--token-shadow-sm);
   --spacing-lg: var(--token-spacing-lg);
   --spacing-md: var(--token-spacing-md);
   --spacing-sm: var(--token-spacing-sm);

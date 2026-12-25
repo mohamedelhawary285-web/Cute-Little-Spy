@@ -37,13 +37,13 @@ export async function sessionCookies(
   return [...jar.values()]
 }
 
-/** A cold snapshot answers `computing` first; reload until the tiles render. */
-export async function expectDashboardTiles(page: Page) {
-  const tile = page.getByText('Competitors tracked', { exact: true })
+/** A cold snapshot answers `computing` first; reload until the index is drawn. */
+export async function expectDashboard(page: Page) {
+  const line = page.locator('figure[aria-label="Price index by company"]')
   for (let attempt = 0; attempt < 10; attempt++) {
-    if (await tile.isVisible()) break
+    if (await line.isVisible()) break
     await page.waitForTimeout(1_000)
     await page.reload()
   }
-  await expect(tile).toBeVisible()
+  await expect(line).toBeVisible()
 }

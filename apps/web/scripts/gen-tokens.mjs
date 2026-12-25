@@ -173,6 +173,7 @@ for (const leaf of collect(colorGroup[defaultTheme], ['color', defaultTheme], []
 const scaleTargets = {
   font: 'font',
   fontSize: 'text',
+  fontWeight: 'font-weight',
   lineHeight: 'leading',
   letterSpacing: 'tracking',
   spacing: 'spacing',
@@ -211,6 +212,11 @@ const globalsCss = [
   "@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));",
   '',
   '@theme inline {',
+  // Tailwind's own colours, sizes, weights, corners and shadows are switched
+  // off, so a class that is not a token draws nothing (spec 015 FR-076).
+  ...['color', 'text', 'font-weight', 'radius', 'shadow'].map(
+    (group) => `  --${group}-*: initial;`
+  ),
   ...themeEntries.map(([name, value]) => `  ${name}: ${value};`),
   ...[...scaleEntries.entries()].flatMap(([target, entries]) =>
     [...entries.entries()].map(([key, value]) => `  --${target}-${key}: ${value};`)

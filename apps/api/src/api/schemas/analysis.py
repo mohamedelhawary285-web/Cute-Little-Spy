@@ -284,9 +284,14 @@ class ShareKpiItem(KpiItem):
     its segment is unreadable: 30% of *what* is the figure (FR-016 item 6).
     `None` means no segment had an approved share, which is the same *no
     approved data* case `value: None` reports.
+
+    `overall` is true when no segment share exists and the figure falls back to
+    the company's overall share (data-model §10): the label beside it must then
+    say so, or a segment-less percentage would claim a scope it does not have.
     """
 
     segment: str | None = None
+    overall: bool = False
 
 
 class LocationsKpiItem(_Base):

@@ -29,7 +29,25 @@ const WARMUP_TIMEOUT_MS = 60_000
 async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]?.use?.baseURL ?? 'http://localhost:3100'
   const locales = config.projects.map((p) => p.name).filter(Boolean)
-  const paths = ['', '/app', '/app/comparison']
+  // The record pages need a company that exists: the mock's, or the seed's.
+  const products =
+    process.env.E2E_LIVE_API === '1'
+      ? ['products', 'branches'].map(
+          (tab) => `/app/competitors/${process.env.E2E_COMPETITOR_A_ID}/${tab}`
+        )
+      : [
+          '/app/competitors/22222222-2222-2222-2222-222222222222/products',
+          '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001',
+          '/app/competitors/22222222-2222-2222-2222-222222222222/branches'
+        ]
+  const paths = [
+    '',
+    '/app',
+    '/app/comparison',
+    '/app/competitors',
+    '/app/competitors/price-changes',
+    ...products
+  ]
 
   const targets = locales.flatMap((locale) => paths.map((p) => `${baseURL}/${locale}${p}`))
 

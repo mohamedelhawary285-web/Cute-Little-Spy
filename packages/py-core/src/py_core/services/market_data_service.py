@@ -1,4 +1,4 @@
-"""Create, edit and delete for companies and the eleven dimensions (spec 004 T032).
+"""Create, edit and delete for companies and the thirteen dimensions (spec 004 T032).
 
 **The database is the sole audit writer.** Each market-data table carries an
 audit trigger that records exactly one `audit_log` row per INSERT, UPDATE and
@@ -95,6 +95,25 @@ class MarketDataService:
                 expected or "",
             )
 
+    async def _resolve_category(
+        self, dim: Dimension, values: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """market-share's `category` text -> `category_id` (data-model §4).
+
+        The one request-only rule this service owns. `app.resolve_product_category`
+        finds or creates the category for the tenant and carries its own
+        role guard, so a Viewer can never reach it (the route already refuses
+        the write). A null text clears the segment.
+        """
+        row = dict(values)
+        if dim.slug != "market-share" or "category" not in row:
+            return row
+        name = row.pop("category")
+        row["category_id"] = await self.conn.fetchval(
+            "select app.resolve_product_category($1, $2)", self.tenant_id, name
+        )
+        return row
+
     async def get(self, dim: Dimension, entity_id: UUID) -> Any:
         return await self._repo(dim).get(entity_id)
 
@@ -105,8 +124,20 @@ class MarketDataService:
         *,
         after: tuple[datetime, UUID] | None,
         limit: int,
+        approved_only: bool = False,
     ) -> list[Any]:
-        return await self._repo(dim).page(filters, after=after, limit=limit)
+        return await self._repo(dim).page(
+            filters, after=after, limit=limit, approved_only=approved_only
+        )
+
+    async def count(
+        self,
+        dim: Dimension,
+        filters: Mapping[str, Any],
+        *,
+        approved_only: bool = False,
+    ) -> int:
+        return await self._repo(dim).count(filters, approved_only=approved_only)
 
     async def create(
         self,
@@ -120,7 +151,7 @@ class MarketDataService:
         if row.get("method") is None:
             row["method"] = DEFAULT_METHOD.value
         await self._expect_base(dim, expected_base_currency)
-        return await self._repo(dim).insert(row)
+        return await self._repo(dim).insert(await self._resolve_category(dim, row))
 
     async def update(
         self,
@@ -143,6 +174,7 @@ class MarketDataService:
         concurrent-reopen case).
         """
         self._refuse_review_state(values)
+        values = await self._resolve_category(dim, values)
         await self._expect_base(dim, expected_base_currency)
         if dim.fx or await self._state_of(dim, entity_id) != "approved":
             return await self._repo(dim).update(entity_id, values)

@@ -34,10 +34,13 @@ TENANT = uuid.uuid4()
 class _Conn:
     """Records every statement; answers writes with `status`/`row`."""
 
-    def __init__(self, *, row: Any = None, status: str = "DELETE 1") -> None:
+    def __init__(
+        self, *, row: Any = None, status: str = "DELETE 1", value: Any = None
+    ) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
         self.row = row
         self.status = status
+        self.value = value
 
     async def fetchrow(self, query: str, *args: Any) -> Any:
         self.calls.append((query, args))
@@ -49,26 +52,27 @@ class _Conn:
 
     async def fetchval(self, query: str, *args: Any) -> Any:
         self.calls.append((query, args))
-        return None
+        return self.value
 
     async def execute(self, query: str, *args: Any) -> str:
         self.calls.append((query, args))
         return self.status
 
 
-def test_the_contracts_eleven_slugs() -> None:
+def test_the_contracts_twelve_slugs() -> None:
     assert set(DIMENSIONS) == {
         "products",
         "features",
         "prices",
         "market-share",
-        "revenue",
         "reviews",
         "messaging",
         "headcount",
         "locations",
         "store-images",
         "fx-rates",
+        "campaigns",
+        "promotions",
     }
     assert by_slug("companies") is COMPANIES
     assert DIMENSIONS["market-share"].table == "market_share"
@@ -233,3 +237,82 @@ async def test_non_fx_write_ignores_an_expected_base() -> None:
     assert conn.calls[0][0].startswith("select")
     assert "review_state" in conn.calls[0][0]
     assert conn.calls[1][0].startswith("delete from public.products")
+
+
+def test_campaigns_and_promotions_are_registered_as_the_contract_says() -> None:
+    """spec 015 T037: the filters of http-api §4, and a company that is fixed."""
+    campaigns, promotions = DIMENSIONS["campaigns"], DIMENSIONS["promotions"]
+    period = {"granularity", "period_start"}
+    assert set(campaigns.filters) == {"company_id", "channel", "status"} | period
+    assert set(promotions.filters) == (
+        {"company_id", "campaign_id", "product_id"} | period
+    )
+    for dim in (campaigns, promotions):
+        assert dim.create_only == ("company_id",)
+        assert dim.analysis_only
+    assert [d.slug for d in DIMENSIONS.values() if d.analysis_only] == [
+        "campaigns",
+        "promotions",
+    ]
+
+
+@pytest.mark.parametrize("slug", ["campaigns", "promotions"])
+async def test_a_period_is_an_overlap_with_an_open_end(slug: str) -> None:
+    conn = _Conn()
+    window = object()
+    await repository_for(DIMENSIONS[slug], conn, TENANT).page(
+        {"period": window, "company_id": None}, after=None, limit=10
+    )
+    sql, args = conn.calls[0]
+    assert "daterange(starts_on, ends_on, '[]') && $2::daterange" in sql
+    assert args == (TENANT, window, 11)
+
+
+async def test_campaign_status_is_judged_on_the_tenants_own_day() -> None:
+    conn = _Conn()
+    await repository_for(DIMENSIONS["campaigns"], conn, TENANT).page(
+        {"status": "running", "channel": "TV"}, after=None, limit=10, approved_only=True
+    )
+    sql, args = conn.calls[0]
+    assert "app.tenant_today($1)" in sql
+    assert "current_date" not in sql
+    assert "public.v_approved_campaigns" in sql
+    assert args == (TENANT, "TV", "running", 11)
+
+
+def test_r2_registry_columns_and_request_keys() -> None:
+    """spec 015 T014: the category surface is declared, and never client-writable."""
+    products = DIMENSIONS["products"]
+    assert "category_id" in products.columns
+    assert "category_id" in products.server_managed
+    share = DIMENSIONS["market-share"]
+    assert "category" in share.columns
+    assert "category" in share.request_only
+    assert "category_id" in share.server_managed
+    # Neither server-managed id can be smuggled in through `writable`'s body
+    # vocabulary by the service: only the trigger (products) or the resolver
+    # (market share) supplies them.
+    assert "category" not in share.writable
+
+
+async def test_market_share_category_text_is_resolved_before_insert() -> None:
+    """spec 015 T014: `category` is request-only; the service stores its id."""
+    category = uuid.uuid4()
+    conn = _Conn(row={"id": uuid.uuid4()}, value=category)
+    await MarketDataService(conn, TENANT).create(
+        DIMENSIONS["market-share"],
+        {
+            "value": Decimal("0.1"),
+            "period": "2026-12",
+            "subject_company_id": uuid.uuid4(),
+            "category": "Snacks",
+        },
+    )
+    resolve_sql, resolve_args = conn.calls[0]
+    assert "app.resolve_product_category" in resolve_sql
+    assert resolve_args == (TENANT, "Snacks")
+    insert_sql, insert_args = conn.calls[1]
+    columns = insert_sql.split(" values ")[0]
+    assert "category_id" in columns
+    assert "category" not in columns.replace("category_id", "")
+    assert category in insert_args

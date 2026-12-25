@@ -171,9 +171,10 @@ async def _assert_filters_in_tenant(
     lands: a real project with no member companies is indistinguishable from
     an absent one here and answers 404; when `009` publishes the projects
     table the check retargets to its row and the memberless project narrows
-    (contract §2). `product_category_id` likewise: the category dimension
-    arrives with a later spec, and the filter set carries the uuid either way
-    (data-model §6 lists it as a filter key).
+    (contract §2). `product_category_id` is checked against
+    `product_categories` (spec 015): the filter set carried the uuid before the
+    table existed (data-model §6 lists it as a filter key), and now that it
+    exists a foreign id answers the same 404.
     """
     db = request.state.db
     if filters["competitor_ids"]:
@@ -192,6 +193,18 @@ async def _assert_filters_in_tenant(
             "select 1 from public.regions where tenant_id = $1 and id = $2",
             tenant.tenant_id,
             filters["region_id"],
+        )
+        if not found:
+            raise problem(request, "not_found")
+    if filters["product_category_id"] is not None:
+        # spec 015: the category filter names a real row of this tenant now
+        # that product_categories exists. Same §6 answer as region_id -- an id
+        # of another tenant or none is 404, never 403. Read under the caller's
+        # own RLS, so a category the caller cannot see is absent for them too.
+        found = await db.fetchval(
+            "select 1 from public.product_categories where tenant_id = $1 and id = $2",
+            tenant.tenant_id,
+            filters["product_category_id"],
         )
         if not found:
             raise problem(request, "not_found")

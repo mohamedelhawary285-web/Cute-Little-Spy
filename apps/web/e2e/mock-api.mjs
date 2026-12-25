@@ -1,5 +1,10 @@
 import http from 'node:http'
 
+import { answerBranches, servePublic } from './mock-branches.mjs'
+import { answerCampaigns } from './mock-campaigns.mjs'
+import { answerMarket, comparisonFor } from './mock-market.mjs'
+import { answerRecords } from './mock-records.mjs'
+
 const PORT = 4010
 
 /**
@@ -14,23 +19,19 @@ const PORT = 4010
  * selector renders only after spec 009 serves a list). Each mode id below is
  * a well-formed uuid, so the screens treat it as an ordinary filter:
  *
- *   1 viewer       dashboard omits the review-queue tile (FR-016a)
  *   2 forbidden    the tenant's standard 403 problem (US10 sc.4)
  *   3 stale        figures kept, stale marker on (US12 sc.2)
  *   4 stale_error  figures kept, failure notice + error (FR-028)
  *   5 computing    no prior figure: figures null, skeletons
- *   6 empty        the price index KPI has no approved data
  *   7 no_competitors  /analysis/comparison answers 422 (US9 sc.7)
  */
 
 const MODE_PREFIX = '00000000-0000-4000-8000-0000000000'
 const MODES = {
-  [`${MODE_PREFIX}01`]: 'viewer',
   [`${MODE_PREFIX}02`]: 'forbidden',
   [`${MODE_PREFIX}03`]: 'stale',
   [`${MODE_PREFIX}04`]: 'stale_error',
   [`${MODE_PREFIX}05`]: 'computing',
-  [`${MODE_PREFIX}06`]: 'empty',
   [`${MODE_PREFIX}07`]: 'no_competitors'
 }
 
@@ -150,70 +151,29 @@ function filtersOf(url) {
   }
 }
 
-function dashboardBody(url, mode) {
-  const figures = {
-    competitors_tracked: { value: 4, link: '/app/comparison' },
-    approved_records_added: { value: 34, link: '/app/comparison' },
-    own_price_index: {
-      value: mode === 'empty' ? null : 96,
-      link: '/app/comparison'
-    },
-    features_leading: { value: 2, link: '/app/comparison' },
-    features_lagging: { value: 1, link: '/app/comparison' },
-    own_share_largest_segment: { value: 0.27, segment: 'Premium', link: '/app/comparison' },
-    own_vs_competitor_locations: { own: 8, competitors: 43, link: '/app/comparison' },
-    review_queue: { href: '/app/review', count: null },
-    data_freshness: {
-      oldest_computed_at: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
-      recomputing: mode === 'stale'
-    }
-  }
-  if (mode === 'viewer') delete figures.review_queue
-  const period = {
-    granularity: filtersOf(url).granularity,
-    period_start: filtersOf(url).period_start,
-    label: filtersOf(url).period_start.slice(0, 7)
-  }
-  for (const kpi of Object.values(figures)) if ('value' in kpi) kpi.period = period
-  return {
-    state:
-      mode === 'computing'
-        ? 'computing'
-        : mode === 'stale' || mode === 'stale_error'
-          ? 'stale'
-          : 'fresh',
-    computed_at: mode === 'computing' ? null : '2026-06-10T10:00:00Z',
-    stale_since: mode === 'stale' || mode === 'stale_error' ? '2026-06-10T10:05:00Z' : null,
-    filters: filtersOf(url),
-    figures: mode === 'computing' ? null : figures,
-    record_counts: {},
-    unconvertible_prices: 0,
-    compute_error: mode === 'stale_error' ? 'TimeoutError: aggregate exceeded its budget' : null
-  }
-}
-
 function problem(res, status, slug, title) {
   return send(res, status, { type: `/problems/${slug}`, title, status })
 }
 
 function send(res, status, body) {
+  if (status === 204) return res.writeHead(204).end()
   const json = JSON.stringify(body)
   res.writeHead(status, {
     'content-type': status >= 400 ? 'application/problem+json' : 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(json),
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization,content-type,x-tenant-id',
-    'access-control-allow-methods': 'GET,POST,OPTIONS'
+    'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS'
   })
   res.end(json)
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'access-control-allow-origin': '*',
       'access-control-allow-headers': 'authorization,content-type,x-tenant-id',
-      'access-control-allow-methods': 'GET,POST,OPTIONS'
+      'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS'
     })
     return res.end()
   }
@@ -221,13 +181,10 @@ const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`)
   const mode = modeOf(url)
   if (url.pathname === '/healthz') return send(res, 200, { ok: true })
+  if (servePublic(req, res, url)) return
 
   if (mode === 'forbidden') {
     return problem(res, 403, 'role_not_permitted', 'Your role cannot open this screen.')
-  }
-
-  if (url.pathname === '/analysis/dashboard/executive') {
-    return send(res, 200, dashboardBody(url, mode))
   }
 
   if (url.pathname === '/analysis/comparison') {
@@ -239,7 +196,45 @@ const server = http.createServer((req, res) => {
         'Select at least one competitor to compare.'
       )
     }
-    return send(res, 200, comparisonBody(url, mode))
+    if (String(req.headers['x-tenant-id']).startsWith('slow-'))
+      await new Promise((done) => setTimeout(done, 4000))
+    const answer = comparisonFor(
+      String(req.headers['x-tenant-id'] ?? ''),
+      comparisonBody(url, mode)
+    )
+    return answer ? send(res, 200, answer) : problem(res, 500, 'internal_error', 'internal_error')
+  }
+
+  // spec 015: the category control's live options.
+  if (url.pathname === '/product-categories') {
+    return send(res, 200, {
+      items: [
+        { id: '0c5f0a4e-0000-4000-8000-000000000001', name: 'Premium' },
+        { id: '0c5f0a4e-0000-4000-8000-000000000002', name: 'Snacks' }
+      ],
+      next_cursor: null
+    })
+  }
+
+  // spec 015 US12: companies, products and prices.
+  const chunks = []
+  for await (const chunk of req) chunks.push(chunk)
+  const raw = Buffer.concat(chunks)
+  const type = String(req.headers['content-type'] ?? '')
+  const tenant = String(req.headers['x-tenant-id'] ?? '')
+  const body = type.startsWith('multipart/')
+    ? await new Response(raw, { headers: { 'content-type': type } }).formData()
+    : raw.length
+      ? JSON.parse(raw)
+      : {}
+  const answer =
+    answerMarket(req.method, url, tenant) ??
+    answerCampaigns(req.method, url, tenant, body) ??
+    (await answerBranches(req.method, url, tenant, body)) ??
+    answerRecords(req.method, url, tenant, body)
+  if (answer) {
+    const [status, content] = answer
+    return status >= 400 ? problem(res, status, content, content) : send(res, status, content)
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

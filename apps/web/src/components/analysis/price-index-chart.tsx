@@ -123,11 +123,14 @@ export function PriceIndexChart({
 
   return (
     <figure className="rounded-lg border bg-card p-md" data-chart-ready={ready ? 'true' : 'false'}>
-      <figcaption className="mb-sm text-sm font-medium text-foreground">
+      <figcaption className="mb-sm text-sm font-semibold text-foreground">
         {labels.heading}
+        {/* What the numbers mean, as text and not turned along the axis, where
+            it ran over the values. */}
+        <span className="block text-xs font-normal text-muted-foreground">{labels.axisLabel}</span>
       </figcaption>
       {rows.length === 0 ? null : (
-        <div ref={chartRef} style={{ width: '100%', height: 280 }} dir={dir}>
+        <div ref={chartRef} className="h-72 w-full" dir={dir}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={rows}
@@ -142,18 +145,20 @@ export function PriceIndexChart({
               <XAxis
                 dataKey="name"
                 reversed={dir === 'rtl'}
-                tick={{ fill: 'var(--chart-label)', fontSize: 12 }}
+                tick={{ fill: 'var(--chart-label)', fontSize: 'var(--token-font-size-xs)' }}
                 axisLine={{ stroke: 'var(--chart-grid)' }}
                 tickLine={false}
               />
               <YAxis
                 orientation={dir === 'rtl' ? 'right' : 'left'}
-                label={{
-                  value: labels.axisLabel,
-                  angle: -90,
-                  position: 'insideStart'
+                // `end` in both directions: an SVG text anchor follows the reading
+                // direction, so Recharts' own `start` draws the numbers over the axis in
+                // Arabic.
+                tick={{
+                  fill: 'var(--chart-label)',
+                  fontSize: 'var(--token-font-size-xs)',
+                  textAnchor: 'end'
                 }}
-                tick={{ fill: 'var(--chart-label)', fontSize: 12 }}
                 axisLine={{ stroke: 'var(--chart-grid)' }}
                 tickLine={false}
               />
@@ -161,8 +166,8 @@ export function PriceIndexChart({
                 cursor={{ fill: 'var(--muted)' }}
                 contentStyle={{
                   background: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius-md)',
+                  border: 'thin solid var(--input)',
+                  borderRadius: 'var(--token-radius-md)',
                   color: 'var(--foreground)'
                 }}
               />
@@ -176,7 +181,10 @@ export function PriceIndexChart({
                 {rows.map((row) => (
                   <Cell
                     key={row.id}
-                    fill={row.isOwn ? 'var(--chart-own)' : 'var(--chart-competitor)'}
+                    // We are solid and competitors are outlined (ui-contract §4).
+                    fill={row.isOwn ? 'var(--chart-own)' : 'var(--card)'}
+                    stroke={row.isOwn ? 'var(--chart-own)' : 'var(--chart-competitor)'}
+                    strokeWidth={2}
                   />
                 ))}
               </Bar>

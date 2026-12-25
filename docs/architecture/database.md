@@ -39,14 +39,15 @@ Rules that apply to every tenant-owned table, without exception:
 | `products` | name_en/ar, category, sku, status |
 | `features` | **per-product** feature records: one row per feature of one product, carrying its own `review_state`, `method`, `confidence` and provenance. `product_id` is `NOT NULL` with a composite FK to `products`, so a feature is **company-scoped by construction** (through its product), and a feature's identity *across* companies is its `name` — which is how the comparison matrix builds its rows (`0036_analysis_aggregates.sql:133-142`). **Corrected 2026-12-12:** this row previously read "`features`, `product_features` | tenant feature dictionary + per-product values". **`product_features` does not exist** — there is one table, not two — and `features` is the per-product one, not a tenant dictionary. A tenant-wide feature dictionary is **anticipated but unbuilt**: the `app.analysis_dimension` enum reserves a `feature` value for it (see `A26`) |
 | `prices` | amount, currency, channel, region_id, observed_on, is_promotion |
-| `market_share`, `revenue` | segment/period/share%; amount/period/basis |
-| `sales_estimates` **NEW** | product_id (nullable), location_id (nullable), period, units, value, currency, method (`reported`/`estimated`/`observed`), confidence |
-| `campaigns` **NEW** | name, channel, objective, starts_on, ends_on, spend_estimate, currency, description |
-| `promotions` **NEW** | campaign_id (nullable), product_id (nullable), mechanic (`discount`/`bundle`/`gift`/`other`), value, starts_on, ends_on, location scope |
+| `market_share` | segment/period/share% |
+| `revenue` | **Parked, unused until after R2** (D68, A35). amount/period/method; RLS on; no API route or screen |
+| `sales_estimates` | **Removed by D68 (ADR 0018).** Do not create it |
+| `campaigns` | Built in `0066`. company_id, name, channel, objective, starts_on, ends_on (null = not known), spend_estimate with its currency, description. Not readable by a Field Supervisor (D66) |
+| `promotions` | Built in `0066`. company_id, campaign_id, product_id, and a region or a location (each nullable, each of the same company), title, mechanic (`discount`/`bundle`/`gift`/`other`), value as a percent or an amount with its currency, starts_on, ends_on. Not readable by a Field Supervisor (D66) |
 | `messaging` | channel, message, theme, seen_on |
 | `reviews`, `headcount` | source, rating, body, language; headcount, as_of |
 | `locations` | name, address, city, country, `region_id` **NEW**, geog `geography(Point,4326)`, opened_on, status |
-| `store_images` | location_id, storage_path, taken_at, geog, dimensions |
+| `store_images` | One picture of one product **or** one branch (`location_id`, `0064`). Either a `url` or a stored file (`storage_path` in the private bucket `market-images`, `0065`), with alt_text and taken_on. Only `app.add_stored_picture` creates a stored one. No position is kept (D70) |
 | `fx_rates` | currency, rate_to_base, valid_from |
 
 ## 3. Field operations **NEW**
@@ -63,9 +64,9 @@ approval**, with `method = 'observed'` and provenance pointing at the observatio
 ## 4. Review lifecycle columns
 
 Every table whose rows can enter review (`prices`, `promotions`, `products`, `features`,
-`market_share`, `revenue`, `sales_estimates`, `campaigns`, `messaging`, `reviews`, `headcount`,
+`market_share`, `revenue`, `campaigns`, `messaging`, `reviews`, `headcount`,
 `locations`, `store_images`, `field_visits`, `observations`) carries:
-> **Table names corrected 2026-12-12.** The lists above previously named `product_features`, `market_shares`, `revenues` and `headcounts`. The tables on disk are **`features`** (per-product), **`market_share`**, **`revenue`** and **`headcount`** — singular, and `product_features` never existed. Names still listed here that have **no table yet** are genuine future scope, not errors: `promotions`, `sales_estimates`, `campaigns`, `field_visits`, `observations`, `uploads`, `project_companies`, `project_members`, `ai_conversations`, `reports`.
+> **Table names corrected 2026-12-12.** The lists above previously named `product_features`, `market_shares`, `revenues` and `headcounts`. The tables on disk are **`features`** (per-product), **`market_share`**, **`revenue`** and **`headcount`** — singular, and `product_features` never existed. Names still listed here that have **no table yet** are genuine future scope, not errors: `field_visits`, `observations`, `uploads`, `project_companies`, `project_members`, `ai_conversations`, `reports`.
 
 
 ```
@@ -79,7 +80,7 @@ created_by, created_at, updated_at
 | Table | Purpose |
 |---|---|
 | `record_reviews` **NEW** | one row per state transition: entity_type, entity_id, from_state, to_state, actor_id, reason, created_at — the approval audit trail |
-| `record_history` | full row before/after for every data change, written by a generic trigger |
+| `record_history` | full row before and after for each edit a user makes to a reviewable record: a trigger writes draft edits (`0062`), and `app.edit_approved_record` writes approved ones |
 
 State changes go through `app.transition_record()`, which validates the transition, the actor's
 role and scope, and the no-self-approval rule. See `data-lifecycle.md`.
@@ -135,8 +136,14 @@ Queues (`pgmq`): `q_parse`, `q_ai`, `q_analysis`, `q_export`. Dead-letter after 
 - `v_approved_<dimension>` — `review_state = 'approved'` and company not archived. **Only these
   views feed dashboards, comparison, reports and AI retrieval.**
 - `v_prices_base_currency` — prices converted via the latest applicable `fx_rates`.
+- `v_approved_price_steps`, `v_competitor_price_changes` — each approved price with the one before
+  it (`0063`), and the ones that changed at a tracked competitor (`0067`).
 - `v_review_queue` — pending items with dimension, source, confidence, submitter, scope.
 - `v_field_scope` — stores and regions visible to the calling user, used by field screens.
+
+Three functions read live data for a page and save no snapshot: `app.branch_distances` (`0064`),
+`app.market_summary` and `app.market_work` (`0067`). The last two are `security definer`: they check
+the caller's role once, because the check on every row took over two seconds at 50,000 records.
 
 ## 9. Indexing
 
@@ -144,7 +151,8 @@ Leading `(tenant_id, …)` on every table; `(tenant_id, company_id)` on market d
 `(tenant_id, review_state)` for queues; `(tenant_id, user_id)` on `memberships` and
 `user_assignments`; GiST on `locations.geog`, `store_images.geog`, `regions.geom`; trigram on
 product and company names; `(tenant_id, observed_on)` on `prices`; `(conversation_id, created_at)`
-on `ai_messages`.
+on `ai_messages`; partial indexes on approved prices by product and by month, and on what waits for
+review in each reviewable table (`0067`).
 
 ## 10. Migration discipline
 

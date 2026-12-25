@@ -277,7 +277,7 @@ async def test_a_method_other_than_manual_is_not_yet_supported(
 
 
 @pytest.mark.parametrize("amount", ["1.23456", "1234567890123456789", "0.00001"])
-@pytest.mark.parametrize("res", ["prices", "revenue"])
+@pytest.mark.parametrize("res", ["prices"])
 async def test_an_over_precise_amount_is_refused_not_rounded(
     api, md_world, problem_json, res, amount
 ) -> None:
@@ -291,7 +291,7 @@ async def test_an_over_precise_amount_is_refused_not_rounded(
 
 
 @pytest.mark.parametrize("amount", ["12345678901234.5678", "0.0001", "99"])
-@pytest.mark.parametrize("res", ["prices", "revenue"])
+@pytest.mark.parametrize("res", ["prices"])
 async def test_an_amount_at_the_limit_is_stored_exactly(
     api, md_world, res, amount
 ) -> None:

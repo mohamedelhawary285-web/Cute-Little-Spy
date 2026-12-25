@@ -30,6 +30,8 @@ DIMENSIONS = (
     "messaging",
     "headcount",
     "store_images",
+    "campaigns",
+    "promotions",
     "fx_rates",
 )
 
@@ -45,6 +47,11 @@ async def main() -> None:
     )
     try:
         await conn.execute(sql)
+        # The server collects its statistics some time after a bulk load, and
+        # until then the dashboard's query takes 2.3 s instead of 0.14 s.
+        await conn.execute(
+            "analyze " + ", ".join(f"public.{table}" for table in DIMENSIONS)
+        )
         tenant = await conn.fetchval(
             "select id from public.tenants where slug = 'staging-scale'"
         )

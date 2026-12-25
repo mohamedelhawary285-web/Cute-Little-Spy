@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { directionFor } from '@/i18n/direction'
 import { routing } from '@/i18n/routing'
 import { HydrationMarker } from '@/components/hydration-marker'
+import { fontVariables } from '@/lib/fonts'
 
 import '@/styles/globals.css'
 
@@ -38,7 +39,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   return (
     // Dark is the default theme (D47). The stored per-user preference replaces
     // this attribute server-side on first render, in the app shell.
-    <html lang={locale} dir={directionFor(locale)} data-theme="dark">
+    <html lang={locale} dir={directionFor(locale)} data-theme="dark" className={fontVariables}>
       <body className="min-h-dvh bg-background text-foreground antialiased">
         {/* Runs no markup; it only raises the post-hydration signal the E2E
             suite waits on before it touches `data-theme`. */}

@@ -35,6 +35,63 @@ const PHYSICAL_CLASS =
 /** The same property names, as a pattern for object-literal keys. */
 const PHYSICAL_PROPERTY_PATTERN = new RegExp(`^(${PHYSICAL_PROPERTIES.join('|')})$`)
 
+/**
+ * The look lives in design/tokens.json (spec 015 FR-076). These patterns find a
+ * colour, font or size written in a screen instead; src/test/look-rules.test.ts
+ * holds what they refuse and allow. No pattern may contain a slash.
+ */
+const LOOK_MESSAGE =
+  'A colour, font or size of its own is a lint failure. Use a token class or a token variable (design/tokens.json).'
+const RAW_LOOK = [
+  // #fff, #5C505D
+  '#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})(?![\\w-])',
+  // rgb(…), oklch(…)
+  '\\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\\(',
+  // 12px, 1.5rem
+  '(^|[\\s(,:\\[-])\\d*\\.?\\d+(px|rem|em|pt)(?![\\w-])',
+  // text-[…], bg-[…]
+  '(^|[\\s:])(text|font|leading|tracking|bg|fill|stroke|border|rounded|shadow|ring|accent|p[xytbse]?|m[xytbse]?|gap)-\\[',
+  // bg-red-500, text-white
+  '(^|[\\s:])(text|bg|fill|stroke|border|ring|accent|outline)-(white|black|(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\\d+)(?![\\w-])'
+].join('|')
+const LOOK_RULES = [
+  { selector: `Literal[value=/${RAW_LOOK}/]`, message: LOOK_MESSAGE },
+  { selector: `TemplateElement[value.raw=/${RAW_LOOK}/]`, message: LOOK_MESSAGE },
+  {
+    selector:
+      'Property[key.name=/^(color|background|backgroundColor|fontSize|fontFamily|fontWeight|lineHeight|letterSpacing|borderRadius)$/] > Literal:not([value=/^var[(]/])',
+    message: LOOK_MESSAGE
+  },
+  {
+    selector: "JSXAttribute[name.name='style'] Property > Literal[raw=/^[1-9]/]",
+    message: LOOK_MESSAGE
+  }
+]
+
+/** The rules that hold everywhere, tests included. */
+const CODE_RULES = [
+  {
+    selector:
+      'CallExpression > MemberExpression[property.name=/^(signInWithPassword|signInWithOtp)$/]',
+    message:
+      'Sign-in is proxied through the API (D48): POST /auth/sign-in. The browser must not call Supabase sign-in directly.'
+  },
+  {
+    selector: `JSXAttribute[name.name='className'] > Literal[value=/${PHYSICAL_CLASS.source}/]`,
+    message:
+      'This utility encodes a physical direction and breaks the RTL layout. Use the logical variant (ms-*, me-*, ps-*, pe-*, start-*, end-*).'
+  },
+  {
+    selector: "Property[key.name='textAlign'] > Literal[value=/^(left|right)$/]",
+    message: 'Use "start" or "end" instead of "left" or "right".'
+  },
+  {
+    selector: `Property[key.name=/${PHYSICAL_PROPERTY_PATTERN.source}/]`,
+    message:
+      'This is a physical CSS property and breaks the RTL layout. Use its logical equivalent.'
+  }
+]
+
 export default defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -49,41 +106,13 @@ export default defineConfig([
           message: `"${property}" is a physical CSS property and breaks the RTL layout. Use its logical equivalent.`
         }))
       ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'CallExpression > MemberExpression[property.name=/^(signInWithPassword|signInWithOtp)$/]',
-          message:
-            'Sign-in is proxied through the API (D48): POST /auth/sign-in. The browser must not call Supabase sign-in directly.'
-        },
-        {
-          selector: `JSXAttribute[name.name='className'] > Literal[value=/${PHYSICAL_CLASS.source}/]`,
-          message:
-            'This utility encodes a physical direction and breaks the RTL layout. Use the logical variant (ms-*, me-*, ps-*, pe-*, start-*, end-*).'
-        },
-        {
-          selector: "Property[key.name='textAlign'] > Literal[value=/^(left|right)$/]",
-          message: 'Use "start" or "end" instead of "left" or "right".'
-        },
-        {
-          selector: `Property[key.name=/${PHYSICAL_PROPERTY_PATTERN.source}/]`,
-          message:
-            'This is a physical CSS property and breaks the RTL layout. Use its logical equivalent.'
-        },
-        {
-          selector: "JSXAttribute[name.name='className'] > Literal[value=/#[0-9a-fA-F]{3,8}\\b/]",
-          message:
-            'A raw hex colour is a lint failure. Use a token utility (bg-background, text-foreground, …).'
-        },
-        {
-          selector:
-            "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression > Property > Literal[value=/^\\d+(\\.\\d+)?px$/]",
-          message:
-            'A bare pixel value is a lint failure. Use a token utility or a logical property.'
-        }
-      ]
+      'no-restricted-syntax': ['error', ...CODE_RULES, ...LOOK_RULES]
     }
+  },
+  {
+    // A test names the colours and sizes it checks for.
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...CODE_RULES] }
   },
   {
     // D54: `cacheComponents`, the React Compiler and every `experimental.*` flag

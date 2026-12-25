@@ -35,6 +35,7 @@ uv.lock         text eol=lf
 *.gif  binary
 *.webp binary
 *.ico  binary
+*.pmtiles binary
 *.pdf  binary
 *.zip  binary
 *.woff  binary

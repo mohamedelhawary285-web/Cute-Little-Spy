@@ -123,15 +123,21 @@ begin
     from public.companies c, generate_series(0, 23) g
    where c.tenant_id = v_t;
 
-  -- 150 locations per company across the eight regions (3,150).
+  -- 150 locations per company across the eight regions (3,150). One in fifty
+  -- has no coordinates, as in a real list.
   with numbered as (
     select id, row_number() over (order by id) as n
       from public.companies
      where tenant_id = v_t
   )
   insert into public.locations (tenant_id, region_id, company_id, name, country,
-                                method, review_state)
-  select v_t, r.id, c.id, 'Staging Store ' || c.n || '-' || g, 'SA', 'manual', 'approved'
+                                geom, method, review_state)
+  select v_t, r.id, c.id, 'Staging Store ' || c.n || '-' || g, 'SA',
+         case when g % 50 > 0 then
+           extensions.st_point(46.4 + ((c.n * 31 + g * 17) % 700)::float / 1000,
+                               24.4 + ((c.n * 13 + g * 29) % 700)::float / 1000, 4326)::extensions.geography
+         end,
+         'manual', 'approved'
     from numbered c
     cross join generate_series(1, 150) g
     join lateral (
@@ -171,6 +177,48 @@ begin
          'manual', 'approved'
     from public.products p, generate_series(1, 2) g
    where p.tenant_id = v_t;
+
+  -- Spec 015: one stored picture per branch. storage.objects gets the rows, so
+  -- signing an address costs what it costs in real use; there is no file.
+  insert into public.store_images (id, tenant_id, location_id, storage_path, alt_text,
+                                   taken_on, method, review_state)
+  select i.id, v_t, i.location_id, v_t || '/' || i.id || '.jpg', 'The shop front',
+         date '2026-12-01', 'manual', 'approved'
+    from (select gen_random_uuid() as id, l.id as location_id
+            from public.locations l where l.tenant_id = v_t) i;
+  insert into storage.objects (bucket_id, name)
+  select 'market-images', s.storage_path
+    from public.store_images s
+   where s.tenant_id = v_t and s.storage_path is not null;
+
+  -- 24 campaigns per company (504), one starting each month from January 2025:
+  -- every third has no known end, the others last six weeks.
+  insert into public.campaigns (tenant_id, company_id, name, channel, starts_on, ends_on,
+                                spend_estimate, currency, method, review_state)
+  select v_t, c.id, 'Staging Campaign ' || g,
+         (array['Social media', 'Outdoor', 'In store', 'TV'])[1 + g % 4],
+         (date '2025-01-05' + make_interval(months => g))::date,
+         case when g % 3 > 0
+              then (date '2025-01-05' + make_interval(months => g))::date + 42 end,
+         5000 + g * 250, 'SAR', 'manual', 'approved'
+    from public.companies c, generate_series(0, 23) g
+   where c.tenant_id = v_t;
+
+  -- Three offers in each campaign (1,512), each on a product of that company.
+  insert into public.promotions (tenant_id, company_id, campaign_id, product_id, title,
+                                 mechanic, value, value_kind, starts_on, ends_on,
+                                 method, review_state)
+  select v_t, c.company_id, c.id, p.id, 'Staging offer ' || g, 'discount',
+         5 * g, 'percent', c.starts_on, c.ends_on, 'manual', 'approved'
+    from public.campaigns c
+    cross join generate_series(1, 3) g
+    join lateral (
+      select id from public.products
+       where tenant_id = v_t and company_id = c.company_id
+       order by id
+      offset ((extract(month from c.starts_on)::int + g * 5) % 20) limit 1
+    ) p on true
+   where c.tenant_id = v_t;
 
   raise notice 'staging-scale: seeded tenant %', v_t;
 end $$;

@@ -172,6 +172,47 @@ describe('the period picker', () => {
   })
 })
 
+describe('the category control', () => {
+  it('lists the categories it is given and applies the chosen one', async () => {
+    // spec 015 T019: the options are the live GET /product-categories list,
+    // passed by the page; the chosen id becomes the filter, never the name.
+    render(
+      <ComparisonFilters
+        companies={companies}
+        categories={[
+          { id: 'cat-1', name: 'Snacks' },
+          { id: 'cat-2', name: 'Drinks' }
+        ]}
+        values={{
+          competitorIds: [],
+          granularity: 'month',
+          periodStart: '2026-12-01',
+          regionId: null,
+          productCategoryId: null,
+          projectId: null
+        }}
+        labels={{
+          ...labels,
+          category: 'Category',
+          allCategories: 'All categories'
+        }}
+      />
+    )
+
+    const select = screen.getByRole('combobox', { name: /Category/ })
+    expect(screen.getByRole('option', { name: 'Snacks' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Drinks' })).toBeInTheDocument()
+
+    fireEvent.change(select, { target: { value: 'cat-1' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+
+    await waitFor(() => {
+      expect(push).toHaveBeenCalledTimes(1)
+    })
+    expect(String(push.mock.calls.at(0)?.at(0) ?? '')).toContain('product_category_id=cat-1')
+  })
+})
+
 describe('the competitor control with no options', () => {
   it('says why it is empty instead of rendering a bare legend', () => {
     // CodeRabbit, 13 Dec: the dashboard passes an empty company list, because

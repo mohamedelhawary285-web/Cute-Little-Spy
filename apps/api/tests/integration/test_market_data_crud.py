@@ -49,7 +49,6 @@ PAGED = tuple(r for r in RESOURCES if r not in EDITING)
 #: Rows whose `company_id` filter resolves through `products.company_id`.
 THROUGH_PRODUCT = {
     "features",
-    "revenue",
     "reviews",
     "messaging",
     "store-images",
@@ -325,6 +324,13 @@ async def test_declared_filters_narrow_and_undeclared_are_ignored(
             # "`region_id` **plus its descendants** via `app.region_descendants`"
             mine_with = {**mine_refs, "region": alt["child"]}
             other_with, value = mine_refs, alt["region"]
+        elif res == "promotions":
+            # What a promotion names belongs to its company, so the other row
+            # names nothing, or belongs to the other company.
+            only = {"company": mine_refs["company"]}
+            mine_with = {**only, kind: w["refs"][kind]}
+            other_with = {"company": alt["company"]} if kind == "company" else only
+            value = w["refs"][kind]
         elif kind == "company" and res in THROUGH_PRODUCT:
             # "`company_id` through the row's product (`products.company_id`)"
             other_with = {**mine_refs, "product": alt["product"]}
@@ -348,6 +354,17 @@ async def _post(api, w, res: str, refs: dict[str, Any], **over: Any) -> str:
     )
     assert r.status_code == 201, f"POST {PATHS[res]}: {r.status_code} {r.text}"
     return r.json()["id"]
+
+
+async def test_a_date_that_begins_no_period_is_a_422_not_a_500(
+    api, md_world, problem_json
+) -> None:
+    r = await api.get(
+        "/prices",
+        headers=md_world["h"]["analyst"],
+        params={"granularity": "month", "period_start": "2026-12-02"},
+    )
+    problem_json(r, 422, "analysis_period_invalid")
 
 
 async def test_prices_period_window_applies_in_editing_mode(api, md_world) -> None:

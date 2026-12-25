@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
-import { expectDashboardTiles, sessionCookies, type Membership, type Session } from './session'
+import { expectDashboard, sessionCookies, type Membership, type Session } from './session'
 
 /**
  * Lighthouse LCP of the authenticated dashboard, on the PRODUCTION build
@@ -163,11 +163,11 @@ test('production-build dashboard LCP is within budget, signed in', async ({ requ
     // `computing` skeleton a cold cache answers first.
     const page = context.pages()[0] ?? (await context.newPage())
     await page.goto(url)
-    await expect(page.getByText('Sign in to see your dashboard.')).toHaveCount(0)
-    await expectDashboardTiles(page)
+    await expect(page.getByText('Sign in to open this page.')).toHaveCount(0)
+    await expectDashboard(page)
     // The worker refreshes a stale snapshot; measure the steady state, not the
-    // "Recomputing - the figures are the last computed value" banner.
-    const stale = page.getByText(/Recomputing/)
+    // notice that a new index is being worked out.
+    const stale = page.getByText(/The new index is being worked out/)
     for (let attempt = 0; attempt < 40 && (await stale.count()) > 0; attempt++) {
       await page.waitForTimeout(1_000)
       await page.reload()
@@ -182,10 +182,10 @@ test('production-build dashboard LCP is within budget, signed in', async ({ requ
         // A signed-out render would put its own copy in the LCP slot: refuse it.
         expect(measurement.lcpElement, `${preset} run ${n}: no LCP element reported`).not.toBe('')
         expect(measurement.lcpElement, `${preset} run ${n} measured a signed-out page`).not.toMatch(
-          /Sign in to see/
+          /Sign in|signed out/
         )
         expect(measurement.lcpElement, `${preset} run ${n} measured a stale page`).not.toMatch(
-          /Recomputing/
+          /being worked out/
         )
         expect(
           measurement.dom,

@@ -1,4 +1,11 @@
 <!--
+Sync Impact Report — 2.1.0 (approved 2026-12-24; in force when its pull request merges)
+- Version change: 2.0.0 → 2.1.0 (MINOR: Principle V gains one permission, a work list for editors.
+  Nothing is removed, and market figures still read approved records only)
+- Modified: Principle V
+- Decision: **D71**, ADR **0019**; closes conflict **C21**
+- Updated with it: `docs/open-items.md`, `specs/010-comparison-and-dashboard/spec.md`
+
 Sync Impact Report — 2.0.0 (approved 2026-12-22; in force when its pull request merges)
 - Version change: 1.5.0 → 2.0.0 (MAJOR: Principle IX is redefined. Database and authorization code
   may now be drafted by the implementer model, and that model may run in the cloud)
@@ -208,7 +215,9 @@ company to define its market position.
 - **Every record enters review, whatever its source** — manual entry, mapped spreadsheet import,
   AI extraction or field submission. No code path may write an approved record on insert.
 - Only approved records MAY feed dashboards, comparison, reports, exports and AI retrieval,
-  through the `v_approved_*` views.
+  through the `v_approved_*` views. A dashboard MAY also show Owners, Admins and Analysts a work
+  list that counts the records waiting for them. It MUST be kept apart from the market figures,
+  and MUST be absent from the answer for every other role.
 - Optional auto-approval MUST be disabled by default, enabled only per tenant by an Owner, limited
   to AI records above the tenant's confidence threshold, and never applied to field submissions,
   spreadsheet imports or manual entries. Each auto-approval is logged like a human one.
@@ -401,10 +410,12 @@ docs/           plan, architecture, roadmap, traceability, decision records
   PATCH for wording) and records a decision in `docs/decisions/`.
 - Every `/speckit-analyze` run checks plans and tasks against these principles.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-30 | **Constitution first ratified**: 2026-11-30 |
+**Version**: 2.1.0 | **Ratified**: 2026-11-30 | **Constitution first ratified**: 2026-11-30 |
 **1.4.0 ratified**: 2026-12-02 by the product owner (conflict C7; 1.3.0 skipped, never published) |
 **1.5.0 in force from**: 2026-12-11 — the product owner's Next.js 16 instruction of that date
 (**D54**, **D55**, ADR 0012, superseding D2) |
 **2.0.0 approved**: 2026-12-22 by the product owner — **D60**, **D61**, ADR 0017; in force when its
 pull request merges |
-**Last Amended**: 2026-12-22
+**2.1.0 approved**: 2026-12-24 by the product owner — **D71**, ADR 0019; in force when its
+pull request merges |
+**Last Amended**: 2026-12-24

@@ -39,7 +39,22 @@ def select_list(dim: Dimension, alias: str = "") -> str:
     """The columns a read of `dim` returns, optionally qualified by `alias`
     (a registry constant, never input): `geom` comes back as `lat`/`long`."""
     q = f"{alias}." if alias else ""
-    cols = [f"{q}{c}" for c in dim.columns]
+    # A request-only key is a response name with no column behind it: it is
+    # produced below, never selected as `q.column`.
+    plain = [c for c in dim.columns if c not in dim.request_only]
+    cols = [
+        f"{q}storage_path as src"
+        if (dim.slug, c) == ("store-images", "src")
+        else f"{q}{c}"
+        for c in plain
+    ]
+    if dim.slug == "market-share":
+        # `category` is a request key, never a column: the response reads the
+        # name back from the category the id names (data-model §4).
+        cols.append(
+            f"(select pc.name from public.product_categories pc"
+            f" where pc.tenant_id = {q}tenant_id and pc.id = {q}category_id) as category"
+        )
     if dim.geo:
         cols.append(f"extensions.st_y({q}geom::extensions.geometry) as lat")
         cols.append(f"extensions.st_x({q}geom::extensions.geometry) as long")
@@ -48,27 +63,125 @@ def select_list(dim: Dimension, alias: str = "") -> str:
 
 #: List filters (http-api.md, "Filter parameters -- the other nine
 #: dimensions"): parameter -> trusted predicate, `{}` is the bind placeholder
-#: and `$1` is always the acting tenant.
+#: and `$1` is always the acting tenant. A template with no `{}` is a flag:
+#: it is added only when the route passes a true value (and the route passes
+#: None for false, so `overall=false` is no filter rather than its opposite).
 _THROUGH_PRODUCT = (
     "product_id in (select p.id from public.products p"
     " where p.tenant_id = $1 and p.company_id = {})"
 )
+_THROUGH_CATEGORY = (
+    "product_id in (select p.id from public.products p"
+    " where p.tenant_id = $1 and p.category_id = {})"
+)
+#: The record's days touch the period's (FR-018). A null end is an open range,
+#: so a record with no known end is in every period after its start.
+_IN_PERIOD = "daterange(starts_on, ends_on, '[]') && {}::daterange"
 _FILTERS: Mapping[str, Mapping[str, str]] = {
-    "products": {"company_id": "company_id = {}"},
-    "headcount": {"company_id": "company_id = {}"},
+    "campaigns": {
+        "company_id": "company_id = {}",
+        "channel": "channel = {}",
+        "period": _IN_PERIOD,
+        # On the tenant's own calendar day; the last day still counts.
+        "status": "case {}::text"
+        " when 'running' then starts_on <= app.tenant_today($1)"
+        " and (ends_on is null or ends_on >= app.tenant_today($1))"
+        " when 'upcoming' then starts_on > app.tenant_today($1)"
+        " when 'ended' then ends_on < app.tenant_today($1) end",
+    },
+    "promotions": {
+        "company_id": "company_id = {}",
+        "campaign_id": "campaign_id = {}",
+        "product_id": "product_id = {}",
+        "period": _IN_PERIOD,
+    },
+    "products": {"company_id": "company_id = {}", "category_id": "category_id = {}"},
+    "headcount": {
+        "company_id": "company_id = {}",
+        # The newest as_of per company; ties go to the newest record.
+        "latest": "id in (select distinct on (h2.company_id) h2.id"
+        " from public.headcount h2 where h2.tenant_id = $1"
+        " order by h2.company_id, h2.as_of desc, h2.created_at desc, h2.id desc)",
+    },
     "market_share": {
         "company_id": "subject_company_id = {}",
         "product_id": "subject_product_id = {}",
         "region_id": "subject_region_id = {}",
+        "category_id": "category_id = {}",
+        "overall": "category_id is null",
     },
     "fx_rates": {"currency": "currency = {}"},
     **{
-        t: {"product_id": "product_id = {}", "company_id": _THROUGH_PRODUCT}
-        for t in ("features", "revenue", "reviews", "messaging", "store_images")
+        t: {
+            "product_id": "product_id = {}",
+            "company_id": _THROUGH_PRODUCT,
+            **({"category_id": _THROUGH_CATEGORY} if t != "messaging" else {}),
+            **({"name": "name = {}"} if t == "features" else {}),
+        }
+        for t in ("features", "reviews", "messaging")
+    },
+    # spec 015 US13: a picture belongs to a company through its product or its
+    # branch.
+    "store_images": {
+        "product_id": "product_id = {}",
+        "location_id": "location_id = {}",
+        "company_id": "id in (select s.id from public.store_images s"
+        " left join public.products p"
+        " on p.tenant_id = s.tenant_id and p.id = s.product_id"
+        " left join public.locations l"
+        " on l.tenant_id = s.tenant_id and l.id = s.location_id"
+        " where s.tenant_id = $1 and coalesce(p.company_id, l.company_id) = {})",
     },
 }
 
 GeoPoint = tuple[float, float]  # (lat, long), as the JSON carries it
+
+#: table -> the approved view whose rows ARE that table's approved data.
+#: `approved_only` is answered by membership in the view itself, so the
+#: archived-company rule (and any later change to it) cannot drift between
+#: the drill-through and the figure it opens. `fx_rates` has no approved view:
+#: it is review-exempt (spec 004 §4.12), so its state column is the whole rule.
+_APPROVED_VIEWS: Mapping[str, str] = {
+    "companies": "v_approved_companies",
+    "products": "v_approved_products",
+    "headcount": "v_approved_headcount",
+    "features": "v_approved_features",
+    "prices": "v_approved_prices",
+    "reviews": "v_approved_reviews",
+    "messaging": "v_approved_messaging",
+    "store_images": "v_approved_store_images",
+    "locations": "v_approved_locations",
+    "market_share": "v_approved_market_share",
+    "campaigns": "v_approved_campaigns",
+    "promotions": "v_approved_promotions",
+}
+
+#: `latest` with `approved_only`: the same newest-per-company pick, but among
+#: approved rows only -- otherwise a newer DRAFT wins the pick and is then
+#: filtered out, hiding the approved record (review finding).
+_LATEST_HEADCOUNT_APPROVED = (
+    "id in (select distinct on (h2.company_id) h2.id"
+    " from public.headcount h2 where h2.tenant_id = $1"
+    " and h2.id in (select av.id from public.v_approved_headcount av"
+    " where av.tenant_id = $1)"
+    " order by h2.company_id, h2.as_of desc, h2.created_at desc, h2.id desc)"
+)
+_APPROVED_FLAGS: Mapping[tuple[str, str], str] = {
+    ("headcount", "latest"): _LATEST_HEADCOUNT_APPROVED
+}
+
+#: `approved_only` extras, on top of the v_approved_* membership: a child row
+#: is approved data only if its parent is too. `v_approved_features` tests the
+#: feature's own state and the company's archive flag but not its product's
+#: approval -- the normal approved list joins `v_approved_products` -- so an
+#: approved feature under a draft product would otherwise stay in the page and
+#: the total. Applied by `_clauses`, so both surfaces filter the same set.
+_APPROVED_EXTRAS: Mapping[str, str] = {
+    "features": (
+        "product_id in (select p.id from public.v_approved_products p"
+        " where p.tenant_id = $1)"
+    )
+}
 
 
 class MarketDataRepository(TenantRepository):
@@ -153,34 +266,74 @@ class MarketDataRepository(TenantRepository):
         if not status.endswith(" 1"):
             raise RecordNotFound(self.table, entity_id, self.tenant_id, write=True)
 
-    async def page(
+    def _approved_clause(self) -> str:
+        """The approved predicate of this table, matching its v_approved_* view.
+
+        The view is the definition, not a copy of it: membership is exactly the
+        set the figure counts, including the archived-company rule.
+        """
+        view = _APPROVED_VIEWS.get(self.table)
+        if view is None:
+            return "review_state = 'approved'"
+        return f"id in (select av.id from public.{view} av where av.tenant_id = $1)"
+
+    def _clauses(
         self,
         filters: Mapping[str, Any],
-        *,
         after: tuple[datetime, UUID] | None,
-        limit: int,
-    ) -> list[Any]:
-        """Up to `limit + 1` rows, newest first by `(created_at, id)`, strictly
-        after the `after` keyset. `filters` keys must be this dimension's
-        declared parameters; a `None` value is no filter."""
+        *,
+        approved_only: bool = False,
+    ) -> tuple[list[str], list[Any]]:
+        """The WHERE clauses and binds for `filters` and the keyset `after`.
+
+        `filters` keys must be this dimension's declared parameters; a `None`
+        value is no filter. A flag template (no `{}`) is added as it stands.
+        `approved_only` adds the v_approved_* predicate here, so every caller
+        (a page and its total alike) filters the same set.
+        """
         known = _FILTERS.get(self.table, {})
         unknown = set(filters) - set(known)
         if unknown:
             raise ValueError(f"{self.table}: undeclared filters {sorted(unknown)}")
-        if not 1 <= limit <= 1000:
-            raise ValueError("limit must be 1..1000")
         clauses: list[str] = []
         args: list[Any] = []
         for name in sorted(filters):
             value = filters[name]
             if value is None:
                 continue
-            args.append(value)
-            clauses.append(known[name].format(f"${len(args) + 1}"))
+            template = known[name]
+            if approved_only:
+                template = _APPROVED_FLAGS.get((self.table, name), template)
+            if "{}" in template:
+                args.append(value)
+                clauses.append(template.format(f"${len(args) + 1}"))
+            else:
+                clauses.append(template)
+        if approved_only:
+            clauses.append(self._approved_clause())
+            extra = _APPROVED_EXTRAS.get(self.table)
+            if extra is not None:
+                clauses.append(extra)
         if after is not None:
             n = len(args) + 2
             clauses.append(f"(created_at, id) < (${n}, ${n + 1})")
             args.extend(after)
+        return clauses, args
+
+    async def page(
+        self,
+        filters: Mapping[str, Any],
+        *,
+        after: tuple[datetime, UUID] | None,
+        limit: int,
+        approved_only: bool = False,
+    ) -> list[Any]:
+        """Up to `limit + 1` rows, newest first by `(created_at, id)`, strictly
+        after the `after` keyset -- filtered BEFORE the limit, so a page and
+        `count` can never disagree."""
+        if not 1 <= limit <= 1000:
+            raise ValueError("limit must be 1..1000")
+        clauses, args = self._clauses(filters, after, approved_only=approved_only)
         where = "".join(f" and {c}" for c in clauses)
         return await self.conn.fetch(
             f"select {self._select} from public.{self.table}"
@@ -191,28 +344,40 @@ class MarketDataRepository(TenantRepository):
             limit + 1,
         )
 
+    async def count(
+        self, filters: Mapping[str, Any], *, approved_only: bool = False
+    ) -> int:
+        """The full number of rows `page` would walk through, under the same
+        filters and the caller's own RLS.
 
-_CLASSES: dict[str, type[MarketDataRepository]] = {}
-
-
-def _class_for(dim: Dimension) -> type[MarketDataRepository]:
-    cls = _CLASSES.get(dim.slug)
-    if cls is None:
-        cls = type(
-            f"{dim.entity}Repository",
-            (MarketDataRepository,),
-            {"table": dim.table, "columns": dim.columns, "dimension": dim},
+        `approved_only` adds the same predicate the `v_approved_*` view carries
+        -- so a drill-through count agrees with the figure it opens, and with
+        the page beside it.
+        """
+        clauses, args = self._clauses(filters, None, approved_only=approved_only)
+        where = "".join(f" and {c}" for c in clauses)
+        total = await self.conn.fetchval(
+            f"select count(*) from public.{self.table} where tenant_id = $1{where}",
+            self.tenant_id,
+            *args,
         )
-        _CLASSES[dim.slug] = cls
-    return cls
+        return int(total)
 
 
-for _dim in (COMPANIES, *DIMENSIONS.values()):
-    _class_for(_dim)
+#: One class per dimension, all built here so the base class checks each table
+#: and column name when the module loads.
+_CLASSES: Mapping[str, type[MarketDataRepository]] = {
+    dim.slug: type(
+        f"{dim.entity}Repository",
+        (MarketDataRepository,),
+        {"table": dim.table, "columns": dim.columns, "dimension": dim},
+    )
+    for dim in (COMPANIES, *DIMENSIONS.values())
+}
 
 
 def repository_for(
     dim: Dimension, conn: Connection, tenant_id: UUID
 ) -> MarketDataRepository:
     """The repository for `dim`, bound to the acting tenant."""
-    return _class_for(dim)(conn, tenant_id)
+    return _CLASSES[dim.slug](conn, tenant_id)

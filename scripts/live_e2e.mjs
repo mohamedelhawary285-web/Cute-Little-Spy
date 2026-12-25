@@ -2,7 +2,7 @@
 /**
  * `pnpm e2e:live` — run the LIVE Playwright suite against the real API.
  *
- * The suite in `apps/web/e2e/live-dashboard.spec.ts` is skipped unless
+ * The suites in `apps/web/e2e/live-*.spec.ts` are skipped unless
  * `E2E_LIVE_API=1`, because it needs three things a plain `pnpm e2e` cannot
  * provide: a Postgres database with the seed applied, a FastAPI process the
  * token is valid for, and that token itself. This script supplies all three and
@@ -233,7 +233,7 @@ async function main() {
           'exec',
           'playwright',
           'test',
-          'e2e/live-dashboard.spec.ts',
+          'e2e/live-',
           ...process.argv.slice(2)
         ],
         {

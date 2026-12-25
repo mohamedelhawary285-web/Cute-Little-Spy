@@ -41,7 +41,6 @@ from pydantic import (
 from py_core.domain.market_data import (
     COMPANIES,
     DIMENSIONS,
-    PROVENANCE_READ,
     Dimension,
     MAX_NUMERIC_WIDTH,
     amount_fits,
@@ -51,6 +50,7 @@ from py_core.domain.market_data import (
 from api.pagination import iso_z
 from api.problems import problem
 from api.schemas.patch_body import _bounded_body, _code
+from api.schemas.product_prices import PriceSourceKind
 
 __all__ = ["MODELS", "DeleteReason", "DimensionModels", "out", "read_body"]
 
@@ -77,12 +77,22 @@ Text = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
 ]
 LongText = Annotated[str, StringConstraints(max_length=20_000)]
+Title = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
+Channel = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
 Url = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)
 ]
 Country = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}$")]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Money = Annotated[Decimal, Field(allow_inf_nan=False), AfterValidator(_money)]
+Spend = Annotated[Decimal, Field(ge=0, allow_inf_nan=False), AfterValidator(_money)]
+OfferValue = Annotated[
+    Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_money)
+]
 Rate = Annotated[Decimal, Field(gt=0, allow_inf_nan=False), AfterValidator(_finite)]
 Share = Annotated[
     Decimal, Field(ge=0, le=1, allow_inf_nan=False), AfterValidator(_finite)
@@ -95,7 +105,9 @@ Longitude = Annotated[float, Field(ge=-180, le=180, allow_inf_nan=False)]
 
 #: How a column behaves on create: `req` must be given; `null` may be omitted
 #: or null; `dflt` may be omitted (the database default applies) but not null.
-Kind = Literal["req", "null", "dflt"]
+#: `given` is `req` in a body and may be null in a response: a row created
+#: another way can lack it (the address of an uploaded picture).
+Kind = Literal["req", "null", "dflt", "given"]
 
 _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
     "companies": {
@@ -110,6 +122,8 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "sku": (Text, "req"),
         "name": (Text, "req"),
         "category": (Text, "null"),
+        # Server-managed: set by the category trigger, returned, never sent.
+        "category_id": (UUID, "null"),
     },
     "features": {
         "product_id": (UUID, "req"),
@@ -122,6 +136,7 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "amount": (Money, "req"),
         "currency": (Currency, "req"),
         "effective_from": (date, "req"),
+        "source_kind": (PriceSourceKind, "null"),
     },
     "market-share": {
         "value": (Share, "req"),
@@ -129,12 +144,10 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "subject_company_id": (UUID, "null"),
         "subject_product_id": (UUID, "null"),
         "subject_region_id": (UUID, "null"),
-    },
-    "revenue": {
-        "product_id": (UUID, "req"),
-        "amount": (Money, "req"),
-        "currency": (Currency, "req"),
-        "period": (Text, "req"),
+        # Request key `category` (text) is resolved by the service; the id is
+        # server-managed; both are returned.
+        "category": (Text, "null"),
+        "category_id": (UUID, "null"),
     },
     "reviews": {
         "product_id": (UUID, "req"),
@@ -167,14 +180,44 @@ _FIELDS: dict[str, dict[str, tuple[Any, Kind]]] = {
         "country": (Country, "req"),
     },
     "store-images": {
-        "product_id": (UUID, "req"),
-        "url": (Url, "req"),
+        "product_id": (UUID, "null"),
+        "location_id": (UUID, "null"),
+        "url": (Url, "given"),
         "alt_text": (Text, "null"),
+        "taken_on": (date, "null"),
     },
     "fx-rates": {
         "currency": (Currency, "req"),
         "rate_to_base": (Rate, "req"),
         "valid_from": (date, "req"),
+    },
+    "campaigns": {
+        "company_id": (UUID, "req"),
+        "name": (Title, "req"),
+        "channel": (Channel, "req"),
+        "objective": (Text, "null"),
+        "starts_on": (date, "req"),
+        "ends_on": (date, "null"),
+        "spend_estimate": (Spend, "null"),
+        "currency": (Currency, "null"),
+        "description": (
+            Annotated[str, StringConstraints(max_length=4000)],
+            "null",
+        ),
+    },
+    "promotions": {
+        "company_id": (UUID, "req"),
+        "campaign_id": (UUID, "null"),
+        "product_id": (UUID, "null"),
+        "region_id": (UUID, "null"),
+        "location_id": (UUID, "null"),
+        "title": (Title, "req"),
+        "mechanic": (Literal["discount", "bundle", "gift", "other"], "req"),
+        "value": (OfferValue, "null"),
+        "value_kind": (Literal["percent", "amount"], "null"),
+        "currency": (Currency, "null"),
+        "starts_on": (date, "req"),
+        "ends_on": (date, "null"),
     },
 }
 
@@ -225,7 +268,7 @@ class _GeoBody(_Body):
 def _field(tp: Any, kind: Kind, *, update: bool) -> tuple[Any, Any]:
     if kind == "null":
         return (tp | None, None)
-    if kind == "req" and not update:
+    if kind in ("req", "given") and not update:
         return (tp, ...)
     # Optional but never null: the `None` default is not validated, so an
     # absent key passes while an explicit `null` fails the declared type.
@@ -238,6 +281,9 @@ def _build_in(dim: Dimension, *, update: bool) -> type[BaseModel]:
         name: _field(tp, kind, update=update)
         for name, (tp, kind) in spec.items()
         if not (update and name in dim.create_only)
+        # Server-managed columns are real, returned columns a client body may
+        # never name -- the trigger or the service is their only writer.
+        and name not in dim.server_managed
     }
     base: type[BaseModel] = _Body
     if dim.geo:
@@ -271,12 +317,14 @@ def _build_out(dim: Dimension) -> type[BaseModel]:
     fields: dict[str, Any] = {"id": (UUID, ...)}
     for name, (tp, kind) in spec.items():
         t = _out_type(dim, name, tp)
-        fields[name] = (t | None, ...) if kind == "null" else (t, ...)
+        fields[name] = (t | None, ...) if kind in ("null", "given") else (t, ...)
     if dim.geo:
         fields["lat"] = (float | None, ...)
         fields["long"] = (float | None, ...)
     for name in dim.read_only:
-        fields[name] = (str | None, ...)
+        # setdefault: a read-only name that also has an entry in _FIELDS keeps
+        # its real type (a market share's category_id is a UUID, not a string).
+        fields.setdefault(name, (str | None, ...))
     fields.update(
         review_state=(str, ...),
         method=(str, ...),
@@ -289,6 +337,20 @@ def _build_out(dim: Dimension) -> type[BaseModel]:
     return create_model(dim.entity, **fields)
 
 
+class MarketPage(BaseModel):
+    """A list page, with spec 015 T018's opt-in `total`.
+
+    `total` is present only when the caller asked `approved_only=true`
+    (contracts/http-api.md §3) -- a page is a window on the full matching set,
+    and the count is what lets a drill-through agree with its figure.
+    `exclude_if` omits it when absent rather than sending null, so a client
+    never has to tell "no total" from "total unknown". `next_cursor` stays
+    REQUIRED and nullable: null means the last page (spec 001 §1).
+    """
+
+    total: int | None = Field(default=None, exclude_if=lambda v: v is None)
+
+
 class DimensionModels:
     """The four published models of one dimension."""
 
@@ -299,6 +361,7 @@ class DimensionModels:
         self.out = _build_out(dim)
         self.page = create_model(
             f"{dim.entity}Page",
+            __base__=MarketPage,
             items=(list[self.out], ...),  # type: ignore[name-defined]
             # Required and nullable (http-api §1: present on every page, null
             # on the last), as the foundation `Page` declares it.
@@ -309,6 +372,18 @@ class DimensionModels:
 MODELS: dict[str, DimensionModels] = {
     d.slug: DimensionModels(d) for d in (COMPANIES, *DIMENSIONS.values())
 }
+
+
+class ProductCategory(BaseModel):
+    """One row of `GET /product-categories` (contracts/http-api.md §2)."""
+
+    id: UUID
+    name: str
+
+
+class ProductCategoryPage(BaseModel):
+    items: list[ProductCategory]
+    next_cursor: str | None
 
 
 def out(dim: Dimension, row: Any) -> dict[str, Any]:
@@ -323,7 +398,6 @@ def out(dim: Dimension, row: Any) -> dict[str, Any]:
         elif isinstance(value, datetime):
             value = iso_z(value)
         body[key] = value
-    assert set(PROVENANCE_READ) <= set(body)
     return body
 
 
@@ -362,7 +436,6 @@ async def read_body(
             loc = err.get("loc") or ()
             errors.append({"field": str(loc[0]) if loc else "", "code": _code(err)})
         parsed = None
-    if errors:
+    if errors or parsed is None:
         raise problem(request, "validation_failed", errors=errors)
-    assert parsed is not None
     return parsed

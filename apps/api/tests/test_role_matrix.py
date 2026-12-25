@@ -311,15 +311,62 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
             {"to_state": "under_review"},
         ),
     ),
+    # spec 015: the category read surface -- market-data read roles (all five).
+    "GET /product-categories": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", "/product-categories", None),
+    ),
+    # spec 015 US12: products with their prices -- every member too.
+    "GET /product-prices": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", f"/product-prices?company_id={w['unknown']}", None),
+    ),
+    "GET /products/{id}/price-history": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", f"/products/{w['unknown']}/price-history", None),
+    ),
+    # spec 015 US13: branches for every member; pictures added by editors.
+    "GET /branches": (
+        "market_data",
+        "R",
+        "forbidden",
+        lambda w: ("GET", f"/branches?company_id={w['unknown']}", None),
+    ),
+    # spec 015 US14: the dashboard -- analysis readers, so no Field Supervisor.
+    "GET /market-summary": (
+        "analysis",
+        "R",
+        "role_not_permitted",
+        lambda w: ("GET", "/market-summary?month=2026-12-01", None),
+    ),
+    "GET /price-changes": (
+        "analysis",
+        "R",
+        "role_not_permitted",
+        lambda w: ("GET", "/price-changes?month=2026-12-01", None),
+    ),
+    "POST /store-images/upload": (
+        "market_data_write",
+        "C",
+        "forbidden",
+        lambda w: ("POST", "/store-images/upload", None),
+    ),
 }
 # Spec 004: every market-data operation (`md.operations()`), the four spec-010
 # reads (`GET /prices`, `/prices/{price_id}`, `/locations`,
-# `/locations/{location_id}`) included, refused with require_role's `forbidden`.
+# `/locations/{location_id}`) included, refused with require_role's `forbidden`;
+# the campaign and promotion reads (spec 015 §4) with `role_not_permitted`.
 for _op, (_area, _mop, _req) in md.matrix_requests().items():
     CELLS[_op] = (
         _area,
         _mop,
-        "forbidden",
+        "role_not_permitted" if _area == "analysis" else "forbidden",
         lambda w, r=_req: (r[0], r[1].format(**w), r[2]),
     )
 

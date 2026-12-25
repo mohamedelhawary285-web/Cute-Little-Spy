@@ -43,7 +43,7 @@ run in parallel; frontend work integrates only against frozen API contracts.
 | P1 Foundation vertical | **Sun 20 → Thu 31 Dec** | Invitations, members, roles, regions, **region** assignments (store scope follows in P2 — D40), bilingual shell, staging | **Thu 31 Dec** |
 | P2 Data core vertical | **Sun 3 → Thu 21 Jan 2027** | Companies, competitors, pricing, locations, uploads and mapping, AI extraction, review lifecycle, field operations, projects | **Thu 21 Jan** |
 | P3 Intelligence and release | **Sun 24 Jan → Thu 4 Feb 2027** | Comparison, executive dashboard, AI assistant, exports and one report, platform admin, hardening, production | **Thu 4 Feb — R1** |
-| P4 MVP completion | **Sun 7 Feb → Thu 18 Mar 2027** | Pilot feedback, sales and campaigns UI, AI insights, analytical dashboards, project workspace, report builder | **Thu 18 Mar — R2** |
+| P4 MVP completion | **Sun 7 Feb → Thu 18 Mar 2027** | Pilot feedback; products and prices, branches with pictures, campaigns, dashboard (D68) | **Thu 18 Mar — R2** |
 
 Internal pilot on staging from **Sun 24 Jan 2027**; customer pilot on production from **Sun 7 Feb
 2027**. Every phase keeps its original duration — the rebaseline moved the window, not the work, so
@@ -75,7 +75,7 @@ Claude Code reviews and fixes everything it writes — `docs/ai-dev-workflow.md`
 
 | File | Purpose |
 |---|---|
-| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec; **v2.0.0** approved 22 Dec, ADR 0017) |
+| `.specify/memory/constitution.md` | Non-negotiable rules (**v1.5.0**, in force 11 Dec; **v2.0.0** approved 22 Dec, ADR 0017; **v2.1.0** approved 24 Dec, ADR 0019) |
 | `docs/phase-0-readiness-report.md` | **Start here.** The readiness audit and the Go/No-Go position |
 | `docs/phase-0-product-owner-approvals.md` | **Your decisions**, with recommendations and consequences |
 | `docs/phase-0-execution-checklist.md` | Every P0 task in order, with acceptance criteria |

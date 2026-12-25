@@ -8,12 +8,28 @@
     "body": "Competitor and market research for multi-tenant teams, in English and Arabic.",
     "scaffoldNotice": "This is the Phase 0 application scaffold. Screens arrive with the app-shell specification."
   },
+  "Shell": {
+    "home": "LCCS, home",
+    "main": "Main",
+    "menu": "Menu",
+    "dashboard": "Dashboard",
+    "comparison": "Comparison",
+    "ourCompany": "Our company",
+    "youFollow": "You follow",
+    "switchCompany": "Open another company",
+    "otherLanguage": "العربية",
+    "tabs": {
+      "products": "Products and prices",
+      "branches": "Branches",
+      "campaigns": "Campaigns"
+    },
+    "competitors": "Competitors"
+  },
   "States": {
     "loading": "Loading…",
     "empty": "Nothing here yet.",
     "error": "Something went wrong.",
-    "retry": "Try again",
-    "partial": "{count, plural, one {# record awaits review} other {# records await review}}"
+    "retry": "Try again"
   },
   "Comparison": {
     "title": "Market comparison",
@@ -38,7 +54,6 @@
       "periodStart": "Period",
       "apply": "Apply",
       "directoryPending": "The full list arrives with the directory routes",
-      "activeSummary": "Showing: {competitors} · {period} · {region} · {category}{project}",
       "project": "Project",
       "allRegions": "All regions",
       "allCategories": "All categories",
@@ -48,12 +63,7 @@
       "projectNarrows": "Selecting a project narrows the comparison to that project."
     },
     "statement": {
-      "competitors": "{count, plural, one {# competitor} other {# competitors}}",
-      "allCompanies": "every company",
-      "period": "{granularity} starting {period}",
-      "region": "region {name}",
-      "category": "category {name}",
-      "project": "project {name}"
+      "competitors": "{count, plural, one {# competitor} other {# competitors}}"
     },
     "matrix": {
       "heading": "Feature matrix",
@@ -90,46 +100,568 @@
     "retry": "Try again"
   },
   "Dashboard": {
-    "title": "Executive dashboard",
-    "signedOut": "Sign in to see your dashboard.",
-    "signedOutHint": "The sign-in flow arrives with the app shell.",
-    "loadFailed": "The dashboard could not be loaded.",
-    "asOf": "As of {time}",
-    "staleNotice": "Recomputing - the figures are the last computed values.",
-    "computingTitle": "Working this out for the first time.",
-    "computeError": "Recomputation failed: {error}. The last computed values are shown.",
-    "noPriorFigure": "No figure for this question yet.",
-    "openTile": "Open details",
-    "tilePeriod": "Period: {period}",
-    "tiles": {
-      "competitorsTracked": "Competitors tracked",
-      "approvedRecordsAdded": "Approved records added in the period",
-      "ownPriceIndex": "Our price index vs market",
-      "featuresLeading": "Features where we lead",
-      "featuresLagging": "Features where we lag",
-      "ownShareLargestSegment": "Largest share",
-      "ownVsCompetitorLocations": "Our locations vs competitors",
-      "reviewQueue": "Review queue",
-      "dataFreshness": "Data freshness"
+    "title": "Dashboard",
+    "above": "Our prices are {pct}% above the market average",
+    "below": "Our prices are {pct}% below the market average",
+    "equal": "Our prices match the market average",
+    "from": "From {count, plural, one {one approved price} other {# approved prices}}, {time}",
+    "period": "Period",
+    "show": "Show",
+    "asOf": "Approved records, {time}",
+    "missing": {
+      "competitors": {
+        "title": "You do not follow a competitor yet",
+        "text": "Prices are compared once a competitor is added and approved."
+      },
+      "ours": {
+        "title": "No price index for {month}",
+        "text": "None of our approved prices starts in this month. Choose another month, or add our prices and have them approved."
+      },
+      "theirs": {
+        "title": "No price index for {month}",
+        "text": "No approved price of a competitor starts in this month. Choose another month, or add their prices and have them approved."
+      }
     },
-    "empty": {
-      "competitorsTracked": "No competitors tracked yet - add a competitor to begin.",
-      "approvedRecordsAdded": "No approved records in this period - approve records to see this figure.",
-      "ownPriceIndex": "No approved price in this period - approve a price list to see your index.",
-      "featuresLeading": "No approved feature data in this period - approve feature records to compare.",
-      "featuresLagging": "No approved feature data in this period - approve feature records to compare.",
-      "ownShareLargestSegment": "No approved market share in this period - approve a share record to see it.",
-      "ownVsCompetitorLocations": "No approved locations in this region - approve location records to see presence.",
-      "dataFreshness": "No computed figures yet."
+    "ourPrices": "Open our prices",
+    "computing": "The price index is being worked out",
+    "computingText": "This takes a moment the first time. Load the page again to see it.",
+    "notLoaded": "The price index did not load",
+    "notLoadedText": "The figures below are not affected.",
+    "recomputing": "Prices changed since. The new index is being worked out.",
+    "failed": "Prices changed since, but the new index could not be worked out.",
+    "leftOut": "{count, plural, one {One price is left out: its currency has no exchange rate.} other {# prices are left out: their currency has no exchange rate.}}",
+    "firstOnly": "The index compares us with the first {count} competitors by name. Choose others in <link>Comparison</link>.",
+    "competitors": "Competitors",
+    "changed": "What changed",
+    "needsWork": "Needs your work",
+    "needsWorkWho": "Only Analysts, Admins and Owners see this",
+    "index": {
+      "label": "Price index by company",
+      "us": "<name>{company}</name>, us",
+      "average": "Average 100",
+      "cheaper": "Cheaper",
+      "dearer": "Dearer",
+      "meaning": "100 is the average of the companies shown."
     },
-    "reviewQueueCta": "Open review queue",
-    "reviewQueueHint": "Review pending records in the review queue.",
-    "locationsOwn": "Ours",
-    "locationsCompetitors": "Competitors",
-    "freshnessAge": "Oldest figure computed {age}",
-    "freshnessRecomputing": "Recomputing now",
-    "freshnessCurrent": "Up to date",
-    "retry": "Try again",
-    "locationsValue": "{ownLabel}: {own} / {competitorsLabel}: {competitors}"
+    "table": {
+      "label": "Competitors",
+      "columns": {
+        "name": "Competitor",
+        "products": "Products",
+        "change": "Latest price change",
+        "branches": "Branches",
+        "campaigns": "Campaigns now"
+      },
+      "none": "None",
+      "neverChanged": "No change yet",
+      "changed": "<link>{product}</link>, {day}",
+      "all": "{count, plural, one {Total} other {All #}}",
+      "changes": "{count, plural, one {One change} other {# changes}} in {month}: {up} up, {down} down",
+      "noChanges": "No change in {month}",
+      "unplaced": "{count} without a location",
+      "own": "We have {count}",
+      "upcoming": "{count} coming up",
+      "productsOf": "{company}: {count, plural, one {# product} other {# products}}",
+      "branchesOf": "{company}: {count, plural, one {# branch} other {# branches}}",
+      "campaignsOf": "{company}: {count, plural, one {# campaign} other {# campaigns}} now",
+      "totals": "{branches, plural, =0 {No branches} one {One branch} other {# branches}} and {campaigns, plural, =0 {no campaign} one {one campaign} other {# campaigns}} in total.",
+      "has": "{products, plural, =0 {No products} one {One product} other {# products}}, {branches, plural, =0 {no branches} one {one branch} other {# branches}}, {campaigns, plural, =0 {no campaign} one {one campaign} other {# campaigns}} now"
+    },
+    "news": {
+      "empty": "Nothing yet. Approved prices, campaigns, branches and pictures appear here.",
+      "up": "<who>{company}</who> raised <link>{what}</link> to <price></price>",
+      "down": "<who>{company}</who> lowered <link>{what}</link> to <price></price>",
+      "campaign": "<who>{company}</who> started <link>{what}</link>",
+      "branch": "The branch <link>{what}</link> of <who>{company}</who> was added",
+      "picture": "A picture of <link>{what}</link>, <who>{company}</who>"
+    },
+    "work": {
+      "nothing": "Nothing waits for you.",
+      "review": {
+        "waiting": "{count, plural, one {One record awaits review} other {# records await review}}",
+        "action": "Review them"
+      },
+      "location": {
+        "waiting": "{count, plural, one {One branch has no location} other {# branches have no location}}",
+        "action": "Set location"
+      },
+      "price": {
+        "waiting": "{count, plural, one {One product has no price} other {# products have no price}}",
+        "action": "Add price"
+      },
+      "at": {
+        "products": "<name>{company}</name>, products and prices: {count}",
+        "branches": "<name>{company}</name>, branches: {count}",
+        "campaigns": "<name>{company}</name>, campaigns: {count}",
+        "companies": "New competitors: {count}",
+        "elsewhere": "Features, market share and other records without a page yet: {count}"
+      }
+    }
+  },
+  "Records": {
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "optional": "(optional)",
+    "edit": "Edit",
+    "remove": "Remove",
+    "reason": "Why you are changing it",
+    "removeReason": "Why you are removing it",
+    "approvedEdit": "This was approved, so it may go back to review when you save. Until it is approved again, the pages leave it out.",
+    "since": "since {day}",
+    "noPrice": "No price yet",
+    "state": {
+      "awaiting": "Awaiting review",
+      "draft": "Draft, not sent for review",
+      "correction_requested": "Correction requested",
+      "rejected": "Rejected"
+    },
+    "change": {
+      "up": "Up",
+      "down": "Down",
+      "same": "No change",
+      "first": "First price recorded",
+      "otherCurrency": "Was <price></price>, another currency"
+    },
+    "source": {
+      "none": "Not recorded",
+      "store_visit": "Store visit",
+      "website": "Website",
+      "campaign": "Campaign",
+      "flyer": "Flyer",
+      "other": "Other"
+    },
+    "price": {
+      "add": "Add price",
+      "addTo": "to {product}",
+      "editTitle": "Edit price",
+      "save": "Save price",
+      "amount": "Price",
+      "currency": "Currency",
+      "since": "Price since",
+      "seen": "Where you saw it",
+      "note": "Link or note",
+      "kept": "The last price, {price}, stays in the history.",
+      "saved": "Price saved. It is awaiting review.",
+      "savedNotSent": "Price saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this price?",
+      "removeText": "It leaves the history for everyone. You cannot undo this.",
+      "remove": "Remove price"
+    },
+    "product": {
+      "add": "Add product",
+      "edit": "Edit product",
+      "save": "Save product",
+      "name": "Product name",
+      "sku": "Product code",
+      "skuHint": "Any code that is different for each product, such as the one on the shelf label.",
+      "category": "Category",
+      "all": "All products of {company}",
+      "saved": "Product saved. It is awaiting review.",
+      "savedNotSent": "Product saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this product?",
+      "removeText": "Its draft prices go with it. You cannot undo this.",
+      "remove": "Remove product"
+    },
+    "list": {
+      "title": "What <name>{company}</name> sells",
+      "count": "{count, plural, =0 {No products.} one {# product.} other {# products.}}",
+      "latest": "The latest price change was on {day}.",
+      "find": "Find a product",
+      "allCategories": "All categories",
+      "change": "Price change",
+      "anyChange": "Any",
+      "changes": {
+        "up": "Went up",
+        "down": "Went down",
+        "none": "No change"
+      },
+      "show": "Show",
+      "table": "Products",
+      "columns": {
+        "name": "Product",
+        "price": "Price",
+        "change": "Change from the last price"
+      },
+      "scaleDown": "Down {pct}%",
+      "scaleUp": "Up {pct}%",
+      "empty": "No products yet",
+      "emptyEditor": "Add the first one to start following its price.",
+      "emptyReader": "They appear here once someone adds them and they are approved.",
+      "noMatch": "No product matches",
+      "noMatchText": "Try another word, or show all products.",
+      "showAll": "Show all products",
+      "pages": "Pages",
+      "firstPage": "First page",
+      "nextPage": "Next page"
+    },
+    "history": {
+      "heading": "Price history",
+      "note": "In {currency}. The table below has every price.",
+      "noteMixed": "Only prices in {currency}. The table below also has the ones in other currencies.",
+      "table": "Every approved price",
+      "columns": {
+        "since": "Since",
+        "price": "Price",
+        "change": "Change",
+        "seen": "Where we saw it",
+        "state": "Status"
+      },
+      "current": "Current price",
+      "startsOn": "Starts on {day}",
+      "waiting": "Not approved yet",
+      "empty": "No approved price yet",
+      "emptyEditor": "Add a price. It shows here once someone else approves it.",
+      "emptyReader": "It shows here once a price is approved."
+    },
+    "errors": {
+      "unknown": "The answer did not arrive, so this may have been saved. Close the form and check before you save again.",
+      "changed": "Someone changed or removed this first. Close the form and load the page again.",
+      "forbidden": "Your role cannot do this. An Admin can.",
+      "failed": "This was not saved. Check the fields and save again.",
+      "signedOut": "You are signed out. Sign in and save again.",
+      "productInUse": "This product has prices or other records that were reviewed, so it cannot be removed. An Admin can remove those first.",
+      "branchInUse": "This branch has pictures that were reviewed, so it cannot be removed. An Admin can remove those first.",
+      "noPictures": "Choose at least one picture.",
+      "describe": "Say what each picture shows, then save again.",
+      "picturesLeft": "The pictures above were not added. Any others were.",
+      "branchPicturesLeft": "The branch is saved, but the pictures above were not added.",
+      "campaignInUse": "This campaign still has offers. Remove them or move them to another campaign first.",
+      "offerNamesIt": "An offer names this, so it cannot be removed. Change or remove the offer first."
+    },
+    "page": {
+      "signedOut": "You are signed out",
+      "signedOutText": "Sign in to open this page.",
+      "forbidden": "You cannot open this page",
+      "forbiddenText": "Your role does not include it. An Admin can change that.",
+      "failed": "This page did not load",
+      "failedText": "Nothing you saved was lost.",
+      "again": "Load again",
+      "notFound": "This page does not exist",
+      "notFoundText": "The company or product may have been removed or archived.",
+      "toDashboard": "Go to the dashboard"
+    },
+    "fieldErrors": {
+      "amount": {
+        "required": "This is needed.",
+        "invalid": "Enter a price such as 44.00, with at most four decimals."
+      },
+      "currency": {
+        "required": "This is needed.",
+        "invalid": "Choose a currency."
+      },
+      "effective_from": {
+        "required": "This is needed.",
+        "invalid": "Choose the day this price started."
+      },
+      "source_locator": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters."
+      },
+      "reason": {
+        "required": "Say why.",
+        "invalid": "Shorten this to 2000 characters."
+      },
+      "name": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters."
+      },
+      "sku": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters.",
+        "taken": "Another product of this company has this code."
+      },
+      "category": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 500 characters."
+      },
+      "address": {
+        "invalid": "Shorten this to 500 characters.",
+        "required": "This is needed."
+      },
+      "region_id": {
+        "required": "Choose the region this branch is in.",
+        "invalid": "This region no longer exists. Choose another."
+      },
+      "alt_text": {
+        "required": "Say what this picture shows.",
+        "invalid": "Shorten this to 300 characters."
+      },
+      "taken_on": {
+        "required": "This is needed.",
+        "invalid": "The day cannot be in the future."
+      },
+      "title": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 200 characters."
+      },
+      "channel": {
+        "required": "This is needed.",
+        "invalid": "Shorten this to 100 characters."
+      },
+      "starts_on": {
+        "required": "Choose the first day."
+      },
+      "ends_on": {
+        "invalid": "Choose the last day, or leave it empty.",
+        "before": "The last day, {end}, is before the first day, {start}."
+      },
+      "spend_estimate": {
+        "required": "This is needed.",
+        "invalid": "Enter an amount such as 25000, with at most four decimals."
+      },
+      "mechanic": {
+        "required": "This is needed.",
+        "invalid": "This is needed."
+      },
+      "value": {
+        "required": "This is needed.",
+        "invalid": "Enter a number above 0, with at most four decimals.",
+        "percent": "A percentage is at most 100."
+      },
+      "website": {
+        "invalid": "Enter an address such as https://example.com."
+      }
+    },
+    "map": {
+      "label": "Map of the branches",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomHelp": "Hold Ctrl and scroll to zoom the map",
+      "zoomHelpMac": "Hold ⌘ and scroll to zoom the map",
+      "moveHelp": "Use two fingers to move the map",
+      "ours": "Our branch: {name}",
+      "group": "+{count}",
+      "groupLabel": "{count, plural, one {# branch} other {# branches}} close together: {numbers}. Zoom in to see each.",
+      "placed": "The chosen place",
+      "placeCentre": "Use the middle of the map",
+      "noStreets": "The streets could not be shown. The branches are still in the right places.",
+      "noMap": "The map could not be shown on this device. The list has every branch."
+    },
+    "branch": {
+      "add": "Add branch",
+      "edit": "Edit branch",
+      "setLocation": "Set location",
+      "save": "Save branch",
+      "name": "Branch name",
+      "address": "Address",
+      "region": "Region",
+      "chooseRegion": "Choose a region",
+      "firstRegion": "You have no regions yet. Name the first one, such as Riyadh.",
+      "noRegion": "A branch belongs to a region, and there are none yet. An Admin can add the first one with a branch.",
+      "location": "Location",
+      "clickMap": "Click the map to place the branch.",
+      "placedAt": "Placed at",
+      "clearLocation": "Remove the location",
+      "saved": "Branch saved. It is awaiting review.",
+      "savedNotSent": "Branch saved, but not everything was sent for review. Open what is marked as a draft and save it again.",
+      "removeTitle": "Remove this branch?",
+      "removeText": "Its draft pictures go with it. You cannot undo this.",
+      "remove": "Remove branch"
+    },
+    "branches": {
+      "title": "<name>{company}</name> has {count, plural, =0 {no branches} one {# branch} other {# branches}}",
+      "closest": "The closest is {distance} from one of ours.",
+      "waiting": "{count, plural, one {# more is not approved yet.} other {# more are not approved yet.}}",
+      "noOwn": "None of our branches is on the map yet, so there are no distances.",
+      "us": "Us",
+      "closestOnly": "The {count} closest are on the line. The list has them all.",
+      "list": "Branches",
+      "ours": "Our branches",
+      "unplaced": "{count, plural, one {{name} is not on the map: it has no location yet.} other {# branches are not on the map: they have no location yet.}}",
+      "noLocation": "No location yet",
+      "pictures": "{count, plural, =0 {No pictures} one {# picture} other {# pictures}}",
+      "latest": "latest {day}",
+      "inside": "Inside the <name>{branch}</name> branch",
+      "empty": "No branches yet",
+      "emptyEditor": "Add the first one to see it on the map.",
+      "emptyReader": "They appear here once someone adds them and they are approved."
+    },
+    "pictures": {
+      "label": "Pictures",
+      "add": "Add pictures",
+      "save": "Save pictures",
+      "drop": "Drop pictures here",
+      "choose": "Choose pictures",
+      "kinds": "JPEG, PNG or WebP, up to 10 MB each. The place hidden inside a photo is removed.",
+      "text": "What it shows",
+      "textExample": "For example, storefront",
+      "day": "Taken on",
+      "leaveOut": "Leave out",
+      "saved": "Pictures saved. They are awaiting review.",
+      "savedNotSent": "Pictures saved, but some are still drafts. Edit and save those to send them for review.",
+      "open": "Open the picture",
+      "close": "Close",
+      "noText": "No description",
+      "elsewhere": "Open this picture on its website",
+      "notLoaded": "This picture could not be loaded. Load the page again.",
+      "edit": "Edit",
+      "editTitle": "Edit picture",
+      "editSave": "Save picture",
+      "edited": "Picture saved. It is awaiting review.",
+      "editedNotSent": "Picture saved as a draft. Save it again to send it for review.",
+      "none": "No pictures yet",
+      "noneEditor": "Add the first one to show what it looks like.",
+      "noneReader": "They appear here once someone adds them and they are approved.",
+      "refused": {
+        "tooLarge": "Not added: it is larger than 10 MB.",
+        "type": "Not added: this file is not a JPEG, PNG or WebP picture.",
+        "text": "Say what this picture shows.",
+        "day": "Not added: the day cannot be in the future.",
+        "forbidden": "Not added: your role cannot add pictures.",
+        "gone": "Not added: the branch or product no longer exists.",
+        "signedOut": "Not added: you are signed out. Sign in and try again.",
+        "failed": "Not added. Save again to try once more.",
+        "unknown": "The answer did not arrive, so it may have been added. Check the page before you save it again."
+      }
+    },
+    "picture": {
+      "removeTitle": "Remove this picture?",
+      "removeText": "The file is deleted for everyone. You cannot undo this.",
+      "remove": "Remove picture"
+    },
+    "status": {
+      "running": "Running now",
+      "upcoming": "Coming up",
+      "ended": "Ended"
+    },
+    "dates": {
+      "start": "First day",
+      "end": "Last day",
+      "endHint": "Leave it empty if there is no known end.",
+      "sinceOpen": "Since {day}, no known end",
+      "fromOpen": "From {day}, no known end"
+    },
+    "campaign": {
+      "add": "Add campaign",
+      "edit": "Edit campaign",
+      "save": "Save campaign",
+      "name": "Campaign name",
+      "channel": "Channel",
+      "channelHint": "Where it runs, such as social media, outdoor or in store.",
+      "spend": "Estimated spend",
+      "objective": "What it is for",
+      "description": "Description",
+      "saved": "Campaign saved. It is awaiting review.",
+      "savedNotSent": "Campaign saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this campaign?",
+      "removeText": "You cannot undo this. Its offers have to be removed or moved first.",
+      "remove": "Remove campaign"
+    },
+    "offer": {
+      "add": "Add offer",
+      "addTo": "to {campaign}",
+      "edit": "Edit offer",
+      "save": "Save offer",
+      "title": "Offer",
+      "titleHint": "In a few words, such as “Buy 2, get 1 free”.",
+      "mechanic": "Kind of offer",
+      "mechanics": {
+        "discount": "Discount",
+        "bundle": "Bundle",
+        "gift": "Gift",
+        "other": "Other"
+      },
+      "saving": "Saving",
+      "kinds": {
+        "none": "Not a number",
+        "percent": "A percentage",
+        "amount": "An amount"
+      },
+      "percent": "Percent off",
+      "amount": "Amount off",
+      "product": "Product",
+      "noProduct": "No single product",
+      "campaign": "Part of campaign",
+      "noCampaign": "No campaign",
+      "area": "Where",
+      "everywhere": "Everywhere",
+      "inRegion": "Region: {name}",
+      "inBranch": "Branch: {name}",
+      "notListed": "The one chosen before",
+      "percentOff": "{value}% off",
+      "amountOff": "<money></money> off",
+      "on": "on <product></product>",
+      "partOf": "Part of <campaign></campaign>",
+      "onlyIn": "Only in {place}",
+      "onlySome": "Only in some places",
+      "saved": "Offer saved. It is awaiting review.",
+      "savedNotSent": "Offer saved as a draft. It was not sent for review; open it and save again to send it.",
+      "removeTitle": "Remove this offer?",
+      "removeText": "You cannot undo this.",
+      "remove": "Remove offer"
+    },
+    "campaigns": {
+      "title": "{count, plural, =0 {<name>{company}</name> is running no campaigns} one {<name>{company}</name> is running # campaign} other {<name>{company}</name> is running # campaigns}}",
+      "next": "{count, plural, one {One more starts on {day}.} other {# more are coming up, the next on {day}.}}",
+      "waiting": "{count, plural, one {# is not approved yet and is not counted.} other {# are not approved yet and are not counted.}}",
+      "status": "Status",
+      "anyStatus": "All",
+      "channel": "Channel",
+      "anyChannel": "All channels",
+      "period": "Period",
+      "always": "All dates",
+      "months": "Months",
+      "years": "Years",
+      "today": "Today, {day}",
+      "table": "Campaigns",
+      "columns": {
+        "name": "Campaign",
+        "status": "Status",
+        "dates": "Dates",
+        "offers": "Offers"
+      },
+      "spent": "Estimated spend: <money></money>",
+      "noOffers": "No offers recorded",
+      "hiddenOffers": "Its offers do not match these choices",
+      "other": "Other offers",
+      "otherText": "Offers without a campaign, or whose campaign is not in the list above.",
+      "empty": "No campaigns yet",
+      "emptyEditor": "Add the first campaign, or an offer that has none.",
+      "emptyReader": "They appear here once someone adds them and they are approved.",
+      "noMatch": "Nothing ran in this view",
+      "noMatchText": "Choose other dates, or show every campaign.",
+      "showAll": "Show every campaign",
+      "onProduct": "Campaigns and offers",
+      "onProductText": "Those of {company} since the first price here, latest first.",
+      "offersHere": "Offer on this product",
+      "noneHere": "None on this product",
+      "noneOnProduct": "No campaign has run since the first price here.",
+      "all": "All campaigns of {company}",
+      "show": "Show"
+    },
+    "competitors": {
+      "title": "Competitors",
+      "count": "{count, plural, =0 {You do not follow a competitor yet.} one {You follow one competitor.} other {You follow # competitors.}}",
+      "find": "Find a competitor",
+      "emptyEditor": "Add the first one to follow its prices, branches and campaigns.",
+      "emptyReader": "They appear here once added and approved.",
+      "noMatch": "No competitor matches",
+      "noMatchText": "Try another word, or show all competitors.",
+      "showAll": "Show all competitors",
+      "waiting": "Not approved yet",
+      "waitingText": "They join the list, and you can add their products, once approved."
+    },
+    "competitor": {
+      "add": "Add competitor",
+      "name": "Name",
+      "country": "Country",
+      "website": "Website",
+      "save": "Save competitor",
+      "saved": "Competitor saved. It is awaiting review.",
+      "savedNotSent": "Competitor saved as a draft. It was not sent for review."
+    },
+    "priceChanges": {
+      "title": "{count, plural, =0 {No price changed in {month}} one {One price change in {month}} other {# price changes in {month}}}",
+      "text": "Approved prices of competitors that differ from the price before.",
+      "empty": "Choose another month to see earlier changes.",
+      "columns": {
+        "day": "Day",
+        "product": "Product",
+        "from": "Before",
+        "to": "After",
+        "change": "Change"
+      }
+    }
   }
 }

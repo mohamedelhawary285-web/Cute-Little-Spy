@@ -162,6 +162,22 @@ def write_handoff(document: dict) -> None:
     os.replace(scratch, path)
 
 
+def _picture_storage() -> None:
+    """Lets the run store pictures in the LOCAL stack (spec 015 US13).
+
+    `_picture_storage.server_key` signs a key with the secret every local stack
+    ships with. Set only here, in a process that serves a local run.
+    """
+    import sys
+
+    tests = Path(__file__).resolve().parents[1] / "apps/api/tests/integration"
+    sys.path.insert(0, str(tests))
+    from _picture_storage import URL, server_key
+
+    os.environ["SUPABASE_URL"] = URL
+    os.environ["SUPABASE_SERVICE_ROLE_KEY"] = server_key()
+
+
 def main() -> None:
     db_url = _env("SUPABASE_DB_URL", DEFAULT_DB_URL)
     slug = _env("LIVE_TENANT_SLUG", "acme")
@@ -186,6 +202,7 @@ def main() -> None:
         }
     )
 
+    _picture_storage()
     print(
         f"live api: {slug} tenant={fixtures['tenant_id']} "
         f"user={fixtures['user_email']} kid={minted['kid']}",

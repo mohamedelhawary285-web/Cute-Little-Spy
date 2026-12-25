@@ -14,13 +14,26 @@ alone — while the unrelated `23505` (a duplicate that matches no mapped
 constraint) and `23514` (a CHECK rejection, e.g. a review rating outside 1–5)
 keep their existing generic outcomes.
 
-`detail` is localised through `Accept-Language` (`DETAILS`, below); it never
+`detail` is localised through `Accept-Language` (`problem_texts`); it never
 names another tenant, an address, a token or a raw database message — the
 mapper only ever returns a slug and a status, so a database message cannot leak
 through it, and every `detail` is a fixed catalogue string.
 """
 
 from __future__ import annotations
+
+from typing import Any
+
+from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse
+
+from api.problem_texts import (
+    DEFAULT_LOCALE,
+    DETAILS,
+    TITLES,
+    localised_detail,
+    negotiate_locale,
+)
 
 # slug → HTTP status. Frozen by spec 001 §4; spec 004 appends.
 PROBLEMS: dict[str, int] = {
@@ -66,6 +79,15 @@ PROBLEMS: dict[str, int] = {
     "analysis_period_invalid": 422,
     "role_not_permitted": 403,
     "not_a_member": 403,
+    # spec 015 -- the R2 foundation (contracts/sql-interface.md §4)
+    "period_label_invalid": 422,
+    "date_range_invalid": 422,
+    "company_mismatch": 422,
+    "category_requires_company": 422,
+    # spec 015 US13 -- pictures (contracts/http-api.md §6)
+    "picture_subject_required": 422,
+    "picture_type_unsupported": 415,
+    "picture_too_large": 413,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by
@@ -86,23 +108,17 @@ SQLSTATE_SLUGS: dict[str, str] = {
     "P0009": "review_state_not_writable",
     "P0010": "provenance_method_not_yet_supported",
     # 0055: raised only by tg_fx_rates_expected_base (004 data-model §4.12)
+    # spec 010 sql-interface §4: a date that does not begin the named period
+    "P0022": "analysis_period_invalid",
     "P0023": "base_currency_moved",
     "P0024": "expected_base_currency_required",
     # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
     "P0020": "validation_failed",
 }
 
-# 23503/23505/23514 are shared by several conditions; resolved by constraint
-# identity and operation context (spec 004 §8), with the spec 001 §5 fallback
-# (`conflict`) preserved for anything unmapped.
-_CONSTRAINT_SLUGS: tuple[tuple[str, str], ...] = (
-    # spec 001 §5 — regions
-    ("regions_parent_fk", "region_hierarchy_invalid"),
-    # spec 004 §8 — market data, by constraint name pattern
-    ("companies_own_unique_per_tenant", "own_company_exists"),
-    ("fx_rates_", "duplicate_fx_rate"),  # (tenant_id, currency, valid_from) unique
-    ("products_", "duplicate_sku"),  # products_*_sku_key
-)
+# 23503/23505/23514 are shared by several conditions; the functions below resolve
+# them by constraint identity and operation context (spec 004 §8), with the spec
+# 001 §5 fallback (`conflict`) preserved for anything unmapped.
 
 
 def _slug_for_23505(constraint: str) -> str:
@@ -123,6 +139,7 @@ def _slug_for_23505(constraint: str) -> str:
 _DELETE_BLOCKED_BY = {
     "regions_parent_fk": "region_in_use",  # the region has children
     "user_assignments_region_fk": "region_in_use",  # assignments name it
+    "promotions_tenant_region_fkey": "region_in_use",  # an offer names it
     "products_tenant_company_fkey": "company_in_use",  # the company has products
 }
 
@@ -136,6 +153,11 @@ def _slug_for_23503(constraint: str, operation: str) -> str:
     if constraint == _REGION_PARENT_FK:
         # The parent is not a region of the acting tenant (spec 001 §5).
         return "region_hierarchy_invalid"  # reason: cross_tenant_parent
+    # spec 015: a product, branch or campaign that belongs to another company
+    # (contracts/sql-interface.md §4 names `*_same_company_*` for both 23503 and
+    # 23514 -- the FK and the CHECK forms of the same rule).
+    if "_same_company_" in constraint:
+        return "company_mismatch"
     # Any other composite child->parent FK crossed tenants on INSERT/UPDATE.
     return "cross_tenant_reference"
 
@@ -168,6 +190,19 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
     if slug:
         return slug
     if sqlstate == "23514":
+        # spec 015 -- contracts/sql-interface.md §4. The category check is
+        # tested before the generic `market_share_*_subject_chk` rule below,
+        # which it would otherwise match.
+        if constraint.endswith("_period_label_chk"):
+            return "period_label_invalid"
+        if constraint.endswith("_dates_chk"):
+            return "date_range_invalid"
+        if "_same_company_" in constraint:
+            return "company_mismatch"
+        if constraint == "store_images_subject_chk":
+            return "picture_subject_required"
+        if constraint == "market_share_category_subject_chk":
+            return "category_requires_company"
         if constraint.startswith("market_share_") and constraint.endswith(
             "_subject_chk"
         ):
@@ -190,167 +225,6 @@ def map_sqlstate(sqlstate: str, constraint: str = "", operation: str = "") -> st
 # database message cannot reach a body through it -- and `problem()` takes no
 # free-text argument from a caller for the same reason. A handler that wants to
 # say more adds a `reason` from the closed set the catalogue names, never prose.
-
-from typing import Any  # noqa: E402
-
-from fastapi import HTTPException, Request  # noqa: E402
-
-#: Human-readable titles. Stable strings, not localised: `title` identifies the
-#: problem type for a developer reading a log, while `detail` is what gets
-#: localised through `Accept-Language`.
-TITLES: dict[str, str] = {
-    "unauthenticated": "Authentication required",
-    "tenant_header_missing": "X-Tenant-Id header required",
-    "tenant_not_member": "Not a member of that tenant",
-    "tenant_suspended": "Tenant suspended",
-    "forbidden": "Insufficient role",
-    "out_of_scope": "Outside assigned scope",
-    "not_found": "Not found",
-    "validation_failed": "Validation failed",
-    "conflict": "Conflict",
-    "rate_limited": "Too many requests",
-    "internal_error": "Internal error",
-    # spec 010 — analysis routes (contracts/http-api.md §6)
-    "comparison_too_many_competitors": "Too many competitors",
-    "comparison_no_competitors": "No competitors selected",
-    "analysis_granularity_invalid": "Granularity invalid",
-    "analysis_period_invalid": "Period start invalid",
-    "role_not_permitted": "Role not permitted",
-    "not_a_member": "Not a member of that tenant",
-}
-
-
-#: The localised `detail`, per supported locale (spec 001 T028; the product's
-#: two locales, en and ar). Fixed strings only -- no placeholder is ever filled
-#: from a request, a row or an exception, which is what keeps another tenant,
-#: an address, a token and a database message out of every body. A slug with
-#: no entry falls back to its English title, then to the slug itself; the
-#: catalogue test (`tests/unit/test_problems.py`) holds every slug to an entry
-#: in both locales.
-#:
-#: The Arabic strings are first drafts awaiting a native-speaker review, the
-#: same status the web app's `messages/ar.json` entries were added under.
-DETAILS: dict[str, dict[str, str]] = {
-    "en": {
-        "unauthenticated": "Sign in to continue.",
-        "tenant_header_missing": "Choose a workspace for this request.",
-        "tenant_not_member": "You do not have access to this workspace.",
-        "tenant_suspended": "This workspace is suspended.",
-        "forbidden": "Your role does not allow this action.",
-        "out_of_scope": "This is outside the regions assigned to you.",
-        "not_found": "The requested item was not found.",
-        "validation_failed": "Some fields are invalid.",
-        "conflict": "This conflicts with the current state of the data.",
-        "last_owner_protected": "A workspace must keep at least one owner.",
-        "invitation_invalid": "This invitation is not valid.",
-        "rate_limited": "Too many requests. Try again in a minute.",
-        "redirect_not_allowed": "That redirect address is not allowed.",
-        "payload_too_large": "The request is too large.",
-        "internal_error": "Something went wrong. Try again later.",
-        "region_hierarchy_invalid": "That region hierarchy is not valid.",
-        "region_in_use": "This region is still in use.",
-        "assignment_target_not_yet_supported": "That assignment target is not supported yet.",
-        "assignment_role_invalid": "Only a field supervisor can hold an assignment.",
-        "platform_admin_conflict": "A platform administrator cannot be a workspace member.",
-        "self_approval_forbidden": "You cannot decide on a record you submitted or last edited.",
-        "invalid_transition": "That review step is not allowed from the record's current state.",
-        "review_state_not_writable": "The review state changes only through the review process.",
-        "provenance_method_not_yet_supported": "That source method is not supported yet.",
-        "market_share_subject_invalid": "The market share subject is not valid.",
-        "own_company_exists": "This workspace already has its own company.",
-        "cross_tenant_reference": "A referenced record was not found.",
-        "company_in_use": "This company still has products.",
-        "duplicate_sku": "A product with this SKU already exists.",
-        "duplicate_fx_rate": "An exchange rate for this currency and date already exists.",
-        "base_currency_moved": "The workspace's base currency has changed. Reload it and recompute the rate.",
-        "expected_base_currency_required": "Name the base currency this rate was computed against.",
-        "comparison_too_many_competitors": "Too many competitors are selected.",
-        "comparison_no_competitors": "Select at least one competitor.",
-        "analysis_granularity_invalid": "That time granularity is not valid.",
-        "analysis_period_invalid": "That period start is not valid.",
-        "role_not_permitted": "Your role cannot view this.",
-        "not_a_member": "You do not have access to this workspace.",
-    },
-    "ar": {
-        "unauthenticated": "سجّل الدخول للمتابعة.",
-        "tenant_header_missing": "اختر مساحة عمل لهذا الطلب.",
-        "tenant_not_member": "ليست لديك صلاحية الوصول إلى مساحة العمل هذه.",
-        "tenant_suspended": "مساحة العمل هذه موقوفة.",
-        "forbidden": "لا يسمح دورك بهذا الإجراء.",
-        "out_of_scope": "هذا خارج المناطق المسندة إليك.",
-        "not_found": "العنصر المطلوب غير موجود.",
-        "validation_failed": "بعض الحقول غير صالحة.",
-        "conflict": "يتعارض هذا مع الحالة الحالية للبيانات.",
-        "last_owner_protected": "يجب أن تحتفظ مساحة العمل بمالك واحد على الأقل.",
-        "invitation_invalid": "هذه الدعوة غير صالحة.",
-        "rate_limited": "طلبات كثيرة جدًا. حاول مرة أخرى بعد دقيقة.",
-        "redirect_not_allowed": "عنوان إعادة التوجيه هذا غير مسموح به.",
-        "payload_too_large": "الطلب كبير جدًا.",
-        "internal_error": "حدث خطأ ما. حاول مرة أخرى لاحقًا.",
-        "region_hierarchy_invalid": "التسلسل الهرمي لهذه المنطقة غير صالح.",
-        "region_in_use": "هذه المنطقة لا تزال قيد الاستخدام.",
-        "assignment_target_not_yet_supported": "هدف الإسناد هذا غير مدعوم بعد.",
-        "assignment_role_invalid": "لا يُسند إلا إلى مشرف ميداني.",
-        "platform_admin_conflict": "لا يمكن لمسؤول المنصة أن يكون عضوًا في مساحة عمل.",
-        "self_approval_forbidden": "لا يمكنك البت في سجل قدّمته أو كنت آخر من عدّله.",
-        "invalid_transition": "خطوة المراجعة هذه غير مسموح بها من الحالة الحالية للسجل.",
-        "review_state_not_writable": "لا تتغير حالة المراجعة إلا عبر عملية المراجعة.",
-        "provenance_method_not_yet_supported": "طريقة المصدر هذه غير مدعومة بعد.",
-        "market_share_subject_invalid": "موضوع الحصة السوقية غير صالح.",
-        "own_company_exists": "لمساحة العمل هذه شركتها الخاصة بالفعل.",
-        "cross_tenant_reference": "لم يُعثر على سجل مرجعي.",
-        "company_in_use": "لا تزال لهذه الشركة منتجات.",
-        "duplicate_sku": "يوجد منتج بهذا الرمز بالفعل.",
-        "duplicate_fx_rate": "يوجد سعر صرف لهذه العملة وهذا التاريخ بالفعل.",
-        "base_currency_moved": "تغيّرت العملة الأساسية لمساحة العمل. أعد تحميلها ثم أعد حساب السعر.",
-        "expected_base_currency_required": "حدّد العملة الأساسية التي حُسب هذا السعر على أساسها.",
-        "comparison_too_many_competitors": "تم اختيار عدد كبير جدًا من المنافسين.",
-        "comparison_no_competitors": "اختر منافسًا واحدًا على الأقل.",
-        "analysis_granularity_invalid": "الدقة الزمنية هذه غير صالحة.",
-        "analysis_period_invalid": "بداية الفترة هذه غير صالحة.",
-        "role_not_permitted": "لا يسمح دورك بعرض هذا.",
-        "not_a_member": "ليست لديك صلاحية الوصول إلى مساحة العمل هذه.",
-    },
-}
-
-DEFAULT_LOCALE = "en"
-
-
-def negotiate_locale(accept_language: str | None) -> str:
-    """The supported locale an `Accept-Language` header prefers; `en` otherwise.
-
-    RFC 9110 §12.5.4: comma-separated ranges, each with an optional `q`. The
-    highest-q range whose primary subtag is supported wins; ties keep header
-    order; `q=0` means "not acceptable". A malformed header degrades to the
-    default rather than failing the request -- the header chooses a message
-    language and is never an authorization input (contract §1), so nothing
-    about it can turn a response into an error.
-    """
-    if not accept_language:
-        return DEFAULT_LOCALE
-    best, best_q = DEFAULT_LOCALE, -1.0
-    for part in accept_language[:500].split(","):
-        tag, _, params = part.strip().partition(";")
-        q = 1.0
-        # The parameter NAME is case-insensitive (RFC 9110 §12.4.2): `Q=0`
-        # excludes a language exactly as `q=0` does.
-        params = params.strip().lower()
-        if params.startswith("q="):
-            try:
-                q = float(params[2:])
-            except ValueError:
-                continue
-        primary = tag.strip().lower().split("-", 1)[0]
-        if primary in DETAILS and q > 0 and q > best_q:
-            best, best_q = primary, q
-    return best
-
-
-def localised_detail(slug: str, locale: str) -> str:
-    """The `detail` string for `slug` in `locale`, with the documented fallbacks."""
-    return DETAILS.get(locale, {}).get(slug) or DETAILS[DEFAULT_LOCALE].get(
-        slug, TITLES.get(slug, slug)
-    )
 
 
 class ProblemException(HTTPException):
@@ -417,8 +291,6 @@ def not_implemented(request: Request) -> Any:
     frozen catalogue gains no slug for "a later spec owns this", and a client
     branches on the status alone.
     """
-    from fastapi.responses import JSONResponse
-
     return JSONResponse(
         {
             "type": "about:blank",

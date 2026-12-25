@@ -4,6 +4,119 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-24 - dashboard (spec 015 US14, T119)
+
+- **Two new operations, promoted to `stable` in the same change**, because
+  migration `0067` and its tests exist. Both are for the analysis readers; a
+  Field Supervisor gets `403 role_not_permitted`.
+  - `GET /market-summary?month=`: price changes of the month, competitor
+    branches, running campaigns, one row for each tracked competitor, and the
+    ten latest changes. `work` is sent to Owners, Admins and Analysts only; for
+    a Viewer the key is absent.
+  - `GET /price-changes?month=`: the records behind the price changes figure.
+    Its `total` is that figure.
+- `month` is the first day of a month; another day is a `422`.
+
+## 2026-12-24 - campaigns and promotions (spec 015 US2, T038)
+
+- **Ten new operations, promoted to `stable` in the same change**, because
+  migration `0066`, its row-level security and their tests exist: `GET`, `POST`,
+  `GET /{id}`, `PATCH /{id}` and `DELETE /{id}` on `/campaigns` and
+  `/promotions`. Both are review dimensions like the others.
+- **Reads are for the analysis readers.** A Field Supervisor gets
+  `403 role_not_permitted` (D66).
+- `granularity` with `period_start` returns every record whose dates touch the
+  period. A record without an end date is in every period after its start. One
+  parameter without the other is a `422`.
+- `GET /campaigns?status=` takes `running`, `upcoming` or `ended`, judged on the
+  tenant's own calendar day. A campaign still runs on its last day.
+- The company of a campaign or promotion cannot be changed. A product, branch,
+  region or campaign that a promotion names cannot be deleted until the
+  promotion no longer names it (`409`).
+- **Corrected**: `GET /prices` with a `period_start` that does not begin the
+  period now answers `422 analysis_period_invalid`. It used to answer `500`.
+
+## 2026-12-24 - branches and pictures (spec 015 US13, T111)
+
+- **Two new operations, promoted to `stable` in the same change**, because
+  migrations `0064` and `0065`, their row-level security and their tests exist:
+  - `GET /branches`: a company's branches, each with its coordinates, our
+    nearest approved branch and the metres to it; our own branches; and how
+    many are not on the map. Editors also get branches that are not approved
+    yet, marked by `review_state` and without a distance.
+  - `POST /store-images/upload`: one JPEG, PNG or WebP of at most 10 MB for one
+    branch or one product. EXIF data, GPS included, is removed before it is
+    stored.
+- **`/store-images`** gains `location_id`, `taken_on` and `src`, a signed
+  address that opens the stored file for ten minutes, and the filter
+  `location_id`.
+- **Changed**: `product_id` and `url` are now nullable in a response, because a
+  picture can belong to a branch and can be a stored file. A create still
+  requires `url`, and exactly one of `product_id` and `location_id`. No screen
+  read these routes, and no API version has been released to a customer.
+- Deleting a picture, branch, product or company also removes the stored files.
+- **Three new problem slugs**: `picture_subject_required` (422),
+  `picture_type_unsupported` (415), `picture_too_large` (413).
+
+## 2026-12-24 - products and prices (spec 015 US12, T099)
+
+- **Two new operations, promoted to `stable` in the same change**, because
+  migration `0063`, its row-level security and their tests exist:
+  - `GET /product-prices`: a company's products, each with its current price,
+    the one before it, the change and `awaiting_review`.
+  - `GET /products/{id}/price-history`: a product's approved prices, newest
+    first, each with its change and where it was seen.
+- **Additive field**: `prices` accepts and returns `source_kind`
+  (`store_visit`, `website`, `campaign`, `flyer`, `other`, or null).
+- **Changed tie rule**: when a product has two prices with one start date,
+  `GET /prices?in_force_on=` now picks the one recorded last. It used to pick
+  the lower id, which was arbitrary. All three reads now agree.
+- `POST /reviews/{dimension}/{id}/transition` **stays `draft`** for the reasons
+  given on its entry below. The product pages call it for one step only,
+  `draft` to `submitted`, which neither open point concerns.
+
+## 2026-12-24 - revenue removed from the API (T122)
+
+- **Five `stable` operations removed**: `GET` and `POST /revenue`, and `GET`,
+  `PATCH` and `DELETE /revenue/{id}`, with their schemas. This is a breaking
+  change, made on the product owner's instruction (D68, A35). No screen called
+  them, and no API version has been released to a customer.
+- `revenue` is no longer a dimension of the review routes, the review queue or
+  automatic approval.
+- The table `public.revenue` stays, with its row-level security, until after R2.
+
+## 2026-12-23 - spec 015 foundational contract change (T020)
+
+- **One new operation, promoted to `stable` in the same change:
+  `GET /product-categories`** (spec 015 T015), returning
+  `{items: [{id, name}], next_cursor}`. It is stable because its table, RLS
+  and tests exist: `product_categories` lands in migration `0059`, its Viewer
+  rule in `0061`, and `apps/api/tests/integration/test_product_categories.py`
+  plus `supabase/tests/500_product_categories.sql` pass.
+- **Additive query parameters on existing stable operations** (all optional):
+  `GET /prices` and `GET /locations` now return at most 50 rows by default
+  (maximum 200); clients follow `next_cursor` for the rest, and `total` is the
+  full count. The other operations keep their behaviour.
+  - every generic dimension list gains `approved_only` (with `total` in the
+    response when true); `products` gains `category_id`; `features` gains
+    `category_id` and `name`; `reviews` gains `category_id`; `market-share`
+    gains `category_id` and `overall`; `headcount` gains `latest`.
+  - `GET /prices` gains `product_id`, `category_id`, `uncategorised`,
+    `in_force_on`, `convertible`, `approved_only`, `limit` and `cursor`, and
+    always returns `total` beside the page (research R15, closing A30).
+  - `GET /locations` gains `has_coordinates`, `approved_only`, `limit` and
+    `cursor`, and always returns `total` beside the page.
+- **Additive body/response fields**: `market-share` accepts `category` (text)
+  and returns `category` and `category_id`; `products` returns `category_id`
+  (read-only, set by the category trigger).
+- **New component schemas** `ProductCategory` and `ProductCategoryPage`; the
+  eleven dimension page models gain an optional `total` (omitted unless
+  `approved_only=true`).
+- **New problem slugs**, all 422: `period_label_invalid`, `date_range_invalid`,
+  `company_mismatch`, `sales_detail_required`, `category_requires_company`
+  (contracts/sql-interface.md §4).
+- No operation was removed, retyped incompatibly or demoted.
+
 ## 2026-12-17 - Wave 5a contract freeze: market data and analysis promoted to `stable`
 
 - **62 operations promoted from `draft` to `stable`** in one deliberate

@@ -1,7 +1,7 @@
-# Specification Quality Checklist: R2 Scope — MVP Completion
+# Specification Quality Checklist: R2 Scope — Products, Branches and Campaigns
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
-**Created**: 2026-12-22
+**Created**: 2026-12-22 · **Checked again after the rewrite**: 2026-12-24
 **Feature**: [spec.md](../spec.md)
 
 ## Content Quality
@@ -32,4 +32,4 @@
 ## Notes
 
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
-- US10 is conditional on action A11 and is excluded from R2 sizing until that is decided.
+- Nothing is open for the product owner. The design (T093), D70, A35 and the parked list were decided on 24 December 2026.

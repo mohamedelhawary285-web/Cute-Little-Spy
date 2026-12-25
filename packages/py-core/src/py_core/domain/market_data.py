@@ -98,6 +98,19 @@ class Dimension:
     `authenticated` UPDATE grant omits. `read_only` are returned but never
     written by a client. `filters` are the list parameters http-api.md's
     T042 table names for this dimension, and nothing else.
+
+    Two R2 additions, both about the *client body* rather than the table:
+
+    `request_only` are body keys that are never columns: they are accepted,
+    handed to a service rule, and dropped before any SQL (`category` on a
+    market share is resolved to `category_id` by `app.resolve_product_category`).
+
+    `server_managed` are columns that exist in the table and the response but
+    that no client body may name: the database trigger or the service is their
+    only writer (`products.category_id`, `market_share.category_id`).
+
+    `analysis_only` marks what a Field Supervisor may not read (D66): their
+    areas cannot be enforced on it yet, and its row-level security agrees.
     """
 
     slug: str
@@ -110,15 +123,32 @@ class Dimension:
     decimals: tuple[str, ...] = ()
     geo: bool = False
     fx: bool = False
+    request_only: tuple[str, ...] = ()
+    server_managed: tuple[str, ...] = ()
+    analysis_only: bool = False
 
     def __post_init__(self) -> None:
-        for name in (self.table, *self.fields, *self.read_only, *self.filters):
+        for name in (
+            self.table,
+            *self.fields,
+            *self.read_only,
+            *self.filters,
+            *self.request_only,
+            *self.server_managed,
+        ):
             if not _IDENT.fullmatch(name):
                 raise ValueError(f"{self.slug}: {name!r} is not a plain identifier")
         if "review_state" in self.fields or "review_state" in self.create_only:
             raise ValueError(f"{self.slug}: review_state is never client-writable")
         if not set(self.create_only) <= set(self.fields):
             raise ValueError(f"{self.slug}: create_only must be a subset of fields")
+        if not set(self.server_managed) <= set(self.fields):
+            raise ValueError(f"{self.slug}: server_managed must be a subset of fields")
+        if set(self.request_only) & set(self.fields):
+            raise ValueError(
+                f"{self.slug}: {sorted(set(self.request_only) & set(self.fields))} "
+                "cannot be both request-only and a column"
+            )
 
     @property
     def writable(self) -> tuple[str, ...]:
@@ -138,6 +168,9 @@ class Dimension:
 
 
 _PRODUCT_CHILD_FILTERS = ("product_id", "company_id")
+#: One period, given as two parameters; the route turns them into the dates the
+#: repository's `period` filter takes.
+_PERIOD = ("granularity", "period_start")
 
 COMPANIES = Dimension(
     slug="companies",
@@ -155,9 +188,12 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 slug="products",
                 table="products",
                 entity="Product",
-                fields=("company_id", "sku", "name", "category"),
+                fields=("company_id", "sku", "name", "category", "category_id"),
                 create_only=("company_id",),
-                filters=("company_id",),
+                # Set by app.tg_product_category_sync from the category text;
+                # never named by a client body (data-model §4).
+                server_managed=("category_id",),
+                filters=("company_id", "category_id"),
             ),
             Dimension(
                 slug="features",
@@ -165,13 +201,20 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 entity="Feature",
                 fields=("product_id", "name", "description", "holds"),
                 create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                filters=(*_PRODUCT_CHILD_FILTERS, "category_id", "name"),
             ),
             Dimension(
                 slug="prices",
                 table="prices",
                 entity="Price",
-                fields=("product_id", "amount", "currency", "effective_from"),
+                fields=(
+                    "product_id",
+                    "amount",
+                    "currency",
+                    "effective_from",
+                    # Where it was seen (0063); the note is `source_locator`.
+                    "source_kind",
+                ),
                 create_only=("product_id",),
                 decimals=("amount",),
             ),
@@ -185,26 +228,32 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                     "subject_company_id",
                     "subject_product_id",
                     "subject_region_id",
+                    "category_id",
                 ),
-                filters=("company_id", "product_id", "region_id"),
+                # `category` is a request key only: the service resolves it to
+                # category_id, and the response reads the name back through a
+                # scalar subquery (data-model §4).
+                request_only=("category",),
+                read_only=("category",),
+                server_managed=("category_id",),
+                filters=(
+                    "company_id",
+                    "product_id",
+                    "region_id",
+                    "category_id",
+                    "overall",
+                ),
                 decimals=("value",),
             ),
-            Dimension(
-                slug="revenue",
-                table="revenue",
-                entity="Revenue",
-                fields=("product_id", "amount", "currency", "period"),
-                create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
-                decimals=("amount",),
-            ),
+            # `public.revenue` exists but is parked (D68, A35): deliberately not
+            # registered here, so no route, model or review action reaches it.
             Dimension(
                 slug="reviews",
                 table="reviews",
                 entity="Review",
                 fields=("product_id", "rating", "title", "body"),
                 create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                filters=(*_PRODUCT_CHILD_FILTERS, "category_id"),
             ),
             Dimension(
                 slug="messaging",
@@ -220,7 +269,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 entity="Headcount",
                 fields=("company_id", "count", "as_of"),
                 create_only=("company_id",),
-                filters=("company_id",),
+                filters=("company_id", "latest"),
             ),
             Dimension(
                 slug="locations",
@@ -240,9 +289,13 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 slug="store-images",
                 table="store_images",
                 entity="StoreImage",
-                fields=("product_id", "url", "alt_text"),
-                create_only=("product_id",),
-                filters=_PRODUCT_CHILD_FILTERS,
+                # The subject of a picture is a product or a branch, never both.
+                fields=("product_id", "location_id", "url", "alt_text", "taken_on"),
+                create_only=("product_id", "location_id"),
+                # The stored file: its path here, a signed address once the API
+                # has replaced it. No client body names it.
+                read_only=("src",),
+                filters=(*_PRODUCT_CHILD_FILTERS, "location_id"),
             ),
             Dimension(
                 slug="fx-rates",
@@ -252,6 +305,49 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 filters=("currency",),
                 decimals=("rate_to_base",),
                 fx=True,
+            ),
+            Dimension(
+                slug="campaigns",
+                table="campaigns",
+                entity="Campaign",
+                fields=(
+                    "company_id",
+                    "name",
+                    "channel",
+                    "objective",
+                    "starts_on",
+                    "ends_on",
+                    "spend_estimate",
+                    "currency",
+                    "description",
+                ),
+                create_only=("company_id",),
+                filters=("company_id", "channel", "status", *_PERIOD),
+                decimals=("spend_estimate",),
+                analysis_only=True,
+            ),
+            Dimension(
+                slug="promotions",
+                table="promotions",
+                entity="Promotion",
+                fields=(
+                    "company_id",
+                    "campaign_id",
+                    "product_id",
+                    "region_id",
+                    "location_id",
+                    "title",
+                    "mechanic",
+                    "value",
+                    "value_kind",
+                    "currency",
+                    "starts_on",
+                    "ends_on",
+                ),
+                create_only=("company_id",),
+                filters=("company_id", "campaign_id", "product_id", *_PERIOD),
+                decimals=("value",),
+                analysis_only=True,
             ),
         )
     }
@@ -279,11 +375,9 @@ def amount_fits(value: Decimal) -> bool:
     removed). The scale is the value's own, trailing zeros included, as
     Postgres keeps it: `1.00000` has scale 5 and is refused, like the CHECK.
     """
-    if not value.is_finite():
-        return False
     exponent = value.as_tuple().exponent
-    assert isinstance(exponent, int)  # finite
-    if -exponent > MAX_SCALE:
+    # A NaN or an infinity has a letter here, not a number.
+    if not isinstance(exponent, int) or -exponent > MAX_SCALE:
         return False
     return fixed_width(value) <= MAX_DIGITS
 
@@ -303,7 +397,8 @@ def fixed_width(value: Decimal) -> int:
     ran. The integer part is at least "0"; then exactly `scale` digits."""
     sign_digits_exponent = value.as_tuple()
     exponent = sign_digits_exponent.exponent
-    assert isinstance(exponent, int), "finite values only"
+    if not isinstance(exponent, int):
+        raise ValueError("finite values only")
     coefficient = len(sign_digits_exponent.digits)
     if exponent >= 0:
         return coefficient + exponent if value else 1

@@ -3,6 +3,7 @@ import createMiddleware from 'next-intl/middleware'
 import { type NextRequest } from 'next/server'
 
 import { routing } from './src/i18n/routing'
+import { contentPolicy } from './src/lib/public-addresses'
 
 const handleLocale = createMiddleware(routing)
 
@@ -10,7 +11,7 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
 /**
- * Session refresh and locale routing. Nothing else.
+ * Session refresh, locale routing, and what a page may load. Nothing else.
  *
  * This file is NOT an authorization boundary (constitution Principle VI): it
  * refreshes the session and routes the locale; it never decides what a user
@@ -26,6 +27,7 @@ export default async function proxy(request: NextRequest) {
   // have to be written onto it. A fresh NextResponse that drops them signs the
   // user out on the next request.
   const response = handleLocale(request)
+  response.headers.set('Content-Security-Policy', contentPolicy())
 
   // The Supabase session is refreshed only where the project is configured.
   // A deployment without the variables has no session to refresh, and the

@@ -55,6 +55,11 @@ GET /analysis/dashboard/executive
 # 2.10 Market data - spec 004 (promoted 2026-12-17, T035): twelve resources
 # (the eleven dimensions + companies) x five operations. The review-lifecycle
 # routes of spec 005 stay `draft` -- see contracts/CHANGELOG.md.
+GET /campaigns
+POST /campaigns
+GET /campaigns/{id}
+PATCH /campaigns/{id}
+DELETE /campaigns/{id}
 GET /companies
 POST /companies
 GET /companies/{id}
@@ -95,16 +100,16 @@ POST /prices
 GET /prices/{price_id}
 PATCH /prices/{price_id}
 DELETE /prices/{price_id}
+GET /promotions
+POST /promotions
+GET /promotions/{id}
+PATCH /promotions/{id}
+DELETE /promotions/{id}
 GET /products
 POST /products
 GET /products/{id}
 PATCH /products/{id}
 DELETE /products/{id}
-GET /revenue
-POST /revenue
-GET /revenue/{id}
-PATCH /revenue/{id}
-DELETE /revenue/{id}
 GET /reviews
 POST /reviews
 GET /reviews/{id}
@@ -115,3 +120,18 @@ POST /store-images
 GET /store-images/{id}
 PATCH /store-images/{id}
 DELETE /store-images/{id}
+
+# 2.11 Product categories - spec 015 (promoted 2026-12-23, T020)
+GET /product-categories
+
+# 2.12 Products and prices - spec 015 US12 (promoted 2026-12-24, T099)
+GET /product-prices
+GET /products/{id}/price-history
+
+# 2.13 Branches and pictures - spec 015 US13 (promoted 2026-12-24, T111)
+GET /branches
+POST /store-images/upload
+
+# 2.14 Dashboard - spec 015 US14 (promoted 2026-12-24, T119)
+GET /market-summary
+GET /price-changes

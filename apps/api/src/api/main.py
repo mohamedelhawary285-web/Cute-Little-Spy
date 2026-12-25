@@ -22,16 +22,38 @@ import uuid
 from collections import defaultdict, deque
 from typing import Any, Callable
 
-from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
-
 import asyncpg
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from py_core.repositories.base import RecordNotFound
 
+from api import picture_files
+from api.contract import openapi_document
 from api.db import close_pool, request_connection
 from api.deps.current_user import ensure_jwks, optional_current_user
 from api.problems import ProblemException, map_sqlstate, problem, reason_for_sqlstate
+from api.routers import (
+    analysis,
+    assignments,
+    audit,
+    auth,
+    branches,
+    categories,
+    companies,
+    health,
+    invitations,
+    market_data,
+    market_summary,
+    me,
+    members,
+    pictures,
+    products,
+    records,
+    regions,
+    reviews,
+    tenant,
+)
 from api.security import security_events
 
 __all__ = ["create_app"]
@@ -129,29 +151,178 @@ def _render(exc: ProblemException) -> JSONResponse:
     )
 
 
+async def _startup() -> None:
+    # A29: the API had no startup JWKS source, so a deployed instance held
+    # an empty key set and refused every caller. Failure here is logged,
+    # not fatal -- `/readyz` reports the empty key set as unavailable and
+    # the fetch is retried from there, so a transient fault at boot does
+    # not become a crash-loop. With no `SUPABASE_URL` configured this is a
+    # no-op, which is what keeps the test suite offline.
+    await ensure_jwks()
+
+
+async def _shutdown() -> None:
+    await security_events.drain()
+    await close_pool()
+
+
+async def _db(request: Request, call_next: Callable) -> Any:
+    """One transaction for the whole request, as the signed-in user."""
+    if request.url.path in ("/healthz", "/readyz", "/openapi.json", "/docs"):
+        return await call_next(request)
+    if request.url.path.startswith(_AUTH_PREFIX):
+        # The sign-in proxy opens NO request transaction: its throttle
+        # counters run in short transactions of their own, and the
+        # escalating delay must not hold a pooled connection (FR-021).
+        response = await call_next(request)
+        security_events.dispatch(request)
+        return response
+    user = None
+    try:
+        user = await optional_current_user(request)
+    except ProblemException:
+        # An unverifiable token is refused by the route's own
+        # `current_user` dependency, which produces the proper problem
+        # document. Swallowing it here and opening an unauthenticated
+        # transaction keeps that single refusal path.
+        user = None
+    if user is not None:
+        request.state.user_id = user.user_id
+    # A refusal or an error must leave NOTHING behind. Exception handlers
+    # turn a raised problem into a response INSIDE `call_next`, so the
+    # context manager below would otherwise see a clean exit and commit
+    # whatever the handler wrote before it refused. Any 4xx/5xx therefore
+    # rolls the transaction back explicitly.
+    response = None
+    saved = False
+    try:
+        async with request_connection(
+            user_id=user.user_id if user else None,
+            email=user.email if user else None,
+            aal=user.aal if user else "aal1",
+        ) as conn:
+            request.state.db = conn
+            response = await call_next(request)
+            if response.status_code >= 400:
+                raise _RollBack
+        saved = True
+    except _RollBack:
+        pass
+    except asyncpg.PostgresError as exc:
+        # Raised at COMMIT, by a deferred constraint trigger, after the
+        # handler had already chosen a 2xx: nothing was committed, so the
+        # answer is the mapped problem, never the success it replaced.
+        response = _db_problem(request, exc)
+    finally:
+        # Files follow their rows, so only once the rows are final.
+        await picture_files.settle(request, saved=saved)
+    # After the transaction has closed and the response is decided, never
+    # before: FR-049.
+    security_events.dispatch(request)
+    return response
+
+
+async def _rate_limit(request: Request, call_next: Callable) -> Any:
+    """Refuse an address that is over its quota."""
+    if request.url.path in ("/healthz", "/readyz"):
+        # Never throttle a probe: an orchestrator would read 429 as unready
+        # and restart a pod that was merely busy.
+        return await call_next(request)
+    # The client ADDRESS, never the Authorization header. The header is
+    # unverified at this point -- nothing has checked it against the
+    # issuer -- so keying on it hands out a fresh quota for every new
+    # token value, and the limiter stops limiting anything.
+    key = request.client.host if request.client else "anonymous"
+    if _rate_limited(key[:200]):
+        return _render(problem(request, "rate_limited", retry_after=60))
+    return await call_next(request)
+
+
+async def _log_context(request: Request, call_next: Callable) -> Any:
+    """One structured line per request, from named fields only."""
+    started = time.perf_counter()
+    response = await call_next(request)
+    log.info(
+        json.dumps(
+            {
+                "request_id": getattr(request.state, "request_id", None),
+                "tenant_id": request.headers.get("x-tenant-id"),
+                "user_id": str(getattr(request.state, "user_id", "") or "") or None,
+                "route": f"{request.method} {request.url.path}",
+                # Said explicitly, not left out by omission: these bodies
+                # carry a password or an address (spec 001 T056).
+                **(
+                    {"body": "excluded"}
+                    if request.url.path.startswith(_AUTH_PREFIX)
+                    else {}
+                ),
+                "status": response.status_code,
+                "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+            }
+        )
+    )
+    return response
+
+
+async def _request_id(request: Request, call_next: Callable) -> Any:
+    """Give every request an id, and say it in the answer."""
+    incoming = request.headers.get("x-request-id")
+    # An incoming id is echoed so a client can correlate, but it is never
+    # trusted as a log key beyond that: it is attacker-controlled, so it is
+    # length-capped and a fresh uuid is used when absent or implausible.
+    request_id = incoming if incoming and len(incoming) <= 200 else str(uuid.uuid4())
+    request.state.request_id = request_id
+    response = await call_next(request)
+    response.headers["X-Request-Id"] = request_id
+    return response
+
+
+async def _problem_handler(request: Request, exc: ProblemException) -> JSONResponse:
+    return _render(exc)
+
+
+async def _validation_handler(
+    request: Request, exc: RequestValidationError
+) -> JSONResponse:
+    # `validation_failed` with `errors[]` (http-api §4), naming the field
+    # and the rule and NEVER echoing the input: FastAPI's default body
+    # carries `input`, which on /auth/* would be the password.
+    errors = [
+        {
+            "field": ".".join(str(p) for p in err.get("loc", ())[1:]) or None,
+            "code": err.get("type"),
+        }
+        for err in exc.errors()
+    ]
+    return _render(problem(request, "validation_failed", errors=errors))
+
+
+async def _not_found_handler(request: Request, exc: RecordNotFound) -> JSONResponse:
+    # The one refusal path for an identifier (T044): one body whatever the
+    # cause. Whether it was a cross-tenant probe is decided after the
+    # response, by the database (FR-003a, FR-046a).
+    security_events.note_probe(
+        request,
+        acting_tenant=exc.tenant_id,
+        table=exc.table,
+        entity_id=exc.entity_id,
+        write=exc.write,
+    )
+    return _render(problem(request, "not_found"))
+
+
+async def _db_error_handler(
+    request: Request, exc: asyncpg.PostgresError
+) -> JSONResponse:
+    return _db_problem(request, exc)
+
+
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Cute Little Spy API",
         version="0.1.0",
         # RFC 9457 everywhere, so the default FastAPI error shape is replaced.
         openapi_url="/openapi.json",
-    )
-
-    from api.routers import (
-        analysis,
-        assignments,
-        audit,
-        auth,
-        companies,
-        health,
-        invitations,
-        market_data,
-        me,
-        members,
-        records,
-        regions,
-        reviews,
-        tenant,
     )
 
     app.include_router(health.router)
@@ -174,6 +345,17 @@ def create_app() -> FastAPI:
     # shadows nothing above it -- but order is the reason a literal
     # /{dimension} route was rejected, so the ordering stays deliberate.
     app.include_router(market_data.router)
+    # spec 015: the category read surface. A concrete path, like the
+    # dimensions above, so it shadows nothing.
+    app.include_router(categories.router)
+    # spec 015 US12: /product-prices and /products/{id}/price-history.
+    app.include_router(products.router)
+    # spec 015 US13: /branches, and /store-images/upload -- a literal POST path
+    # beside the dimension's own `/store-images`.
+    app.include_router(branches.router)
+    app.include_router(pictures.router)
+    # spec 015 US14: /market-summary and /price-changes.
+    app.include_router(market_summary.router)
     # spec 004 writes, and the nine other dimensions' reads: concrete paths
     # too, one per dimension. /prices and /locations writes are registered
     # here while their GETs stay in market_data above -- one handler per
@@ -183,31 +365,10 @@ def create_app() -> FastAPI:
 
     # The served document carries each operation's contract status, so it is
     # byte-for-byte what the snapshot test asserts on (spec 001 http-api §5).
-    from api.contract import openapi_document
-
     app.openapi = lambda: openapi_document(app)  # type: ignore[method-assign]
 
-    @app.on_event("startup")
-    async def _startup() -> None:
-        # A29: the API had no startup JWKS source, so a deployed instance held
-        # an empty key set and refused every caller. Failure here is logged,
-        # not fatal -- `/readyz` reports the empty key set as unavailable and
-        # the fetch is retried from there, so a transient fault at boot does
-        # not become a crash-loop. With no `SUPABASE_URL` configured this is a
-        # no-op, which is what keeps the test suite offline.
-        await ensure_jwks()
-
-    @app.on_event("shutdown")
-    async def _shutdown() -> None:
-        await security_events.drain()
-        await close_pool()
-
-    # --- the per-request transaction --------------------------------------
-    #
-    # REGISTERED FIRST, so it runs LAST. FastAPI runs the last-added
-    # middleware first, so the registration order below is the REVERSE of the
-    # execution order, and the numbering in the comments records the
-    # execution order:
+    # The registration order below is the REVERSE of the execution order:
+    # FastAPI runs the last-added middleware first. Requests pass through
     #
     #     request id -> log context -> rate limit -> transaction
     #
@@ -215,161 +376,17 @@ def create_app() -> FastAPI:
     # opens one: the rejection is answered from the limiter alone, with no
     # connection taken from the pool. The log context is outside the limiter
     # so that a throttled request is logged like any other, and the request
-    # id is outside both so that every response carries one.
-    @app.middleware("http")
-    async def _db(request: Request, call_next: Callable) -> Any:
-        if request.url.path in ("/healthz", "/readyz", "/openapi.json", "/docs"):
-            return await call_next(request)
-        if request.url.path.startswith(_AUTH_PREFIX):
-            # The sign-in proxy opens NO request transaction: its throttle
-            # counters run in short transactions of their own, and the
-            # escalating delay must not hold a pooled connection (FR-021).
-            response = await call_next(request)
-            security_events.dispatch(request)
-            return response
-        user = None
-        try:
-            user = await optional_current_user(request)
-        except ProblemException:
-            # An unverifiable token is refused by the route's own
-            # `current_user` dependency, which produces the proper problem
-            # document. Swallowing it here and opening an unauthenticated
-            # transaction keeps that single refusal path.
-            user = None
-        if user is not None:
-            request.state.user_id = user.user_id
-        # A refusal or an error must leave NOTHING behind. Exception handlers
-        # turn a raised problem into a response INSIDE `call_next`, so the
-        # context manager below would otherwise see a clean exit and commit
-        # whatever the handler wrote before it refused. Any 4xx/5xx therefore
-        # rolls the transaction back explicitly.
-        response = None
-        try:
-            async with request_connection(
-                user_id=user.user_id if user else None,
-                email=user.email if user else None,
-                aal=user.aal if user else "aal1",
-            ) as conn:
-                request.state.db = conn
-                response = await call_next(request)
-                if response.status_code >= 400:
-                    raise _RollBack
-        except _RollBack:
-            pass
-        except asyncpg.PostgresError as exc:
-            # Raised at COMMIT, by a deferred constraint trigger, after the
-            # handler had already chosen a 2xx: nothing was committed, so the
-            # answer is the mapped problem, never the success it replaced.
-            response = _db_problem(request, exc)
-        # After the transaction has closed and the response is decided, never
-        # before: FR-049.
-        security_events.dispatch(request)
-        return response
+    # id is outside both so that every response, log line and rejection
+    # carries one.
+    for layer in (_db, _rate_limit, _log_context, _request_id):
+        app.middleware("http")(layer)
 
-    # --- 3. rate limit -----------------------------------------------------
-    @app.middleware("http")
-    async def _rate_limit(request: Request, call_next: Callable) -> Any:
-        if request.url.path in ("/healthz", "/readyz"):
-            # Never throttle a probe: an orchestrator would read 429 as unready
-            # and restart a pod that was merely busy.
-            return await call_next(request)
-        # The client ADDRESS, never the Authorization header. The header is
-        # unverified at this point -- nothing has checked it against the
-        # issuer -- so keying on it hands out a fresh quota for every new
-        # token value, and the limiter stops limiting anything.
-        key = request.client.host if request.client else "anonymous"
-        if _rate_limited(key[:200]):
-            prob = problem(request, "rate_limited")
-            return JSONResponse(
-                prob.body(),
-                status_code=prob.status_code,
-                media_type="application/problem+json",
-                headers={"Retry-After": "60", **prob.headers_out()},
-            )
-        return await call_next(request)
+    app.on_event("startup")(_startup)
+    app.on_event("shutdown")(_shutdown)
 
-    # --- 2. structured log context ----------------------------------------
-    @app.middleware("http")
-    async def _log_context(request: Request, call_next: Callable) -> Any:
-        started = time.perf_counter()
-        response = await call_next(request)
-        log.info(
-            json.dumps(
-                {
-                    "request_id": getattr(request.state, "request_id", None),
-                    "tenant_id": request.headers.get("x-tenant-id"),
-                    "user_id": str(getattr(request.state, "user_id", "") or "") or None,
-                    "route": f"{request.method} {request.url.path}",
-                    # Said explicitly, not left out by omission: these bodies
-                    # carry a password or an address (spec 001 T056).
-                    **(
-                        {"body": "excluded"}
-                        if request.url.path.startswith(_AUTH_PREFIX)
-                        else {}
-                    ),
-                    "status": response.status_code,
-                    "duration_ms": round((time.perf_counter() - started) * 1000, 2),
-                }
-            )
-        )
-        return response
-
-    # --- 1. request id -----------------------------------------------------
-    #
-    # REGISTERED LAST, so it runs FIRST: every response carries an id, and
-    # every log line and every rejection is correlated with it.
-    @app.middleware("http")
-    async def _request_id(request: Request, call_next: Callable) -> Any:
-        incoming = request.headers.get("x-request-id")
-        # An incoming id is echoed so a client can correlate, but it is never
-        # trusted as a log key beyond that: it is attacker-controlled, so it is
-        # length-capped and a fresh uuid is used when absent or implausible.
-        request_id = (
-            incoming if incoming and len(incoming) <= 200 else str(uuid.uuid4())
-        )
-        request.state.request_id = request_id
-        response = await call_next(request)
-        response.headers["X-Request-Id"] = request_id
-        return response
-
-    @app.exception_handler(ProblemException)
-    async def _problem_handler(request: Request, exc: ProblemException) -> JSONResponse:
-        return _render(exc)
-
-    @app.exception_handler(RequestValidationError)
-    async def _validation_handler(
-        request: Request, exc: RequestValidationError
-    ) -> JSONResponse:
-        # `validation_failed` with `errors[]` (http-api §4), naming the field
-        # and the rule and NEVER echoing the input: FastAPI's default body
-        # carries `input`, which on /auth/* would be the password.
-        errors = [
-            {
-                "field": ".".join(str(p) for p in err.get("loc", ())[1:]) or None,
-                "code": err.get("type"),
-            }
-            for err in exc.errors()
-        ]
-        return _render(problem(request, "validation_failed", errors=errors))
-
-    @app.exception_handler(RecordNotFound)
-    async def _not_found_handler(request: Request, exc: RecordNotFound) -> JSONResponse:
-        # The one refusal path for an identifier (T044): one body whatever the
-        # cause. Whether it was a cross-tenant probe is decided after the
-        # response, by the database (FR-003a, FR-046a).
-        security_events.note_probe(
-            request,
-            acting_tenant=exc.tenant_id,
-            table=exc.table,
-            entity_id=exc.entity_id,
-            write=exc.write,
-        )
-        return _render(problem(request, "not_found"))
-
-    @app.exception_handler(asyncpg.PostgresError)
-    async def _db_error_handler(
-        request: Request, exc: asyncpg.PostgresError
-    ) -> JSONResponse:
-        return _db_problem(request, exc)
+    app.add_exception_handler(ProblemException, _problem_handler)
+    app.add_exception_handler(RequestValidationError, _validation_handler)
+    app.add_exception_handler(RecordNotFound, _not_found_handler)
+    app.add_exception_handler(asyncpg.PostgresError, _db_error_handler)
 
     return app

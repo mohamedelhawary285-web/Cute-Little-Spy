@@ -8,13 +8,19 @@ description = "HTTP API — authentication, tenancy, roles and scope"
 requires-python = ">=3.14"
 dependencies = [
   "fastapi",
-  "pydantic>=2",
+  "pydantic>=2.12",
   "sqlalchemy>=2",
   "asyncpg",
   "pyjwt[crypto]",
   # The sign-in proxy's server-to-server call to GoTrue (spec 001 T056).
   "httpx",
   "py-core",
+  # Checks and cleans pictures before they are stored (spec 015 T106). Chosen
+  # over pyvips (needs a system library on every host) and over an EXIF-only
+  # stripper (would keep XMP, comments and appended bytes).
+  "pillow==13.0.0",
+  # What Starlette parses multipart uploads with.
+  "python-multipart==0.0.37",
 ]
 
 [dependency-groups]

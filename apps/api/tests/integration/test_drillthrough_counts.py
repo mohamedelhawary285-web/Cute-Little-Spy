@@ -26,6 +26,7 @@ import os
 from typing import Any
 
 import pytest
+from _market_data_fixtures import client
 
 ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
@@ -87,6 +88,13 @@ async def seeded() -> dict[str, Any]:
                 "select id from public.regions where tenant_id = $1 and name_en = 'Level 3'",
                 tenant,
             ),
+            # spec 015: the seed's products are all 'widgets', so this is the
+            # category the category-filter tests name.
+            "category": await conn.fetchval(
+                "select id from public.product_categories"
+                " where tenant_id = $1 and match_key = 'widgets'",
+                tenant,
+            ),
         }
     finally:
         await conn.close()
@@ -94,16 +102,7 @@ async def seeded() -> dict[str, Any]:
 
 @pytest.fixture
 async def api(jwks):
-    from httpx import ASGITransport, AsyncClient
-
-    from api.deps.current_user import set_jwks
-    from api.main import create_app
-
-    set_jwks(jwks)
-    app = create_app()
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://testserver"
-    ) as ac:
+    async with client(jwks) as ac:
         yield ac
 
 
@@ -234,7 +233,6 @@ def test_figure_keys_map_to_real_spec_004_dimension_slugs():
         "features",
         "prices",
         "market-share",
-        "revenue",
         "reviews",
         "messaging",
         "headcount",
@@ -464,3 +462,41 @@ async def test_a_drillthrough_never_reveals_another_tenants_row(
         "two requests must not share a correlation id -- if they do, "
         "`instance` is not per-request and the comparison above proves less"
     )
+
+
+async def test_generic_lists_accept_the_r2_filters_and_add_total(
+    api, seeded, token_factory
+):
+    """spec 015 T018: the foundational filters on the generic lists.
+
+    `approved_only=true` adds `total` (the full count, beside the page);
+    `category_id` narrows through the product; `overall` keeps overall shares;
+    `latest` keeps each company's newest headcount. Each parameter is declared,
+    so each is a 200 rather than an ignored-parameter 422.
+    """
+    token = token_factory(user_id=seeded["user"])
+    headers = {"Authorization": f"Bearer {token}", "X-Tenant-Id": str(seeded["tenant"])}
+
+    products = await api.get(
+        "/products",
+        params={
+            "approved_only": "true",
+            "category_id": str(seeded["category"]),
+            "limit": 2,
+        },
+        headers=headers,
+    )
+    assert products.status_code == 200, products.text
+    body = products.json()
+    assert "total" in body, "approved_only=true adds the full matching count"
+    assert body["total"] >= len(body["items"])
+    assert len(body["items"]) <= 2
+
+    for path, params in (
+        ("/market-share", {"overall": "true"}),
+        ("/headcount", {"latest": "true"}),
+        ("/features", {"category_id": str(seeded["category"]), "name": "x"}),
+        ("/reviews", {"category_id": str(seeded["category"])}),
+    ):
+        r = await api.get(path, params=params, headers=headers)
+        assert r.status_code == 200, (path, r.text)

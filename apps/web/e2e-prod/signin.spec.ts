@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import {
-  expectDashboardTiles,
+  expectDashboard,
   jwtHeader,
   sessionCookies,
   type Membership,
@@ -36,8 +36,8 @@ test.skip(!API || !SUPABASE_URL || !PUBLISHABLE_KEY, 'run through `pnpm e2e:prod
 
 test('without a session the production build renders signed out (no bypass)', async ({ page }) => {
   await page.goto(DASHBOARD)
-  await expect(page.getByText('Sign in to see your dashboard.')).toBeVisible()
-  await expect(page.getByText('Competitors tracked', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Sign in to open this page.')).toBeVisible()
+  await expect(page.getByText('Average 100')).toHaveCount(0)
 })
 
 test('a forged token is refused by the API', async ({ request }) => {
@@ -97,10 +97,10 @@ test('real Supabase sign-in reaches the authenticated dashboard', async ({
   // The server component verifies the session and forwards the token; the API
   // answers the dashboard only for a caller it verified itself.
   await page.goto(DASHBOARD)
-  await expect(page.getByText('Sign in to see your dashboard.')).toHaveCount(0)
-  await expectDashboardTiles(page)
+  await expect(page.getByText('Sign in to open this page.')).toHaveCount(0)
+  await expectDashboard(page)
   // Not `getByRole('alert')`: Next's route announcer carries that role too.
-  await expect(page.getByText('The dashboard could not be loaded.')).toHaveCount(0)
+  await expect(page.getByText('The page did not load')).toHaveCount(0)
 
   // Recorded, not asserted: T090's sign-in-to-dashboard figure (< 3 s).
   const elapsed = Date.now() - started

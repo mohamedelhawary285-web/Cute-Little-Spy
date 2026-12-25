@@ -63,8 +63,8 @@ select lives_ok(
 select throws_ok(
   format($$insert into public.store_images (tenant_id, product_id, alt_text, method)
           values (%L, %L, 'No URL', 'manual')$$, :'acme', :'product_id'),
-  '23502'::char(5), NULL::text,
-  'url is required');
+  '23514'::char(5), NULL::text,
+  'a picture without an address or a stored file is refused (0064)');
 select throws_ok(
   format($$insert into public.store_images (tenant_id, product_id, url, method)
           values (%L, %L, 'https://cdn.example/ai.jpg', 'ai')$$, :'acme', :'product_id'),

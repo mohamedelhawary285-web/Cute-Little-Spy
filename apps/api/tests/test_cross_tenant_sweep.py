@@ -1,7 +1,7 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 78 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 93 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
@@ -39,6 +39,7 @@ users the security-event writer recorded (ON DELETE RESTRICT) are left in place.
 from __future__ import annotations
 
 import asyncio
+import io
 import os
 import random
 import sys
@@ -49,6 +50,7 @@ from typing import Any, Callable
 
 import asyncpg
 import pytest
+from PIL import Image
 
 from api.contract import is_implemented, iter_api_routes
 from api.main import create_app
@@ -69,7 +71,11 @@ ADMIN_DSN = os.environ.get(
 #: merge, `create_app()` has only 22 and this test fails by design.
 #: + 3 (spec 005): `GET /reviews`, `POST /reviews/bulk-approve` and
 #: `POST /reviews/{dimension}/{id}/transition`.
-EXPECTED_OPERATIONS = 81
+#: + 2 (spec 015 US12): the product price list and one product's history.
+#: + 2 (spec 015 US13): a company's branches and the picture upload.
+#: + 10 (spec 015 US2): campaigns and promotions, five operations each.
+#: + 2 (spec 015 US14): the dashboard and the price changes of a month.
+EXPECTED_OPERATIONS = 93
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -119,6 +125,10 @@ def _r(method: str, url: str, body: dict[str, Any] | None = None) -> Build:
 
 
 _AQ = "granularity=month&period_start=2026-12-01"
+#: A real picture, so the upload reaches the row it must refuse.
+_png = io.BytesIO()
+Image.new("RGB", (1, 1)).save(_png, "PNG")
+_PICTURE = _png.getvalue()
 _REGION = {"name_en": "Swept", "name_ar": "Swept", "country": "SA"}
 
 PROBES: dict[str, Probe] = {
@@ -188,6 +198,31 @@ PROBES: dict[str, Probe] = {
         ),
     ),
     "GET /locations/{location_id}": Probe(ids=(_r("GET", "/locations/{location}"),)),
+    # spec 015: a read of the tenant's in-use product categories.
+    "GET /product-categories": Probe(plain=_r("GET", "/product-categories")),
+    "GET /product-prices": Probe(
+        ids=(_r("GET", "/product-prices?company_id={company}"),)
+    ),
+    "GET /products/{id}/price-history": Probe(
+        ids=(_r("GET", "/products/{product}/price-history"),)
+    ),
+    "GET /branches": Probe(ids=(_r("GET", "/branches?company_id={company}"),)),
+    # Neither takes an id: each answers tenant A's own records only.
+    "GET /market-summary": Probe(plain=_r("GET", "/market-summary?month=2026-12-01")),
+    "GET /price-changes": Probe(plain=_r("GET", "/price-changes?month=2026-12-01")),
+    "POST /store-images/upload": Probe(
+        ids=tuple(
+            _r(
+                "POST",
+                "/store-images/upload",
+                {"file": _PICTURE, "alt_text": "x", key: hole},
+            )
+            for key, hole in (
+                ("location_id", "{location}"),
+                ("product_id", "{product}"),
+            )
+        )
+    ),
     # Region is probed on the dashboard: /analysis/comparison refuses an
     # empty competitor set (422) before it ever looks at the region, so a
     # region probe there would test the competitor gate instead.
@@ -351,6 +386,10 @@ def _headers(
 
 async def _send(api, req: Req, headers: dict[str, str]):
     method, url, body = req
+    if isinstance(body, dict) and "file" in body:  # the one multipart route
+        fields = {k: v for k, v in body.items() if k != "file"}
+        files = {"file": ("x.png", body["file"], "image/png")}
+        return await api.request(method, url, data=fields, files=files, headers=headers)
     return await api.request(method, url, json=body, headers=headers)
 
 
@@ -493,14 +532,22 @@ _TENANT_ROWS = (
     "select id::text from public.tenants where id = $1"
     + "".join(
         f" union all select id::text from public.{t} where tenant_id = $1"
-        for t in ("regions", "user_assignments", *md.TABLES.values())
+        for t in (
+            "regions",
+            "user_assignments",
+            "product_categories",
+            *md.TABLES.values(),
+        )
     )
     + " union all select user_id::text from public.memberships where tenant_id = $1"
 )
 
 
 def _row_keys(body: Any) -> set[str]:
-    rows = body["items"] if isinstance(body, dict) and "items" in body else [body]
+    if isinstance(body, dict) and "latest_changes" in body:  # the dashboard
+        rows = [*body["companies"], *body["latest_changes"]]
+    else:
+        rows = body["items"] if isinstance(body, dict) and "items" in body else [body]
     return {str(r.get("id") or r.get("user_id")) for r in rows if isinstance(r, dict)}
 
 

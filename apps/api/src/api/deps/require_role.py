@@ -24,7 +24,16 @@ from api.problems import problem
 from api.security.security_events import note_refusal
 from py_core.domain.roles import MemberRole
 
-__all__ = ["ROLES", "require_role"]
+__all__ = [
+    "ANALYSIS_READERS",
+    "READERS",
+    "ROLES",
+    "WRITERS",
+    "AnalysisReader",
+    "Member",
+    "Writer",
+    "require_role",
+]
 
 #: The five membership roles, as wire values -- the database enum values
 #: verbatim (contract §1 "Enums").
@@ -33,8 +42,11 @@ __all__ = ["ROLES", "require_role"]
 ROLES = tuple(role.value for role in MemberRole)
 
 
-def require_role(*roles: str) -> Callable:
-    """Build a dependency admitting exactly `roles` and nothing else."""
+def require_role(*roles: str, refusal: str = "forbidden") -> Callable:
+    """Build a dependency admitting exactly `roles` and nothing else.
+
+    `refusal` is the problem a refused member gets: the analysis reads of spec
+    015 answer `role_not_permitted`, as `/analysis/*` does."""
     if not roles:
         raise ValueError(
             "require_role needs at least one role: an empty gate admits nobody"
@@ -56,7 +68,25 @@ def require_role(*roles: str) -> Callable:
         )
         if not ok:
             note_refusal(request, "role_refused", target_tenant=tenant.tenant_id)
-            raise problem(request, "forbidden")
+            raise problem(request, refusal)
         return tenant
 
     return _gate
+
+
+# ---------------------------------------------------------------------------
+# The gates the market-data routes share (specs 004 and 015)
+# ---------------------------------------------------------------------------
+
+#: Who may read market data, and what only editors see or change.
+READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
+WRITERS = ("owner", "admin", "analyst")
+#: The dashboard, campaigns and promotions: no Field Supervisor (015 D66).
+ANALYSIS_READERS = ("owner", "admin", "analyst", "viewer")
+
+Member = Annotated[TenantContext, Depends(require_role(*READERS))]
+Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
+AnalysisReader = Annotated[
+    TenantContext,
+    Depends(require_role(*ANALYSIS_READERS, refusal="role_not_permitted")),
+]

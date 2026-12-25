@@ -170,7 +170,9 @@ class ReviewRepository:
         """
         if not 1 <= limit <= 1000:
             raise ValueError("limit must be 1..1000")
-        clauses = ["q.tenant_id = $1"]
+        # The view still unions the parked `revenue` table (D68, A35). A row
+        # nobody can open must not sit in the queue.
+        clauses = ["q.tenant_id = $1", "q.entity_type::text <> 'revenue'"]
         args: list[Any] = [self.tenant_id]
         if state is not None:
             args.append(state)
