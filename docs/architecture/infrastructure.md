@@ -124,10 +124,22 @@ CDN** in front, as ADR 0016 chose. Bunny already runs our containers and CDN, so
 supplier. **Supabase Storage** is the alternative, and only after the organisation is on Pro (action
 **A3**): the Free plan refuses files over 50 MB, Pro allows up to 500 GB, and the file is 1.3 GB.
 
-**Nothing is uploaded and no zone exists yet.** The upload waits for the product owner to give the
-storage zone's name and region and the public hostname, and to approve it. The storage zone's
-password is a secret: it is entered on the computer that uploads, never written in a document or
-a chat, and the app never needs it.
+| | |
+|---|---|
+| Storage zone | `lccs-maps`, region Frankfurt (DE) |
+| Public address | `https://maps.littlecutespy.app/branches.pmtiles`: our own hostname, a CNAME to the Bunny pull zone, with TLS |
+| Upload | Approved by the product owner **on one condition**: they first confirm the zone name, the public address, and that the range and CORS checks below pass |
+
+**Nothing is uploaded yet**, and on 25 Dec 2026 the hostname did not exist in DNS.
+
+**The storage password and any Bunny API key are never committed**, written in a document or pasted in
+a chat. The upload reads the password from the environment variable `BUNNY_STORAGE_PASSWORD`, set only
+in the terminal that uploads. The app never needs it.
+
+**One name, one content.** `branches.pmtiles` is uploaded once and never overwritten, because it is
+cached for a year: after an overwrite the CDN and browsers would mix pieces of the old and the new
+file. The first file's name has no date, unlike ADR 0016's rule; each later file gets one
+(`branches-20270324.pmtiles`), and the switch is the value of `NEXT_PUBLIC_MAP_TILES_URL`.
 
 The browser reads small pieces of the file with `Range` requests, from another address than the
 page's. The settings below make that work. They come from the documentation of Bunny and Protomaps,
@@ -135,28 +147,34 @@ read on 25 Dec 2026, and **none has been tried yet**.
 
 | Where | Setting | Why |
 |---|---|---|
-| Storage zone | Main region Frankfurt; no other region needed | ADR 0016. Uploads over HTTP may be up to 130 GB |
-| Pull zone, origin | The storage zone, on our own hostname, HTTPS only | |
+| Storage zone | `lccs-maps`, main region Frankfurt (DE); no other region needed | ADR 0016. Uploads over HTTP may be up to 130 GB |
+| Pull zone, origin | The storage zone, on `maps.littlecutespy.app` with TLS, HTTPS only | |
 | Pull zone, caching | **Optimize for large object delivery** (also called "for video"): on | Without it, a range of a file that is not cached yet makes the CDN fetch all 1.3 GB first |
-| Pull zone, edge rule for `*.pmtiles` | **Override Cache Time**: one year | Smart Cache does not know this extension and would send every request to the storage zone. A year is safe because a dated file never changes |
+| Pull zone, edge rule for `*.pmtiles` | **Override Cache Time** and **Override Browser Cache Time**: one year (31536000 seconds) | Smart Cache does not know this extension and would send every request to the storage zone. A year is safe because a file is never overwritten |
 | Pull zone, caching | Ignore the query string | One cached copy of each piece |
 | Pull zone, compression | None for `.pmtiles`; upload as `application/octet-stream` | The pieces are already compressed, and compressing again breaks byte positions |
+| Every answer to a `Range` request | **`206 Partial Content`**, never `200` with the whole file | The map library refuses a `200` that is longer than the piece it asked for |
 | Pull zone, logs | Keep IP addresses anonymised (Bunny's default) | A request shows roughly which area someone looks at |
 
 **CORS**, on every answer for `*.pmtiles`:
 
 | Header | Value |
 |---|---|
-| `Access-Control-Allow-Origin` | The asking app's own address: `https://littlecutespy.app`, `https://staging.littlecutespy.app` or `https://dev.littlecutespy.app`. Never `*` (ADR 0016) |
+| `Access-Control-Allow-Origin` | The asking app's own address, one of `http://localhost:3000`, `https://dev.littlecutespy.app`, `https://staging.littlecutespy.app` and `https://littlecutespy.app`. Never `*` (ADR 0016) |
 | `Vary` | `Origin`, so a browser does not reuse one environment's answer in another |
 | `Access-Control-Allow-Methods` | `GET, HEAD, OPTIONS` |
 | `Access-Control-Allow-Headers` | `Range` |
-| `Access-Control-Expose-Headers` | `Accept-Ranges, Content-Length, Content-Range, ETag` |
+| `Access-Control-Expose-Headers` | `Content-Range, Accept-Ranges, Content-Length, ETag` |
 
 The header holds one address, so use one edge rule (**Set Response Header**) per app address, matched
 on the request's `Origin`. Bunny's own CORS switch works by file extension; its documentation does
 not say that it can be limited to our addresses. This is a browser rule, not a lock: the file is public
 street data and anyone with its address can download it.
+
+**The app's own policy (`connect-src`).** A page may only fetch from the app itself and from the host of
+`NEXT_PUBLIC_MAP_TILES_URL`; `proxy.ts` adds that host when the server runs. Setting the variable to the
+public address therefore adds `https://maps.littlecutespy.app` to `connect-src`, in that environment
+only. It is not written into the code, so an environment without a map allows no extra host.
 
 **If Supabase Storage is used instead:** a public bucket, with the project's file size limit raised
 above 1.3 GB. It answers range requests. Supabase has said that a bucket's CORS cannot be changed and
@@ -166,18 +184,33 @@ allows every address, so ADR 0016's "only our own web addresses" would need a de
 newest free build, checks it, and writes its size and SHA-256 beside it. The upload is a manual step
 that needs the product owner's approval each time:
 
-1. Apply the settings above and check them with a small `.pmtiles` file first.
-2. Upload the file under its own dated name. Never overwrite the one in use. Send its SHA-256 in the
-   `Checksum` header, so that Bunny refuses a damaged upload.
-3. Download it from the public address and compare its SHA-256 with the written one.
-4. Check the public address, for each app address as `Origin`:
-   - `Range: bytes=0-99` answers `206`, with 100 bytes, `Content-Range` and the CORS headers above;
-   - a range near the end of the file, asked for the first time, answers `206` within a second or two;
-   - the same range asked again comes from the cache (`CDN-Cache: HIT`);
-   - an `OPTIONS` request that asks for `Range` is allowed;
+1. Apply the settings above. Upload a small file as `range-test.pmtiles`, never as `branches.pmtiles`:
+   the test copy would stay cached under the real name. `apps/web/e2e/fixtures/riyadh.pmtiles` will do.
+2. Check it with each of the four app addresses as `Origin`:
+
+   ```bash
+   curl -s -o /dev/null -D - -H "Origin: https://littlecutespy.app" -H "Range: bytes=0-99" \
+     https://maps.littlecutespy.app/range-test.pmtiles
+   ```
+
+   - it answers `206` with `Content-Length: 100`, `Content-Range` and the CORS headers above;
+   - asked again, it comes from the cache (`CDN-Cache: HIT`);
+   - `-X OPTIONS` with `Access-Control-Request-Method: GET` and `Access-Control-Request-Headers: range`
+     is allowed;
    - another website's `Origin` gets no `Access-Control-Allow-Origin`.
-5. Set `NEXT_PUBLIC_MAP_TILES_URL` and restart `web`. The page's security policy then allows that
-   address by itself. To go back, set the old value.
+3. The product owner confirms the zone name, the public address and these results.
+4. Upload the real file. The password goes to `curl` through its input, so that it is not in the list of
+   running programs, and Bunny refuses a damaged upload by its checksum (in capitals). The zone's page
+   shows the address to upload to:
+
+   ```bash
+   printf 'AccessKey: %s\n' "$BUNNY_STORAGE_PASSWORD" | curl --fail-with-body -H @- \
+     -H "Checksum: $SHA256" -H "Content-Type: application/octet-stream" \
+     -T gulf-20261224.pmtiles https://storage.bunnycdn.com/lccs-maps/branches.pmtiles
+   ```
+5. Download it from the public address and compare its SHA-256 with the written one. Repeat step 2 on
+   it, and ask once for a range near its end: that must answer `206` within a second or two.
+6. Set `NEXT_PUBLIC_MAP_TILES_URL` and restart `web`. To go back, set the old value.
 
 ## 5. Deployment topology
 
