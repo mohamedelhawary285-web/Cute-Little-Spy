@@ -73,7 +73,7 @@ Each scenario is covered by a test that ran in those gates:
 | V5, V6 | Pass | `test_campaign_records.py` |
 | V21–V24 | Pass | `520_price_steps.sql`, `test_product_prices.py` |
 | V25, V27–V29 | Pass | `test_branches_pictures.py`, `535_picture_storage.sql`, `branches.spec.ts` |
-| V26 | Pass, with a small test map | `branches.spec.ts`. The real map file is checked on this computer but not uploaded (T051) |
+| V26 | Pass | `branches.spec.ts` with a small test map. The real map file was opened from its public address in both languages on 25 December 2026 (T051) |
 | V30 | Pass | `campaigns.spec.ts`, `dashboard-market.spec.ts`, `test_role_matrix.py` |
 | V31 | Pass | `test_market_summary.py`, `dashboard-market.spec.ts`, `live-dashboard.spec.ts` |
 | V32 | Pass | `540_market_summary.sql`, `test_market_summary.py` |

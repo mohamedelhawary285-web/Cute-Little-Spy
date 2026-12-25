@@ -112,7 +112,7 @@ image still serves staging and production):
 | Variable | Value | Without it |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | the Supabase project's address | nobody can sign in, and the browser refuses pictures |
-| `NEXT_PUBLIC_MAP_TILES_URL` | the full address of the street map file (ADR 0016; no file is uploaded yet) | branches are shown in their places without streets |
+| `NEXT_PUBLIC_MAP_TILES_URL` | the full address of the street map file (ADR 0016): `https://maps.littlecutespy.app/branches.pmtiles` | branches are shown in their places without streets |
 
 `src/lib/public-addresses.ts` reads them and, through `proxy.ts`, allows the browser to load data and pictures only from the app itself and
 these two addresses.
@@ -128,12 +128,14 @@ supplier. **Supabase Storage** is the alternative, and only after the organisati
 |---|---|
 | Storage zone | `lccs-maps`, region Frankfurt (DE) |
 | Public address | `https://maps.littlecutespy.app/branches.pmtiles`: our own hostname, a CNAME to the Bunny pull zone, with TLS |
-| Upload | Approved by the product owner **on one condition**: they first confirm the zone name, the public address, and that the range and CORS checks below pass |
+| Upload | Approved and done, 25 Dec 2026, after the product owner confirmed the zone name, the public address and the range and CORS checks |
 
 **State on 25 Dec 2026:** the storage zone, the pull zone (also named `lccs-maps`), the DNS record (in
 Cloudflare, "DNS only", so Cloudflare does not proxy it) and the certificate exist, with the settings
-below. Only the small `range-test.pmtiles` is uploaded, and it passed the checks of step 2 for all four
-app addresses, also in Chromium. **The real map is not uploaded.**
+below. The small `range-test.pmtiles` passed the checks of step 2 for all four app addresses, the product
+owner confirmed them, and **the real map is uploaded** as `branches.pmtiles` (1,348,245,508 bytes; a
+full download has the SHA-256 of ADR 0016). A first request deep in it answers `206` in about 1.3
+seconds and a repeated one in 0.2. No deployed environment has `NEXT_PUBLIC_MAP_TILES_URL` yet.
 
 **The storage password and any Bunny API key are never committed**, written in a document or pasted in
 a chat. The upload reads the password from the environment variable `BUNNY_STORAGE_PASSWORD`, set only
@@ -202,7 +204,8 @@ that needs the product owner's approval each time:
    - asked again, it comes from the cache (`CDN-Cache: HIT`);
    - `-X OPTIONS` with `Access-Control-Request-Method: GET` and `Access-Control-Request-Headers: range`
      is allowed;
-   - another website's `Origin` gets no `Access-Control-Allow-Origin`.
+   - another website's `Origin` gets no `Access-Control-Allow-Origin`, or one of our addresses that the
+     CDN kept from an earlier answer. A browser refuses both.
 3. The product owner confirms the zone name, the public address and these results.
 4. Upload the real file. The password goes to `curl` through its input, so that it is not in the list of
    running programs, and Bunny refuses a damaged upload by its checksum (in capitals). The zone's page
