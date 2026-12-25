@@ -1,7 +1,9 @@
 # Infrastructure, Environments and Operations
 
-**Version:** 1.1 · **Date:** 2026-12-02 · Decisions: D1 (revised), D29, **D30 (region selected)**,
+**Version:** 1.2 · **Date:** 2026-12-25 · Decisions: D1 (revised), D29, **D30 (region selected)**,
 **D41**, **D46**. ADR 0007.
+
+**v1.2 (25 Dec)** records where the street map file is hosted and the settings it needs (§4, ADR 0016).
 
 **v1.1 (2 Dec)** records the Data-API-off position per environment (**D41**), separates the selected
 hosting region from the still-open residency approval (§9), and widens §4's secret list to one key
@@ -115,15 +117,67 @@ image still serves staging and production):
 `src/lib/public-addresses.ts` reads them and, through `proxy.ts`, allows the browser to load data and pictures only from the app itself and
 these two addresses.
 
-**The street map file.** `node scripts/build_map_tiles.mjs` cuts the area of ADR 0016 from the newest
-free build, checks it, and writes its size and SHA-256 beside it. The upload is a manual step that
-needs the product owner's approval:
+### The street map file
 
-1. Upload the file under its own dated name. Never overwrite the one in use.
-2. Download it from the public address and compare its SHA-256 with the written one.
-3. Check that a request with `Range: bytes=0-99` answers `206` and carries
-   `Access-Control-Allow-Origin` for the app's address.
-4. Set `NEXT_PUBLIC_MAP_TILES_URL` and restart `web`. To go back, set the old value.
+**Decision (product owner, 25 Dec 2026):** one static file behind a CDN, on **Bunny Storage with Bunny
+CDN** in front, as ADR 0016 chose. Bunny already runs our containers and CDN, so this adds no
+supplier. **Supabase Storage** is the alternative, and only after the organisation is on Pro (action
+**A3**): the Free plan refuses files over 50 MB, Pro allows up to 500 GB, and the file is 1.3 GB.
+
+**Nothing is uploaded and no zone exists yet.** The upload waits for the product owner to give the
+storage zone's name and region and the public hostname, and to approve it. The storage zone's
+password is a secret: it is entered on the computer that uploads, never written in a document or
+a chat, and the app never needs it.
+
+The browser reads small pieces of the file with `Range` requests, from another address than the
+page's. The settings below make that work. They come from the documentation of Bunny and Protomaps,
+read on 25 Dec 2026, and **none has been tried yet**.
+
+| Where | Setting | Why |
+|---|---|---|
+| Storage zone | Main region Frankfurt; no other region needed | ADR 0016. Uploads over HTTP may be up to 130 GB |
+| Pull zone, origin | The storage zone, on our own hostname, HTTPS only | |
+| Pull zone, caching | **Optimize for large object delivery** (also called "for video"): on | Without it, a range of a file that is not cached yet makes the CDN fetch all 1.3 GB first |
+| Pull zone, edge rule for `*.pmtiles` | **Override Cache Time**: one year | Smart Cache does not know this extension and would send every request to the storage zone. A year is safe because a dated file never changes |
+| Pull zone, caching | Ignore the query string | One cached copy of each piece |
+| Pull zone, compression | None for `.pmtiles`; upload as `application/octet-stream` | The pieces are already compressed, and compressing again breaks byte positions |
+| Pull zone, logs | Keep IP addresses anonymised (Bunny's default) | A request shows roughly which area someone looks at |
+
+**CORS**, on every answer for `*.pmtiles`:
+
+| Header | Value |
+|---|---|
+| `Access-Control-Allow-Origin` | The asking app's own address: `https://littlecutespy.app`, `https://staging.littlecutespy.app` or `https://dev.littlecutespy.app`. Never `*` (ADR 0016) |
+| `Vary` | `Origin`, so a browser does not reuse one environment's answer in another |
+| `Access-Control-Allow-Methods` | `GET, HEAD, OPTIONS` |
+| `Access-Control-Allow-Headers` | `Range` |
+| `Access-Control-Expose-Headers` | `Accept-Ranges, Content-Length, Content-Range, ETag` |
+
+The header holds one address, so use one edge rule (**Set Response Header**) per app address, matched
+on the request's `Origin`. Bunny's own CORS switch works by file extension; its documentation does
+not say that it can be limited to our addresses. This is a browser rule, not a lock: the file is public
+street data and anyone with its address can download it.
+
+**If Supabase Storage is used instead:** a public bucket, with the project's file size limit raised
+above 1.3 GB. It answers range requests. Supabase has said that a bucket's CORS cannot be changed and
+allows every address, so ADR 0016's "only our own web addresses" would need a decision first.
+
+**Making and uploading a file.** `node scripts/build_map_tiles.mjs` cuts the area of ADR 0016 from the
+newest free build, checks it, and writes its size and SHA-256 beside it. The upload is a manual step
+that needs the product owner's approval each time:
+
+1. Apply the settings above and check them with a small `.pmtiles` file first.
+2. Upload the file under its own dated name. Never overwrite the one in use. Send its SHA-256 in the
+   `Checksum` header, so that Bunny refuses a damaged upload.
+3. Download it from the public address and compare its SHA-256 with the written one.
+4. Check the public address, for each app address as `Origin`:
+   - `Range: bytes=0-99` answers `206`, with 100 bytes, `Content-Range` and the CORS headers above;
+   - a range near the end of the file, asked for the first time, answers `206` within a second or two;
+   - the same range asked again comes from the cache (`CDN-Cache: HIT`);
+   - an `OPTIONS` request that asks for `Range` is allowed;
+   - another website's `Origin` gets no `Access-Control-Allow-Origin`.
+5. Set `NEXT_PUBLIC_MAP_TILES_URL` and restart `web`. The page's security policy then allows that
+   address by itself. To go back, set the old value.
 
 ## 5. Deployment topology
 
