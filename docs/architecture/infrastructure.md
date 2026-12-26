@@ -1,7 +1,10 @@
 # Infrastructure, Environments and Operations
 
-**Version:** 1.2 · **Date:** 2026-12-25 · Decisions: D1 (revised), D29, **D30 (region selected)**,
+**Version:** 1.3 · **Date:** 2026-12-26 · Decisions: D1 (revised), D29, **D30 (region selected)**,
 **D41**, **D46**. ADR 0007.
+
+**v1.3 (26 Dec)** records the sign-in, invitation and email setting names of spec `002`
+(`contracts/http-api.md` "Headers and settings"): names only, with no values.
 
 **v1.2 (25 Dec)** records where the street map file is hosted and the settings it needs (§4, ADR 0016).
 
@@ -82,7 +85,8 @@ feature branch ──PR──► main ──► dev (automatic)
 
 GitHub Actions **environment-scoped** secrets (`development`, `staging`, `production`), injected
 into Bunny Magic Containers at deploy: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `API_DB_URL`
-(the `api_user` DSN), `RESEND_API_KEY_*`, `JWT_JWKS_URL`, and **one key per selected AI provider —
+(the `api_user` DSN), `RESEND_API_KEY_*`, `JWT_JWKS_URL`, `WEB_PROXY_SECRET` (the web and api
+containers must receive the same value), and **one key per selected AI provider —
 `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`** (D26, D46), plus the AWS credentials for
 the Bedrock switch if D30's residency position tightens.
 
@@ -116,6 +120,24 @@ image still serves staging and production):
 
 `src/lib/public-addresses.ts` reads them and, through `proxy.ts`, allows the browser to load data and pictures only from the app itself and
 these two addresses.
+
+**Settings for sign-in, invitations and email** (spec `002`; names only — the product owner enters
+every secret value):
+
+| Name | Read by | Purpose |
+|---|---|---|
+| `X-Client-Address` | API | Visitor's address forwarded by the web server; used only when `X-Web-Proxy-Secret` matches and the value is a valid IP address. Never logged |
+| `X-Web-Proxy-Secret` | API | Carries the shared secret with `X-Client-Address`. Never logged |
+| `WEB_PROXY_SECRET` | web and API | Shared secret; without it the API ignores `X-Client-Address` and uses the connecting address |
+| `CLIENT_ADDRESS_HEADER` | web | The header the edge overwrites with the visitor's address; unset means no address is sent |
+| `RESEND_API_KEY` | API | Sends invitation and ownership emails; without it every send is marked `failed` |
+| `MAIL_FROM` | API | Sender of those emails |
+| `WEB_BASE_URL` | API | Base address of the links in invitation emails |
+| `MAIL_API_URL` | API | Email service endpoint; defaults to Resend, tests point it at a stand-in |
+
+GitHub holds the Resend key as `RESEND_API_KEY_DEV` and `RESEND_API_KEY_PROD`, and the deployment
+passes the right one to the api container as `RESEND_API_KEY` (`invitations.md`, the table of
+secret places).
 
 ### The street map file
 

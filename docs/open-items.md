@@ -1,8 +1,8 @@
 # Decisions, Conflicts and Actions — Authoritative Tracker
 
-**Version:** 1.21 · **Date:** 2026-12-24 · This file is the single registry for decision IDs,
+**Version:** 1.22 · **Date:** 2026-12-26 · This file is the single registry for decision IDs,
 conflicts and open actions. Where any other document disagrees with it, this file wins.
-Decisions **D1–D71** · conflicts **C1–C21** · actions **A1–A37**.
+Decisions **D1–D76** · conflicts **C1–C21** · actions **A1–A37**.
 **§6.1** is the normative approval-tier table · **§6.2** the verified Git baseline ·
 **§7.1** the product owner's approvals of record.
 
@@ -79,7 +79,7 @@ instruction of 2 December 2026, which is the evidence of record for D25, D26, D3
 | D12 | **Hybrid delivery**: foundation first, then end-to-end feature slices | Accepted | ADR 0001 |
 | D13 | **Reserved** — ID used by the lost plan v3; content unknown | Reserved | see C2 |
 | D14 | Every AI-extracted record starts `pending_review`; auto-approve is per-tenant opt-in | Accepted, superseded in part by D27 | ADR 0001 |
-| D15 | Scope trim: positioning map, gap list, monthly usage page, history viewer, ownership transfer deferred | Accepted, folded into R2 | ADR 0001 |
+| D15 | Scope trim: positioning map, gap list, monthly usage page, history viewer, ownership transfer deferred | Accepted, folded into R2; ownership transfer restored by D72 | ADR 0001 |
 | D16 | **Reserved** — ID used by the lost plan v3; content unknown | Reserved | see C2 |
 | D17 | Production readiness and platform admin before the pilot | Accepted, dates restated by C5 | ADR 0001 |
 | D18 | The API connects as least-privilege `api_user`, which may only assume `authenticated` | Accepted | ADR 0001 |
@@ -132,10 +132,15 @@ instruction of 2 December 2026, which is the evidence of record for D25, D26, D3
 | **D65** | **Existing revenue is estimated.** `revenue` gains a `basis` of reported, estimated or observed; rows that exist today, and requests that omit it, become `estimated` | **Superseded** by D68, 24 Dec 2026 | Product owner, 22 Dec 2026 · spec 015 research |
 | **D66** | **Field Supervisors cannot read sales estimates, campaigns or promotions** until their assigned areas can be enforced. Their existing access to revenue records through the API does not change | **Accepted**; the sales-estimates part is superseded by D68 | Product owner, 22 Dec 2026 · spec 015 clarification · FR-003 |
 | **D67** | **Category-filtered revenue counts only that category's product rows.** Company-level totals are not used when a product category is chosen, because they belong to no category; with no matching figures, no value is shown | **Superseded** by D68, 24 Dec 2026 | Product owner, 23 Dec 2026 · spec 015 clarification |
-| **D68** | **R2 tracks competitors' products and prices, branches with locations and pictures, and marketing campaigns, plus a dashboard of them. No sales or revenue page, form, import or figure.** The other stories of spec 015 are parked. Supersedes D65, D67 and the sales-estimates part of D66. ADR **0018** | **Accepted** | Product owner, 24 Dec 2026 |
+| **D68** | **R2 tracks competitors' products and prices, branches with locations and pictures, and marketing campaigns, plus a dashboard of them. No sales or revenue page, form, import or figure.** The other stories of spec 015 are parked. Supersedes D65, D67 and the sales-estimates part of D66. ADR **0018** | **Accepted**; ownership transfer is reversed in part by D72, 26 Dec 2026 | Product owner, 24 Dec 2026 |
 | **D69** | **Palette and logo.** Screens use only FCF9F5, 5C505D, D8CBCB and 2B2B2B, dark by default (D47). The logo is still in the app; its eyes follow the mouse only on the sign-in page, and stop for reduced motion, a hidden tab and off screen. ADR **0018** | **Accepted**. The finished design was approved the same day, in Open Sans, on condition that it stays easy to change: colours, fonts and sizes live in one file (spec 015 FR-076) | Product owner, 24 Dec 2026 |
 | **D70** | **Pictures of branches and products are stored in a private bucket, `market-images`.** Uploaded through our API, at most 10 MB, JPEG, PNG or WebP, checked by their first bytes; tenant-scoped paths, RLS on `storage.objects`, short-lived signed addresses; EXIF and GPS removed. Field-operation photos are a separate rule: they go in `field-photos` and **keep** their GPS, because nearest-store matching (P2.5) reads it. ADR **0018** | **Accepted** | Product owner, 24 Dec 2026 · spec 015 research R17 |
 | **D71** | **Editors may see a work list on the dashboard.** It counts records that wait for them, is kept apart from the market figures, and is absent from the answer for every other role. Constitution 2.1.0, Principle V. ADR **0019** | **Accepted** | Product owner, 24 Dec 2026 · closes C21 |
+| **D72** | **Ownership transfer returns to the product in spec `002`.** An Owner chooses another member; that member becomes Owner and the previous Owner becomes Company Admin, in one action, and the tenant always has an Owner. It is offered only to Owners and confirmed naming the new Owner. Both people receive an email in their own language; no role change or removal sends one, and a failed email leaves the transfer in place and records the failure for the operator. Reverses part of D15 and D68 | **Accepted** | Product owner clarification, 26 Dec 2026 · spec 002 US7 (FR-034, FR-049) |
+| **D73** | **An invitation link carries its secret in the URL fragment**, `{WEB_BASE_URL}/{locale}/invite/accept#token=…`. The page reads the fragment, stores it in a protected cookie (`invite`: httpOnly, Secure, SameSite=Lax, 24 hours) and removes it from the address bar. A fragment is never sent to a server, so the secret cannot appear in an access log or referrer; `docs/architecture/invitations.md` §2 still shows `?token=`; T061 of spec 002 corrects it. Rejected: a query string (logged at every edge) and putting the token in the password email's return address | **Proposed** | spec 002 research R4 · **awaiting PO answer** |
+| **D74** | **Sign-in lasts until 7 days without use and never longer than 30 days**, using Supabase's `[auth.sessions]` settings (`inactivity_timeout = "168h"`, `timebox = "720h"`). They are checked at the next token refresh, so a limit takes effect up to one hour late. Hosted projects need the Pro plan (A23) to enforce them; the local stack does | **Accepted** | Product owner clarification (FR-045), 26 Dec 2026 · spec 002 research R10 |
+| **D75** | **Changing or resetting a password signs out every other session** (`scope: 'others'`), because a reset often follows a stolen password. The spec did not state this; chosen as the safe default | **Proposed** | spec 002 research R11 · **awaiting PO answer** |
+| **D76** | **A nightly `pg_cron` job, `app.erase_stale_invitations()`, erases the address of an invitation that was never accepted 90 days after it expired, was revoked or was replaced**, setting `email_erased_at` and replacing the address with `erased+<invitation id>@erased.invalid`; the history entry stays. It also erases the sign-in account when all five hold — created by an invitation, no membership, never accepted an invitation, no live invitation, and not a platform operator — deleting an account with no history and passing one that ever signed in to `app.erase_person`. Scheduled only where `pg_cron` exists | **Accepted** | Product owner clarification (FR-047), 26 Dec 2026 · spec 002 research R14 |
 
 ## 2. Decision-ID crosswalk
 
@@ -427,6 +432,7 @@ costed on.
 
 | Version | Date | Note |
 |---|---|---|
+| **1.22** | **26 Dec** | **D72, D74 and D76 accepted; D73 and D75 proposed**: ownership transfer restored in spec 002 (D15 and D68 reversed in part), invitation secret in the URL fragment (R4), 30-day/7-day Supabase session limits (R10), other sessions signed out after a password change (R11), and 90-day erasure of unused invitation addresses (R14) |
 | **1.21** | **24 Dec** | **D71 accepted, C21 closed**: a work list for editors on the dashboard. ADR 0019, constitution 2.1.0 |
 | **1.20** | **24 Dec** | **C21 added**: the approved dashboard counts records awaiting review for editors, which Principle V does not allow as written |
 | **1.19** | **24 Dec** | **ADR 0016 accepted**: the street map is one file on our own storage in Frankfurt (D64). Nothing is uploaded yet |

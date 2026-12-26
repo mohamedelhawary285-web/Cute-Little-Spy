@@ -42,8 +42,8 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 **Roles**: Claude Code T001–T003
 
 - [X] T001 Run `/speckit-analyze` for this folder and fix every CRITICAL finding in `specs/002-invitations-and-members/`
-- [ ] T002 [P] Add the ownership-transfer decision (reverses part of D15 and D68) and the choices of R4, R10, R11 and R14 as new entries in `docs/open-items.md`
-- [ ] T003 [P] Add the settings of HTTP "Headers and settings" (names only, no values) to `docs/architecture/infrastructure.md`
+- [X] T002 [P] Add the ownership-transfer decision (reverses part of D15 and D68) and the choices of R4, R10, R11 and R14 as new entries in `docs/open-items.md`
+- [X] T003 [P] Add the settings of HTTP "Headers and settings" (names only, no values) to `docs/architecture/infrastructure.md`
 
 ---
 
