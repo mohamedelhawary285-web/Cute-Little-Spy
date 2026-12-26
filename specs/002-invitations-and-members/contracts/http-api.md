@@ -1,0 +1,54 @@
+# HTTP API
+
+Paths, methods and existing fields stay as frozen by spec `001`. Everything below is an **optional addition** or fills in a route that answers 501. Regenerate `contracts/openapi.foundation.json` and `packages/api-client`, and add a `CHANGELOG.md` entry, in the change that builds a route.
+
+## Invitations (Owner, Admin)
+
+| Route | Behaviour |
+|---|---|
+| `GET /invitations` | Newest first. `status` filters by the worked-out status |
+| `POST /invitations` | 201. New optional body field `locale` (`en`, `ar`). Without it: the tenant's default |
+| `POST /invitations/{id}/resend` | 201 with the new invitation, which keeps the address, role, language and regions. From pending or expired; otherwise 409 `conflict` |
+| `DELETE /invitations/{id}` | 204. From pending only; otherwise 409 `conflict` |
+
+New response fields on `Invitation`: `locale`; `email_status` (`sending`, `sent`, `failed`); `invited_by_name` (null when unknown); `skipped_regions`; `email_erased` (true: show "address erased", not the placeholder).
+
+Refusals: `invitation_exists`, `already_member`, `planned_regions_invalid`, `forbidden` (Admin and an Owner invitation, resend included), and `rate_limited` with `Retry-After` after 50 emails in an hour. A region from another tenant gives `planned_regions_invalid`, whether or not it exists.
+
+## `POST /invitations/accept`
+
+No tenant header. New optional body field `full_name` (`data-model.md` `Person.full_name`).
+
+| Caller | Invitation | Answer |
+|---|---|---|
+| anyone | cannot be used | 400 `invitation_invalid`, always the same body |
+| signed out | address has no account, or one never signed in to | 200 `password_setup_sent` |
+| signed out | address has an account | 200 `sign_in_required` |
+| signed in, other address | any | 400 `invitation_invalid` |
+| signed in, invited address, no name saved or sent | usable | 422 `name_required` |
+| signed in, invited address | usable | 200 `accepted` with `tenant_id` and `role` |
+
+After 20 failures in an hour from one visitor address: 429 `rate_limited` with `Retry-After`. Only `invitation_invalid` counts as a failure. The body is never logged.
+
+## `POST /auth/confirm` (new, no session)
+
+Body: `token_hash` and `type` (`email` for a sign-in link, `recovery` for a password link). Answer: 200 with the same session body as `POST /auth/sign-in`; 401 `unauthenticated` for a used, old or unknown link, always the same body; 429 `rate_limited` with `Retry-After`. The body is never logged. The outcome is recorded as in R3. The route is added to `contracts/stable.txt`.
+
+## Members, assignments, audit log
+
+- `GET /members`, `PATCH /members/{user_id}`: `Member` gains `email` (null only when the account has none).
+- `POST /members/transfer-ownership`: unchanged answer. After commit it emails both people in their own language.
+- `GET /assignments`: `AssignmentOut` gains `region_name_en` and `region_name_ar`.
+- `GET /audit-log`: `AuditEntry` gains `actor_name` and `actor_erased`. The CSV gains the same two columns **at the end**.
+
+## Headers and settings
+
+| Name | Where | Purpose |
+|---|---|---|
+| `X-Client-Address`, `X-Web-Proxy-Secret` | web → API | R2. Never logged |
+| `WEB_PROXY_SECRET` | web and API | The shared secret. Without it the API ignores the address |
+| `CLIENT_ADDRESS_HEADER` | web | The header the edge overwrites with the visitor's address |
+| `RESEND_API_KEY`, `MAIL_FROM`, `WEB_BASE_URL` | API | Email. Without a key every send is `failed` |
+| `MAIL_API_URL` | API | Defaults to Resend. Tests point it at a stand-in |
+
+The product owner enters all secret values.
