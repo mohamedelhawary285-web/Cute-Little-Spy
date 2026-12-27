@@ -71,7 +71,7 @@ specs/002-invitations-and-members/
 
 ```text
 supabase/
-├── migrations/0068 … 0072
+├── migrations/0068 … 0073
 ├── templates/{magic-link,recovery}.html
 └── tests/565_*.sql, {570…573}_*.sql
 

@@ -43,5 +43,6 @@ Each page of this spec is built only after the product owner approves its design
 - "Send again" acts at once and says that the earlier link stopped working. "Revoke" asks first.
 - The emails also name the sender, when known, and say that the invitation only works for the invited address. They are designed in light colours only.
 - The Administration group of the menu shows an entry only once its page is built, and only to roles that may read it.
+- Added while building (T047) and approved on 27 December 2026 in both languages: nine messages under `Admin.invitations` in `apps/web/messages/{en,ar}.json`: `faster.revoked`, `faster.superseded`, `faster.expired`, `faster.other`, `problems.unknownRevoke`, `problems.forbidden`, `problems.failed`, `problems.signedOut` and `problems.teamChanged`.
 
 **Not tested in the canvas**: keyboard use of the dialog, and how email apps show the emails. T040 and T039 cover the page and the email texts; real email apps need a check by hand.

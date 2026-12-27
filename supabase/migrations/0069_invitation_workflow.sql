@@ -10,8 +10,8 @@
 --   * refuse a current member, or planned regions that are not the tenant's;
 --   * limit the emails a tenant sends in an hour (FR-022).
 --
--- Deliberately not here: accepting (0070), the nightly job that stamps and
--- erases old rows (0071) and the member directory (0072).
+-- Deliberately not here: accepting (0071), the nightly job that stamps and
+-- erases old rows (0072) and the member directory (0073).
 
 -- ---------------------------------------------------------------------------
 -- 1. Columns. Every default is constant for the statement, so no row is
@@ -106,7 +106,7 @@ begin
   -- P0026 would tell any signed-in caller who belongs to another tenant, and
   -- P0027 which regions it has. `invitations_insert` still decides which role
   -- the caller may invite. The operator needs a live identity as well:
-  -- `is_platform_admin` still answers true for one who has been erased.
+  -- until 0070, `is_platform_admin` answers true for one who has been erased.
   if not app.is_trusted_execution()
      and not app.has_role(new.tenant_id, array['owner','admin']::app.member_role[])
      and not (app.current_uid() is not null and app.is_platform_admin()) then

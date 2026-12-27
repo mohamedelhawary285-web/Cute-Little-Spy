@@ -33,8 +33,9 @@ All functions are `security definer` with `set search_path = ''`. `execute` is r
 |---|---|
 | `0068_origin_limits.sql` | Throttle scope `invite_origin`, `origin_attempt_refund` |
 | `0069_invitation_workflow.sql` | Columns, checks, index, grants, trigger, `invitation_send_wait` |
-| `0070_accept_invitation.sql` | `accept_invitation`, `invitation_next_step`, `record_invited_account` |
-| `0071_invitation_housekeeping.sql` | `erase_stale_invitations` and its job |
-| `0072_member_directory.sql` | `member_emails`, `audit_actor_names` |
+| `0070_erased_callers.sql` | `is_platform_admin`, `shares_active_tenant`, `assigned_region_ids`, `in_assigned_scope` and `erase_person`: an erased caller is nobody, and an expired invitation stays expired |
+| `0071_accept_invitation.sql` | `accept_invitation`, `invitation_next_step`, `record_invited_account` |
+| `0072_invitation_housekeeping.sql` | `erase_stale_invitations` and its job |
+| `0073_member_directory.sql` | `member_emails`, `audit_actor_names` |
 
 If another branch takes one of these numbers first, use the next free ones in the same order.

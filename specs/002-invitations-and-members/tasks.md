@@ -156,7 +156,7 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 ### Implementation
 
-- [ ] T052 [US3] Write `supabase/migrations/0070_accept_invitation.sql` per SQL, saving `Person.full_name` and `Invitation.skipped_regions` as defined in `data-model.md`
+- [ ] T052 [US3] Write `supabase/migrations/0071_accept_invitation.sql` per SQL, saving `Person.full_name` and `Invitation.skipped_regions` as defined in `data-model.md`
 - [ ] T053 [US3] Create `apps/api/src/api/security/invited_account.py` (R5) and `apps/api/src/api/security/invite_throttle.py` (R9)
 - [ ] T054 [US3] Update the callers of the one-argument function in `supabase/tests/100_invitations.sql`, `supabase/tests/130_platform_admin_exclusivity.sql`, `supabase/tests/145_erasure_reach.sql`, `apps/api/tests/integration/test_concurrent_guards.py` and `apps/api/tests/test_audit_coverage.py` (a name is now required) without weakening an assertion
 - [ ] T055 [US3] Build `POST /invitations/accept` in `apps/api/src/api/routers/invitations.py`. The body follows `data-model.md` `Person.full_name`
@@ -167,7 +167,7 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 ### Erasing old addresses
 
 - [ ] T059 [US3] Write failing pgTAP tests in `supabase/tests/572_invitation_housekeeping.sql`: day 89 and day 91, each status, the five account conditions one by one, an unused account without history deleted, one that signed in once erased instead, a second run changes nothing
-- [ ] T060 [US3] Write `supabase/migrations/0071_invitation_housekeeping.sql` per SQL and R14, setting `Invitation.expired_at` and `Invitation.email_erased_at` as defined in `data-model.md`
+- [ ] T060 [US3] Write `supabase/migrations/0072_invitation_housekeeping.sql` per SQL and R14, setting `Invitation.expired_at` and `Invitation.email_erased_at` as defined in `data-model.md`
 - [ ] T061 [US3] Correct `docs/architecture/invitations.md`: fragment link, no address in audit entries, regions and name on acceptance, erasure
 
 ### Saving into the right tenant
@@ -198,7 +198,7 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 - [ ] T067 [US4] Get approval of the designs for the members page and its confirmations and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
 - [ ] T068 [P] [US4] Write failing journeys in `apps/web/e2e/members.spec.ts`, including the last Owner (SC-010) and a changed role and a removal that apply on the next action (SC-008), with routes in `apps/web/e2e/mock-admin.mjs`
 - [ ] T069 [P] [US4] Write failing tests in `supabase/tests/573_member_directory.sql` and add to `apps/api/tests/integration/test_members.py`: addresses for the three reading roles only, never another tenant's; `audit_actor_names` for each role, former members, erased people and another tenant's ids; and rejoining without old assignments
-- [ ] T070 [US4] Write `supabase/migrations/0072_member_directory.sql` per SQL
+- [ ] T070 [US4] Write `supabase/migrations/0073_member_directory.sql` per SQL
 - [ ] T071 [US4] Return `email` from `packages/py-core/src/py_core/services/membership_service.py` and `apps/api/src/api/routers/members.py`
 - [ ] T072 [US4] Build `WEB/app/admin/members/page.tsx`, `apps/web/src/lib/admin/members.ts` and `apps/web/src/components/admin/member-actions.tsx`, with the confirmations of UI and the current state shown after a conflict
 
@@ -219,7 +219,7 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 - [ ] T075 [P] [US5] Write failing tests in `apps/web/src/lib/admin/__tests__/region-tree.test.ts`: order, eight levels, a missing parent, pages of results joined
 - [ ] T076 [US5] Build `apps/web/src/lib/admin/region-tree.ts`, `apps/web/src/lib/admin/regions.ts`, `apps/web/src/components/admin/region-tree.tsx` and `WEB/app/admin/regions/page.tsx`
 - [ ] T077 [US5] Build `WEB/app/admin/assignments/page.tsx` and `apps/web/src/lib/admin/assignments.ts`: current and withdrawn, supervisors without a region, submit choice, no store choice
-- [ ] T078 [US5] Add planned regions to `apps/web/src/components/admin/invitation-dialog.tsx`, for Field Supervisors only (FR-018), and show skipped regions in the list
+- [ ] T078 [US5] Add planned regions to `apps/web/src/components/admin/invitation-dialog.tsx`, for Field Supervisors only (FR-018), show skipped regions in the list, and say so after "Send again" when a planned region was dropped because it no longer exists
 
 **Checkpoint**: Administrators decide where supervisors work.
 

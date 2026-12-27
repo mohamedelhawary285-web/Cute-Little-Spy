@@ -303,10 +303,20 @@ begin
     (v_acme,   v_p2,      80.00, 'USD', '2026-12-01', 'manual', 'approved'),
     (v_acme,   v_p2,     300.00, 'SAR', '2026-12-01', 'manual', 'approved'),
     (v_acme,   v_p3,     100.00, 'SAR', '2026-12-01', 'manual', 'approved'),
+    -- An earlier price, so that December has a price change to show.
+    (v_acme,   v_p4,      95.00, 'SAR', '2026-11-01', 'manual', 'approved'),
     (v_acme,   v_p4,      90.00, 'SAR', '2026-12-01', 'manual', 'approved'),
     (v_acme,   v_p_arch, 999.00, 'SAR', '2026-12-01', 'manual', 'approved'),
     (v_globex, v_p_g,     50.00, 'AED', '2026-12-01', 'manual', 'approved')
   on conflict do nothing;
+
+  -- -------------------------------------------------------------------------
+  -- One campaign (approved) of each company, so that no campaigns page is empty.
+  -- -------------------------------------------------------------------------
+  insert into public.campaigns (tenant_id, company_id, name, channel, starts_on, ends_on, method, review_state)
+  select v_acme, c.id, 'Winter offers', 'Social media', '2026-12-01', '2026-12-31', 'manual', 'approved'
+    from unnest(array[v_own, v_c1, v_c2, v_c3, v_c4]) as c(id)
+   where not exists (select 1 from public.campaigns k where k.company_id = c.id);
 
   -- -------------------------------------------------------------------------
   -- Market share (approved), period 2026-12 (month granularity label).
