@@ -146,7 +146,7 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 **Independent test**: One new address and one with an account elsewhere each gain exactly one membership with the invited role.
 
-- [ ] T048 [US3] Get approval of the designs for every state of `/invite/accept` in UI and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [X] T048 [US3] Get approval of the designs for every state of `/invite/accept` in UI and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
 
 ### Tests
 

@@ -6,6 +6,7 @@ Each page of this spec is built only after the product owner approves its design
 |---|---|---|
 | T012 | Account pages and "My area": canvas "Account pages and My area design", <https://claude.ai/artifact/UJgoQeeQPcc3e29sGH8dZT>, version `1798355208-83ec` | 27 December 2026, product owner, in the Claude Code session |
 | T035 | Invitations page, invite dialog and both invitation emails: canvas "Invitations design", <https://claude.ai/artifact/TMwGNDoZ64t9miQodynV6D>, version `1798362755-4e70` | 27 December 2026, product owner, in the Claude Code session |
+| T048 | Invitation page: canvas "Invitation page design", <https://claude.ai/artifact/1w1oemh6Fq1J5yxzuNEQcW>, version `1798374738-f049` | 27 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -46,3 +47,20 @@ Each page of this spec is built only after the product owner approves its design
 - Added while building (T047) and approved on 27 December 2026 in both languages: nine messages under `Admin.invitations` in `apps/web/messages/{en,ar}.json`: `faster.revoked`, `faster.superseded`, `faster.expired`, `faster.other`, `problems.unknownRevoke`, `problems.forbidden`, `problems.failed`, `problems.signedOut` and `problems.teamChanged`.
 
 **Not tested in the canvas**: keyboard use of the dialog, and how email apps show the emails. T040 and T039 cover the page and the email texts; real email apps need a check by hand.
+
+## T048: the invitation page
+
+**Covers**: English and Arabic, dark and light, desktop and phone. Opening the link, check your email, name, sign in first, accept while signed in, cannot be used (signed in and signed out), and nine messages and special cases.
+
+**Does not cover**: the page for a new password and the sign-in page, which are in T012. The sign-in page only gets one more line, for a person on the way to an invitation.
+
+**Decided with it**
+
+- The look is the one approved in T012.
+- The page never names the team or the role, because nothing is revealed before the invitation is accepted. It points to the email, which names both.
+- "Cannot be used" gives the same message for every reason. Signed in, it also shows the address, "Sign out and try again" and "Open LCCS".
+- Signing out from this page keeps the invitation in the browser, so that the person can try again without the email.
+- After joining, the person goes straight into the team. There is no "joined" page.
+- Opened without a link and without a stored invitation, the page asks the person to open the link in the invitation email.
+
+**Not tested in the canvas**: the change from one state to the next, and the return after sign-in or a new password. T051 tests them in the build.
