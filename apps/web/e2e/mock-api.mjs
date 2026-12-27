@@ -1,5 +1,6 @@
 import http from 'node:http'
 
+import { answerAdmin } from './mock-admin.mjs'
 import { answerBranches, servePublic } from './mock-branches.mjs'
 import { answerCampaigns } from './mock-campaigns.mjs'
 import { answerMarket, comparisonFor } from './mock-market.mjs'
@@ -152,11 +153,11 @@ function filtersOf(url) {
   }
 }
 
-function problem(res, status, slug, title) {
-  return send(res, status, { type: `/problems/${slug}`, title, status })
+function problem(res, status, slug, title, headers) {
+  return send(res, status, { type: `/problems/${slug}`, title, status }, headers)
 }
 
-function send(res, status, body) {
+function send(res, status, body, headers = {}) {
   if (status === 204) return res.writeHead(204).end()
   const json = JSON.stringify(body)
   res.writeHead(status, {
@@ -164,7 +165,8 @@ function send(res, status, body) {
     'content-length': Buffer.byteLength(json),
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization,content-type,x-tenant-id',
-    'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS'
+    'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+    ...headers
   })
   res.end(json)
 }
@@ -230,13 +232,18 @@ const server = http.createServer(async (req, res) => {
       : {}
   const answer =
     answerRegions(req.method, url, tenant) ??
+    (await answerAdmin(req.method, url, tenant, body)) ??
     answerMarket(req.method, url, tenant) ??
     answerCampaigns(req.method, url, tenant, body) ??
     (await answerBranches(req.method, url, tenant, body)) ??
     answerRecords(req.method, url, tenant, body)
   if (answer) {
-    const [status, content] = answer
-    return status >= 400 ? problem(res, status, content, content) : send(res, status, content)
+    const [status, content, headers] = answer
+    // A connection that drops before the answer (mock-admin.mjs).
+    if (status === 0) return res.destroy()
+    return status >= 400
+      ? problem(res, status, content, content, headers)
+      : send(res, status, content)
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

@@ -43,6 +43,7 @@
   --text-account-area-phone: var(--token-account-font-size-area-phone);
   --text-account-base: var(--token-account-font-size-base);
   --text-account-lg: var(--token-account-font-size-lg);
+  --text-account-question: var(--token-account-font-size-question);
   --text-account-sm: var(--token-account-font-size-sm);
   --text-account-xl: var(--token-account-font-size-xl);
   --text-account-xs: var(--token-account-font-size-xs);

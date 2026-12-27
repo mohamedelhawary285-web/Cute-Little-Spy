@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import type { ReactNode } from 'react'
 
 import { Icon } from '@/components/ui/icon'
 import type { AccountState } from '@/lib/account/actions'
@@ -60,7 +61,7 @@ export function useProblemText(state: AccountState | null): string | null {
 }
 
 /** An error is an icon and bold words, never colour alone (T012). */
-export function ProblemAlert({ id, text }: { id: string; text: string }) {
+export function ProblemAlert({ id, text }: { id?: string; text: ReactNode }) {
   return (
     <p
       role="alert"

@@ -118,21 +118,21 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 ### Tests
 
-- [ ] T036 [P] [US2] Write failing pgTAP tests in `supabase/tests/570_invitation_workflow.sql` for every new field and rule in `data-model.md`, the trigger, the grants, the unique index with an expired row, resend order, old rows marked `failed`, `invitation_send_wait` per role, and tenant isolation
-- [ ] T037 [P] [US2] Write failing role, tenant and secret tests in `apps/api/tests/integration/test_invitations.py`: each role on each route, Admin and Owner invitations, another tenant's ids and regions, and no link secret in any response, log or audit entry, and no invited address in any audit entry (FR-047)
-- [ ] T038 [P] [US2] Add failing behaviour tests to `apps/api/tests/integration/test_invitations_workflow.py`: duplicates, member, status filter, resend and revoke from each status, 50 an hour with `Retry-After`, a failed and an interrupted email
-- [ ] T039 [P] [US2] Write failing tests in `apps/api/tests/unit/test_mail.py`: both languages, escaping, direction, fragment link, timeout, no key, nothing secret logged
-- [ ] T040 [P] [US2] Write failing journeys in `apps/web/e2e/invitations.spec.ts`, with routes added in `apps/web/e2e/mock-admin.mjs`
+- [X] T036 [P] [US2] Write failing pgTAP tests in `supabase/tests/570_invitation_workflow.sql` for every new field and rule in `data-model.md`, the trigger, the grants, the unique index with an expired row, resend order, old rows marked `failed`, `invitation_send_wait` per role, and tenant isolation
+- [X] T037 [P] [US2] Write failing role, tenant and secret tests in `apps/api/tests/integration/test_invitations.py`: each role on each route, Admin and Owner invitations, another tenant's ids and regions, and no link secret in any response, log or audit entry, and no invited address in any audit entry (FR-047)
+- [X] T038 [P] [US2] Add failing behaviour tests to `apps/api/tests/integration/test_invitations_workflow.py`: duplicates, member, status filter, resend and revoke from each status, 50 an hour with `Retry-After`, a failed and an interrupted email
+- [X] T039 [P] [US2] Write failing tests in `apps/api/tests/unit/test_mail.py`: both languages, escaping, direction, fragment link, timeout, no key, nothing secret logged
+- [X] T040 [P] [US2] Write failing journeys in `apps/web/e2e/invitations.spec.ts`, with routes added in `apps/web/e2e/mock-admin.mjs`
 
 ### Implementation
 
-- [ ] T041 [US2] Write `supabase/migrations/0069_invitation_workflow.sql` per SQL. It implements these fields as defined in `data-model.md`: `Invitation.email`, `Invitation.role`, `Invitation.token_hash`, `Invitation.pending_assignments`, `Invitation.expires_at`, `Invitation.superseded_by`, `Invitation.locale`, `Invitation.email_status`, `Invitation.email_status_at`, `Invitation.expired_at`, `Invitation.skipped_regions` and `Invitation.email_erased_at`
-- [ ] T042 [US2] Add the new audit actions to `packages/py-core/src/py_core/domain/audit_actions.py`, and the new problems with English and Arabic texts to `apps/api/src/api/problems.py` and `apps/api/src/api/problem_texts.py`
-- [ ] T043 [US2] Create `apps/api/src/api/mail.py` and `apps/api/src/api/mail_texts.py` (R8), and send after commit from `apps/api/src/api/main.py`
-- [ ] T044 [US2] Create `packages/py-core/src/py_core/services/invitation_service.py`: create, list, resend and revoke, with audit entries. Request values follow `data-model.md` `Invitation.email`, `Invitation.role`, `Invitation.pending_assignments` and `Invitation.locale`
-- [ ] T045 [US2] Build the four administrator routes in `apps/api/src/api/routers/invitations.py`, and update `apps/api/tests/integration/test_invitations_declared.py`
-- [ ] T046 [US2] Add the Administration group to `apps/web/src/components/shell/app-nav.tsx` and the role rules of UI to `apps/web/src/lib/admin/access.ts`, with tests in `apps/web/src/lib/admin/__tests__/access.test.ts`
-- [ ] T047 [US2] Build `WEB/app/admin/invitations/page.tsx` with `apps/web/src/lib/admin/invitations.ts` and `apps/web/src/components/admin/invitation-dialog.tsx`
+- [X] T041 [US2] Write `supabase/migrations/0069_invitation_workflow.sql` per SQL. It implements these fields as defined in `data-model.md`: `Invitation.email`, `Invitation.role`, `Invitation.token_hash`, `Invitation.pending_assignments`, `Invitation.expires_at`, `Invitation.superseded_by`, `Invitation.locale`, `Invitation.email_status`, `Invitation.email_status_at`, `Invitation.expired_at`, `Invitation.skipped_regions` and `Invitation.email_erased_at`
+- [X] T042 [US2] Add the new audit actions to `packages/py-core/src/py_core/domain/audit_actions.py`, and the new problems with English and Arabic texts to `apps/api/src/api/problems.py` and `apps/api/src/api/problem_texts.py`
+- [X] T043 [US2] Create `apps/api/src/api/mail.py` and `apps/api/src/api/mail_texts.py` (R8), and send after commit from `apps/api/src/api/main.py`
+- [X] T044 [US2] Create `packages/py-core/src/py_core/services/invitation_service.py`: create, list, resend and revoke, with audit entries. Request values follow `data-model.md` `Invitation.email`, `Invitation.role`, `Invitation.pending_assignments` and `Invitation.locale`
+- [X] T045 [US2] Build the four administrator routes in `apps/api/src/api/routers/invitations.py`, and update `apps/api/tests/integration/test_invitations_declared.py`
+- [X] T046 [US2] Add the Administration group to `apps/web/src/components/shell/app-nav.tsx` and the role rules of UI to `apps/web/src/lib/admin/access.ts`, with tests in `apps/web/src/lib/admin/__tests__/access.test.ts`
+- [X] T047 [US2] Build `WEB/app/admin/invitations/page.tsx` with `apps/web/src/lib/admin/invitations.ts` and `apps/web/src/components/admin/invitation-dialog.tsx`
 
 **Checkpoint**: Invitations are sent and managed.
 

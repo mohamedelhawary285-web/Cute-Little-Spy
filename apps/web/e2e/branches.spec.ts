@@ -186,6 +186,7 @@ test('a product shows and takes pictures too', async ({ page }, info) => {
   await form.locator('input[type=file]').setInputFiles([file('new.png', PNG)])
   await form.getByLabel(t.text).fill('New bag')
   await form.getByRole('button', { name: t.save }).click()
+  await expect(form).toHaveCount(0, { timeout: 15_000 })
   await expect(pictures.getByRole('figure')).toHaveCount(2)
 })
 

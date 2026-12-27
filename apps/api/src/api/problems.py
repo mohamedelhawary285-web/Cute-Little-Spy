@@ -88,6 +88,11 @@ PROBLEMS: dict[str, int] = {
     "picture_subject_required": 422,
     "picture_type_unsupported": 415,
     "picture_too_large": 413,
+    # spec 002 -- invitations (contracts/sql-interface.md "Error codes")
+    "invitation_exists": 409,
+    "already_member": 409,
+    "planned_regions_invalid": 422,
+    "name_required": 422,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by
@@ -114,6 +119,10 @@ SQLSTATE_SLUGS: dict[str, str] = {
     "P0024": "expected_base_currency_required",
     # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
     "P0020": "validation_failed",
+    # spec 002 -- contracts/sql-interface.md "Error codes"
+    "P0025": "name_required",
+    "P0026": "already_member",
+    "P0027": "planned_regions_invalid",
 }
 
 # 23503/23505/23514 are shared by several conditions; the functions below resolve
@@ -128,6 +137,9 @@ def _slug_for_23505(constraint: str) -> str:
         return "duplicate_sku"
     if constraint.startswith("fx_rates_") and constraint.endswith("_key"):
         return "duplicate_fx_rate"
+    # spec 002: a unique index, not a table constraint; the error names it alike.
+    if constraint == "invitations_one_live_per_email":
+        return "invitation_exists"
     # Unrelated 23505 keeps the existing generic outcome (spec 001 §5).
     return "conflict"
 

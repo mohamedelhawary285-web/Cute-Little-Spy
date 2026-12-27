@@ -1,45 +1,73 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { ACCOUNT_LINK, ACCOUNT_TYPE } from '@/components/account/account-ui'
 import { LogoTile } from '@/components/account/account-logo'
 import { Icon } from '@/components/ui/icon'
-import { Link } from '@/i18n/navigation'
+import { Link, usePathname } from '@/i18n/navigation'
+import type { BuiltAdminPage } from '@/lib/admin/access'
 import { companyHref, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
 
 const ROW =
   'flex min-h-11 items-center gap-3 rounded-account-field px-3 py-1 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground'
 
+type IconName = ComponentProps<typeof Icon>['name']
+
+export const ADMIN_ICONS: Record<BuiltAdminPage, IconName> = { invitations: 'mail' }
+
 /**
- * The navigation beside "My area" (spec 002 T012): a rounded panel, and on a
- * phone a menu that opens from the bottom. Only this page has it; the pages
- * built before keep theirs until their own approval.
+ * The navigation of the approved new look (spec 002 T012, T035): a rounded
+ * panel, and on a phone a menu that opens from the bottom. "My area" and the
+ * Administration pages have it; the pages built before keep theirs until their
+ * own approval.
  */
 export function AreaNav({
   companies,
+  canAnalyse,
+  isFieldSupervisor,
+  adminPages,
   person,
   signOut,
   logo
 }: {
   companies: Company[]
+  canAnalyse: boolean
+  isFieldSupervisor: boolean
+  adminPages: BuiltAdminPage[]
   person: string | null
   signOut?: () => Promise<void>
   logo: { phone: ReactNode; rail: ReactNode }
 }) {
   const t = useTranslations('Shell')
+  const path = usePathname()
   const other = useLocale() === 'ar' ? 'en' : 'ar'
   const menu = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
 
+  const entry = (href: string, icon: IconName, label: string) => (
+    <Link
+      href={href}
+      aria-current={path === href ? 'page' : undefined}
+      className={cn(ROW, path === href && 'bg-primary font-semibold text-primary-foreground')}
+    >
+      <Icon name={icon} className="size-5.5" />
+      {label}
+    </Link>
+  )
+
+  const groupTitle = (text: string) => (
+    <h2 className="mt-3.5 mb-0.5 px-3 text-account-sm font-semibold text-muted-foreground">
+      {text}
+    </h2>
+  )
+
   const group = (heading: string, list: Company[]) =>
     list.length ? (
       <>
-        <h2 className="mt-3.5 mb-0.5 px-3 text-account-sm font-semibold text-muted-foreground">
-          {heading}
-        </h2>
+        {groupTitle(heading)}
         <ul>
           {list.map((c) => (
             <li key={c.id}>
@@ -63,14 +91,14 @@ export function AreaNav({
   const list = (
     <>
       <nav aria-label={t('main')} className="flex flex-col">
-        <Link
-          href="/app/my-area"
-          aria-current="page"
-          className={cn(ROW, 'bg-primary font-semibold text-primary-foreground')}
-        >
-          <Icon name="pin" className="size-5.5" />
-          {t('myArea')}
-        </Link>
+        {isFieldSupervisor ? entry('/app/my-area', 'pin', t('myArea')) : null}
+        {canAnalyse ? (
+          <>
+            {entry('/app', 'home', t('dashboard'))}
+            {entry('/app/competitors', 'eye', t('competitors'))}
+            {entry('/app/comparison', 'compare', t('comparison'))}
+          </>
+        ) : null}
         {group(
           t('ourCompany'),
           companies.filter((c) => c.isOwn)
@@ -79,6 +107,18 @@ export function AreaNav({
           t('youFollow'),
           companies.filter((c) => !c.isOwn)
         )}
+        {adminPages.length ? (
+          <>
+            {groupTitle(t('administration'))}
+            <ul>
+              {adminPages.map((page) => (
+                <li key={page}>
+                  {entry(`/app/admin/${page}`, ADMIN_ICONS[page], t(`admin.${page}`))}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </nav>
       <div className="mt-auto px-3 text-account-sm">
         {person ? (
@@ -94,7 +134,7 @@ export function AreaNav({
               </button>
             </form>
           ) : null}
-          <Link href="/app/my-area" locale={other} lang={other} className={ACCOUNT_LINK}>
+          <Link href={path} locale={other} lang={other} className={ACCOUNT_LINK}>
             {t('otherLanguage')}
           </Link>
         </div>

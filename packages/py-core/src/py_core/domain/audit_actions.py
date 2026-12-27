@@ -37,6 +37,11 @@ Membership:
 - `market_data.created|updated|deleted` — added by spec 004 T002 (FR-007); the
   per-table audit trigger writes one row per INSERT/UPDATE/DELETE and the CRUD
   service relies on it, so these three are the registry members its rows carry.
+- `invitation.resent|revoked|account_requested|account_created` and
+  `invitation.addresses_erased` — added by spec 002 (data-model.md). The first
+  four are in the tenant's log; `invitation.addresses_erased` is in the platform
+  log only, with a count. No invitation entry ever holds an address or a link
+  secret: ids, the role and counts only.
 """
 
 from __future__ import annotations
@@ -53,6 +58,12 @@ AUDIT_ACTIONS: frozenset[str] = frozenset(
         "invitation.created",
         "invitation.accepted",
         "assignment.revoked",
+        # spec 002 -- the life of an invitation
+        "invitation.resent",
+        "invitation.revoked",
+        "invitation.account_requested",
+        "invitation.account_created",
+        "invitation.addresses_erased",  # platform log only
         # spec 001 Wave 1 -- the API write paths (FR-039, FR-019)
         "tenant.settings_changed",
         "membership.removed",

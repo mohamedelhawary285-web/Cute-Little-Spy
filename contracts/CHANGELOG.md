@@ -4,6 +4,29 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-27 - invitations (spec 002 US2, T045)
+
+- **Four operations are built** and leave `contracts/not_implemented.txt`:
+  `GET /invitations`, `POST /invitations`, `POST /invitations/{id}/resend` and
+  `DELETE /invitations/{id}`. They were `stable` already and no longer answer
+  `501`. `POST /invitations/accept` is unchanged and still answers `501`.
+- The list is newest first. A new or resent invitation is emailed after the
+  answer; its `email_status` starts as `sending`.
+- **New optional field on `InvitationCreate`**: `locale` (`en`, `ar`), the
+  language of the email. Without it: the tenant's default.
+- **New fields on `Invitation`**: `locale`, `email_status` (`sending`, `sent`,
+  `failed`), `invited_by_name` (null when unknown), `skipped_regions` and
+  `email_erased` (true: `email` is a placeholder, not an address).
+- **Published refusals**: `403 forbidden` (also an Admin and an Owner
+  invitation), `404 not_found`, `409` `invitation_exists`, `already_member` or
+  `conflict`, `422` `planned_regions_invalid` or
+  `assignment_target_not_yet_supported`, and `429 rate_limited` with
+  `Retry-After` after 50 emails in an hour.
+- `email` is trimmed before it is checked, and its pattern now refuses a NUL
+  character, which the database cannot store.
+- **Compatibility**: additive only. `packages/api-client` regenerated
+  (104 operations, 97 schemas).
+
 ## 2026-12-27 - sign-in links and region names (spec 002 US1, T022, T029)
 
 - **One new operation, promoted to `stable` in the same change:

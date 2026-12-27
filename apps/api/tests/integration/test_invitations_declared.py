@@ -1,9 +1,11 @@
-"""The five invitation operations are declared, not built (spec 001 T059, §2.8).
+"""What is still declared only, and the published shapes of the invitations
+(spec 001 T059, §2.8; spec 002 contracts/http-api.md "Invitations").
 
-Each answers `501` with an RFC 9457 `about:blank` problem until spec `002`,
-and each is published in the OpenAPI document with its final request shape --
-so the frontend and the generated client can be written against it now. The
-token never appears in a response schema.
+`POST /invitations/accept` answers `501` with an RFC 9457 `about:blank` problem
+until its part of spec `002` is built. The other four operations are built:
+their behaviour is in `test_invitations.py`, `test_invitations_workflow.py` and
+`test_invitations_list.py`; here is only what the OpenAPI document says about
+them. The token never appears in a response schema.
 
 Runs against the committed seed (`owner@acme.example` in `acme`); nothing is
 written, because a 501 changes nothing.
@@ -12,7 +14,6 @@ written, because a 501 changes nothing.
 from __future__ import annotations
 
 import os
-import uuid
 from typing import Any
 
 import asyncpg
@@ -22,12 +23,11 @@ ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
 )
 
-OPERATIONS = [
+BUILT = [
     ("get", "/invitations"),
     ("post", "/invitations"),
     ("post", "/invitations/{id}/resend"),
     ("delete", "/invitations/{id}"),
-    ("post", "/invitations/accept"),
 ]
 
 
@@ -69,33 +69,6 @@ def _assert_501(r) -> None:
     assert "instance" in body
 
 
-async def test_list_is_501(api, owner) -> None:
-    _assert_501(await api.get("/invitations", headers=owner))
-
-
-async def test_create_is_501(api, owner) -> None:
-    r = await api.post(
-        "/invitations",
-        headers=owner,
-        json={
-            "email": "new.person@acme.example",
-            "role": "field_supervisor",
-            "pending_assignments": [
-                {"scope_type": "region", "region_id": str(uuid.uuid4())}
-            ],
-        },
-    )
-    _assert_501(r)
-
-
-async def test_resend_is_501(api, owner) -> None:
-    _assert_501(await api.post(f"/invitations/{uuid.uuid4()}/resend", headers=owner))
-
-
-async def test_revoke_is_501(api, owner) -> None:
-    _assert_501(await api.delete(f"/invitations/{uuid.uuid4()}", headers=owner))
-
-
 async def test_accept_is_501_signed_out_and_without_a_tenant(api) -> None:
     # D39 call 1 is made with no session and no X-Tenant-Id.
     _assert_501(await api.post("/invitations/accept", json={"token": "t" * 43}))
@@ -117,25 +90,6 @@ async def test_accept_still_refuses_a_bad_token(api, problem_json) -> None:
     problem_json(r, 401, "unauthenticated")
 
 
-async def test_management_is_owner_and_admin_only(
-    api, token_factory, problem_json
-) -> None:
-    """The role gate runs before the 501: a Viewer learns nothing more."""
-    conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
-    try:
-        uid = await conn.fetchval(
-            "select id from auth.users where email = 'viewer@acme.example'"
-        )
-        acme = await conn.fetchval("select id from public.tenants where slug = 'acme'")
-    finally:
-        await conn.close()
-    headers = {
-        "Authorization": f"Bearer {token_factory(user_id=uid, email='viewer@acme.example')}",
-        "X-Tenant-Id": str(acme),
-    }
-    problem_json(await api.get("/invitations", headers=headers), 403, "forbidden")
-
-
 # ---------------------------------------------------------------------------
 # The published shapes
 # ---------------------------------------------------------------------------
@@ -155,11 +109,49 @@ def _resolve(doc: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
     return schema
 
 
-@pytest.mark.parametrize(("method", "path"), OPERATIONS)
-def test_operation_is_published_stable_with_a_501(document, method, path) -> None:
-    operation = document["paths"][path][method]
-    assert operation["x-contract-status"] == "stable"
-    assert "501" in operation["responses"]
+def test_only_accept_is_published_with_a_501(document) -> None:
+    accept = document["paths"]["/invitations/accept"]["post"]
+    assert accept["x-contract-status"] == "stable"
+    assert "501" in accept["responses"]
+    for method, path in BUILT:
+        operation = document["paths"][path][method]
+        assert operation["x-contract-status"] == "stable"
+        assert "501" not in operation["responses"], path
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "status", "slugs"),
+    [
+        ("post", "/invitations", "403", {"forbidden"}),
+        ("post", "/invitations", "409", {"invitation_exists", "already_member"}),
+        (
+            "post",
+            "/invitations",
+            "422",
+            {"assignment_target_not_yet_supported", "planned_regions_invalid"},
+        ),
+        ("post", "/invitations", "429", {"rate_limited"}),
+        ("post", "/invitations/{id}/resend", "403", {"forbidden"}),
+        ("post", "/invitations/{id}/resend", "404", {"not_found"}),
+        (
+            "post",
+            "/invitations/{id}/resend",
+            "409",
+            {"conflict", "invitation_exists", "already_member"},
+        ),
+        ("post", "/invitations/{id}/resend", "429", {"rate_limited"}),
+        ("delete", "/invitations/{id}", "403", {"forbidden"}),
+        ("delete", "/invitations/{id}", "404", {"not_found"}),
+        ("delete", "/invitations/{id}", "409", {"conflict"}),
+    ],
+)
+def test_the_refusals_are_published(document, method, path, status, slugs) -> None:
+    answer = document["paths"][path][method]["responses"][status]
+    schema = answer["content"]["application/problem+json"]["schema"]
+    if status == "422":
+        schema = schema["oneOf"][1]  # beside the validation problem
+    published = schema["allOf"][1]["properties"]["type"]["enum"]
+    assert set(published) == {f"/problems/{slug}" for slug in slugs}
 
 
 @pytest.mark.parametrize(
@@ -175,14 +167,22 @@ def test_request_schemas_are_published(document, path, required) -> None:
     assert schema.get("additionalProperties") is False
 
 
-def test_create_request_carries_role_and_pending_assignments(document) -> None:
+def test_create_request_carries_role_regions_and_language(document) -> None:
     schema = _resolve(
         document,
         document["paths"]["/invitations"]["post"]["requestBody"]["content"][
             "application/json"
         ]["schema"],
     )
-    assert set(schema["properties"]) == {"email", "role", "pending_assignments"}
+    assert set(schema["properties"]) == {
+        "email",
+        "role",
+        "pending_assignments",
+        "locale",
+    }
+    assert set(schema["required"]) == {"email", "role"}
+    languages = [b.get("enum") for b in schema["properties"]["locale"]["anyOf"]]
+    assert ["en", "ar"] in languages
     role = _resolve(document, schema["properties"]["role"])
     assert set(role["enum"]) == {
         "owner",
@@ -219,4 +219,10 @@ def test_no_response_schema_exposes_the_token(document) -> None:
         "accepted_at",
         "revoked_at",
         "superseded_by",
+        "locale",
+        "email_status",
+        "invited_by_name",
+        "skipped_regions",
+        "email_erased",
     } <= set(invitation)
+    assert set(invitation["email_status"]["enum"]) == {"sending", "sent", "failed"}

@@ -19,9 +19,9 @@ member and writes Owner/Admin/Analyst (spec 004 http-api; generated from
 `integration/_market_data_fixtures.py`, so until those routes merge their
 cells are "not in the route table" and `test_every_cell_is_decided` fails), and `/analysis/*` is Owner, Admin, Analyst and
 Viewer with the route's own refusal slug `role_not_permitted` (spec 010 §6).
-The invitations (§2.8, Admin) are gated before their 501.
+The invitations (§2.8) are the Owner's and the Admin's.
 
-Allowed -> any of 2xx, 404, 409, 422 or 501 (never 401/403); refused -> 403
+Allowed -> any of 2xx, 404, 409 or 422 (never 401/403); refused -> 403
 with the row's slug. Every write probe is harmless by construction: unknown
 ids, a parent that does not exist, a `location` scope refused before the
 database, or an unchanged value. Runs in a tenant of its own, with one member
@@ -247,7 +247,13 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         lambda w: (
             "POST",
             "/invitations",
-            {"email": "m@matrix.example", "role": "viewer"},
+            {
+                "email": "m@matrix.example",
+                "role": "field_supervisor",
+                "pending_assignments": [
+                    {"scope_type": "location", "location_id": w["unknown"]}
+                ],
+            },
         ),
     ),
     "POST /invitations/{id}/resend": (
@@ -531,7 +537,7 @@ async def api(jwks):
 # ---------------------------------------------------------------------------
 
 _CASES = [(op, role.value) for op in GATED for role in ROLES]
-_ALLOWED_STATUSES = {200, 201, 204, 404, 409, 422, 501}
+_ALLOWED_STATUSES = {200, 201, 204, 404, 409, 422}
 
 
 @pytest.mark.parametrize(("op", "role"), _CASES)

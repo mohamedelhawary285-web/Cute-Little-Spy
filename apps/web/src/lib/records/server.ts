@@ -20,6 +20,7 @@ import { cache } from 'react'
 import { visitorHeaders } from '@/lib/account/visitor'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
+import { asRole, type Role } from '@/lib/admin/access'
 import { getServerApiContext } from '@/lib/auth/server'
 
 import type { Choice, Company, Region } from './types'
@@ -47,6 +48,8 @@ export type Access = {
   canRemoveApproved: boolean
   /** Everyone but a Field Supervisor: may read campaigns and offers (D66). */
   canAnalyse: boolean
+  /** The role in the active tenant, or null when it could not be read. */
+  role: Role | null
   /** The role in the active tenant is Field Supervisor (spec 002 T030). */
   isFieldSupervisor: boolean
   /**
@@ -85,13 +88,14 @@ export const getAccess = cache(async (): Promise<Access> => {
     canEdit: role === 'owner' || role === 'admin' || role === 'analyst',
     canRemoveApproved: role === 'owner' || role === 'admin',
     canAnalyse: ['owner', 'admin', 'analyst', 'viewer'].includes(role as string),
+    role: asRole(role),
     isFieldSupervisor: role === 'field_supervisor',
     usableTenant,
     name
   }
 })
 
-/** The customer's currency and timezone, for the first values of a form. */
+/** The customer's settings, for the first values of a form. The name is null when unread. */
 export const getTenant = cache(async () => {
   const api = await getApi()
   let tenant: Record<string, unknown> = {}
@@ -101,6 +105,8 @@ export const getTenant = cache(async () => {
     // The defaults below are the database's own.
   }
   return {
+    name: typeof tenant.name === 'string' && tenant.name ? tenant.name : null,
+    defaultLocale: tenant.default_locale === 'ar' ? ('ar' as const) : ('en' as const),
     country: typeof tenant.country === 'string' ? tenant.country : 'SA',
     currency: typeof tenant.base_currency === 'string' ? tenant.base_currency : 'SAR',
     timezone: typeof tenant.timezone === 'string' ? tenant.timezone : 'Asia/Riyadh'

@@ -7,8 +7,4 @@
 # Format: `METHOD /path`, one per line; `#` comments and blank lines ignored.
 
 # §2.8 Invitations — shape frozen here, behaviour in spec 002
-GET /invitations
-POST /invitations
-POST /invitations/{id}/resend
-DELETE /invitations/{id}
 POST /invitations/accept

@@ -302,12 +302,17 @@ export type Invitation = {
   "accepted_at": string | null
   "created_at": string
   "email": string
+  "email_erased": boolean
+  "email_status": "sending" | "sent" | "failed"
   "expires_at": string
   "id": string
   "invited_by": string | null
+  "invited_by_name": string | null
+  "locale": "en" | "ar"
   "pending_assignments": Array<PendingAssignment>
   "revoked_at": string | null
   "role": MemberRole
+  "skipped_regions": number
   "status": "pending" | "accepted" | "revoked" | "superseded" | "expired"
   "superseded_by": string | null
 }
@@ -324,6 +329,7 @@ export type InvitationAcceptResult = {
 
 export type InvitationCreate = {
   "email": string
+  "locale"?: "en" | "ar" | null
   "pending_assignments"?: Array<PendingAssignment>
   "role": MemberRole
 }
@@ -1204,12 +1210,17 @@ export const invitationSchema = z.object({
   accepted_at: z.union([z.string().datetime(), z.null()]),
   created_at: z.string().datetime(),
   email: z.string(),
+  email_erased: z.boolean(),
+  email_status: z.enum(["sending", "sent", "failed"]),
   expires_at: z.string().datetime(),
   id: z.string().uuid(),
   invited_by: z.union([z.string().uuid(), z.null()]),
+  invited_by_name: z.union([z.string(), z.null()]),
+  locale: z.enum(["en", "ar"]),
   pending_assignments: z.array(pendingAssignmentSchema),
   revoked_at: z.union([z.string().datetime(), z.null()]),
   role: memberRoleSchema,
+  skipped_regions: z.number().int(),
   status: z.enum(["pending", "accepted", "revoked", "superseded", "expired"]),
   superseded_by: z.union([z.string().uuid(), z.null()])
 })
@@ -1226,6 +1237,7 @@ export const invitationAcceptResultSchema = z.object({
 
 export const invitationCreateSchema = z.object({
   email: z.string(),
+  locale: z.union([z.enum(["en", "ar"]), z.null()]).optional(),
   pending_assignments: z.array(pendingAssignmentSchema).optional(),
   role: memberRoleSchema
 })

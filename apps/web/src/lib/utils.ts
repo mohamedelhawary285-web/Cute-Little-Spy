@@ -5,7 +5,9 @@ import { extendTailwindMerge } from 'tailwind-merge'
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      text: ['xs', 'sm', 'base', 'lg', 'xl', 'area-phone', 'area'].map((size) => `account-${size}`),
+      text: ['xs', 'sm', 'base', 'lg', 'question', 'xl', 'area-phone', 'area'].map(
+        (size) => `account-${size}`
+      ),
       radius: ['field', 'group', 'panel', 'sheet', 'button'].map((corner) => `account-${corner}`)
     }
   }

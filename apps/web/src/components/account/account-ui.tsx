@@ -25,6 +25,10 @@ export function accountButton(look: 'primary' | 'quiet', className?: string): st
   )
 }
 
+/** The set of a title's lines, for a heading of any size. */
+export const TITLE_TYPE =
+  'text-balance font-semibold leading-account-title-latin tracking-account-title-latin rtl:leading-account-title-arabic rtl:tracking-arabic'
+
 const TITLE_SIZES = {
   page: 'text-account-xl',
   signIn: 'text-account-area',
@@ -44,10 +48,7 @@ export function AccountTitle({
     <h1
       ref={ref}
       tabIndex={ref ? -1 : undefined}
-      className={cn(
-        'text-balance font-semibold leading-account-title-latin tracking-account-title-latin outline-none rtl:leading-account-title-arabic rtl:tracking-arabic',
-        TITLE_SIZES[size]
-      )}
+      className={cn(TITLE_TYPE, 'outline-none', TITLE_SIZES[size])}
     >
       {children}
     </h1>

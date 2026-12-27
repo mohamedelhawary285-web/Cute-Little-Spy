@@ -28,9 +28,7 @@ export type ApiClientConfig = {
   getAccessToken: () => string | null | Promise<string | null>
   getTenantId: () => string | null
   /** Defaults to the current request's verified visitor headers. */
-  getVisitorHeaders?: () =>
-    | Record<string, string>
-    | Promise<Record<string, string>>
+  getVisitorHeaders?: () => Record<string, string> | Promise<Record<string, string>>
   fetch?: typeof globalThis.fetch
 }
 
@@ -42,17 +40,18 @@ export type ApiClientConfig = {
 export type RequestOptions<K extends OperationId> = OperationInit<K>
 
 /** A non-problem body is still an answer; it becomes the fallback problem. */
-export function toApiError(cause: unknown): Error {
+export function toApiError(cause: unknown, retryAfter: number | null = null): Error {
   if (cause instanceof ApiError) return cause
   if (cause instanceof ApiHttpError) {
-    return new ApiError(isProblemDetails(cause.body) ? cause.body : fallbackProblem(cause.status))
+    return new ApiError(
+      isProblemDetails(cause.body) ? cause.body : fallbackProblem(cause.status),
+      retryAfter
+    )
   }
   return cause instanceof Error ? cause : new Error('The request could not be completed.')
 }
 
 export function createApiClient(config: ApiClientConfig) {
-  const client = new GeneratedApiClient({ baseUrl: config.baseUrl, fetch: config.fetch })
-
   return {
     async call<K extends OperationId>(
       operation: K,
@@ -84,6 +83,18 @@ export function createApiClient(config: ApiClientConfig) {
         config.getVisitorHeaders ? await config.getVisitorHeaders() : await requestVisitorHeaders()
       )
 
+      // The generated client hands over a refusal's body but not its headers.
+      let retryAfter: number | null = null
+      const client = new GeneratedApiClient({
+        baseUrl: config.baseUrl,
+        fetch: async (input, request) => {
+          const answer = await (config.fetch ?? globalThis.fetch)(input, request)
+          const wait = answer.headers?.get('retry-after')
+          retryAfter = wait && /^\d+$/.test(wait) ? Number(wait) : null
+          return answer
+        }
+      })
+
       try {
         // The cast is the price of a GENERIC operation: TypeScript cannot
         // prove that a spread of `OperationInit<K>` plus a headers record is
@@ -96,7 +107,7 @@ export function createApiClient(config: ApiClientConfig) {
         return await client.call(operation, requestInit)
       } catch (cause) {
         // 4. the typed error the UI branches on
-        throw toApiError(cause)
+        throw toApiError(cause, retryAfter)
       }
     }
   }

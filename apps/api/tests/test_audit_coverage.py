@@ -329,7 +329,7 @@ async def test_tenant_status_change_writes_one_row(api, world, token_factory) ->
 
 
 async def test_membership_creation_writes_one_row(world) -> None:
-    """Product SQL path (no API route: invitations arrive in spec 002): the
+    """Product SQL path (accepting has no API route yet, spec 002): the
     operator files an invitation, then the invitee calls
     `app.accept_invitation(token_hash)` as `authenticated` with their own
     claims -- the one function that creates a membership. It writes
@@ -365,6 +365,84 @@ async def test_membership_creation_writes_one_row(world) -> None:
         )
         == "analyst"
     )
+
+
+@pytest.mark.parametrize("actor", ["owner", "admin"])
+async def test_invitation_create_resend_revoke_each_write_one_row(
+    api, world, token_factory, monkeypatch, actor
+) -> None:
+    """One row per change, on the invitation it made or ended: sending again
+    names the NEW invitation, and the old one in `replaces`."""
+    from api import mail
+
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)  # nothing leaves here
+    person = world["people"][actor]
+    h = _h(token_factory, person, world["t"])
+    op, t = world["op"], world["t"]
+
+    async def one(mark, action: str, entity: str) -> dict[str, Any]:
+        await mail.drain()  # saving the email's outcome owes no row
+        row = await _exactly_one(
+            world, mark, action, "invitation", uuid.UUID(entity), person["id"]
+        )
+        return json.loads(row["metadata"])
+
+    mark = await _mark(op, t)
+    r = await api.post(
+        "/invitations",
+        headers=h,
+        json={
+            "email": f"invited-{world['tag']}@audit-coverage.example",
+            "role": "field_supervisor",
+            "pending_assignments": [
+                {"scope_type": "region", "region_id": str(world["root"])}
+            ],
+        },
+    )
+    assert r.status_code == 201, r.text
+    first = r.json()["id"]
+    about = {"role": "field_supervisor", "regions": 1}
+    assert await one(mark, "invitation.created", first) == about
+
+    mark = await _mark(op, t)
+    r = await api.post(f"/invitations/{first}/resend", headers=h)
+    assert r.status_code == 201, r.text
+    second = r.json()["id"]
+    assert await one(mark, "invitation.resent", second) == {**about, "replaces": first}
+
+    mark = await _mark(op, t)
+    r = await api.delete(f"/invitations/{second}", headers=h)
+    assert r.status_code == 204, r.text
+    assert await one(mark, "invitation.revoked", second) == {"role": "field_supervisor"}
+
+
+async def test_refused_invitation_change_writes_nothing(
+    api, world, token_factory
+) -> None:
+    people = world["people"]
+    invited = {"email": f"no-{world['tag']}@audit-coverage.example", "role": "viewer"}
+    mark = await _mark(world["op"], world["t"])
+    for who, method, path, body, status in (
+        ("viewer", "POST", "/invitations", invited, 403),
+        ("admin", "POST", "/invitations", {**invited, "role": "owner"}, 403),
+        (
+            "owner",
+            "POST",
+            "/invitations",
+            {**invited, "email": people["viewer"]["email"]},
+            409,
+        ),
+        ("owner", "POST", f"/invitations/{uuid.uuid4()}/resend", None, 404),
+        ("owner", "DELETE", f"/invitations/{uuid.uuid4()}", None, 404),
+    ):
+        r = await api.request(
+            method,
+            path,
+            headers=_h(token_factory, people[who], world["t"]),
+            json=body,
+        )
+        assert r.status_code == status, r.text
+    await _nothing(world, mark)
 
 
 @pytest.mark.parametrize("actor", ["owner", "admin"])

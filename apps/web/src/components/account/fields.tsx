@@ -26,7 +26,18 @@ const LABEL =
 const INPUT =
   'min-h-7 w-full bg-transparent text-account-base text-foreground outline-none rtl:text-right'
 
-export function EmailField({ invalid, describedBy, onEdit }: FieldProps) {
+export function EmailField({
+  invalid,
+  describedBy,
+  onEdit,
+  autoComplete = 'username',
+  readOnly
+}: FieldProps & {
+  /** Off where it is somebody else's address. */
+  autoComplete?: 'username' | 'off'
+  /** While it is being sent: the answer is about this address. */
+  readOnly?: boolean
+}) {
   const t = useTranslations('Account')
   return (
     <div className="flex">
@@ -35,7 +46,8 @@ export function EmailField({ invalid, describedBy, onEdit }: FieldProps) {
         <input
           name="email"
           type="email"
-          autoComplete="username"
+          autoComplete={autoComplete}
+          readOnly={readOnly}
           dir="ltr"
           required
           onChange={onEdit}

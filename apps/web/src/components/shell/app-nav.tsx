@@ -5,10 +5,11 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '@/components/ui/icon'
 import { Link, usePathname } from '@/i18n/navigation'
+import type { BuiltAdminPage } from '@/lib/admin/access'
 import { companyHref, tabsFor, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
 
-import { AreaNav } from './area-nav'
+import { ADMIN_ICONS, AreaNav } from './area-nav'
 
 /** `page` on the page itself, `true` on a page below it. */
 export function currentFor(path: string, href: string): 'page' | 'true' | undefined {
@@ -52,6 +53,7 @@ export function AppNav({
   canAnalyse,
   isFieldSupervisor = false,
   person = null,
+  adminPages = [],
   signOut,
   logo
 }: {
@@ -60,8 +62,10 @@ export function AppNav({
   canAnalyse: boolean
   /** A Field Supervisor sees "My area" instead of the dashboard pages (spec 002 T030). */
   isFieldSupervisor?: boolean
-  /** The name shown beside "Sign out" on My area. */
+  /** The name shown beside "Sign out" on the pages with the new look. */
   person?: string | null
+  /** The Administration pages this person may read (spec 002 T046). */
+  adminPages?: BuiltAdminPage[]
   /** The sign-out Server Action, passed by the server layout (spec 002 T032). */
   signOut?: () => Promise<void>
   /** Drawn by the server layout, so the logo sends no script (ui-contract §5). */
@@ -72,8 +76,20 @@ export function AppNav({
   const locale = useLocale()
   const other = locale === 'ar' ? 'en' : 'ar'
 
-  if (isFieldSupervisor && path === '/app/my-area') {
-    return <AreaNav companies={companies} person={person} signOut={signOut} logo={logo} />
+  // Pages approved with the new look (spec 002 T012, T035) bring their own menu.
+  if ((isFieldSupervisor && path === '/app/my-area') || path.startsWith('/app/admin/')) {
+    return (
+      <AreaNav
+        key={path}
+        companies={companies}
+        canAnalyse={canAnalyse}
+        isFieldSupervisor={isFieldSupervisor}
+        adminPages={adminPages}
+        person={person}
+        signOut={signOut}
+        logo={logo}
+      />
+    )
   }
 
   const company = (c: Company) => {
@@ -164,6 +180,21 @@ export function AppNav({
           <>
             <h2 className="mt-5 ps-8 text-sm font-semibold">{t('youFollow')}</h2>
             <ul>{followed.map(company)}</ul>
+          </>
+        ) : null}
+        {adminPages.length ? (
+          <>
+            <h2 className="mt-5 ps-8 text-sm font-semibold">{t('administration')}</h2>
+            <ul>
+              {adminPages.map((page) => (
+                <li key={page}>
+                  <Item href={`/app/admin/${page}`} current={undefined}>
+                    <Icon name={ADMIN_ICONS[page]} />
+                    {t(`admin.${page}`)}
+                  </Item>
+                </li>
+              ))}
+            </ul>
           </>
         ) : null}
       </nav>

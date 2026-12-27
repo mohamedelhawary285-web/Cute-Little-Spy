@@ -7,6 +7,8 @@
  *   unassigned-*  a Field Supervisor without a region
  *   dropped-*     a Field Supervisor whose regions do not load
  *   viewer-*      refused, as the API refuses that role
+ *   uninvited-*, arabic-*, unloaded-*, delayed-*, limited-*, lost-*, outrun-*
+ *                 an Owner, for the invitations page (mock-admin.mjs)
  *   anything else reads every row, as Owner, Admin and Analyst do
  */
 
@@ -16,7 +18,14 @@ const ROLES = {
   viewer: 'viewer',
   supervisor: 'field_supervisor',
   unassigned: 'field_supervisor',
-  dropped: 'field_supervisor'
+  dropped: 'field_supervisor',
+  uninvited: 'owner',
+  arabic: 'owner',
+  unloaded: 'owner',
+  delayed: 'owner',
+  limited: 'owner',
+  lost: 'owner',
+  outrun: 'owner'
 }
 
 const modeOf = (tenant) => tenant.split('-')[0]

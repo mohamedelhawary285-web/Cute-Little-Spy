@@ -21,6 +21,10 @@
     "competitors": "Competitors",
     "signOut": "Sign out",
     "myArea": "My area",
+    "administration": "Administration",
+    "admin": {
+      "invitations": "Invitations"
+    },
     "close": "Close",
     "signedInAs": "Signed in as <person></person>"
   },
@@ -740,5 +744,95 @@
     "dashboard": "Go to the dashboard",
     "brokenText": "The connection dropped. Nothing was lost.",
     "loading": "Loading your regions"
+  },
+  "Admin": {
+    "invitations": {
+      "title": "Invitations",
+      "intro": "People invited to <team></team>. An invitation works for 7 days, and only the newest link counts.",
+      "invite": "Invite someone",
+      "inviteTo": "to <team></team>",
+      "show": "Show",
+      "all": "All",
+      "status": {
+        "pending": "Pending",
+        "accepted": "Accepted",
+        "expired": "Expired",
+        "revoked": "Revoked",
+        "superseded": "Replaced"
+      },
+      "columns": {
+        "email": "Email",
+        "role": "Role",
+        "status": "Status",
+        "sent": "Sent",
+        "expires": "Expires",
+        "actions": "Actions"
+      },
+      "by": "by <person></person>",
+      "sentBy": "Sent {date} by <person></person>",
+      "sentOn": "Sent {date}",
+      "expiresOn": "Expiry date: {date}",
+      "notSent": "Email not sent",
+      "erased": "Address erased",
+      "again": "Send again",
+      "revoke": "Revoke",
+      "actionFor": "{action}: {address}",
+      "older": "Show older invitations",
+      "language": "Language of the email",
+      "can": {
+        "owner": "Everything, and can hand over ownership",
+        "admin": "Members, invitations, settings and all data",
+        "analyst": "Works with all data, approves and reports",
+        "viewer": "Reads approved data and dashboards",
+        "field_supervisor": "Records visits in the regions you choose"
+      },
+      "send": "Send invitation",
+      "sending": "Sending…",
+      "cancel": "Cancel",
+      "close": "Close",
+      "ask": "Revoke this invitation?",
+      "askText": "The link sent to <address></address> stops working at once. You can invite this address again later.",
+      "confirm": "Revoke invitation",
+      "keep": "Keep it",
+      "none": "Nobody is invited yet",
+      "noneText": "Invite a colleague by email. They choose their own password.",
+      "noMatch": {
+        "pending": "No pending invitations",
+        "accepted": "No accepted invitations",
+        "expired": "No expired invitations",
+        "revoked": "No revoked invitations",
+        "superseded": "No replaced invitations"
+      },
+      "showAll": "Show all",
+      "loading": "Loading the invitations",
+      "broken": "The invitations did not load",
+      "brokenText": "The connection dropped. Nothing was changed.",
+      "loadAgain": "Load again",
+      "done": {
+        "invited": "<address></address> is invited. The email is on its way.",
+        "again": "A new link is on its way to <address></address>. The earlier link no longer works.",
+        "revoked": "The invitation to <address></address> is revoked. Its link no longer works."
+      },
+      "faster": {
+        "accepted": "This invitation was already accepted, so nothing was changed. The list is up to date now.",
+        "revoked": "This invitation was already revoked, so nothing was changed. The list is up to date now.",
+        "superseded": "This invitation was already sent again, so nothing was changed. The list is up to date now.",
+        "expired": "This invitation has expired, so nothing was changed. The list is up to date now.",
+        "other": "This invitation has changed, so your request was not carried out. The list is up to date now."
+      },
+      "problems": {
+        "address": "Enter a full email address, like <address></address>.",
+        "role": "Choose a role.",
+        "exists": "This address already has an invitation. Send that one again, or revoke it first.",
+        "member": "<address></address> is already a member of <team></team>.",
+        "limited": "Your team sent 50 invitation emails in the last hour. You can send the next one at {time}.",
+        "unknown": "We could not confirm that the invitation was sent. Check the list before you try again.",
+        "unknownRevoke": "We could not confirm that the invitation was revoked. Check the list before you try again.",
+        "forbidden": "Your role does not allow this. Nothing was changed.",
+        "failed": "This did not work. Nothing was changed.",
+        "signedOut": "You are signed out. Sign in, then try again.",
+        "teamChanged": "You switched to another team, so nothing was changed. Load this page again."
+      }
+    }
   }
 }

@@ -1,14 +1,14 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 93 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 97 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
 - `GET /healthz`, `GET /readyz` -- no authentication, no tenant;
-- `POST /auth/*` (three) -- no authentication, no tenant (RD-01);
-- the five invitation operations, declared `contract(..., implemented=False)`:
-  they answer 501 until spec 002, so there is no behaviour to sweep yet.
+- `POST /auth/*` (four) -- no authentication, no tenant (RD-01);
+- `POST /invitations/accept`, declared `contract(..., implemented=False)`: it
+  answers 501 for now, so there is no behaviour to sweep yet.
 
 The sweep is GENERATED from the route table, and `PROBES` says how to aim each
 operation at tenant B. A route with no entry fails `test_every_route_is_swept`
@@ -75,7 +75,8 @@ ADMIN_DSN = os.environ.get(
 #: + 2 (spec 015 US13): a company's branches and the picture upload.
 #: + 10 (spec 015 US2): campaigns and promotions, five operations each.
 #: + 2 (spec 015 US14): the dashboard and the price changes of a month.
-EXPECTED_OPERATIONS = 93
+#: + 4 (spec 002): list, send, send again and revoke an invitation.
+EXPECTED_OPERATIONS = 97
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -178,6 +179,29 @@ PROBES: dict[str, Probe] = {
         )
     ),
     "DELETE /assignments/{id}": Probe(ids=(_r("DELETE", "/assignments/{assignment}"),)),
+    "GET /invitations": Probe(
+        plain=_r("GET", "/invitations?limit=200"), expect_own="invitation"
+    ),
+    # Written out: `_r` fills in the top level of a body only.
+    "POST /invitations": Probe(
+        ids=(
+            lambda i: (
+                "POST",
+                "/invitations",
+                {
+                    "email": "swept@sweep.example",
+                    "role": "field_supervisor",
+                    "pending_assignments": [
+                        {"scope_type": "region", "region_id": i["region"]}
+                    ],
+                },
+            ),
+        )
+    ),
+    "POST /invitations/{id}/resend": Probe(
+        ids=(_r("POST", "/invitations/{invitation}/resend"),)
+    ),
+    "DELETE /invitations/{id}": Probe(ids=(_r("DELETE", "/invitations/{invitation}"),)),
     "GET /audit-log": Probe(
         plain=_r("GET", "/audit-log?limit=200"),
         ids=(_r("GET", "/audit-log?entity_id={region}"),),
@@ -312,6 +336,15 @@ async def _stock(op: asyncpg.Connection, label: str, tag: str, users: list) -> d
         ids["tenant"],
         ids["supervisor"],
         ids["region"],
+    )
+    # Pending, so tenant B's could be sent again or revoked if it were reached.
+    ids["invitation"] = await op.fetchval(
+        "insert into public.invitations (tenant_id, email, role, token_hash,"
+        " invited_by, expires_at) values ($1, $2, 'viewer', sha256($2::text::bytea),"
+        " $3, now() + interval '1 day') returning id",
+        ids["tenant"],
+        f"{label}-invited-{tag}@sweep.example",
+        people["owner"]["id"],
     )
     return {"ids": {k: str(v) for k, v in ids.items()}, "owner": people["owner"]}
 

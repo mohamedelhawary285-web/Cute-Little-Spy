@@ -18,11 +18,14 @@ export type ProblemDetails = {
 
 export class ApiError extends Error {
   readonly problem: ProblemDetails
+  /** The `Retry-After` header, in seconds, when the API sent one. */
+  readonly retryAfter: number | null
 
-  constructor(problem: ProblemDetails) {
+  constructor(problem: ProblemDetails, retryAfter: number | null = null) {
     super(problem.title)
     this.name = 'ApiError'
     this.problem = problem
+    this.retryAfter = retryAfter
   }
 
   /** The frozen slug, for example `tenant_header_missing`. */

@@ -4,6 +4,7 @@ import { AppGuard, BackReload } from '@/components/account/app-guard'
 import { Logo } from '@/components/brand/logo'
 import { AppNav } from '@/components/shell/app-nav'
 import { signOut } from '@/lib/account/actions'
+import { adminPagesFor } from '@/lib/admin/access'
 import { getServerApiContext } from '@/lib/auth/server'
 import { getAccess, getCompanies } from '@/lib/records/server'
 
@@ -35,6 +36,7 @@ export default async function AppLayout({ children, params }: LayoutProps<'/[loc
         canAnalyse={access.canAnalyse}
         isFieldSupervisor={access.isFieldSupervisor}
         person={access.name}
+        adminPages={adminPagesFor(access.role)}
         signOut={signOut}
         logo={{
           phone: <Logo name={null} className="h-10 w-28" />,

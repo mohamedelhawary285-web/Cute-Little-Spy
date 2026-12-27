@@ -45,6 +45,7 @@ __all__ = [
     "RefusalKind",
     "dispatch",
     "drain",
+    "drain_tasks",
     "note_probe",
     "note_refusal",
     "note_session",
@@ -163,26 +164,29 @@ def dispatch(request: Request) -> None:
 
 
 async def drain() -> None:
-    """Wait for every background write to finish. For tests and shutdown.
+    """Wait for every background write to finish. For tests and shutdown."""
+    await drain_tasks(_pending, "security-event writes")
+
+
+async def drain_tasks(pending: set[asyncio.Task[None]], what: str) -> None:
+    """Wait for the tasks of `pending`, which their done callback empties.
 
     Only tasks of the running loop that are still running are awaited. A task
-    that has just finished is still in `_pending` until its `discard` callback
+    that has just finished is still in `pending` until its `discard` callback
     runs on the next loop iteration; gathering it returns at once without
-    yielding, so the callback never ran and `while _pending` spun forever (the
+    yielding, so the callback never ran and `while pending` spun forever (the
     CI py-test hang). A task of another, closed loop can never finish here,
     and gathering it raises. Both are dropped instead of awaited.
     """
     loop = asyncio.get_running_loop()
     while True:
-        live = [t for t in list(_pending) if not t.done() and t.get_loop() is loop]
-        stale = _pending.difference(live)
+        live = [t for t in list(pending) if not t.done() and t.get_loop() is loop]
+        stale = pending.difference(live)
         if stale:
-            _pending.difference_update(stale)
+            pending.difference_update(stale)
             orphaned = sum(1 for t in stale if not t.done())
             if orphaned:
-                log.warning(
-                    "dropped %d security-event writes of a closed loop", orphaned
-                )
+                log.warning("dropped %d %s of a closed loop", orphaned, what)
         if not live:
             return
         await asyncio.gather(*live, return_exceptions=True)

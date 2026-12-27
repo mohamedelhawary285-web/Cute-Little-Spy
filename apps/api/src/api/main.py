@@ -28,7 +28,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from py_core.repositories.base import RecordNotFound
 
-from api import picture_files
+from api import mail, picture_files
 from api.contract import openapi_document
 from api.db import close_pool, request_connection
 from api.deps.current_user import ensure_jwks, optional_current_user
@@ -163,6 +163,7 @@ async def _startup() -> None:
 
 
 async def _shutdown() -> None:
+    await mail.drain()
     await security_events.drain()
     await close_pool()
 
@@ -217,6 +218,9 @@ async def _db(request: Request, call_next: Callable) -> Any:
     finally:
         # Files follow their rows, so only once the rows are final.
         await picture_files.settle(request, saved=saved)
+    if saved:
+        # Emails follow their rows too: a refused request sends nothing (R8).
+        mail.dispatch(request)
     # After the transaction has closed and the response is decided, never
     # before: FR-049.
     security_events.dispatch(request)

@@ -144,6 +144,25 @@ describe('the api wrapper', () => {
     expect((error as ApiError).problem.status).toBe(400)
   })
 
+  it.each([
+    ['1440', 1440],
+    ['0', 0],
+    [null, null],
+    ['Sun, 27 Dec 2026 10:00:00 GMT', null]
+  ])('reads a Retry-After of %s as %s seconds', async (header, seconds) => {
+    const client = createApiClient({
+      ...config,
+      fetch: vi.fn(
+        async () =>
+          new Response('{}', { status: 429, headers: header ? { 'retry-after': header } : {} })
+      )
+    })
+
+    const error = await client.call('read_tenant_tenant_get').catch((cause: unknown) => cause)
+
+    expect((error as ApiError).retryAfter).toBe(seconds)
+  })
+
   it('falls back to a generic problem when the body is not problem+json', async () => {
     const client = createApiClient({
       ...config,
