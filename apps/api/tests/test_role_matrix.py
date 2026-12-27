@@ -130,6 +130,7 @@ UNGATED = {
     "GET /healthz",  # no authentication
     "GET /readyz",  # no authentication
     "POST /auth/sign-in",  # no authentication (RD-01)
+    "POST /auth/confirm",
     "POST /auth/magic-link",
     "POST /auth/password-reset",
     "POST /invitations/accept",  # §2.8 min role "-": no tenant, no role

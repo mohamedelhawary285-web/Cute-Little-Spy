@@ -171,6 +171,14 @@ for (const leaf of collect(colorGroup[defaultTheme], ['color', defaultTheme], []
 }
 
 const scaleTargets = {
+  // Additive account-page groups (spec 002 T012): each feeds its namespace
+  // under account-prefixed keys, so the existing utilities (and the pages
+  // built on them) keep their values.
+  accountFont: 'font',
+  accountFontSize: 'text',
+  accountLetterSpacing: 'tracking',
+  accountLineHeight: 'leading',
+  accountRadius: 'radius',
   font: 'font',
   fontSize: 'text',
   fontWeight: 'font-weight',
@@ -186,7 +194,7 @@ for (const leaf of collect(tokens, [], [])) {
   const [group, name] = leaf.path
   if (group === 'color') continue
   const target = scaleTargets[group] ?? group
-  const key = kebab(name)
+  const key = group.startsWith('account') ? `account-${kebab(name)}` : kebab(name)
   if (!scaleEntries.has(target)) scaleEntries.set(target, new Map())
   scaleEntries.get(target).set(key, `var(--token-${leaf.path.map(kebab).join('-')})`)
 }

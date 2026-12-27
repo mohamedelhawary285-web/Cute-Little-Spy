@@ -98,9 +98,7 @@ def test_invalid_address_falls_back_to_the_connecting_address(proxy_secret) -> N
         "203.0.113.7, 198.51.100.2",
         "fe80::1%eth0",  # Postgres inet rejects a zone id
     ):
-        request = _request(
-            {"X-Web-Proxy-Secret": SECRET, "X-Client-Address": bad}
-        )
+        request = _request({"X-Web-Proxy-Secret": SECRET, "X-Client-Address": bad})
         assert client_address(request) == "10.0.0.5", bad
         assert client_ip(request) == "10.0.0.5", bad
 

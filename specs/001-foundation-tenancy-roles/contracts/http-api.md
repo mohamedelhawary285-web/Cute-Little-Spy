@@ -39,7 +39,7 @@ FR-007.
 | Operation | | Behaviour |
 |---|---|---|
 | `POST /auth/sign-in` | S | `{email, password}` → `{access_token, refresh_token, expires_in, token_type, user: {id}}` for the browser to install with `setSession`. Consults both throttle counters first. The request body is excluded from logging explicitly |
-| `POST /auth/magic-link` | S | `{email, redirect_to}` → `204`. `redirect_to` must be on the published allow-list or the response is `redirect_not_allowed` 400 — FR-020 |
+| `POST /auth/magic-link` | S | `{email, redirect_to?}` → `204`. `redirect_to` is optional since spec `002` (R3). If sent, it must be on the published allow-list or the response is `redirect_not_allowed` 400 — FR-020 |
 | `POST /auth/password-reset` | S | `{email}` → `204`, always, whether or not the address exists |
 
 All three return `rate_limited` 429 with `Retry-After` once a cap is reached, with **one body** that

@@ -90,6 +90,47 @@ describe('type', () => {
     }
   })
 
+  it('keeps the values the already-built pages use, exactly as they were (spec 002 T012)', () => {
+    // The account look is additive: these pinned values must not drift, or
+    // every page built before it changes appearance without its own approval.
+    expect(tokens.font.latin.$value).toEqual([
+      'var(--font-open-sans)',
+      'var(--font-noto-sans-arabic)',
+      'system-ui',
+      'sans-serif'
+    ])
+    expect(tokens.font.arabic.$value).toEqual(tokens.font.latin.$value)
+    const sizes = Object.fromEntries(
+      Object.entries<{ $value: string }>(tokens.fontSize).map(([name, token]) => [
+        name,
+        token.$value
+      ])
+    )
+    expect(sizes).toEqual({
+      xs: '0.75rem',
+      sm: '0.875rem',
+      base: '1rem',
+      lg: '1.25rem',
+      xl: '1.75rem',
+      '2xl': '2.75rem'
+    })
+    const radii = Object.fromEntries(
+      Object.entries<{ $value: string }>(tokens.radius).map(([name, token]) => [name, token.$value])
+    )
+    expect(radii).toEqual({ sm: '0.25rem', md: '0.5rem', lg: '0.75rem' })
+    // Additive: account pages and My area only (system font on Apple
+    // devices, otherwise Inter; Noto Sans Arabic first for Arabic).
+    expect(tokens.accountFont.latin.$value).toEqual([
+      '-apple-system',
+      'BlinkMacSystemFont',
+      'var(--font-inter)',
+      'var(--font-noto-sans-arabic)',
+      'system-ui',
+      'sans-serif'
+    ])
+    expect(tokens.accountFont.arabic.$value[0]).toBe('var(--font-noto-sans-arabic)')
+  })
+
   it('leaves no default Tailwind colour, size, weight or corner to reach for', () => {
     const css = readFileSync(join(root, 'src', 'styles', 'globals.css'), 'utf8')
     for (const group of ['color', 'text', 'font-weight', 'radius', 'shadow']) {

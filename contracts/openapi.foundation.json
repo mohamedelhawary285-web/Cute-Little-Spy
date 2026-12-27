@@ -106,6 +106,28 @@
             ],
             "title": "Region Id"
           },
+          "region_name_ar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name Ar"
+          },
+          "region_name_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name En"
+          },
           "revoked_at": {
             "anyOf": [
               {
@@ -140,7 +162,9 @@
           "can_submit",
           "assigned_by",
           "created_at",
-          "revoked_at"
+          "revoked_at",
+          "region_name_en",
+          "region_name_ar"
         ],
         "title": "AssignmentOut",
         "type": "object"
@@ -1134,6 +1158,33 @@
           "state"
         ],
         "title": "ComparisonResponse",
+        "type": "object"
+      },
+      "ConfirmRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "token_hash": {
+            "format": "password",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Token Hash",
+            "type": "string",
+            "writeOnly": true
+          },
+          "type": {
+            "enum": [
+              "email",
+              "recovery"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token_hash",
+          "type"
+        ],
+        "title": "ConfirmRequest",
         "type": "object"
       },
       "CurrentPrice": {
@@ -2355,14 +2406,20 @@
             "type": "string"
           },
           "redirect_to": {
-            "maxLength": 2048,
-            "title": "Redirect To",
-            "type": "string"
+            "anyOf": [
+              {
+                "maxLength": 2048,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect To"
           }
         },
         "required": [
-          "email",
-          "redirect_to"
+          "email"
         ],
         "title": "MagicLinkRequest",
         "type": "object"
@@ -5759,6 +5816,49 @@
         "summary": "Read the tenant's audit log",
         "tags": [
           "audit"
+        ],
+        "x-contract-status": "stable"
+      }
+    },
+    "/auth/confirm": {
+      "post": {
+        "description": "Exchange an email link (R3): `200` the session `sign-in` returns.\n\nThe visitor's origin slot is reserved FIRST and given back on a success\nor a provider problem; only a dead link keeps it, so failures are counted\nper visitor (`throttle.consult_origin`). Used, old and unknown links are\none `401` body and one `invalid_credentials` audit reason: the answer\nnever says which. The outcome is recorded as a password sign-in is\n(`note_session`); the body -- the token hash -- is never logged.",
+        "operationId": "confirm_auth_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": "Validation failed"
+          }
+        },
+        "summary": "Confirm",
+        "tags": [
+          "auth"
         ],
         "x-contract-status": "stable"
       }

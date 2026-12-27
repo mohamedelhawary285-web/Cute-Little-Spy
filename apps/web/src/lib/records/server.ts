@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type {
+  AssignmentOut,
   Campaign,
   CompanyPage,
   ComparisonResponse,
@@ -46,6 +47,15 @@ export type Access = {
   canRemoveApproved: boolean
   /** Everyone but a Field Supervisor: may read campaigns and offers (D66). */
   canAnalyse: boolean
+  /** The role in the active tenant is Field Supervisor (spec 002 T030). */
+  isFieldSupervisor: boolean
+  /**
+   * The active tenant is one the person may still use (spec 002 T031), or
+   * null when the memberships could not be read — unknown is not "none".
+   */
+  usableTenant: boolean | null
+  /** The person's own name, when they gave one. */
+  name: string | null
 }
 
 /**
@@ -56,17 +66,28 @@ export type Access = {
 export const getAccess = cache(async (): Promise<Access> => {
   const api = await getApi()
   let role: unknown = null
+  let usableTenant: boolean | null = null
+  let name: string | null = null
   try {
     const me = await api?.client.call('read_me_me_get')
     const memberships = Array.isArray(me?.memberships) ? me.memberships : []
     role = memberships.find((m) => m?.tenant_id === api?.tenantId)?.role
+    if (typeof me?.full_name === 'string') name = me.full_name
+    if (api) {
+      usableTenant = memberships.some(
+        (m) => m?.tenant_id === api.tenantId && (m.tenant_status ?? 'active') === 'active'
+      )
+    }
   } catch {
     // Read only: see above.
   }
   return {
     canEdit: role === 'owner' || role === 'admin' || role === 'analyst',
     canRemoveApproved: role === 'owner' || role === 'admin',
-    canAnalyse: ['owner', 'admin', 'analyst', 'viewer'].includes(role as string)
+    canAnalyse: ['owner', 'admin', 'analyst', 'viewer'].includes(role as string),
+    isFieldSupervisor: role === 'field_supervisor',
+    usableTenant,
+    name
   }
 })
 
@@ -124,6 +145,15 @@ export const getCompanies = cache(async (): Promise<Company[]> => {
   }
   return found.sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || a.name.localeCompare(b.name))
 })
+
+/** The regions given to a Field Supervisor: the API returns their own rows only (R15). */
+export async function getMyAssignments(): Promise<AssignmentOut[]> {
+  const api = await getApi()
+  if (!api) return []
+  return everyPage<AssignmentOut>((query) =>
+    api.client.call('list_assignments_assignments_get', { query })
+  )
+}
 
 /** Competitors an editor added that nobody has approved yet. */
 export async function getWaitingCompanies(): Promise<

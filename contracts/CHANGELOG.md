@@ -4,6 +4,34 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-27 - sign-in links and region names (spec 002 US1, T022, T029)
+
+- **One new operation, promoted to `stable` in the same change:
+  `POST /auth/confirm`** (spec 002 T022, R3). No session. Body:
+  `token_hash` (a secret -- never logged, hidden from validation errors)
+  and `type` (`email` for a sign-in link, `recovery` for a password link).
+  Answers `200` with the same session body as `POST /auth/sign-in`; `401
+  unauthenticated` with one identical body for a used, old or unknown
+  link; `429 rate_limited` with `Retry-After` when the visitor's origin
+  limit (100 failures an hour) is spent -- failures are counted per
+  visitor, a success is given back. The outcome is recorded as a password
+  sign-in is (`session.started` / `session.refused`). Added to
+  `contracts/stable.txt`; it was never in `not_implemented.txt`.
+- **Additive fields on `AssignmentOut`** (spec 002 T029, R15):
+  `region_name_en` and `region_name_ar` -- required-but-nullable, present
+  on every row and null only when the row names no region. They ride with
+  the rows a role may already read (a Field Supervisor sees their own
+  rows only, a Viewer is still refused), so "My area" can show names
+  without opening `GET /regions` to that role. The `201` grant answer
+  carries them too.
+- **`redirect_to` is now optional on `POST /auth/magic-link`** (R3). The
+  emails open our own `/auth/confirm` page, so the web sends none. One that
+  is sent must still be on the allow-list.
+- **Compatibility**: additive only. One new operation, one request field
+  made optional and two new nullable response fields; no field removed, renamed or retyped, the
+  envelope (`{items, next_cursor}`) unchanged. `packages/api-client`
+  regenerated (104 operations, 97 schemas).
+
 ## 2026-12-24 - dashboard (spec 015 US14, T119)
 
 - **Two new operations, promoted to `stable` in the same change**, because

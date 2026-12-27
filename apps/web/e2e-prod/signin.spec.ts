@@ -34,9 +34,14 @@ const DASHBOARD = `/en/app?granularity=month&period_start=${PERIOD}`
 
 test.skip(!API || !SUPABASE_URL || !PUBLISHABLE_KEY, 'run through `pnpm e2e:prod`')
 
-test('without a session the production build renders signed out (no bypass)', async ({ page }) => {
+test('without a session the production build sends the visitor to sign-in (no bypass)', async ({
+  page
+}) => {
+  // Spec 002 T031: the app layout no longer renders a signed-out message;
+  // it sends the visitor to sign-in, carrying the page they opened as `next`.
   await page.goto(DASHBOARD)
-  await expect(page.getByText('Sign in to open this page.')).toBeVisible()
+  await expect(page).toHaveURL(/\/en\/sign-in\?next=/)
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
   await expect(page.getByText('Average 100')).toHaveCount(0)
 })
 

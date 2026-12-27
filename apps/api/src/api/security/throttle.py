@@ -40,11 +40,13 @@ __all__ = [
     "ORIGIN_FAILURE_LIMIT",
     "Decision",
     "consult",
+    "consult_origin",
     "delay_for",
     "email_key",
     "origin_key",
     "pause",
     "refund",
+    "refund_origin",
 ]
 
 EMAIL_FAILURE_LIMIT = 10
@@ -115,6 +117,41 @@ async def refund(email: str, origin: str) -> None:
     """Give back a reserved attempt that was not a failed password."""
     await _own_transaction(
         "select app.throttle_refund($1, $2)", email_key(email), origin_key(origin)
+    )
+
+
+async def consult_origin(origin: str) -> Decision:
+    """Reserve one attempt against the visitor's origin cap only (R3, R9).
+
+    `POST /auth/confirm` has no address to key the email and distinct-address
+    counters on, so it shares the `origin` scope with sign-in: the reservation
+    is one atomic upsert (`app.throttle_check_and_count`), so a burst still
+    serialises on the counter row. A refusal gives its own increment back at
+    once (`app.origin_attempt_refund`, 0068), so attempts refused at the cap
+    do not count past it; an admitted attempt keeps its slot until
+    `refund_origin` or it ends as a counted failure.
+    """
+    row = await _own_transaction(
+        "select allowed, retry_after_seconds"
+        " from app.throttle_check_and_count($1, $2, $3)",
+        "origin",
+        origin_key(origin),
+        ORIGIN_FAILURE_LIMIT,
+    )
+    if not row["allowed"]:
+        await refund_origin(origin)
+        return Decision(False, row["retry_after_seconds"], 0)
+    return Decision(True, 0, 0)
+
+
+async def refund_origin(origin: str) -> None:
+    """Give back one reserved visitor attempt (`app.origin_attempt_refund`).
+
+    The 0068 function accepts the two visitor scopes only, never `email`, so
+    this cannot reset a password-guess cap; the count never drops below zero.
+    """
+    await _own_transaction(
+        "select app.origin_attempt_refund($1, $2)", "origin", origin_key(origin)
     )
 
 

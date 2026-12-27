@@ -11,7 +11,11 @@ const PATHS = {
   open: 'M6 9l6 6 6-6',
   home: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   eye: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
-  compare: 'M4 4h7v7H4zM13 13h7v7h-7zM11 7h6v6'
+  compare: 'M4 4h7v7H4zM13 13h7v7h-7zM11 7h6v6',
+  alert: 'M12 7.5v5.5M12 16.3v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+  next: 'M9 5l7 7-7 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  busy: 'M12 3v4M18.4 5.6l-2.8 2.8M21 12h-4M18.4 18.4l-2.8-2.8M12 21v-4M5.6 18.4l2.8-2.8M3 12h4M5.6 5.6l2.8 2.8'
 } as const
 
 /** A small line drawing. Always beside words, so a screen reader skips it. */

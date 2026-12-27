@@ -27,6 +27,8 @@ export type AssignmentOut = {
   "id": string
   "location_id": string | null
   "region_id": string | null
+  "region_name_ar": string | null
+  "region_name_en": string | null
   "revoked_at": string | null
   "scope_type": "region" | "location"
   "user_id": string
@@ -187,6 +189,11 @@ export type ComparisonResponse = {
   "stale_since"?: string | null
   "state": SnapshotState
   "unconvertible_prices"?: number
+}
+
+export type ConfirmRequest = {
+  "token_hash": string
+  "type": "email" | "recovery"
 }
 
 export type CurrentPrice = {
@@ -383,7 +390,7 @@ export type LocationsKpiItem = {
 
 export type MagicLinkRequest = {
   "email": string
-  "redirect_to": string
+  "redirect_to"?: string | null
 }
 
 export type MarketShare = {
@@ -836,6 +843,8 @@ export const assignmentOutSchema = z.object({
   id: z.string().uuid(),
   location_id: z.union([z.string().uuid(), z.null()]),
   region_id: z.union([z.string().uuid(), z.null()]),
+  region_name_ar: z.union([z.string(), z.null()]),
+  region_name_en: z.union([z.string(), z.null()]),
   revoked_at: z.union([z.string(), z.null()]),
   scope_type: z.enum(["region", "location"]),
   user_id: z.string().uuid()
@@ -1049,6 +1058,11 @@ export const comparisonResponseSchema = z.object({
   unconvertible_prices: z.number().int().optional()
 })
 
+export const confirmRequestSchema = z.object({
+  token_hash: z.string(),
+  type: z.enum(["email", "recovery"])
+})
+
 export const currentPriceSchema = z.object({
   amount: z.string(),
   currency: z.string(),
@@ -1250,7 +1264,7 @@ export const locationSchema = z.object({
 
 export const magicLinkRequestSchema = z.object({
   email: z.string(),
-  redirect_to: z.string()
+  redirect_to: z.union([z.string(), z.null()]).optional()
 })
 
 export const marketShareSchema = z.object({
@@ -1674,6 +1688,14 @@ export interface Operations {
     "region_id"?: string | null
     }
     response: ComparisonResponse
+    responseStatus: 200
+  }
+  confirm_auth_confirm_post: {
+    method: 'POST'
+    path: '/auth/confirm'
+    contractStatus: 'stable'
+    body: ConfirmRequest
+    response: SessionResponse
     responseStatus: 200
   }
   create_assignment_assignments_post: {
@@ -3104,6 +3126,7 @@ export const operationPaths = {
   bulk_approve_reviews_bulk_approve_post: {method: 'POST', path: '/reviews/bulk-approve'},
   change_member_role_members__user_id__patch: {method: 'PATCH', path: '/members/{user_id}'},
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
+  confirm_auth_confirm_post: {method: 'POST', path: '/auth/confirm'},
   create_assignment_assignments_post: {method: 'POST', path: '/assignments'},
   create_campaign_campaigns_post: {method: 'POST', path: '/campaigns'},
   create_company_companies_post: {method: 'POST', path: '/companies'},

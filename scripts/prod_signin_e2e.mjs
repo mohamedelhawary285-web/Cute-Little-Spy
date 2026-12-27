@@ -26,8 +26,9 @@
  *
  *   4. A loopback stand-in accepts Resend's `POST /emails` (spec 002 T011), so
  *      invitation and ownership emails can be read back without a real key.
- *      Supabase's own emails arrive in the local Mailpit inbox; its address and
- *      the stand-in's inbox address are passed to Playwright as
+ *      Supabase's own emails do NOT arrive there: the local stack sends them
+ *      through Resend (`supabase/config.toml`), so tests make their links in the
+ *      database (`e2e-prod/people.ts`). Both inbox addresses are passed on as
  *      `E2E_PROD_MAIL_INBOX_URL` and `E2E_PROD_RESEND_INBOX_URL`.
  *
  * Preconditions (checked): `pnpm db:start`, then `pnpm db:verify` (seed +
@@ -334,7 +335,7 @@ async function main() {
     // which tests set per browser context to give each visitor their own quota.
     WEB_PROXY_SECRET: proxySecret,
     CLIENT_ADDRESS_HEADER: clientAddressHeader,
-    // Supabase's own emails go to Mailpit; our Resend stand-in has its own inbox.
+    // Our Resend stand-in's inbox. Supabase's own emails reach neither (see above).
     E2E_PROD_MAIL_INBOX_URL: supabase.mailpitUrl ?? 'http://127.0.0.1:54324',
     E2E_PROD_RESEND_INBOX_URL: mail.inboxUrl,
     E2E_PROD_MAIL_API_URL: mail.url,

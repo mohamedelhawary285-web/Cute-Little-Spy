@@ -76,31 +76,31 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 ### Tests
 
-- [ ] T013 [P] [US1] Write failing tests in `apps/web/src/lib/account/__tests__/actions.test.ts`: same message for a wrong password and an unknown address, retry time shown, password rule refusals, other sessions ended after a reset, cookies cleared on sign-out
-- [ ] T014 [P] [US1] Write failing component tests in `apps/web/src/components/account/__tests__/forms.test.tsx`: labels, error announcement, password rule shown before submit, the "Show" button, both directions
-- [ ] T015 [P] [US1] Write failing tests in `apps/web/src/lib/account/__tests__/enter.test.ts` for each outcome of R12: none, one, remembered, several, suspended, Field Supervisor
-- [ ] T016 [P] [US1] Write failing journeys in `apps/web/e2e-prod/account.spec.ts` for story 1 scenarios 1 to 9, including a used link, Back after sign-out, an outside `next` address, and the `no-store` and `Referrer-Policy` headers of T010
-- [ ] T017 [P] [US1] Extend `apps/api/tests/integration/test_assignments.py` before T029: a Field Supervisor gets names for their own rows only, a Viewer is refused, another tenant's names never appear
-- [ ] T018 [P] [US1] Write failing journeys in `apps/web/e2e/my-area.spec.ts`: with a region, without one, refused for every other role, with routes in `apps/web/e2e/mock-regions.mjs`
-- [ ] T019 [P] [US1] Write failing tests in `apps/api/tests/test_auth_confirm.py`: both link types, used, old and unknown links answered alike, failures counted per visitor, a success not counted, the outcome recorded, nothing secret logged
+- [X] T013 [P] [US1] Write failing tests in `apps/web/src/lib/account/__tests__/actions.test.ts`: same message for a wrong password and an unknown address, retry time shown, password rule refusals, other sessions ended after a reset, cookies cleared on sign-out
+- [X] T014 [P] [US1] Write failing component tests in `apps/web/src/components/account/__tests__/forms.test.tsx`: labels, error announcement, password rule shown before submit, the "Show" button, both directions
+- [X] T015 [P] [US1] Write failing tests in `apps/web/src/lib/account/__tests__/enter.test.ts` for each outcome of R12: none, one, remembered, several, suspended, Field Supervisor
+- [X] T016 [P] [US1] Write failing journeys in `apps/web/e2e-prod/account.spec.ts` for story 1 scenarios 1 to 9, including a used link, Back after sign-out, an outside `next` address, and the `no-store` and `Referrer-Policy` headers of T010
+- [X] T017 [P] [US1] Extend `apps/api/tests/integration/test_assignments.py` before T029: a Field Supervisor gets names for their own rows only, a Viewer is refused, another tenant's names never appear
+- [X] T018 [P] [US1] Write failing journeys in `apps/web/e2e/my-area.spec.ts`: with a region, without one, refused for every other role, with routes in `apps/web/e2e/mock-regions.mjs`
+- [X] T019 [P] [US1] Write failing tests in `apps/api/tests/test_auth_confirm.py`: both link types, used, old and unknown links answered alike, failures counted per visitor, a success not counted, the outcome recorded, nothing secret logged
 
 ### Implementation
 
-- [ ] T020 [US1] Set `[auth.sessions]` to the values of R10 in `supabase/config.toml`, and add a test of both limits with short values in `apps/api/tests/integration/test_session_limits.py`
-- [ ] T021 [US1] Change the links in `supabase/templates/magic-link.html` and `supabase/templates/recovery.html` (R3)
-- [ ] T022 [US1] Build `POST /auth/confirm` in `apps/api/src/api/routers/auth.py` (HTTP, R3) and add it to `contracts/stable.txt`
-- [ ] T023 [US1] Build sign-in, email link, forgotten password, confirm, reset and sign-out actions in `apps/web/src/lib/account/actions.ts` (R1, R3, R11), with links confirmed through `POST /auth/confirm`
-- [ ] T024 [US1] Build `WEB/(account)/sign-in/page.tsx` and `WEB/(account)/forgot-password/page.tsx` with their forms in `apps/web/src/components/account/`. First add the font, text sizes and corners of the approved design to `apps/web/design/tokens.json`, without changing the pages already built (`checklists/design-approvals.md`, T012)
-- [ ] T025 [US1] Build `WEB/(account)/auth/confirm/page.tsx` and `WEB/(account)/reset-password/page.tsx`
-- [ ] T026 [US1] Build `WEB/enter/route.ts` with its rules in `apps/web/src/lib/account/enter.ts` (R12)
-- [ ] T027 [US1] Build `WEB/(account)/choose-tenant/page.tsx`, `WEB/(account)/no-tenant/page.tsx` and `WEB/(account)/suspended/page.tsx`
-- [ ] T028 [US1] Replace the placeholder `WEB/page.tsx` with the redirect of FR-012, and update `apps/web/e2e/smoke.spec.ts`, which opens the placeholder
-- [ ] T029 [US1] Return the region names from `apps/api/src/api/routers/assignments.py` (R15)
-- [ ] T030 [US1] Build `WEB/app/my-area/page.tsx`, add it to `apps/web/src/components/shell/app-nav.tsx`, and send a Field Supervisor there from `WEB/app/(dashboard)/page.tsx`
-- [ ] T031 [US1] Send signed-out visitors of `WEB/app/layout.tsx` to sign-in with a safe `next`, visitors without a usable tenant to `/enter`, and reload a page restored by Back. Update the signed-out test in `apps/web/e2e-prod/signin.spec.ts` to expect the sign-in page
-- [ ] T032 [US1] Add "Sign out" to `apps/web/src/components/shell/app-nav.tsx`
-- [ ] T033 [US1] Apply the logo rules of spec `015` FR-075 on the sign-in page in `apps/web/src/components/account/sign-in-logo.tsx`. The eyes look away while the password field has the focus; test it in T016
-- [ ] T034 [US1] Make T013 to T020 pass, and check that `apps/api/tests/test_auth_routes.py` and `test_throttle.py` still do
+- [X] T020 [US1] Set `[auth.sessions]` to the values of R10 in `supabase/config.toml`, and add a test of both limits with short values in `apps/api/tests/integration/test_session_limits.py`
+- [X] T021 [US1] Change the links in `supabase/templates/magic-link.html` and `supabase/templates/recovery.html` (R3)
+- [X] T022 [US1] Build `POST /auth/confirm` in `apps/api/src/api/routers/auth.py` (HTTP, R3) and add it to `contracts/stable.txt`
+- [X] T023 [US1] Build sign-in, email link, forgotten password, confirm, reset and sign-out actions in `apps/web/src/lib/account/actions.ts` (R1, R3, R11), with links confirmed through `POST /auth/confirm`
+- [X] T024 [US1] Build `WEB/(account)/sign-in/page.tsx` and `WEB/(account)/forgot-password/page.tsx` with their forms in `apps/web/src/components/account/`. First add the font, text sizes and corners of the approved design to `apps/web/design/tokens.json`, without changing the pages already built (`checklists/design-approvals.md`, T012)
+- [X] T025 [US1] Build `WEB/(account)/auth/confirm/page.tsx` and `WEB/(account)/reset-password/page.tsx`
+- [X] T026 [US1] Build `WEB/enter/route.ts` with its rules in `apps/web/src/lib/account/enter.ts` (R12)
+- [X] T027 [US1] Build `WEB/(account)/choose-tenant/page.tsx`, `WEB/(account)/no-tenant/page.tsx` and `WEB/(account)/suspended/page.tsx`
+- [X] T028 [US1] Replace the placeholder `WEB/page.tsx` with the redirect of FR-012, and update `apps/web/e2e/smoke.spec.ts`, which opens the placeholder
+- [X] T029 [US1] Return the region names from `apps/api/src/api/routers/assignments.py` (R15)
+- [X] T030 [US1] Build `WEB/app/my-area/page.tsx`, add it to `apps/web/src/components/shell/app-nav.tsx`, and send a Field Supervisor there from `WEB/app/(dashboard)/page.tsx`
+- [X] T031 [US1] Send signed-out visitors of `WEB/app/layout.tsx` to sign-in with a safe `next`, visitors without a usable tenant to `/enter`, and reload a page restored by Back. Update the signed-out test in `apps/web/e2e-prod/signin.spec.ts` to expect the sign-in page
+- [X] T032 [US1] Add "Sign out" to `apps/web/src/components/shell/app-nav.tsx`
+- [X] T033 [US1] Apply the logo rules of spec `015` FR-075 on the sign-in page in `apps/web/src/components/account/sign-in-logo.tsx`. The eyes look away while the password field has the focus; test it in T016
+- [X] T034 [US1] Make T013 to T020 pass, and check that `apps/api/tests/test_auth_routes.py` and `test_throttle.py` still do
 
 **Checkpoint**: A seeded person can use the product without test tools.
 

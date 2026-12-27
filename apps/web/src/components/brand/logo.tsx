@@ -6,6 +6,7 @@ import {
   LOGO_SHINE,
   LOGO_WIDTH
 } from './logo-artwork'
+import { eyeTransform, type Look } from './logo-look'
 
 /** Drawn at this width unless a class says otherwise. */
 const WIDTH = 172
@@ -16,9 +17,17 @@ const WIDTH = 172
  * sign-in page only. The width and height keep its place while the page loads.
  *
  * Pass `name={null}` where it is decoration, so a screen reader skips it. It
- * is never mirrored in Arabic.
+ * is never mirrored in Arabic. `look` poses the still eyes (spec 002 T012).
  */
-export function Logo({ name, className }: { name: string | null; className?: string }) {
+export function Logo({
+  name,
+  look,
+  className
+}: {
+  name: string | null
+  look?: Look
+  className?: string
+}) {
   return (
     <svg
       viewBox={`0 0 ${LOGO_WIDTH} ${LOGO_HEIGHT}`}
@@ -30,8 +39,8 @@ export function Logo({ name, className }: { name: string | null; className?: str
       {LOGO_GLASSES.map((shape) => (
         <path key={shape} d={shape} className="fill-logo-glass" />
       ))}
-      {LOGO_EYES.map((shape) => (
-        <g key={shape} data-eye="" aria-hidden="true">
+      {LOGO_EYES.map((shape, eye) => (
+        <g key={shape} data-eye="" aria-hidden="true" transform={look && eyeTransform(eye, look)}>
           <path d={shape} fillRule="evenodd" className="fill-logo-ink" />
         </g>
       ))}

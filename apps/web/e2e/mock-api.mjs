@@ -4,6 +4,7 @@ import { answerBranches, servePublic } from './mock-branches.mjs'
 import { answerCampaigns } from './mock-campaigns.mjs'
 import { answerMarket, comparisonFor } from './mock-market.mjs'
 import { answerRecords } from './mock-records.mjs'
+import { answerRegions } from './mock-regions.mjs'
 
 const PORT = 4010
 
@@ -228,6 +229,7 @@ const server = http.createServer(async (req, res) => {
       ? JSON.parse(raw)
       : {}
   const answer =
+    answerRegions(req.method, url, tenant) ??
     answerMarket(req.method, url, tenant) ??
     answerCampaigns(req.method, url, tenant, body) ??
     (await answerBranches(req.method, url, tenant, body)) ??

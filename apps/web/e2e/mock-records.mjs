@@ -8,6 +8,8 @@
  *
  *   viewer-*     /me answers Viewer; approved records only
  *   supervisor-* /me answers Field Supervisor; no campaigns (mock-campaigns.mjs)
+ *   unassigned-*, dropped-*  Field Supervisor too (mock-regions.mjs)
+ *   owner-*, admin-*  /me answers that role
  *   empty-*      no products
  *   broken-*     the product list answers 500
  *   forbidden-*  the product list answers 403
@@ -16,6 +18,8 @@
  */
 
 import { randomUUID } from 'node:crypto'
+
+import { roleOf } from './mock-regions.mjs'
 
 const OWN = '11111111-1111-1111-1111-111111111111'
 const BETA = '22222222-2222-2222-2222-222222222222'
@@ -117,12 +121,19 @@ export function answerRecords(method, url, tenant, body) {
   const path = url.pathname
   const mode = tenant.split('-')[0]
   const editor = mode !== 'viewer'
-  const role = { viewer: 'viewer', supervisor: 'field_supervisor' }[mode] ?? 'analyst'
+  const role = roleOf(tenant)
   const state = stateOf(tenant)
   const get = (name) => url.searchParams.get(name)
 
   if (path === '/me') {
-    return [200, { memberships: [{ tenant_id: tenant, role }] }]
+    const membership = {
+      tenant_id: tenant,
+      tenant_name: 'Dune Coffee',
+      tenant_slug: 'dune',
+      tenant_status: 'active',
+      role
+    }
+    return [200, { full_name: 'Sara Al-Otaibi', memberships: [membership] }]
   }
   if (path === '/tenant') return [200, { base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
   if (path === '/companies' && method === 'GET') {

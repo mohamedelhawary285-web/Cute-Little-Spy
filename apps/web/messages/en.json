@@ -3,11 +3,6 @@
     "title": "Cute Little Co Spy",
     "description": "Competitor and market research for multi-tenant teams."
   },
-  "Home": {
-    "heading": "Cute Little Co Spy",
-    "body": "Competitor and market research for multi-tenant teams, in English and Arabic.",
-    "scaffoldNotice": "This is the Phase 0 application scaffold. Screens arrive with the app-shell specification."
-  },
   "Shell": {
     "home": "LCCS, home",
     "main": "Main",
@@ -23,7 +18,11 @@
       "branches": "Branches",
       "campaigns": "Campaigns"
     },
-    "competitors": "Competitors"
+    "competitors": "Competitors",
+    "signOut": "Sign out",
+    "myArea": "My area",
+    "close": "Close",
+    "signedInAs": "Signed in as <person></person>"
   },
   "States": {
     "loading": "Loading…",
@@ -663,5 +662,83 @@
         "change": "Change"
       }
     }
+  },
+  "Account": {
+    "title": "Sign in",
+    "signIn": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "emailLink": "Email me a link instead",
+    "forgot": "Forgot your password?",
+    "show": "Show",
+    "hide": "Hide",
+    "send": "Send the link",
+    "save": "Save password",
+    "continue": "Continue",
+    "finish": "Finish signing in",
+    "setNew": "Set a new password",
+    "choose": "Choose a new password",
+    "dead": "This link no longer works",
+    "another": "Send a new link",
+    "sent": "Check your email",
+    "sentText": "If <address></address> has an account, a link is on its way. It works once, for one hour.",
+    "rule": "At least 10 characters, with letters and digits.",
+    "others": "This signs you out on your other devices.",
+    "back": "Sign in to continue. You will go back to the page you opened.",
+    "noTenantTitle": "You are not in a team yet",
+    "noTenantText": "Ask an administrator to invite <address></address>, then open the link in that email.",
+    "suspendedTitle": "<team></team> is suspended",
+    "chooseTitle": "Choose a team",
+    "chooseText": "You belong to more than one.",
+    "signOut": "Sign out",
+    "invited": "New here? An administrator has to invite you first.",
+    "otherLanguage": "العربية",
+    "forgotText": "Enter your email and we will send you a link. It works once, for one hour.",
+    "backToSignIn": "Back to sign in",
+    "sentHelp": "Nothing after a few minutes? Look in your spam folder, or send it again.",
+    "sendAgain": "Send it again",
+    "confirmText": "Press the button to use the link from your email. It works once.",
+    "deadText": "It was used, or it is more than an hour old.",
+    "working": "Signing in…",
+    "suspended": "Suspended",
+    "checkAgain": "Check again",
+    "suspendedText": "Nobody can open it until it is active again. Ask its Owner about it.",
+    "signedInAs": "Signed in as <person></person>",
+    "roles": {
+      "owner": "Owner",
+      "admin": "Admin",
+      "analyst": "Analyst",
+      "viewer": "Viewer",
+      "field_supervisor": "Field Supervisor"
+    },
+    "problems": {
+      "credentials": "The email or password is not right.",
+      "emailEmpty": "Enter your email.",
+      "passwordEmpty": "Enter your password.",
+      "unavailable": "Sign-in is not working right now. Your password was not checked. Try again in a few minutes.",
+      "tooMany": "Too many tries. Try again at {time}, in {count, plural, one {{minutes} minute} other {{minutes} minutes}}.",
+      "short": "Use at least 10 characters. This has {length}.",
+      "letter": "Add at least one letter.",
+      "digit": "Add at least one digit.",
+      "leaked": "This password has appeared in a data leak. Choose another.",
+      "link": "This link no longer works."
+    }
+  },
+  "MyArea": {
+    "title": "My area",
+    "count": "{count, plural, =0 {You cover no regions.} one {You cover one region.} other {You cover # regions.}}",
+    "submit": "You can submit here",
+    "view": "View only",
+    "includes": "Each region includes everything below it. An administrator chooses your regions. Ask one if something is missing or wrong.",
+    "none": "No region is assigned to you yet",
+    "ask": "Ask an administrator to assign one. It then appears here.",
+    "broken": "Your regions did not load",
+    "again": "Load again",
+    "refused": "You cannot open My area",
+    "only": "It is only for Field Supervisors.",
+    "dashboard": "Go to the dashboard",
+    "brokenText": "The connection dropped. Nothing was lost.",
+    "loading": "Loading your regions"
   }
 }

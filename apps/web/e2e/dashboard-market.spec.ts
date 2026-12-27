@@ -104,7 +104,11 @@ test('sc.4: a Field Supervisor is refused, and is not offered the pages (V30)', 
   page
 }, info) => {
   const t = words(info)
-  for (const path of [DECEMBER, '/app/competitors', '/app/competitors/price-changes']) {
+  // The dashboard is not theirs either: it sends them to "My area" (spec 002 FR-002).
+  await open(page, info, DECEMBER, 'supervisor')
+  await expect(page).toHaveURL(/\/app\/my-area$/)
+  await expect(page.locator('tfoot')).toHaveCount(0)
+  for (const path of ['/app/competitors', '/app/competitors/price-changes']) {
     await open(page, info, path, 'supervisor')
     await expect(title(page)).toHaveText(t.Records.page.forbidden)
     await expect(page.locator('tfoot')).toHaveCount(0)

@@ -5,6 +5,25 @@
  */
 
 :root {
+  --token-account-font-arabic: var(--font-noto-sans-arabic), var(--font-inter), system-ui, sans-serif;
+  --token-account-font-latin: -apple-system, BlinkMacSystemFont, var(--font-inter), var(--font-noto-sans-arabic), system-ui, sans-serif;
+  --token-account-font-size-area: 2.5rem;
+  --token-account-font-size-area-phone: 2.125rem;
+  --token-account-font-size-base: 1.0625rem;
+  --token-account-font-size-lg: 1.375rem;
+  --token-account-font-size-sm: 0.9375rem;
+  --token-account-font-size-xl: 2rem;
+  --token-account-font-size-xs: 0.8125rem;
+  --token-account-letter-spacing-title-latin: -0.02em;
+  --token-account-line-height-arabic: 1.8;
+  --token-account-line-height-latin: 1.47;
+  --token-account-line-height-title-arabic: 1.45;
+  --token-account-line-height-title-latin: 1.15;
+  --token-account-radius-button: 1.5625rem;
+  --token-account-radius-field: 0.75rem;
+  --token-account-radius-group: 1rem;
+  --token-account-radius-panel: 1.5rem;
+  --token-account-radius-sheet: 1.75rem;
   --token-font-arabic: var(--font-open-sans), var(--font-noto-sans-arabic), system-ui, sans-serif;
   --token-font-latin: var(--font-open-sans), var(--font-noto-sans-arabic), system-ui, sans-serif;
   --token-font-size-2xl: 2.75rem;

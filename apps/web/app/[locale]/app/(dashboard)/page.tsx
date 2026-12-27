@@ -10,6 +10,7 @@ import { PriceHeadline } from '@/components/records/price-headline'
 import { PriceStanding } from '@/components/records/price-standing'
 import { WorkList } from '@/components/records/work-list'
 import { buttonClass } from '@/components/ui/button'
+import { redirect } from '@/i18n/navigation'
 import { periodStarts } from '@/lib/analysis/periods'
 import { ApiError } from '@/lib/api/errors'
 import { formatMoment, formatMonth, todayIn } from '@/lib/records/format'
@@ -60,6 +61,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   }
 
   const [tenant, companies, access] = await Promise.all([getTenant(), getCompanies(), getAccess()])
+
+  // A Field Supervisor's first page is "My area" (spec 002 T030; FR-002).
+  if (access.isFieldSupervisor) redirect({ href: '/app/my-area', locale })
   const today = todayIn(tenant.timezone)
   const month = readMonth(asked, today)
   const rivals = companies.filter((c) => !c.isOwn)

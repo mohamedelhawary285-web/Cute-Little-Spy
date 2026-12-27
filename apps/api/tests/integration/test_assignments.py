@@ -1,5 +1,5 @@
 """Assignments over HTTP (spec 001 contract §2.6, T070; FR-033, FR-035, FR-036,
-FR-038, FR-039).
+FR-038, FR-039; region names: spec 002 T017, R15).
 
 Role gating for all five roles -- including the Analyst's read of every row
 (contract §3: Analyst `R`) and the Field Supervisor's read of their own rows
@@ -187,6 +187,76 @@ async def test_read_follows_the_matrix(api, world, problem_json, role) -> None:
         assert _ids(other) == set()
     else:
         problem_json(r, 403, "forbidden")
+
+
+def _names(response) -> list[tuple[str, str, str]]:
+    assert response.status_code == 200, response.text
+    return sorted(
+        (i["id"], i["region_name_en"], i["region_name_ar"])
+        for i in response.json()["items"]
+    )
+
+
+@pytest.mark.parametrize("role", ROLES)
+async def test_region_names_follow_the_rows_a_role_may_read(
+    api, world, problem_json, role
+) -> None:
+    """Spec 002 R15: "My area" shows names, and `GET /regions` stays closed to
+    a Field Supervisor, so the names must come with their own rows and no others."""
+    tag = world["tag"]
+    own = await world["region"](world["a"], f"mine-{tag}")
+    other = await world["region"](world["a"], f"theirs-{tag}")
+    foreign = await world["region"](world["b"], f"foreign-{tag}")
+    mine = await _grant(world, "field_supervisor", own)
+    theirs = await _grant(world, "supervisor_2", other)
+    await world["op"].execute(
+        "insert into public.user_assignments (tenant_id, user_id, scope_type, region_id)"
+        " values ($1, $2, 'region', $3)",
+        world["b"],
+        world["users"]["supervisor_b"],
+        foreign,
+    )
+
+    r = await api.get("/assignments", headers=world["h"][role])
+    assert f"foreign-{tag}" not in r.text, "another tenant's region name appeared"
+    my_row = (str(mine), f"mine-{tag}", f"ar-mine-{tag}")
+    their_row = (str(theirs), f"theirs-{tag}", f"ar-theirs-{tag}")
+    if role in ("owner", "admin", "analyst"):
+        assert _names(r) == sorted([my_row, their_row])
+    elif role == "field_supervisor":
+        assert _names(r) == [my_row]
+        assert f"theirs-{tag}" not in r.text
+        # Asking by name for someone else's rows shows no name either.
+        asked = await api.get(
+            "/assignments",
+            headers=world["h"][role],
+            params={"user_id": str(world["users"]["supervisor_2"])},
+        )
+        assert _names(asked) == []
+        problem_json(
+            await api.get("/regions", headers=world["h"][role]), 403, "forbidden"
+        )
+    else:
+        problem_json(r, 403, "forbidden", must_not_contain=[tag])
+
+
+async def test_a_supervisor_of_another_tenant_sees_only_that_tenants_names(
+    api, world
+) -> None:
+    tag = world["tag"]
+    await _grant(
+        world, "field_supervisor", await world["region"](world["a"], f"a-only-{tag}")
+    )
+    foreign = await world["region"](world["b"], f"b-only-{tag}")
+    row = await world["op"].fetchval(
+        "insert into public.user_assignments (tenant_id, user_id, scope_type, region_id)"
+        " values ($1, $2, 'region', $3) returning id",
+        world["b"],
+        world["users"]["supervisor_b"],
+        foreign,
+    )
+    r = await api.get("/assignments", headers=world["h"]["supervisor_b"])
+    assert _names(r) == [(str(row), f"b-only-{tag}", f"ar-b-only-{tag}")]
 
 
 async def test_filters_user_id_and_include_revoked(api, world) -> None:

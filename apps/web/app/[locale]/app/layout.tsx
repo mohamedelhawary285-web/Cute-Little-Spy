@@ -1,20 +1,41 @@
 import { setRequestLocale } from 'next-intl/server'
 
+import { AppGuard, BackReload } from '@/components/account/app-guard'
 import { Logo } from '@/components/brand/logo'
 import { AppNav } from '@/components/shell/app-nav'
+import { signOut } from '@/lib/account/actions'
+import { getServerApiContext } from '@/lib/auth/server'
 import { getAccess, getCompanies } from '@/lib/records/server'
 
-/** Every signed-in page: the navigation, then the page. */
+/**
+ * Every signed-in page: the navigation, then the page (spec 002 T031).
+ * Signed-out visitors go to sign-in with a safe `next`; signed-in visitors
+ * without a usable tenant go to `/enter`. A page restored by Back reloads
+ * (see `BackReload`), so nothing signed-in survives a sign-out.
+ */
 export default async function AppLayout({ children, params }: LayoutProps<'/[locale]/app'>) {
   const { locale } = await params
   setRequestLocale(locale)
+
+  if (!(await getServerApiContext())) {
+    return <AppGuard locale={locale} to="sign-in" />
+  }
+
   const [companies, access] = await Promise.all([getCompanies(), getAccess()])
+
+  if (access.usableTenant === false) {
+    return <AppGuard locale={locale} to="enter" />
+  }
 
   return (
     <div className="min-h-dvh lg:flex lg:items-stretch">
+      <BackReload />
       <AppNav
         companies={companies}
         canAnalyse={access.canAnalyse}
+        isFieldSupervisor={access.isFieldSupervisor}
+        person={access.name}
+        signOut={signOut}
         logo={{
           phone: <Logo name={null} className="h-10 w-28" />,
           rail: <Logo name={null} />
