@@ -19,7 +19,7 @@ import { useAccountAction } from './use-account-action'
  * not said. `unavailable` and `tooMany` mark none, because the password may be
  * right. What was typed survives a refusal (sent by script).
  */
-export function SignInForm({ next }: { next?: string }) {
+export function SignInForm({ next, invited }: { next?: string; invited?: boolean }) {
   const t = useTranslations('Account')
   const form = useRef<HTMLFormElement>(null)
   const alertId = useId()
@@ -44,7 +44,7 @@ export function SignInForm({ next }: { next?: string }) {
     <>
       <div className="flex flex-col gap-2">
         <AccountTitle size="signIn">{t('title')}</AccountTitle>
-        {next ? <p>{t('back')}</p> : null}
+        {next ? <p>{invited ? t('join.comeBack') : t('back')}</p> : null}
       </div>
       <form ref={form} onSubmit={send} noValidate className="flex flex-col gap-4">
         <input type="hidden" name="kind" value="signIn" />

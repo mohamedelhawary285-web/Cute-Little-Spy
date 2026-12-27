@@ -12,7 +12,7 @@ import { createHash, randomBytes } from 'node:crypto'
 const DATABASE = process.env.E2E_PROD_DB_CONTAINER ?? 'supabase_db_cute-little-spy'
 
 /** Runs one script; `:'name'` in it is a quoted value, never pasted text. */
-function sql(script: string, values: Record<string, string> = {}): string {
+export function sql(script: string, values: Record<string, string> = {}): string {
   const set = Object.entries(values).flatMap(([name, value]) => ['-v', `${name}=${value}`])
   return execFileSync(
     'docker',

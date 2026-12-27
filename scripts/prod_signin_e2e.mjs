@@ -7,7 +7,7 @@
  * path a deployment takes. This run does, with nothing injected:
  *
  *   1. The API starts the way it ships (`uvicorn api.main:create_app --factory`)
- *      with only `SUPABASE_URL` and the publishable key. It fetches the project
+ *      with only `SUPABASE_URL` and the local stack's own keys. It fetches the project
  *      JWKS at startup (A29, `current_user.ensure_jwks`); the harness never calls
  *      `set_jwks`. `/readyz` must answer 200, which it does only once that key
  *      set is non-empty.
@@ -73,6 +73,7 @@ function childEnv(extra) {
   delete env.E2E_AUTH_BYPASS
   delete env.E2E_ACCESS_TOKEN
   delete env.E2E_LIVE_API
+  if (!extra.SUPABASE_SERVICE_ROLE_KEY) delete env.SUPABASE_SERVICE_ROLE_KEY
   if (LCP) env.E2E_PROD_LIGHTHOUSE = '1'
   return env
 }
@@ -199,7 +200,9 @@ function supabaseConfig() {
   let url = process.env.SUPABASE_URL
   let key = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY
   let mailpitUrl = process.env.E2E_PROD_MAIL_INBOX_URL
-  if (!url || !key) {
+  // Creates the account of an invited person (spec 002 R5). For the API process only.
+  let serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key || !serviceKey) {
     const raw = execFileSync('npx', ['--no-install', 'supabase', 'status', '-o', 'json'], {
       cwd: ROOT,
       shell,
@@ -210,6 +213,7 @@ function supabaseConfig() {
     url ??= status.API_URL
     key ??= status.PUBLISHABLE_KEY ?? status.ANON_KEY
     mailpitUrl ??= status.MAILPIT_URL
+    serviceKey ||= status.SERVICE_ROLE_KEY
   }
   if (!url || !key) throw new Error('no Supabase URL/publishable key: is `pnpm db:start` running?')
   const host = new URL(url).hostname
@@ -221,7 +225,7 @@ function supabaseConfig() {
   if (mailpitUrl && !LOOPBACK.has(new URL(mailpitUrl).hostname)) {
     throw new Error(`refusing Mailpit ${mailpitUrl}: not a loopback address`)
   }
-  return { url, key, mailpitUrl }
+  return { url, key, serviceKey, mailpitUrl }
 }
 
 function run(command, args, env, label) {
@@ -291,6 +295,7 @@ async function main() {
       env: childEnv({
         SUPABASE_URL: supabase.url,
         SUPABASE_PUBLISHABLE_KEY: supabase.key,
+        SUPABASE_SERVICE_ROLE_KEY: supabase.serviceKey,
         WEB_PROXY_SECRET: proxySecret,
         RESEND_API_KEY: resendKey,
         MAIL_FROM: 'Cute Little Spy <noreply@acme.example>',

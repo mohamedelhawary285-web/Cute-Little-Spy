@@ -59,7 +59,7 @@ Accepted, revoked and replaced invitations cannot be sent again or revoked.
 
 | Field | Rule |
 |---|---|
-| `Person.full_name` | Saved on acceptance when it is empty: trimmed, 1 to 200 characters. An existing name is never changed by accepting |
+| `Person.full_name` | Saved on acceptance when it is empty: trimmed, 1 to 200 characters. An existing name is never changed by accepting. "Empty" means that the account brought no name and the profile still holds the one that `0006` makes from the address, because the column itself is never null |
 
 ## Sign-in limit (`public.auth_throttle`)
 

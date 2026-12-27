@@ -57,6 +57,7 @@ describe('BranchForm', () => {
     save()
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(t.branch.saved))
     expect(sent()).toEqual({
+      tenant: 'team-1',
       company_id: 'c1',
       name: 'Olaya',
       address: '',

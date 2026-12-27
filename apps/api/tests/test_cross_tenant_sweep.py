@@ -1,14 +1,14 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 97 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 98 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
 - `GET /healthz`, `GET /readyz` -- no authentication, no tenant;
 - `POST /auth/*` (four) -- no authentication, no tenant (RD-01);
-- `POST /invitations/accept`, declared `contract(..., implemented=False)`: it
-  answers 501 for now, so there is no behaviour to sweep yet.
+- a route declared `contract(..., implemented=False)`: it answers 501, so there
+  is no behaviour to sweep yet.
 
 The sweep is GENERATED from the route table, and `PROBES` says how to aim each
 operation at tenant B. A route with no entry fails `test_every_route_is_swept`
@@ -76,7 +76,8 @@ ADMIN_DSN = os.environ.get(
 #: + 10 (spec 015 US2): campaigns and promotions, five operations each.
 #: + 2 (spec 015 US14): the dashboard and the price changes of a month.
 #: + 4 (spec 002): list, send, send again and revoke an invitation.
-EXPECTED_OPERATIONS = 97
+#: + 1 (spec 002): accept one.
+EXPECTED_OPERATIONS = 98
 
 Req = tuple[str, str, dict[str, Any] | None]
 Build = Callable[[dict[str, str]], Req]
@@ -197,6 +198,10 @@ PROBES: dict[str, Probe] = {
                 },
             ),
         )
+    ),
+    # The secret is the identifier: somebody else's answers like a made-up one.
+    "POST /invitations/accept": Probe(
+        ids=(_r("POST", "/invitations/accept", {"token": "{invitation_token}"}),)
     ),
     "POST /invitations/{id}/resend": Probe(
         ids=(_r("POST", "/invitations/{invitation}/resend"),)
@@ -338,12 +343,13 @@ async def _stock(op: asyncpg.Connection, label: str, tag: str, users: list) -> d
         ids["region"],
     )
     # Pending, so tenant B's could be sent again or revoked if it were reached.
+    ids["invitation_token"] = f"{label}-invited-{tag}@sweep.example"
     ids["invitation"] = await op.fetchval(
         "insert into public.invitations (tenant_id, email, role, token_hash,"
         " invited_by, expires_at) values ($1, $2, 'viewer', sha256($2::text::bytea),"
         " $3, now() + interval '1 day') returning id",
         ids["tenant"],
-        f"{label}-invited-{tag}@sweep.example",
+        ids["invitation_token"],
         people["owner"]["id"],
     )
     return {"ids": {k: str(v) for k, v in ids.items()}, "owner": people["owner"]}

@@ -1957,6 +1957,19 @@
         "additionalProperties": false,
         "description": "`POST /invitations/accept`: the raw token from the email link.",
         "properties": {
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
           "token": {
             "maxLength": 512,
             "minLength": 1,
@@ -10025,21 +10038,81 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/invitation_invalid"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "invitation_invalid"
+          },
           "422": {
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ValidationProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationProblem"
+                    },
+                    {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Problem"
+                        },
+                        {
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "/problems/name_required"
+                              ]
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             },
-            "description": "Validation failed"
+            "description": "Validation failed, or name_required"
           },
-          "501": {
+          "429": {
             "content": {
-              "application/problem+json": {}
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/rate_limited"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
             },
-            "description": "Declared; accepting ships later in spec 002."
+            "description": "rate_limited"
           }
         },
         "summary": "Accept an invitation (no X-Tenant-Id; a session only for call 2)",

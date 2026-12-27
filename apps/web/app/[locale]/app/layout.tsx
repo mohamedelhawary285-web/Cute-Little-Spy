@@ -2,11 +2,12 @@ import { setRequestLocale } from 'next-intl/server'
 
 import { AppGuard, BackReload } from '@/components/account/app-guard'
 import { Logo } from '@/components/brand/logo'
+import { FormTeamProvider } from '@/components/records/form-team'
 import { AppNav } from '@/components/shell/app-nav'
 import { signOut } from '@/lib/account/actions'
 import { adminPagesFor } from '@/lib/admin/access'
 import { getServerApiContext } from '@/lib/auth/server'
-import { getAccess, getCompanies } from '@/lib/records/server'
+import { getAccess, getApi, getCompanies } from '@/lib/records/server'
 
 /**
  * Every signed-in page: the navigation, then the page (spec 002 T031).
@@ -22,7 +23,7 @@ export default async function AppLayout({ children, params }: LayoutProps<'/[loc
     return <AppGuard locale={locale} to="sign-in" />
   }
 
-  const [companies, access] = await Promise.all([getCompanies(), getAccess()])
+  const [companies, access, api] = await Promise.all([getCompanies(), getAccess(), getApi()])
 
   if (access.usableTenant === false) {
     return <AppGuard locale={locale} to="enter" />
@@ -43,7 +44,9 @@ export default async function AppLayout({ children, params }: LayoutProps<'/[loc
           rail: <Logo name={null} />
         }}
       />
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        <FormTeamProvider id={api?.tenantId ?? null}>{children}</FormTeamProvider>
+      </div>
     </div>
   )
 }

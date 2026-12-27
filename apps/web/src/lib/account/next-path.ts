@@ -1,3 +1,9 @@
+/** Where an invitation is accepted. Sign-in goes back there when asked to. */
+export const INVITATION_PATH = '/invite/accept'
+
+export const isInvitationPath = (value: string | null | undefined, locale: string) =>
+  value === `/${locale}${INVITATION_PATH}`
+
 /**
  * The address followed after sign-in (spec 002 T009; FR-010, FR-046).
  *

@@ -330,7 +330,8 @@
       "picturesLeft": "The pictures above were not added. Any others were.",
       "branchPicturesLeft": "The branch is saved, but the pictures above were not added.",
       "campaignInUse": "This campaign still has offers. Remove them or move them to another campaign first.",
-      "offerNamesIt": "An offer names this, so it cannot be removed. Change or remove the offer first."
+      "offerNamesIt": "An offer names this, so it cannot be removed. Change or remove the offer first.",
+      "teamChanged": "You switched to another team, so nothing was changed. Load this page again."
     },
     "page": {
       "signedOut": "You are signed out",
@@ -515,7 +516,8 @@
         "gone": "Not added: the branch or product no longer exists.",
         "signedOut": "Not added: you are signed out. Sign in and try again.",
         "failed": "Not added. Save again to try once more.",
-        "unknown": "The answer did not arrive, so it may have been added. Check the page before you save it again."
+        "unknown": "The answer did not arrive, so it may have been added. Check the page before you save it again.",
+        "teamChanged": "You switched to another team, so nothing was changed. Load this page again."
       }
     },
     "picture": {
@@ -727,6 +729,43 @@
       "digit": "Add at least one digit.",
       "leaked": "This password has appeared in a data leak. Choose another.",
       "link": "This link no longer works."
+    },
+    "join": {
+      "accept": "Accept invitation",
+      "joining": "Joining…",
+      "opening": "Opening your invitation…",
+      "open": "You are invited to a team",
+      "openText": "The email you opened names the team and your role. Nothing changes until you accept.",
+      "unexpected": "Did not expect this? Close the page and nothing happens.",
+      "ready": "Accept your invitation",
+      "readyText": "The email names the team and your role. Teams you are already in stay as they are.",
+      "email": "Check your email",
+      "emailText": "You need a password first. We sent a new link to the address that was invited.",
+      "steps": {
+        "first": "Open the link in the new email. It works once, for one hour.",
+        "second": "Choose a password.",
+        "third": "Enter your name and accept the invitation."
+      },
+      "emailNote": "After step 2 you come back here. On another phone or computer, open the invitation email again instead.",
+      "signIn": "Sign in to accept",
+      "signInText": "The invited address already has an account. Sign in with it and you come straight back here.",
+      "comeBack": "Sign in to accept your invitation. You go back to it afterwards.",
+      "name": "What is your name?",
+      "nameText": "Your team sees it next to your work.",
+      "nameLabel": "Your name",
+      "nameEmpty": "Enter your name.",
+      "nameLong": "Use at most 200 characters. This has {length}.",
+      "unconfirmed": "We could not confirm that you joined. Try again.",
+      "unusable": "This invitation cannot be used",
+      "unusableText": "Ask the person who invited you for a new one.",
+      "otherAddress": "An invitation only works for the address it was sent to. If yours went to another address, sign out and try again.",
+      "changePerson": "Sign out and try again",
+      "openApp": "Open LCCS",
+      "already": "Already joined? Sign in as usual.",
+      "noLink": "Open the link in your invitation email",
+      "noLinkText": "This page needs that link. If you have just chosen a password, it is saved.",
+      "noScript": "This page needs JavaScript",
+      "noScriptText": "Turn it on in your browser, then open the link in the email again."
     }
   },
   "MyArea": {

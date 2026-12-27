@@ -2,8 +2,8 @@
 
 import { refresh } from 'next/cache'
 
+import { apiForForm } from '@/lib/account/form-tenant'
 import type { ApiClient } from '@/lib/api/client'
-import { getApi } from '@/lib/records/server'
 import { UUID } from '@/lib/records/types'
 
 import {
@@ -29,10 +29,8 @@ async function change(
   write: (client: ApiClient) => Promise<unknown>,
   id?: string
 ): Promise<Answer> {
-  const api = await getApi()
-  if (!api) return refused('signedOut')
-  // The team may have been switched in another tab since the page was opened (FR-041).
-  if (!api.tenantId || form.get('tenant') !== api.tenantId) return refused('teamChanged')
+  const api = await apiForForm(form)
+  if (typeof api === 'string') return refused(api)
   try {
     await write(api.client)
   } catch (cause) {

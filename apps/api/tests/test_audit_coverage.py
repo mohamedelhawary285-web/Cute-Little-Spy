@@ -329,7 +329,7 @@ async def test_tenant_status_change_writes_one_row(api, world, token_factory) ->
 
 
 async def test_membership_creation_writes_one_row(world) -> None:
-    """Product SQL path (accepting has no API route yet, spec 002): the
+    """The SQL path of `POST /invitations/accept`: the
     operator files an invitation, then the invitee calls
     `app.accept_invitation(token_hash)` as `authenticated` with their own
     claims -- the one function that creates a membership. It writes
@@ -353,7 +353,12 @@ async def test_membership_creation_writes_one_row(world) -> None:
             json.dumps({"sub": str(invitee["id"]), "role": "authenticated"}),
         )
         await op.execute("set local role authenticated")
-        assert await op.fetchval("select app.accept_invitation($1)", token_hash) == t
+        assert (
+            await op.fetchval(
+                "select app.accept_invitation($1, 'New Member')", token_hash
+            )
+            == t
+        )
     await _exactly_one(
         world, mark, "invitation.accepted", "invitation", invitation, invitee["id"]
     )

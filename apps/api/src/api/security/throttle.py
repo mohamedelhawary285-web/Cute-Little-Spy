@@ -87,7 +87,7 @@ def delay_for(failures: int) -> int:
     return min(DELAY_CAP_SECONDS, 2 ** (failures - DELAY_AFTER))
 
 
-async def _own_transaction(sql: str, *args):
+async def own_transaction(sql: str, *args):
     """Run one statement as `authenticated` in a short transaction of its own."""
     from api.db import get_pool
 
@@ -99,7 +99,7 @@ async def _own_transaction(sql: str, *args):
 
 async def consult(email: str, origin: str) -> Decision:
     """Reserve this attempt against every cap, or refuse it."""
-    row = await _own_transaction(
+    row = await own_transaction(
         "select allowed, retry_after_seconds, prior_failures"
         " from app.throttle_reserve($1, $2, $3, $4, $5)",
         email_key(email),
@@ -115,7 +115,7 @@ async def consult(email: str, origin: str) -> Decision:
 
 async def refund(email: str, origin: str) -> None:
     """Give back a reserved attempt that was not a failed password."""
-    await _own_transaction(
+    await own_transaction(
         "select app.throttle_refund($1, $2)", email_key(email), origin_key(origin)
     )
 
@@ -131,7 +131,7 @@ async def consult_origin(origin: str) -> Decision:
     do not count past it; an admitted attempt keeps its slot until
     `refund_origin` or it ends as a counted failure.
     """
-    row = await _own_transaction(
+    row = await own_transaction(
         "select allowed, retry_after_seconds"
         " from app.throttle_check_and_count($1, $2, $3)",
         "origin",
@@ -150,7 +150,7 @@ async def refund_origin(origin: str) -> None:
     The 0068 function accepts the two visitor scopes only, never `email`, so
     this cannot reset a password-guess cap; the count never drops below zero.
     """
-    await _own_transaction(
+    await own_transaction(
         "select app.origin_attempt_refund($1, $2)", "origin", origin_key(origin)
     )
 

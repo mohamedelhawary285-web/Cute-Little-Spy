@@ -1,6 +1,10 @@
 # Invitation and Membership Activation — Authoritative Workflow
 
-**Version:** 1.1 · **Date:** 2026-12-02 · Decisions: D20, D21, D28, **D39**, **D42**. ADR 0006.
+**Version:** 1.2 · **Date:** 2026-12-27 · Decisions: D20, D21, D28, **D39**, **D42**, **D73**, **D76**. ADR 0006.
+
+**v1.2 (27 Dec)** follows what spec 002 built: the secret travels in the URL fragment (**D73**), audit
+entries hold no address, accepting saves the name and the regions, and unused addresses are erased
+after 90 days (**D76**).
 
 **v1.1 (2 Dec)** spells out the two-call acceptance split for a person with no account (**D39**)
 and corrects §3's claim that membership creation runs as the caller through normal RLS.
@@ -28,11 +32,16 @@ invitations through Resend. **The API owns invitations. `inviteUserByEmail` is n
    the API's read endpoints.
 3. Insert `invitations` with `expires_at = now() + 7 days`, `invited_by`, role, assignments.
 4. Send the email through the **Resend API** from the FastAPI runtime, bilingual, with the link
-   `https://littlecutespy.app/{locale}/invite/accept?token=<raw>`. The raw token is never logged,
-   never returned in the API response, and never written to the audit log.
-5. Audit `invitation.created` with the invitation id and email, not the token.
+   `https://littlecutespy.app/{locale}/invite/accept#token=<raw>`. A fragment is never sent to a
+   server, so the token reaches no access log and no referrer (D73). The page hands it to the web
+   server once, which keeps it in the protected `invite` cookie for at most 24 hours, and removes it
+   from the address bar. The raw token is never logged, never returned in the API response, and
+   never written to the audit log.
+5. Audit `invitation.created` with the invitation id and role: neither the token nor the address. No
+   invitation entry in any audit log holds an address.
 
-**Accept.** `POST /invitations/accept` is callable without a session, with `{ token }`:
+**Accept.** `POST /invitations/accept` is callable without a session, with
+`{ token, full_name? }`:
 
 1. Hash the token and look it up. Reject when not found, `accepted_at` set, `revoked_at` set,
    `superseded_by` set, or `expires_at` passed. All failures return the same generic error, so the
@@ -46,21 +55,24 @@ invitations through Resend. **The API owns invitations. `inviteUserByEmail` is n
      the client to sign in and return to the same link. No membership is created for a different
      signed-in user, even if they hold the token. Acceptance completes in **one** call (step 3).
    - **No auth user — call 1** (no session): validate the token, use the **service role** solely to
-     create the auth user for that email (D21), and send the Supabase recovery link with
-     `redirect_to` set to `/{locale}/invite/accept?token=<raw>` so the person sets their own
-     password and lands back on acceptance. **The invitation stays live: `accepted_at` is not
+     create the auth user for that email (D21), and send the Supabase recovery email so the person
+     sets their own password. The `invite` cookie brings them back to acceptance in the same
+     browser; in another one the page asks them to open the invitation email again. An account that
+     was never signed in to gets the password email once more instead of a second account. **The invitation stays live: `accepted_at` is not
      set.** The API never receives, sets or stores a password.
    - **No auth user — call 2** (now signed in, same token): step 3 runs normally.
 
-   The raw token travels in a link the recipient already holds by email, so call 2 exposes nothing
-   new, and the token is still never logged. **Documented consequence:** an abandoned call 1 leaves
+   The attempt to create an account is recorded and committed before it, and the result after it
+   (`app.record_invited_account`). **Documented consequence:** an abandoned call 1 leaves
    an auth user with no membership. That is harmless — such a user signs in and sees nothing — but
    it is a real state, and the members list and platform user list must not present it as an error.
 
-3. In one transaction, through `app.accept_invitation(token_hash)`: insert `memberships` with the
-   invited role, insert any `user_assignments` from `pending_assignments`, set `accepted_at`, write
-   the audit row.
-4. Rate-limit by IP and by token prefix; lock the row with `FOR UPDATE` so a double-submit cannot
+3. In one transaction, through `app.accept_invitation(token_hash, full_name)`: insert `memberships`
+   with the invited role, save the name of a person who has none (`422 name_required` asks for it,
+   and only once the invitation is known to work; an existing name never changes), insert
+   `user_assignments` for the planned regions that still exist and count the others in
+   `skipped_regions`, set `accepted_at`, write the audit row.
+4. Rate-limit by visitor address: 20 links that cannot be used in an hour; lock the row with `FOR UPDATE` so a double-submit cannot
    create two memberships. Every failure — unknown, expired, revoked, superseded, already accepted,
    wrong email — raises the **same** error, so the endpoint cannot be used to probe which tokens
    exist (threat T11).
@@ -73,6 +85,13 @@ row, and sends a new email. The previous link stops working immediately.
 **Expire.** A `pg_cron` job marks passed invitations expired nightly; expiry is also enforced at
 acceptance time, so the job is housekeeping rather than a control.
 
+**Erase.** The same job, `app.erase_stale_invitations()`, replaces the address of an invitation that
+ended without being accepted 90 days ago (D76). It then deletes the sign-in account that was created
+for it, or erases it through `app.erase_person` when it has history. An account stays when its person
+joined any team, runs the platform, or is named by an invitation that still holds the address.
+Accepting removes the `created_by` mark from the account, so joining counts even after the team is
+deleted.
+
 ## 3. Service-role boundary
 
 Creating the invited auth user is the **only** service-role operation in the invitation flow, and
@@ -82,7 +101,7 @@ function, takes an email and nothing else, and writes an audit entry on every ca
 **Membership creation does not use the service role, and it cannot run under the caller's own RLS
 either.** An accepting user is not yet a member, so they satisfy no `INSERT` policy on
 `memberships` — and `INSERT` on `memberships` is denied to `authenticated` outright. Membership is
-therefore created by **`app.accept_invitation(token_hash)`**, a security-definer function that the
+therefore created by **`app.accept_invitation(token_hash, full_name)`**, a security-definer function that the
 caller invokes: the caller's identity is `auth.uid()` inside it, the service role is never involved,
 and the token check, the membership, the pending assignments, `accepted_at` and the audit row all
 land in one transaction. This corrects the earlier wording "membership creation itself runs as the

@@ -1,93 +1,25 @@
-"""What is still declared only, and the published shapes of the invitations
-(spec 001 T059, §2.8; spec 002 contracts/http-api.md "Invitations").
+"""The published shapes of the invitations (spec 001 T059, §2.8; spec 002
+contracts/http-api.md "Invitations").
 
-`POST /invitations/accept` answers `501` with an RFC 9457 `about:blank` problem
-until its part of spec `002` is built. The other four operations are built:
-their behaviour is in `test_invitations.py`, `test_invitations_workflow.py` and
-`test_invitations_list.py`; here is only what the OpenAPI document says about
-them. The token never appears in a response schema.
-
-Runs against the committed seed (`owner@acme.example` in `acme`); nothing is
-written, because a 501 changes nothing.
+Their behaviour is in `test_invitations.py`, `test_invitations_workflow.py`,
+`test_invitations_list.py` and `test_invitation_accept.py`; here is only what
+the OpenAPI document says about them. The token never appears in a response
+schema.
 """
 
 from __future__ import annotations
 
-import os
 from typing import Any
 
-import asyncpg
 import pytest
-
-ADMIN_DSN = os.environ.get(
-    "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
-)
 
 BUILT = [
     ("get", "/invitations"),
     ("post", "/invitations"),
     ("post", "/invitations/{id}/resend"),
     ("delete", "/invitations/{id}"),
+    ("post", "/invitations/accept"),
 ]
-
-
-@pytest.fixture
-async def api(jwks):
-    from httpx import ASGITransport, AsyncClient
-
-    from api.deps.current_user import set_jwks
-    from api.main import create_app
-
-    set_jwks(jwks)
-    async with AsyncClient(
-        transport=ASGITransport(app=create_app()), base_url="http://testserver"
-    ) as ac:
-        yield ac
-
-
-@pytest.fixture
-async def owner(token_factory) -> dict[str, str]:
-    conn = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
-    try:
-        uid = await conn.fetchval(
-            "select id from auth.users where email = 'owner@acme.example'"
-        )
-        acme = await conn.fetchval("select id from public.tenants where slug = 'acme'")
-    finally:
-        await conn.close()
-    token = token_factory(user_id=uid, email="owner@acme.example")
-    return {"Authorization": f"Bearer {token}", "X-Tenant-Id": str(acme)}
-
-
-def _assert_501(r) -> None:
-    assert r.status_code == 501, r.text
-    assert r.headers["content-type"].startswith("application/problem+json")
-    body = r.json()
-    assert body["type"] == "about:blank"
-    assert body["status"] == 501
-    assert body["title"] == "Not Implemented"
-    assert "instance" in body
-
-
-async def test_accept_is_501_signed_out_and_without_a_tenant(api) -> None:
-    # D39 call 1 is made with no session and no X-Tenant-Id.
-    _assert_501(await api.post("/invitations/accept", json={"token": "t" * 43}))
-
-
-async def test_accept_is_501_signed_in(api, owner) -> None:
-    headers = {"Authorization": owner["Authorization"]}
-    _assert_501(
-        await api.post("/invitations/accept", headers=headers, json={"token": "t" * 43})
-    )
-
-
-async def test_accept_still_refuses_a_bad_token(api, problem_json) -> None:
-    r = await api.post(
-        "/invitations/accept",
-        headers={"Authorization": "Bearer not-a-jwt"},
-        json={"token": "t" * 43},
-    )
-    problem_json(r, 401, "unauthenticated")
 
 
 # ---------------------------------------------------------------------------
@@ -109,10 +41,7 @@ def _resolve(doc: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
     return schema
 
 
-def test_only_accept_is_published_with_a_501(document) -> None:
-    accept = document["paths"]["/invitations/accept"]["post"]
-    assert accept["x-contract-status"] == "stable"
-    assert "501" in accept["responses"]
+def test_none_is_published_with_a_501(document) -> None:
     for method, path in BUILT:
         operation = document["paths"][path][method]
         assert operation["x-contract-status"] == "stable"
@@ -143,6 +72,9 @@ def test_only_accept_is_published_with_a_501(document) -> None:
         ("delete", "/invitations/{id}", "403", {"forbidden"}),
         ("delete", "/invitations/{id}", "404", {"not_found"}),
         ("delete", "/invitations/{id}", "409", {"conflict"}),
+        ("post", "/invitations/accept", "400", {"invitation_invalid"}),
+        ("post", "/invitations/accept", "422", {"name_required"}),
+        ("post", "/invitations/accept", "429", {"rate_limited"}),
     ],
 )
 def test_the_refusals_are_published(document, method, path, status, slugs) -> None:

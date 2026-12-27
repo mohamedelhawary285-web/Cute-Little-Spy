@@ -150,38 +150,38 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 ### Tests
 
-- [ ] T049 [P] [US3] Write failing pgTAP tests in `supabase/tests/571_accept_invitation.sql`: every refusal alike, name required only after validity, regions assigned, a deleted region skipped, a platform operator refused, erased accounts, and `invitation_next_step` and `record_invited_account` for each case, called signed out, before and after creation, writing only its two fixed entries
-- [ ] T050 [P] [US3] Write failing tests in `apps/api/tests/integration/test_invitation_accept.py` for every row of the HTTP table, identical refusal bodies, two simultaneous attempts, an account created once under two first calls, the attempt recorded even when creation fails, and the limit of 20, which a success does not use up
-- [ ] T051 [P] [US3] Write failing journeys in `apps/web/e2e-prod/join.spec.ts`: new person, existing person, wrong account, resent link, opened but not accepted, password email opened in another browser
+- [X] T049 [P] [US3] Write failing pgTAP tests in `supabase/tests/571_accept_invitation.sql`: every refusal alike, name required only after validity, regions assigned, a deleted region skipped, a platform operator refused, erased accounts, and `invitation_next_step` and `record_invited_account` for each case, called signed out, before and after creation, writing only its two fixed entries
+- [X] T050 [P] [US3] Write failing tests in `apps/api/tests/integration/test_invitation_accept.py` for every row of the HTTP table, identical refusal bodies, two simultaneous attempts, an account created once under two first calls, the attempt recorded even when creation fails, and the limit of 20, which a success does not use up
+- [X] T051 [P] [US3] Write failing journeys in `apps/web/e2e-prod/join.spec.ts`: new person, existing person, wrong account, resent link, opened but not accepted, password email opened in another browser
 
 ### Implementation
 
-- [ ] T052 [US3] Write `supabase/migrations/0071_accept_invitation.sql` per SQL, saving `Person.full_name` and `Invitation.skipped_regions` as defined in `data-model.md`
-- [ ] T053 [US3] Create `apps/api/src/api/security/invited_account.py` (R5) and `apps/api/src/api/security/invite_throttle.py` (R9)
-- [ ] T054 [US3] Update the callers of the one-argument function in `supabase/tests/100_invitations.sql`, `supabase/tests/130_platform_admin_exclusivity.sql`, `supabase/tests/145_erasure_reach.sql`, `apps/api/tests/integration/test_concurrent_guards.py` and `apps/api/tests/test_audit_coverage.py` (a name is now required) without weakening an assertion
-- [ ] T055 [US3] Build `POST /invitations/accept` in `apps/api/src/api/routers/invitations.py`. The body follows `data-model.md` `Person.full_name`
-- [ ] T056 [US3] Build the joining actions in `apps/web/src/lib/account/invite.ts` (cookie of R4, name, accept, then `/enter` for the joined tenant)
-- [ ] T057 [US3] Build `WEB/(account)/invite/accept/page.tsx` and `apps/web/src/components/account/invite-steps.tsx` with every state in UI
-- [ ] T058 [US3] Return a person to the invitation after sign-in and after choosing a password, in `apps/web/src/lib/account/actions.ts`
+- [X] T052 [US3] Write `supabase/migrations/0071_accept_invitation.sql` per SQL, saving `Person.full_name` and `Invitation.skipped_regions` as defined in `data-model.md`
+- [X] T053 [US3] Create `apps/api/src/api/security/invited_account.py` (R5) and `apps/api/src/api/security/invite_throttle.py` (R9)
+- [X] T054 [US3] Update the callers of the one-argument function in `supabase/tests/100_invitations.sql`, `supabase/tests/130_platform_admin_exclusivity.sql`, `supabase/tests/145_erasure_reach.sql`, `apps/api/tests/integration/test_concurrent_guards.py` and `apps/api/tests/test_audit_coverage.py` (a name is now required) without weakening an assertion
+- [X] T055 [US3] Build `POST /invitations/accept` in `apps/api/src/api/routers/invitations.py`. The body follows `data-model.md` `Person.full_name`
+- [X] T056 [US3] Build the joining actions in `apps/web/src/lib/account/invite.ts` (cookie of R4, name, accept, then `/enter` for the joined tenant)
+- [X] T057 [US3] Build `WEB/(account)/invite/accept/page.tsx` and `apps/web/src/components/account/invite-steps.tsx` with every state in UI
+- [X] T058 [US3] Return a person to the invitation after sign-in and after choosing a password, in `apps/web/src/lib/account/actions.ts`
 
 ### Erasing old addresses
 
-- [ ] T059 [US3] Write failing pgTAP tests in `supabase/tests/572_invitation_housekeeping.sql`: day 89 and day 91, each status, the five account conditions one by one, an unused account without history deleted, one that signed in once erased instead, a second run changes nothing
-- [ ] T060 [US3] Write `supabase/migrations/0072_invitation_housekeeping.sql` per SQL and R14, setting `Invitation.expired_at` and `Invitation.email_erased_at` as defined in `data-model.md`
-- [ ] T061 [US3] Correct `docs/architecture/invitations.md`: fragment link, no address in audit entries, regions and name on acceptance, erasure
+- [X] T059 [US3] Write failing pgTAP tests in `supabase/tests/572_invitation_housekeeping.sql`: day 89 and day 91, each status, the five account conditions one by one, an unused account without history deleted, one that signed in once erased instead, a second run changes nothing
+- [X] T060 [US3] Write `supabase/migrations/0072_invitation_housekeeping.sql` per SQL and R14, setting `Invitation.expired_at` and `Invitation.email_erased_at` as defined in `data-model.md`
+- [X] T061 [US3] Correct `docs/architecture/invitations.md`: fragment link, no address in audit entries, regions and name on acceptance, erasure
 
 ### Saving into the right tenant
 
 A person can belong to two tenants from here on, so this ships with the MVP.
 
-- [ ] T062 [US3] Write failing tests in `apps/web/src/lib/account/__tests__/form-tenant.test.ts`: a form from another tenant, a missing tenant and a changed cookie are all refused, and nothing is saved
-- [ ] T063 [US3] Build `apiForForm()` in `apps/web/src/lib/account/form-tenant.ts` (R12)
-- [ ] T064 [US3] Use `apiForForm()` in every existing save: `apps/web/src/lib/records/actions.ts`, `apps/web/app/api/pictures/route.ts`, their forms in `apps/web/src/components/records/`, and `apps/web/src/lib/admin/*.ts`
-- [ ] T065 [US3] Add a test in `apps/web/src/lib/account/__tests__/every-form.test.ts` that fails when a Server Action saves without `apiForForm()`
+- [X] T062 [US3] Write failing tests in `apps/web/src/lib/account/__tests__/form-tenant.test.ts`: a form from another tenant, a missing tenant and a changed cookie are all refused, and nothing is saved
+- [X] T063 [US3] Build `apiForForm()` in `apps/web/src/lib/account/form-tenant.ts` (R12)
+- [X] T064 [US3] Use `apiForForm()` in every existing save: `apps/web/src/lib/records/actions.ts`, `apps/web/app/api/pictures/route.ts`, their forms in `apps/web/src/components/records/`, and `apps/web/src/lib/admin/*.ts`
+- [X] T065 [US3] Add a test in `apps/web/src/lib/account/__tests__/every-form.test.ts` that fails when a Server Action saves without `apiForForm()`
 
 ### Close the MVP
 
-- [ ] T066 [US3] Make T049 to T051, T059 and T062 pass, with `apps/web/e2e-prod/join.spec.ts` run through `pnpm e2e:prod`
+- [X] T066 [US3] Make T049 to T051, T059 and T062 pass, with `apps/web/e2e-prod/join.spec.ts` run through `pnpm e2e:prod`
 
 **Checkpoint: MVP.** A colleague can be invited, join and work. Stop here and check it with the product owner.
 

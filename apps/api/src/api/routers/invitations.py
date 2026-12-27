@@ -2,8 +2,7 @@
 
 Listing, inviting, sending again and revoking are for Owners and Admins. The
 rules are `InvitationService`'s and the database's: these handlers check the
-body, name the refusals and hand the email over. `POST /invitations/accept` is
-still declared only and answers `501` (`contracts/not_implemented.txt`).
+body, name the refusals and hand the email over.
 
 * **The link secret never appears in a response.** It exists once, in the email
   link; the row holds its hash. Only `POST /invitations/accept` carries a
@@ -19,28 +18,39 @@ still declared only and answers `501` (`contracts/not_implemented.txt`).
 * **`POST /invitations/accept` needs no session and no `X-Tenant-Id`** (D39):
   call 1 for a person with no account is made signed out. A bearer token, when
   one is sent, is still verified -- an invalid token is `unauthenticated`
-  rather than silently ignored.
+  rather than silently ignored. It has no request transaction (`main._db`):
+  the attempt and the record of a new account must be saved whatever follows.
 """
 
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
+import asyncpg
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from api import mail
 from api.contract import contract
+from api.db import request_connection
 from api.deps.active_tenant import TenantContext
 from api.deps.current_user import CurrentUser, optional_current_user
 from api.deps.require_role import require_role
 from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
-from api.problems import not_implemented, problem
+from api.problems import problem
 from api.routers.assignments import LOCATION_SCOPE_PHASE
+from api.security import invite_throttle
+from api.security.client_address import client_address
+from api.security.invited_account import (
+    AccountServiceError,
+    create_account,
+    send_password_email,
+)
 from py_core.domain.roles import MemberRole
 from py_core.services.invitation_service import (
     EmailLimit,
@@ -62,13 +72,6 @@ Email = Annotated[
 ]
 Locale = Literal["en", "ar"]
 Status = Literal["pending", "accepted", "revoked", "superseded", "expired"]
-
-_NOT_IMPLEMENTED = {
-    501: {
-        "description": "Declared; accepting ships later in spec 002.",
-        "content": {"application/problem+json": {}},
-    }
-}
 
 _Manager = Annotated[TenantContext, Depends(require_role("owner", "admin"))]
 
@@ -142,7 +145,18 @@ class InvitationAccept(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    token: Annotated[str, Field(min_length=1, max_length=512)]
+    token: Annotated[str, Field(min_length=1, max_length=512, repr=False)]
+    #: Saved when the person has no name yet (`Person.full_name`); an existing
+    #: name is never changed. A blank one counts as none: `name_required`.
+    full_name: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, max_length=200, pattern=r"^[^\x00]*$"
+            ),
+        ]
+        | None
+    ) = Field(default=None, repr=False)
 
 
 class InvitationAcceptResult(BaseModel):
@@ -312,13 +326,99 @@ async def revoke_invitation(request: Request, tenant: _Manager, id: UUID) -> Res
 @router.post(
     "/invitations/accept",
     summary="Accept an invitation (no X-Tenant-Id; a session only for call 2)",
-    response_model=InvitationAcceptResult,
-    responses=_NOT_IMPLEMENTED,
+    openapi_extra={
+        "x-problems": {
+            "400": ["invitation_invalid"],
+            "422": ["name_required"],
+            "429": ["rate_limited"],
+        }
+    },
 )
-@contract("stable", implemented=False)
+@contract("stable")
 async def accept_invitation(
     request: Request,
     user: Annotated[CurrentUser | None, Depends(optional_current_user)],
     body: InvitationAccept,
-):
-    return not_implemented(request)
+) -> InvitationAcceptResult:
+    origin = client_address(request)
+    decision = await invite_throttle.reserve(origin)
+    if not decision.allowed:
+        raise problem(request, "rate_limited", retry_after=decision.retry_after)
+    token_hash = hashlib.sha256(body.token.encode("utf-8")).digest()
+    try:
+        if user is None:
+            result = await _first_call(token_hash, origin)
+        else:
+            result = await _join(user, token_hash, body.full_name)
+    except _Unusable:
+        # The one failure that counts, so its attempt stays reserved (R9).
+        raise problem(request, "invitation_invalid") from None
+    except BaseException as exc:
+        await invite_throttle.refund(origin)
+        if isinstance(exc, AccountServiceError):
+            raise problem(request, "internal_error") from None
+        raise
+    await invite_throttle.refund(origin)
+    return result
+
+
+class _Unusable(Exception):
+    """A link that cannot be used: one answer, whatever the reason (FR-028)."""
+
+
+@contextmanager
+def _unusable_links() -> Iterator[None]:
+    """P0002, and P0005 for a platform operator, who never joins a tenant."""
+    try:
+        yield
+    except asyncpg.PostgresError as exc:
+        if exc.sqlstate in ("P0002", "P0005"):
+            raise _Unusable from None
+        raise
+
+
+async def _join(
+    user: CurrentUser, token_hash: bytes, full_name: str | None
+) -> InvitationAcceptResult:
+    """The signed-in person joins: one database function, all or nothing (R6)."""
+    with _unusable_links():
+        async with request_connection(
+            user_id=user.user_id, email=user.email, aal=user.aal
+        ) as conn:
+            tenant_id = await conn.fetchval(
+                "select app.accept_invitation($1, $2)", token_hash, full_name
+            )
+            role = await conn.fetchval(
+                "select role::text from public.memberships"
+                " where tenant_id = $1 and user_id = $2",
+                tenant_id,
+                user.user_id,
+            )
+    return InvitationAcceptResult(outcome="accepted", tenant_id=tenant_id, role=role)
+
+
+async def _first_call(token_hash: bytes, origin: str) -> InvitationAcceptResult:
+    """Signed out: an account if there is none, and the password email (R5). No
+    connection is held while the sign-in service works."""
+    async with request_connection() as conn:
+        step, email = await conn.fetchrow(
+            "select step, email from app.invitation_next_step($1)", token_hash
+        )
+        if step == "invalid":
+            raise _Unusable
+        if step == "sign_in":
+            return InvitationAcceptResult(outcome="sign_in_required")
+        if step == "create_account":
+            # Committed before the account is created (D21).
+            with _unusable_links():
+                await conn.execute("select app.record_invited_account($1)", token_hash)
+    if step == "create_account":
+        account = await create_account(email, origin)
+        if account is not None:
+            with _unusable_links():
+                async with request_connection() as conn:
+                    await conn.execute(
+                        "select app.record_invited_account($1, $2)", token_hash, account
+                    )
+    await send_password_email(email, origin)
+    return InvitationAcceptResult(outcome="password_setup_sent")

@@ -318,6 +318,7 @@ export type Invitation = {
 }
 
 export type InvitationAccept = {
+  "full_name"?: string | null
   "token": string
 }
 
@@ -1226,6 +1227,7 @@ export const invitationSchema = z.object({
 })
 
 export const invitationAcceptSchema = z.object({
+  full_name: z.union([z.string(), z.null()]).optional(),
   token: z.string()
 })
 

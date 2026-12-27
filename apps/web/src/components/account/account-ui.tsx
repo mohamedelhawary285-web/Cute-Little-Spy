@@ -74,5 +74,5 @@ export function AccountIntro({
 }
 
 export function SmallText({ children }: { children: ReactNode }) {
-  return <p className="text-account-sm text-muted-foreground">{children}</p>
+  return <p className="text-account-sm text-balance text-muted-foreground">{children}</p>
 }

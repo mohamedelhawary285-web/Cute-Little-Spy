@@ -60,6 +60,31 @@ export function EmailField({
   )
 }
 
+export function NameField({
+  label,
+  invalid,
+  describedBy,
+  onEdit
+}: FieldProps & { label: string }) {
+  return (
+    <div className="flex">
+      <label className={LABEL}>
+        <span className="text-account-xs text-muted-foreground">{label}</span>
+        <input
+          name="name"
+          autoComplete="name"
+          dir="auto"
+          required
+          onChange={onEdit}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={INPUT}
+        />
+      </label>
+    </div>
+  )
+}
+
 export function PasswordField({
   label,
   autoComplete,

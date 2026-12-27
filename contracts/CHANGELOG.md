@@ -4,6 +4,19 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-27 - joining a tenant (spec 002 US3, T055)
+
+- **`POST /invitations/accept` is built** and leaves
+  `contracts/not_implemented.txt`. It was `stable` already and no longer
+  answers `501`.
+- **New optional field on `InvitationAccept`**: `full_name` (at most 200
+  characters, trimmed). Saved when the person has no name yet, ignored
+  otherwise.
+- **Published refusals**: `400 invitation_invalid`, one identical body for every
+  link that cannot be used; `422 name_required`; `429 rate_limited` with
+  `Retry-After` after 20 such links in an hour from one visitor.
+- **Compatibility**: additive only. `packages/api-client` regenerated.
+
 ## 2026-12-27 - invitations (spec 002 US2, T045)
 
 - **Four operations are built** and leave `contracts/not_implemented.txt`:

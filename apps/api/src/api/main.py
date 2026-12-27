@@ -114,6 +114,9 @@ class _RollBack(Exception):
 
 #: The sign-in proxy's routes (spec 001 §2.2).
 _AUTH_PREFIX = "/auth/"
+#: Calls the sign-in service as well, and records its attempt before that and
+#: whatever follows (spec 002 R5), so it runs its own short transactions too.
+_ACCEPT_PATH = "/invitations/accept"
 
 #: The DML a method performs, for the context-sensitive SQLSTATE mappings.
 _OPERATION = {"POST": "INSERT", "PUT": "UPDATE", "PATCH": "UPDATE", "DELETE": "DELETE"}
@@ -172,7 +175,7 @@ async def _db(request: Request, call_next: Callable) -> Any:
     """One transaction for the whole request, as the signed-in user."""
     if request.url.path in ("/healthz", "/readyz", "/openapi.json", "/docs"):
         return await call_next(request)
-    if request.url.path.startswith(_AUTH_PREFIX):
+    if request.url.path.startswith(_AUTH_PREFIX) or request.url.path == _ACCEPT_PATH:
         # The sign-in proxy opens NO request transaction: its throttle
         # counters run in short transactions of their own, and the
         # escalating delay must not hold a pooled connection (FR-021).

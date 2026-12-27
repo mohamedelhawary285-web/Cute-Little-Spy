@@ -88,7 +88,7 @@ Each item gives the decision, the reason, and what was rejected. Nothing is left
 ## R14. Keeping addresses
 
 - **Decision**: A nightly `pg_cron` job, `app.erase_stale_invitations()`. Ninety days after an unaccepted invitation ended, the address becomes `erased+<invitation id>@erased.invalid` and `email_erased_at` is set.
-- It also clears the **sign-in account** when all five hold: it was created by an invitation, has no membership, never accepted an invitation (no `invitation.accepted` entry as actor), has no live invitation, and is not a platform operator. Without this the address would survive in `auth.users` (SC-012).
+- It also clears the **sign-in account** when all five hold: it was created by an invitation, has no membership, never accepted an invitation (no `invitation.accepted` entry as actor), has no live invitation, and is not a platform operator. Without this the address would survive in `auth.users` (SC-012). Accepting removes the `created_by` mark, because the audit entry goes when its tenant is deleted, and a person who joined must be kept. "No live invitation" means none that still holds the address.
 - An account with no history is **deleted**. One that ever signed in has audit entries, and their foreign keys (`on delete restrict`) forbid deletion. It goes through the existing `app.erase_person`, which replaces the address and disables the account.
 - The job is scheduled only where `pg_cron` exists, as in `0014`. `quickstart.md` checks that on hosted projects.
 

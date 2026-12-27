@@ -5,8 +5,13 @@ import { getLocale } from 'next-intl/server'
 
 import { redirect } from '@/i18n/navigation'
 
-import { safeNextPath } from './next-path'
-import { clearActiveTenant, createWritableSessionClient } from './session'
+import { INVITATION_PATH, isInvitationPath, safeNextPath } from './next-path'
+import {
+  clearActiveTenant,
+  clearInviteToken,
+  createWritableSessionClient,
+  readInviteToken
+} from './session'
 import { visitorHeaders } from './visitor'
 
 /**
@@ -28,6 +33,8 @@ export type AccountState = {
   minutes?: string
   length?: number
   sent?: string
+  /** What `/invite/accept` shows next (`invite.ts`). */
+  step?: 'email' | 'signIn' | 'name' | 'unusable' | 'noLink'
 }
 
 type SessionAnswer = {
@@ -113,8 +120,11 @@ export async function signIn(form: FormData): Promise<AccountState> {
   if (!(await install(session))) return { problem: 'unavailable' }
 
   const locale = await getLocale()
+  const asked = text(form, 'next')
+  // Back to the invitation the person came from (FR-025).
+  if (isInvitationPath(asked, locale)) redirect({ href: INVITATION_PATH, locale })
   const fallback = `/${locale}/app`
-  const next = safeNextPath(text(form, 'next') || null, locale)
+  const next = safeNextPath(asked || null, locale)
   redirect({
     href: next !== fallback ? `/enter?next=${encodeURIComponent(next)}` : '/enter',
     locale
@@ -156,8 +166,10 @@ export async function confirmLink(form: FormData): Promise<AccountState> {
 
   const session = (await response.json()) as SessionAnswer
   if (!(await install(session))) return { problem: 'unavailable' }
+  // The browser that opened an invitation goes back to it, signed in.
+  const signedIn = (await readInviteToken()) ? INVITATION_PATH : '/enter'
   redirect({
-    href: type === 'recovery' ? '/reset-password' : '/enter',
+    href: type === 'recovery' ? '/reset-password' : signedIn,
     locale: await getLocale()
   })
   return { problem: 'unavailable' }
@@ -180,7 +192,7 @@ export async function setPassword(form: FormData): Promise<AccountState> {
   const supabase = await createWritableSessionClient()
   if (!supabase) return { problem: 'unavailable' }
 
-  const { error } = await supabase.auth.updateUser({ password })
+  const { data, error } = await supabase.auth.updateUser({ password })
   if (error) {
     if (error.code === 'weak_password') return { problem: 'leaked' }
     // The session behind the link has ended since: only a new link helps.
@@ -201,11 +213,16 @@ export async function setPassword(form: FormData): Promise<AccountState> {
   } catch {
     return { problem: 'unavailable' }
   }
-  redirect({ href: '/enter', locale: await getLocale() })
+  // Back to the invitation (FR-026). An account made for one keeps its mark until
+  // it joins (migration 0071), so in a browser that never saw the invitation the
+  // page there says what to open.
+  const invited = data.user?.app_metadata?.created_by === 'invitation'
+  const back = invited || (await readInviteToken()) !== null
+  redirect({ href: back ? INVITATION_PATH : '/enter', locale: await getLocale() })
   return { problem: 'unavailable' }
 }
 
-export async function signOut(): Promise<void> {
+async function endSession(): Promise<void> {
   const supabase = await createWritableSessionClient()
   if (supabase) {
     try {
@@ -218,5 +235,16 @@ export async function signOut(): Promise<void> {
   }
   await clearSessionCookies()
   await clearActiveTenant()
+}
+
+export async function signOut(): Promise<void> {
+  await endSession()
+  await clearInviteToken()
   redirect({ href: '/sign-in', locale: await getLocale() })
+}
+
+/** Signs out on the invitation page, which keeps the invitation for the right person. */
+export async function signOutToInvitation(): Promise<void> {
+  await endSession()
+  redirect({ href: INVITATION_PATH, locale: await getLocale() })
 }

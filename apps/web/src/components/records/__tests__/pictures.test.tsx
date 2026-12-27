@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import en from '../../../../messages/en.json'
 import { PictureGallery } from '../picture-gallery'
 import { PictureUpload } from '../picture-upload'
-import { pictureFile, show, standIns } from './helpers'
+import { pictureFile, show, standIns, TEAM } from './helpers'
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), push: vi.fn() }))
 vi.mock('@/i18n/navigation', () => ({ useRouter: () => router }))
@@ -50,7 +50,7 @@ describe('PictureUpload', () => {
     await waitFor(() => expect(screen.getByText(t.saved)).toBeVisible())
     expect(post).toHaveBeenCalledTimes(2)
     expect(post.mock.calls[0]).toEqual([
-      '/api/pictures',
+      `/api/pictures?tenant=${TEAM}`,
       expect.objectContaining({
         alt_text: 'Storefront',
         taken_on: '2026-11-22',

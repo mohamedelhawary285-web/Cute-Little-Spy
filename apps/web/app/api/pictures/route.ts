@@ -1,9 +1,9 @@
 import type { StoreImage } from '@cute-little-spy/api-client'
 
+import { apiForForm } from '@/lib/account/form-tenant'
 import { visitorHeaders } from '@/lib/account/visitor'
 import { ApiError, fallbackProblem, isProblemDetails } from '@/lib/api/errors'
 import { sendForReview } from '@/lib/records/review'
-import { getApi } from '@/lib/records/server'
 import type { PictureAnswer } from '@/lib/records/types'
 import { getServerApiContext } from '@/lib/auth/server'
 
@@ -74,8 +74,10 @@ export async function POST(request: Request): Promise<Response> {
   }
   const context = await getServerApiContext()
   const token = await context?.getAccessToken()
-  const api = await getApi()
-  if (!token || !api) return answer({ code: 'signedOut' }, 401)
+  // The form names its team in the address: the body is passed on unread.
+  const api = await apiForForm(new URL(request.url).searchParams)
+  if (!token || api === 'signedOut') return answer({ code: 'signedOut' }, 401)
+  if (api === 'teamChanged') return answer({ code: api }, 409)
 
   let picture: StoreImage
   try {

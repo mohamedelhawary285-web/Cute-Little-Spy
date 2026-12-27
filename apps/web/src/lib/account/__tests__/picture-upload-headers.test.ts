@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest'
 
+vi.mock('server-only', () => ({}))
 vi.mock('@/lib/auth/server', () => ({
   getServerApiContext: async () => ({ getAccessToken: () => 'token', getTenantId: () => 'tenant' })
 }))
@@ -23,7 +24,7 @@ it('a picture upload carries the visitor address like every other API call', asy
   vi.stubGlobal('fetch', send)
 
   await POST(
-    new Request('http://localhost/api/pictures', {
+    new Request('http://localhost/api/pictures?tenant=tenant', {
       method: 'POST',
       headers: {
         'content-type': 'multipart/form-data; boundary=x',
