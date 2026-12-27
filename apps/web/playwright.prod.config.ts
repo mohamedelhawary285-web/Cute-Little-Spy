@@ -33,5 +33,13 @@ export default defineConfig({
     timeout: 120_000,
     env: serverEnv
   },
-  projects: [{ name: 'en', use: { ...devices['Desktop Chrome'], locale: 'en-GB' } }]
+  projects: [
+    { name: 'en', use: { ...devices['Desktop Chrome'], locale: 'en-GB' } },
+    {
+      name: 'ar',
+      // These open `/en` pages only; a second run would measure the same thing.
+      testIgnore: ['**/lcp.spec.ts', '**/pages.spec.ts', '**/signin.spec.ts'],
+      use: { ...devices['Desktop Chrome'], locale: 'ar-SA' }
+    }
+  ]
 })

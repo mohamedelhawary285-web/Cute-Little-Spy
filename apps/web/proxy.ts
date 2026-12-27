@@ -11,6 +11,32 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const SUPABASE_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 
 /**
+ * Account pages (spec 002 T010, R4, R12): a URL may carry an email-link token,
+ * and a signed-out page must never be served from a shared cache after
+ * sign-out. `/app/**` is `no-store` for the same reason.
+ */
+const ACCOUNT_PATHS = new Set([
+  '/',
+  '/sign-in',
+  '/forgot-password',
+  '/auth/confirm',
+  '/reset-password',
+  '/invite/accept',
+  '/enter',
+  '/choose-tenant',
+  '/no-tenant',
+  '/suspended'
+])
+
+function localPath(pathname: string): string {
+  for (const locale of routing.locales) {
+    if (pathname === `/${locale}`) return '/'
+    if (pathname.startsWith(`/${locale}/`)) return pathname.slice(locale.length + 1)
+  }
+  return pathname
+}
+
+/**
  * Session refresh, locale routing, and what a page may load. Nothing else.
  *
  * This file is NOT an authorization boundary (constitution Principle VI): it
@@ -65,6 +91,15 @@ export default async function proxy(request: NextRequest) {
     // only reads the cookie and trusts it, so it is never used here: an
     // unverified cookie must not decide who the caller is.
     await supabase.auth.getClaims()
+  }
+
+  // Applied last, so the cookie-refresh cache headers above cannot undo it.
+  const path = localPath(request.nextUrl.pathname)
+  if (ACCOUNT_PATHS.has(path)) {
+    response.headers.set('Cache-Control', 'no-store')
+    response.headers.set('Referrer-Policy', 'no-referrer')
+  } else if (path === '/app' || path.startsWith('/app/')) {
+    response.headers.set('Cache-Control', 'no-store')
   }
 
   return response

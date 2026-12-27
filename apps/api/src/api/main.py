@@ -55,6 +55,7 @@ from api.routers import (
     tenant,
 )
 from api.security import security_events
+from api.security.client_address import client_address
 
 __all__ = ["create_app"]
 
@@ -231,8 +232,9 @@ async def _rate_limit(request: Request, call_next: Callable) -> Any:
     # The client ADDRESS, never the Authorization header. The header is
     # unverified at this point -- nothing has checked it against the
     # issuer -- so keying on it hands out a fresh quota for every new
-    # token value, and the limiter stops limiting anything.
-    key = request.client.host if request.client else "anonymous"
+    # token value, and the limiter stops limiting anything. R2: behind the
+    # web proxy this is the verified visitor address, not the web server's.
+    key = client_address(request)
     if _rate_limited(key[:200]):
         return _render(problem(request, "rate_limited", retry_after=60))
     return await call_next(request)

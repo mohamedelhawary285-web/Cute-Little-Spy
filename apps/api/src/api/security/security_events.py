@@ -31,7 +31,6 @@ are the complete set. None of them touches the targeted tenant's `audit_log`
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -39,6 +38,8 @@ from uuid import UUID
 
 from fastapi import Request
 from py_core.services import session_service
+
+from api.security.client_address import client_ip
 
 __all__ = [
     "RefusalKind",
@@ -130,13 +131,8 @@ def note_session(
 
 
 def _client_ip(request: Request) -> str | None:
-    host = request.client.host if request.client else None
-    if not host:
-        return None
-    try:
-        return str(ipaddress.ip_address(host))
-    except ValueError:
-        return None  # e.g. the test client's "testclient"
+    # R2: the verified visitor address, not the web container's.
+    return client_ip(request)
 
 
 def _route_template(request: Request) -> str:

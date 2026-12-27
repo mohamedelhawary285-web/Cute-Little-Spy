@@ -13,8 +13,10 @@ import type {
   StoreImage,
   StoreImagePage
 } from '@cute-little-spy/api-client'
+import { headers } from 'next/headers'
 import { cache } from 'react'
 
+import { visitorHeaders } from '@/lib/account/visitor'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 import { getServerApiContext } from '@/lib/auth/server'
@@ -25,12 +27,14 @@ import type { Choice, Company, Region } from './types'
 export const getApi = cache(async () => {
   const context = await getServerApiContext()
   if (!context) return null
+  const incoming = await headers()
   return {
     tenantId: context.getTenantId(),
     client: createApiClient({
       baseUrl: process.env.API_BASE_URL ?? 'http://localhost:8000',
       getAccessToken: context.getAccessToken,
-      getTenantId: context.getTenantId
+      getTenantId: context.getTenantId,
+      getVisitorHeaders: () => visitorHeaders(incoming)
     })
   }
 })

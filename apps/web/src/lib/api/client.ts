@@ -6,6 +6,8 @@ import {
   type Operations
 } from '@cute-little-spy/api-client'
 
+import { requestVisitorHeaders } from '@/lib/account/visitor'
+
 import { ApiError, fallbackProblem, isProblemDetails } from './errors'
 
 /**
@@ -14,7 +16,8 @@ import { ApiError, fallbackProblem, isProblemDetails } from './errors'
  *
  *   1. attach the caller's access token
  *   2. attach the active tenant
- *   3. turn `application/problem+json` into a typed error
+ *   3. attach the verified visitor address and proxy secret (R2)
+ *   4. turn `application/problem+json` into a typed error
  *
  * The request itself belongs to `packages/api-client`, which is GENERATED
  * from the frozen OpenAPI document and never hand-edited. Nothing about the
@@ -24,6 +27,10 @@ export type ApiClientConfig = {
   baseUrl: string
   getAccessToken: () => string | null | Promise<string | null>
   getTenantId: () => string | null
+  /** Defaults to the current request's verified visitor headers. */
+  getVisitorHeaders?: () =>
+    | Record<string, string>
+    | Promise<Record<string, string>>
   fetch?: typeof globalThis.fetch
 }
 
@@ -66,6 +73,17 @@ export function createApiClient(config: ApiClientConfig) {
         headers['X-Tenant-Id'] = tenantId
       }
 
+      // 3. the visitor's address, with the secret that lets the API trust it.
+      // A caller's own values are dropped first, so they cannot stand in for a
+      // missing verified address.
+      for (const name of Object.keys(headers)) {
+        if (/^x-(client-address|web-proxy-secret)$/i.test(name)) delete headers[name]
+      }
+      Object.assign(
+        headers,
+        config.getVisitorHeaders ? await config.getVisitorHeaders() : await requestVisitorHeaders()
+      )
+
       try {
         // The cast is the price of a GENERIC operation: TypeScript cannot
         // prove that a spread of `OperationInit<K>` plus a headers record is
@@ -77,7 +95,7 @@ export function createApiClient(config: ApiClientConfig) {
         const requestInit = { ...init, headers } as OperationInit<K>
         return await client.call(operation, requestInit)
       } catch (cause) {
-        // 3. the typed error the UI branches on
+        // 4. the typed error the UI branches on
         throw toApiError(cause)
       }
     }

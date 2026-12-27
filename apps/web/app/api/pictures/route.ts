@@ -1,5 +1,6 @@
 import type { StoreImage } from '@cute-little-spy/api-client'
 
+import { visitorHeaders } from '@/lib/account/visitor'
 import { ApiError, fallbackProblem, isProblemDetails } from '@/lib/api/errors'
 import { sendForReview } from '@/lib/records/review'
 import { getApi } from '@/lib/records/server'
@@ -47,6 +48,7 @@ async function passOn(
   tenantId: string | null
 ): Promise<StoreImage> {
   const headers = new Headers({
+    ...visitorHeaders(request.headers),
     'content-type': request.headers.get('content-type') ?? '',
     authorization: `Bearer ${token}`
   })

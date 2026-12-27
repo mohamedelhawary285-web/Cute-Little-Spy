@@ -39,6 +39,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from api.contract import contract
 from api.problems import problem
 from api.security import throttle
+from api.security.client_address import client_address
 from api.security.security_events import note_session
 
 __all__ = ["REDIRECT_ALLOW_LIST", "router"]
@@ -114,7 +115,8 @@ def _gotrue() -> tuple[str, str]:
 
 
 def _origin(request: Request) -> str:
-    return (request.client.host if request.client else "") or "unknown"
+    # R2: the visitor's address behind the web proxy, never the web server's.
+    return client_address(request)
 
 
 async def _post(

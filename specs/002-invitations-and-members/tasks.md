@@ -51,14 +51,14 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 **Roles**: Claude Code T004–T011 · `reviewer` T005 (extra check)
 
-- [ ] T004 [P] Write failing tests in `apps/api/tests/unit/test_client_address.py`: right secret, wrong secret, no secret set, invalid address, two visitors behind one web server get separate limits. Also write failing pgTAP tests in `supabase/tests/565_origin_limits.sql`: the new scope, giving back an attempt for the two visitor limits only, never for an email address, never below zero, and who may call it
-- [ ] T005 Write `supabase/migrations/0068_origin_limits.sql` per SQL, with `SignInLimit.scope` as defined in `data-model.md`. Create `apps/api/src/api/security/client_address.py` (R2) and use it in `apps/api/src/api/routers/auth.py`, `apps/api/src/api/security/security_events.py` and `apps/api/src/api/main.py`
-- [ ] T006 [P] Write failing tests in `apps/web/src/lib/account/__tests__/visitor.test.ts` for reading only the header named by `CLIENT_ADDRESS_HEADER`
-- [ ] T007 Create `apps/web/src/lib/account/visitor.ts` and send both headers on every API call from `apps/web/src/lib/api/client.ts` and `apps/web/src/lib/records/server.ts`
-- [ ] T008 [P] Write failing tests in `apps/web/src/lib/account/__tests__/next-path.test.ts` for FR-010: other sites, `//host`, backslashes, encoded forms, the other locale
-- [ ] T009 Create `apps/web/src/lib/account/next-path.ts` and `apps/web/src/lib/account/session.ts` (server client that can write cookies; cookie names and options of R4 and R12)
-- [ ] T010 Create the route group layout `WEB/(account)/layout.tsx` with no app navigation or data, plus `no-store` and `Referrer-Policy: no-referrer` for account pages and `no-store` for `/app/**` in `apps/web/proxy.ts`
-- [ ] T011 Extend `scripts/prod_signin_e2e.mjs` with a loopback stand-in for Resend, the local mail inbox address and the new settings, and add an `ar` project to `apps/web/playwright.prod.config.ts`
+- [X] T004 [P] Write failing tests in `apps/api/tests/unit/test_client_address.py`: right secret, wrong secret, no secret set, invalid address, two visitors behind one web server get separate limits. Also write failing pgTAP tests in `supabase/tests/565_origin_limits.sql`: the new scope, giving back an attempt for the two visitor limits only, never for an email address, never below zero, and who may call it
+- [X] T005 Write `supabase/migrations/0068_origin_limits.sql` per SQL, with `SignInLimit.scope` as defined in `data-model.md`. Create `apps/api/src/api/security/client_address.py` (R2) and use it in `apps/api/src/api/routers/auth.py`, `apps/api/src/api/security/security_events.py` and `apps/api/src/api/main.py`
+- [X] T006 [P] Write failing tests in `apps/web/src/lib/account/__tests__/visitor.test.ts` for reading only the header named by `CLIENT_ADDRESS_HEADER`
+- [X] T007 Create `apps/web/src/lib/account/visitor.ts` and send both headers on every API call from `apps/web/src/lib/api/client.ts` and `apps/web/src/lib/records/server.ts`
+- [X] T008 [P] Write failing tests in `apps/web/src/lib/account/__tests__/next-path.test.ts` for FR-010: other sites, `//host`, backslashes, encoded forms, the other locale
+- [X] T009 Create `apps/web/src/lib/account/next-path.ts` and `apps/web/src/lib/account/session.ts` (server client that can write cookies; cookie names and options of R4 and R12)
+- [X] T010 Create the route group layout `WEB/(account)/layout.tsx` with no app navigation or data, plus `no-store` and `Referrer-Policy: no-referrer` for account pages and `no-store` for `/app/**` in `apps/web/proxy.ts`
+- [X] T011 Extend `scripts/prod_signin_e2e.mjs` with a loopback stand-in for Resend, the local mail inbox address and the new settings, and add an `ar` project to `apps/web/playwright.prod.config.ts`
 
 **Checkpoint**: Two visitors no longer share a limit, a success does not use it up, and tests can read emails.
 
