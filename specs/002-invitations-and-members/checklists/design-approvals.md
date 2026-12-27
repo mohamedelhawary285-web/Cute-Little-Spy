@@ -5,6 +5,7 @@ Each page of this spec is built only after the product owner approves its design
 | Task | Design | Approved |
 |---|---|---|
 | T012 | Account pages and "My area": canvas "Account pages and My area design", <https://claude.ai/artifact/UJgoQeeQPcc3e29sGH8dZT>, version `1798355208-83ec` | 27 December 2026, product owner, in the Claude Code session |
+| T035 | Invitations page, invite dialog and both invitation emails: canvas "Invitations design", <https://claude.ai/artifact/TMwGNDoZ64t9miQodynV6D>, version `1798362755-4e70` | 27 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -27,3 +28,20 @@ Each page of this spec is built only after the product owner approves its design
 - New values must not change the pages already built. Those get this look later, as separate work with its own approval.
 
 **Not tested in the canvas**: the moving eyes and the "Show" button. T014 and T016 test them in the build.
+
+## T035: invitations page, invite dialog and emails
+
+**Covers**: English and Arabic, dark and light, desktop and phone. The list with its five statuses, "email not sent", a skipped region and an erased address; the invite dialog, also with regions for a Field Supervisor; the revoke question; 18 messages and special cases; and the English and Arabic emails.
+
+**Does not cover**: the invitation page a person opens from the email (T048), and the tenant name and switch (T079).
+
+**Decided with it**
+
+- The look is the one approved in T012.
+- Each role has a one-line explanation. No role is chosen in advance. An Admin is not offered "Owner".
+- Each chosen region is "Can submit" or "View only", starting on "Can submit". Regions can be left for later.
+- "Send again" acts at once and says that the earlier link stopped working. "Revoke" asks first.
+- The emails also name the sender, when known, and say that the invitation only works for the invited address. They are designed in light colours only.
+- The Administration group of the menu shows an entry only once its page is built, and only to roles that may read it.
+
+**Not tested in the canvas**: keyboard use of the dialog, and how email apps show the emails. T040 and T039 cover the page and the email texts; real email apps need a check by hand.

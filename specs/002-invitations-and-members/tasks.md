@@ -114,7 +114,7 @@ A **role** is the agent file in `.opencode/agents/` whose job rules the writer r
 
 **Independent test**: Invite, resend and revoke an address; only the newest link is ever valid.
 
-- [ ] T035 [US2] Get approval of the designs for the invitations page and dialog, and for both invitation emails (English, Arabic), and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [x] T035 [US2] Get approval of the designs for the invitations page and dialog, and for both invitation emails (English, Arabic), and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
 
 ### Tests
 
