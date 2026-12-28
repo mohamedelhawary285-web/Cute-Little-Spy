@@ -40,6 +40,8 @@ const TEXT = [
   ['primaryForeground', 'primary'],
   ['destructive', 'background'],
   ['destructive', 'card'],
+  ['fieldError', 'background'],
+  ['fieldError', 'card'],
   ['chartLabel', 'card']
 ] as const
 
@@ -61,9 +63,9 @@ describe.each(['dark', 'light'])('the %s theme', (theme) => {
     expect(contrast(colour(theme, edge), colour(theme, surface))).toBeGreaterThanOrEqual(3)
   })
 
-  it('uses only the four approved colours, apart from the logo artwork', () => {
+  it('uses only the four approved colours, apart from the logo artwork and the field error', () => {
     const others = Object.entries<{ $value: string }>(tokens.color[theme])
-      .filter(([name]) => !name.startsWith('logo'))
+      .filter(([name]) => !name.startsWith('logo') && name !== 'fieldError')
       .map(([, token]) => token.$value.toUpperCase())
       .filter((value) => !PALETTE.includes(value))
     expect(others).toEqual([])

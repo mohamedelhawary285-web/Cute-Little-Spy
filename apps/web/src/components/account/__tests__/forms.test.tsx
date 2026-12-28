@@ -53,6 +53,8 @@ const WORDS = {
     unavailable:
       'Sign-in is not working right now. Your password was not checked. Try again in a few minutes.',
     short: 'Use at least 10 characters. This has 7.',
+    one: 'Use at least 10 characters. This has 1.',
+    letter: 'Add at least one letter.',
     digit: 'Add at least one digit.',
     leaked: 'This password has appeared in a data leak. Choose another.',
     others: 'This signs you out on your other devices.'
@@ -78,6 +80,8 @@ const WORDS = {
     unavailable:
       'تسجيل الدخول لا يعمل الآن. لم يجرِ التحقق من كلمة المرور. حاول مجددًا بعد بضع دقائق.',
     short: 'استخدم 10 أحرف على الأقل. هذه 7 أحرف.',
+    one: 'استخدم 10 أحرف على الأقل. هذه حرف واحد.',
+    letter: 'أضف حرفًا واحدًا على الأقل.',
     digit: 'أضف رقمًا واحدًا على الأقل.',
     leaked: 'ظهرت كلمة المرور هذه في تسريب بيانات. اختر غيرها.',
     others: 'سيؤدي هذا إلى تسجيل خروجك من أجهزتك الأخرى.'
@@ -263,6 +267,27 @@ describe.each(['en', 'ar'] as const)('in %s', (locale) => {
       expect(field(t.newPassword)).toHaveAttribute('aria-invalid', 'true')
       // The rule stays in sight beside the refusal.
       expect(screen.getByText(t.rule)).toBeVisible()
+    })
+
+    it('says in red what is missing while typing, until the rule is met', () => {
+      show(<ResetPasswordForm />)
+      for (const [value, text] of [
+        ['b', t.one],
+        ['beans-7', t.short],
+        ['1234567890', t.letter],
+        ['fresh-beans', t.digit]
+      ] as const) {
+        type(t.newPassword, value)
+        expect(screen.getByText(text).parentElement).toHaveClass('text-field-error')
+        expect(field(t.newPassword)).toHaveAccessibleDescription(`${t.rule} ${text}`)
+      }
+      // Not announced on every key.
+      expect(screen.queryByRole('alert')).toBeNull()
+      type(t.newPassword, 'fresh-beans-2027')
+      expect(screen.queryByText(t.digit)).toBeNull()
+      type(t.newPassword, '')
+      expect(field(t.newPassword)).toHaveAccessibleDescription(t.rule)
+      expect(actions.setPassword).not.toHaveBeenCalled()
     })
 
     it('shows the password on request', () => {

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '@/components/ui/icon'
 import type { AccountState } from '@/lib/account/actions'
+import { cn } from '@/lib/utils'
 
 const PLAIN = [
   'credentials',
@@ -52,7 +53,8 @@ export function useProblemText(state: AccountState | null): string | null {
     return t('tooMany', { minutes, count: Number(minutes), time })
   }
   if (state.problem === 'short') {
-    return t('short', { length: String(state.length ?? 10) })
+    const length = state.length ?? 10
+    return t('short', { length: String(length), count: length })
   }
   if ((PLAIN as readonly string[]).includes(state.problem)) {
     return t(state.problem as (typeof PLAIN)[number])
@@ -61,12 +63,27 @@ export function useProblemText(state: AccountState | null): string | null {
 }
 
 /** An error is an icon and bold words, never colour alone (T012). */
-export function ProblemAlert({ id, text }: { id?: string; text: ReactNode }) {
+export function ProblemAlert({
+  id,
+  text,
+  red,
+  quiet
+}: {
+  id?: string
+  text: ReactNode
+  /** Only for the password rule. */
+  red?: boolean
+  /** Changes with every key, so a screen reader is not interrupted by it. */
+  quiet?: boolean
+}) {
   return (
     <p
-      role="alert"
+      role={quiet ? undefined : 'alert'}
       id={id}
-      className="flex items-start gap-2 text-start text-account-sm font-semibold"
+      className={cn(
+        'flex items-start gap-2 text-start text-account-sm font-semibold',
+        red && 'text-field-error'
+      )}
     >
       <Icon name="alert" className="mt-0.5 size-5" />
       <span>{text}</span>

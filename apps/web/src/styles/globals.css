@@ -24,6 +24,7 @@
   --color-chart-label: var(--chart-label);
   --color-chart-own: var(--chart-own);
   --color-destructive: var(--destructive);
+  --color-field-error: var(--field-error);
   --color-foreground: var(--foreground);
   --color-input: var(--input);
   --color-logo-glass: var(--logo-glass);

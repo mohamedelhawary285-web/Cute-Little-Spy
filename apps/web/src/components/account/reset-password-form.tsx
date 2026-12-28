@@ -1,9 +1,10 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useId, type SyntheticEvent } from 'react'
+import { useId, useState, type SyntheticEvent } from 'react'
 
 import { setPassword } from '@/lib/account/actions'
+import { passwordProblem } from '@/lib/account/password-rule'
 
 import { AccountTitle, SmallText } from './account-ui'
 import { DeadLink } from './dead-link'
@@ -17,13 +18,16 @@ const FIELD_PROBLEMS = new Set(['passwordEmpty', 'short', 'letter', 'digit', 'le
 /**
  * A new password (spec 002 T014; FR-009): the rule is shown first and describes
  * the field, and what saving does to other devices is said before it happens.
+ * While typing, a red line says what the password still lacks.
  */
 export function ResetPasswordForm() {
   const t = useTranslations('Account')
   const ruleId = useId()
   const alertId = useId()
   const { state, pending, run, edited } = useAccountAction()
+  const [typed, setTyped] = useState('')
   const problem = useProblemText(state)
+  const missing = useProblemText(typed ? passwordProblem(typed) : null)
   const invalid = FIELD_PROBLEMS.has(state?.problem ?? '')
 
   function send(event: SyntheticEvent<HTMLFormElement>) {
@@ -45,11 +49,18 @@ export function ResetPasswordForm() {
             label={t('newPassword')}
             autoComplete="new-password"
             invalid={invalid}
-            describedBy={invalid ? `${ruleId} ${alertId}` : ruleId}
-            onEdit={edited}
+            describedBy={invalid || missing ? `${ruleId} ${alertId}` : ruleId}
+            onEdit={(value) => {
+              setTyped(value)
+              edited()
+            }}
           />
         </Fields>
-        {problem ? <ProblemAlert id={alertId} text={problem} /> : null}
+        {problem ? (
+          <ProblemAlert key="refusal" id={alertId} text={problem} red={invalid} />
+        ) : missing ? (
+          <ProblemAlert key="missing" id={alertId} text={missing} red quiet />
+        ) : null}
         <SubmitButton pending={pending} label={t('save')} />
       </form>
       <SmallText>{t('others')}</SmallText>

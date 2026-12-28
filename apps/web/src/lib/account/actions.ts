@@ -6,6 +6,7 @@ import { getLocale } from 'next-intl/server'
 import { redirect } from '@/i18n/navigation'
 
 import { INVITATION_PATH, isInvitationPath, safeNextPath } from './next-path'
+import { passwordProblem } from './password-rule'
 import {
   clearActiveTenant,
   clearInviteToken,
@@ -177,10 +178,8 @@ export async function confirmLink(form: FormData): Promise<AccountState> {
 
 export async function setPassword(form: FormData): Promise<AccountState> {
   const password = text(form, 'password')
-  if (!password) return { problem: 'passwordEmpty' }
-  if (password.length < 10) return { problem: 'short', length: password.length }
-  if (!/[A-Za-z]/.test(password)) return { problem: 'letter' }
-  if (!/[0-9]/.test(password)) return { problem: 'digit' }
+  const refused = passwordProblem(password)
+  if (refused) return refused
 
   // Nobody signed in (no session cookies): the recovery link is spent. The
   // update below is checked by Supabase itself; this only avoids asking it.

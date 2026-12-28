@@ -91,7 +91,11 @@ export function PasswordField({
   invalid,
   describedBy,
   onEdit
-}: FieldProps & { label: string; autoComplete: 'current-password' | 'new-password' }) {
+}: Omit<FieldProps, 'onEdit'> & {
+  label: string
+  autoComplete: 'current-password' | 'new-password'
+  onEdit: (value: string) => void
+}) {
   const t = useTranslations('Account')
   const [show, setShow] = useState(false)
   return (
@@ -103,7 +107,7 @@ export function PasswordField({
           type={show ? 'text' : 'password'}
           autoComplete={autoComplete}
           required
-          onChange={onEdit}
+          onChange={(event) => onEdit(event.target.value)}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           className={INPUT}

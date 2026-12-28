@@ -56,6 +56,7 @@
   --chart-label: #D8CBCB;
   --chart-own: #D8CBCB;
   --destructive: #FCF9F5;
+  --field-error: #FF8A80;
   --foreground: #FCF9F5;
   --input: #D8CBCB;
   --logo-glass: #F0F4F7;
@@ -80,6 +81,7 @@
   --chart-label: #5C505D;
   --chart-own: #5C505D;
   --destructive: #2B2B2B;
+  --field-error: #B3261E;
   --foreground: #2B2B2B;
   --input: #5C505D;
   --logo-glass: #F0F4F7;

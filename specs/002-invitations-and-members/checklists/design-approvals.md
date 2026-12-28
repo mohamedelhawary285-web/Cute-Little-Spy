@@ -22,6 +22,7 @@ Each page of this spec is built only after the product owner approves its design
 - "My area" groups regions into "You can submit here" and "View only".
 - On the sign-in page the eyes follow the mouse and look away while the password field has the focus. Everywhere else they are still. The limits of spec `015` FR-075 still apply.
 - In the dark theme the logo sits on a light rounded tile.
+- Added on 28 December 2026 at the request of the product owner, who approved it that day in the Claude Code session: on the new password page a small red message says, while the person types, what the password still lacks. A password refused on saving is red there too. This is the one red, `fieldError` in `apps/web/design/tokens.json`, and only this page uses it. The icon and bold words stay.
 
 **What the build has to change**
 
