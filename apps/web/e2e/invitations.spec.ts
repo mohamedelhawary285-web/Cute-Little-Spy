@@ -111,7 +111,10 @@ for (const role of ['analyst', 'viewer', 'supervisor']) {
     // No entry in the menu either, here or elsewhere in the app.
     const entry = page.getByRole('navigation').getByRole('link', { name: t.title, exact: true })
     await expect(entry).toHaveCount(0)
-    await expect(page.getByRole('heading', { name: t.administration })).toHaveCount(0)
+    // An Analyst has the group, for the members page only (UI contract).
+    await expect(page.getByRole('heading', { name: t.administration })).toHaveCount(
+      role === 'analyst' ? 1 : 0
+    )
   })
 }
 

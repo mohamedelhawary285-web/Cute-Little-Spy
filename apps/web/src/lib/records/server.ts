@@ -59,6 +59,8 @@ export type Access = {
   usableTenant: boolean | null
   /** The person's own name, when they gave one. */
   name: string | null
+  /** The signed-in person's own id, as `/me` gives it, or null when unread. */
+  userId: string | null
 }
 
 /**
@@ -71,11 +73,13 @@ export const getAccess = cache(async (): Promise<Access> => {
   let role: unknown = null
   let usableTenant: boolean | null = null
   let name: string | null = null
+  let userId: string | null = null
   try {
     const me = await api?.client.call('read_me_me_get')
     const memberships = Array.isArray(me?.memberships) ? me.memberships : []
     role = memberships.find((m) => m?.tenant_id === api?.tenantId)?.role
     if (typeof me?.full_name === 'string') name = me.full_name
+    if (typeof me?.user_id === 'string' && me.user_id) userId = me.user_id
     if (api) {
       usableTenant = memberships.some(
         (m) => m?.tenant_id === api.tenantId && (m.tenant_status ?? 'active') === 'active'
@@ -91,7 +95,8 @@ export const getAccess = cache(async (): Promise<Access> => {
     role: asRole(role),
     isFieldSupervisor: role === 'field_supervisor',
     usableTenant,
-    name
+    name,
+    userId
   }
 })
 

@@ -16,7 +16,10 @@ const ROW =
 
 type IconName = ComponentProps<typeof Icon>['name']
 
-export const ADMIN_ICONS: Record<BuiltAdminPage, IconName> = { invitations: 'mail' }
+export const ADMIN_ICONS: Record<BuiltAdminPage, IconName> = {
+  members: 'people',
+  invitations: 'mail'
+}
 
 /**
  * The navigation of the approved new look (spec 002 T012, T035): a rounded

@@ -18,11 +18,31 @@
  *
  * Every address ends in `@invited.example`: a page that must not show any is
  * checked for that.
+ *
+ * Members (spec 002 T068; `/members`, `/me` below) share the tenant's last
+ * segment (its uuid) as their store key, so several personas of one tenant
+ * can be signed in at once, as in real life. A persona tenant names the
+ * member it acts as between the role word and the uuid: `viewer-p1-<uuid>`
+ * is the first member seeded as a Viewer; without a persona segment the
+ * first member of the tenant word's role acts (`owner-*`, `admin-*`,
+ * `analyst-*` by default, `supervisor-*`, `viewer-*`). Middle words pick
+ * the seed's shape:
+ *
+ *   *-last-*           one Owner only: removal and demotion are refused
+ *   *-race-*           two Owners (personas p1 and p2 remove themselves)
+ *   *-stale-*           the first change a caller makes is beaten to it:
+ *                      the mock changes the member first, then answers 409
+ *
+ * Member names and addresses are sentinels (`@sentinel-members.example`):
+ * no real name or place string from app copy may be used to prove a leak.
+ * The Field Supervisor's id is the `/assignments` seed's user; their
+ * `assignment_count` is 2 (2 current, 1 revoked) per C1 of T067, and is
+ * the number the role-change dialog must state.
  */
 
 import { randomUUID } from 'node:crypto'
 
-import { roleOf } from './mock-regions.mjs'
+import { MEMBER_IDS, roleOf } from './mock-regions.mjs'
 
 const DAY = 86_400_000
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -102,6 +122,207 @@ function issue(rows, { email, role, locale, pending_assignments = [] }) {
   return added
 }
 
+// ---------------------------------------------------------------------------
+// Members (spec 002 T068). The real shapes are spec 001's `Member` plus the
+// `email` of T071; refusals reuse the API's slugs (`problems.py`).
+// ---------------------------------------------------------------------------
+
+const member = (user_id, full_name, email, role, joined, assignment_count = 0) => ({
+  user_id,
+  full_name,
+  email: `${email}@sentinel-members.example`,
+  role,
+  created_at: `${joined}T08:00:00Z`,
+  // C1 (T067): current assignments, always present, 0 outside the Field
+  // Supervisor role. The seeded supervisor has exactly 2 current and 1
+  // revoked (`_revokedAssignments`, never exposed), whatever count a page
+  // might derive from `/assignments`.
+  assignment_count,
+  _revokedAssignments: assignment_count === 2 ? 1 : 0,
+  // The role this persona was seeded with; a persona tenant keeps naming
+  // that member after a change (or a removal) alters the live role.
+  _seedRole: role
+})
+
+function memberSeed(middles) {
+  const owner = member(MEMBER_IDS.owner, 'Sentinel Owner', 'owner', 'owner', '2026-01-05')
+  const second = member(
+    'a0000000-0000-4000-8000-000000000002',
+    'Sentinel Secondowner',
+    'secondowner',
+    'owner',
+    '2026-01-06'
+  )
+  return [
+    ...(middles.includes('race') ? [owner, second] : [owner]),
+    member(MEMBER_IDS.admin, 'Sentinel Admin', 'admin', 'admin', '2026-02-01'),
+    member(MEMBER_IDS.analyst, 'Sentinel Analyst', 'analyst', 'analyst', '2026-03-01'),
+    member(
+      MEMBER_IDS.field_supervisor,
+      'Sentinel Field',
+      'field',
+      'field_supervisor',
+      '2026-04-01',
+      2
+    ),
+    member(MEMBER_IDS.viewer, 'Sentinel Viewer', 'viewer', 'viewer', '2026-05-01'),
+    // Joined before names were asked for (spec 002 edge case): no name, so
+    // the page must show the address instead.
+    member('a0000000-0000-4000-8000-000000000007', null, 'nameless', 'analyst', '2026-06-01')
+  ]
+}
+
+const UUID_AT_END = /([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i
+
+/** `owner-p2-race-<uuid>` -> `{ key: <uuid>, middles: ['p2', 'race'] }`. */
+function tenantParts(tenant) {
+  const found = UUID_AT_END.exec(tenant)
+  const head = found ? tenant.slice(0, found.index) : tenant
+  const bits = head.split('-').filter(Boolean)
+  return { key: found ? found[1] : tenant, middles: bits.slice(1) }
+}
+
+const memberStores = new Map()
+
+function memberStore(tenant) {
+  const { key, middles } = tenantParts(tenant)
+  if (!memberStores.has(key)) {
+    const seeded = memberSeed(middles)
+    memberStores.set(key, {
+      byId: new Map(seeded.map((m) => [m.user_id, m])),
+      order: seeded.map((m) => m.user_id),
+      live: new Set(seeded.map((m) => m.user_id)),
+      actors: new Map(),
+      staleArmed: middles.includes('stale')
+    })
+  }
+  return memberStores.get(key)
+}
+
+/** The member this tenant string acts as, stable across changes/removal. */
+function actorOf(store, tenant) {
+  if (store.actors.has(tenant)) return store.byId.get(store.actors.get(tenant))
+  const { middles } = tenantParts(tenant)
+  const persona = middles.map((w) => /^p(\d+)$/.exec(w)?.[1]).find(Boolean)
+  const seeded = store.order
+    .map((id) => store.byId.get(id))
+    .filter((m) => m._seedRole === roleOf(tenant))
+  const actor = seeded[Number(persona ?? 1) - 1] ?? seeded[0]
+  if (actor) store.actors.set(tenant, actor.user_id)
+  return actor
+}
+
+const publicMember = ({ user_id, full_name, email, role, created_at, assignment_count }) => ({
+  user_id,
+  full_name,
+  email,
+  role,
+  created_at,
+  assignment_count: assignment_count ?? 0
+})
+
+/** What a rival did first, in the stale mode: a role the caller did not ask for. */
+const beatenToIt = (role) =>
+  ({
+    viewer: 'field_supervisor',
+    analyst: 'viewer',
+    field_supervisor: 'analyst',
+    admin: 'analyst',
+    owner: 'admin'
+  })[role] ?? 'analyst'
+
+/**
+ * Members answers, or null when the path is not ours. Runs before the
+ * invitations branch; `/me` is intercepted only for a persona tenant or a
+ * tenant whose members were already touched, so every other suite keeps
+ * the `/me` of `mock-records.mjs`.
+ */
+function answerMembers(method, url, tenant, body) {
+  const { key, middles } = tenantParts(tenant)
+  const persona = middles.some((w) => /^p\d+$/.test(w))
+
+  if (url.pathname === '/me' && method === 'GET' && (persona || memberStores.has(key))) {
+    const store = memberStore(tenant)
+    const actor = actorOf(store, tenant)
+    if (!actor) return null
+    if (!store.live.has(actor.user_id))
+      return [200, { user_id: actor.user_id, full_name: actor.full_name, memberships: [] }]
+    return [
+      200,
+      {
+        user_id: actor.user_id,
+        full_name: actor.full_name,
+        memberships: [
+          {
+            tenant_id: tenant,
+            tenant_name: 'Dune Coffee',
+            tenant_slug: 'dune',
+            tenant_status: 'active',
+            role: actor.role
+          }
+        ]
+      }
+    ]
+  }
+
+  const [, kind, id] = url.pathname.split('/')
+  if (kind !== 'members') return null
+  if (url.pathname === '/members/transfer-ownership') return null // T088's route
+
+  const store = memberStore(tenant)
+  const actor = actorOf(store, tenant)
+  const actorRole = actor && store.live.has(actor.user_id) ? actor.role : null
+  const readers = ['owner', 'admin', 'analyst']
+
+  if (!id && method === 'GET') {
+    if (!readers.includes(actorRole)) return [403, 'forbidden']
+    return [
+      200,
+      {
+        items: store.order
+          .filter((uid) => store.live.has(uid))
+          .map((uid) => publicMember(store.byId.get(uid))),
+        next_cursor: null
+      }
+    ]
+  }
+
+  if (!['owner', 'admin'].includes(actorRole)) return [403, 'forbidden']
+  const target = store.live.has(id) ? store.byId.get(id) : null
+  if (!target) return [404, 'not_found']
+  if (target.role === 'owner' && actorRole !== 'owner') return [403, 'forbidden']
+  const owners = () => [...store.live].filter((uid) => store.byId.get(uid).role === 'owner').length
+  // A rival changed this member first (the stale mode). As in the API, only a
+  // caller who says which role they saw is told; anyone else would overwrite it.
+  const outrun = (seen) => {
+    if (store.staleArmed) {
+      store.staleArmed = false
+      target.role = beatenToIt(target.role)
+      if (target.role !== 'field_supervisor') target.assignment_count = 0
+    }
+    return Boolean(seen) && seen !== target.role
+  }
+
+  if (method === 'PATCH') {
+    if (!ROLES.includes(body.role)) return [422, 'validation_failed']
+    if (body.role === 'owner' && actorRole !== 'owner') return [403, 'forbidden']
+    if (target.role === 'owner' && body.role !== 'owner' && owners() === 1)
+      return [409, 'last_owner_protected']
+    if (outrun(body.expected_role)) return [409, 'conflict']
+    if (target.role === 'field_supervisor' && body.role !== 'field_supervisor')
+      target.assignment_count = 0 // leaving the role withdraws the assignments
+    target.role = body.role
+    return [200, publicMember(target)]
+  }
+  if (method === 'DELETE') {
+    if (target.role === 'owner' && owners() === 1) return [409, 'last_owner_protected']
+    if (outrun(url.searchParams.get('expected_role'))) return [409, 'conflict']
+    store.live.delete(target.user_id)
+    return [204, null]
+  }
+  return null
+}
+
 function list(rows, get) {
   const kept = rows.filter((r) => !get('status') || r.status === get('status'))
   const start = get('cursor') ? kept.findIndex((r) => r.id === get('cursor')) + 1 : 0
@@ -122,6 +343,9 @@ export async function answerAdmin(method, url, tenant, body) {
     const settings = { name: 'Dune Coffee', default_locale: defaultLocale, role }
     return [200, { ...settings, base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
   }
+
+  const members = answerMembers(method, url, tenant, body)
+  if (members) return members
 
   const [, kind, id, tail] = url.pathname.split('/')
   if (kind !== 'invitations') return null

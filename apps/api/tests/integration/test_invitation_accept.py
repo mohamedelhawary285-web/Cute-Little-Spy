@@ -117,6 +117,35 @@ async def test_a_field_supervisor_joins_with_the_regions_that_still_exist(
     assert (row["status"], row["skipped_regions"]) == ("accepted", 1)
 
 
+async def test_who_rejoins_gets_only_the_new_regions(
+    accept, api, world, headers, invited
+) -> None:
+    """US4 scenario 7: removed, invited again, and no earlier assignment returns."""
+    old, new = world["region_a"], await world["region"](world["a"], "New")
+
+    def supervisor(region) -> dict:
+        planned = {"scope_type": "region", "region_id": str(region), "can_submit": True}
+        return {"role": "field_supervisor", "pending_assignments": [planned]}
+
+    current = (
+        "select region_id from public.user_assignments"
+        " where user_id = $1 and revoked_at is null"
+    )
+    person = await invited("back", "used", "Back Again", **supervisor(old))
+    assert (await accept(person["token"], person)).status_code == 200
+    rows = await world["op"].fetch(current, person["id"])
+    assert [r["region_id"] for r in rows] == [old]
+
+    removed = await api.delete(f"/members/{person['id']}", headers=headers())
+    assert removed.status_code == 204, removed.text
+
+    again = await invited("back", **supervisor(new))
+    r = await accept(again["token"], person)
+    assert (r.status_code, r.json().get("role")) == (200, "field_supervisor"), r.text
+    rows = await world["op"].fetch(current, person["id"])
+    assert [r["region_id"] for r in rows] == [new]
+
+
 async def test_two_attempts_at_once_make_one_member(
     accept, world, invited, problem_json
 ) -> None:

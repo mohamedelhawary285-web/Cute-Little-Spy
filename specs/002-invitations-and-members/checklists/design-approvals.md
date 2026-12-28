@@ -7,6 +7,7 @@ Each page of this spec is built only after the product owner approves its design
 | T012 | Account pages and "My area": canvas "Account pages and My area design", <https://claude.ai/artifact/UJgoQeeQPcc3e29sGH8dZT>, version `1798355208-83ec` | 27 December 2026, product owner, in the Claude Code session |
 | T035 | Invitations page, invite dialog and both invitation emails: canvas "Invitations design", <https://claude.ai/artifact/TMwGNDoZ64t9miQodynV6D>, version `1798362755-4e70` | 27 December 2026, product owner, in the Claude Code session |
 | T048 | Invitation page: canvas "Invitation page design", <https://claude.ai/artifact/1w1oemh6Fq1J5yxzuNEQcW>, version `1798374738-f049` | 27 December 2026, product owner, in the Claude Code session |
+| T067 | Members page and its confirmations (role change, removal): no canvas — extension of the T012/T035 look, specified by the UI/UX design check and approved with decisions C1/C2 below | 28 December 2026, product owner, in this session |
 
 ## T012: account pages and "My area"
 
@@ -65,3 +66,18 @@ Each page of this spec is built only after the product owner approves its design
 - Opened without a link and without a stored invitation, the page asks the person to open the link in the invitation email.
 
 **Not tested in the canvas**: the change from one state to the next, and the return after sign-in or a new password. T051 tests them in the build.
+
+## T067: members page and its confirmations (no canvas)
+
+**Covers**: English and Arabic, dark and light, phone and desktop. The members list (name, email, role, joined date) as a table at `xl` and cards below, reusing the invitations page's shell, notice slot and pagination ("Show more members", oldest first); the role-change dialog (radios with the one-line role explanations, no role pre-selected, the current role not offered, an Admin never offered Owner, sentences for the new role, the assignments that will end, and losing Owner) and the remove dialog (self-removal adds "You will lose access" in the second person). Confirmations name the person and the effect; refusals close the dialog, refresh the list and show the reason as a page notice. A member with no name shows their email instead; a member with no email shows muted "No email address".
+
+**Decided with it**
+
+- The look is the one approved in T012/T035. No new colours, fonts or components; the one new glyph is a people icon for the menu. No red danger button: destructiveness is carried by the words and by focus resting on the safe button.
+- **Transfer ownership is not on this page.** It is US7 (T084/T088) with its own approval; T072 renders no transfer control at all.
+- Controls are never pre-disabled by counting Owners: the database guard decides, so the last-Owner refusal and the two-Owners race (SC-010) read correctly.
+- **C1 (amends T071)**: `Member` also gains `assignment_count` — the member's current (not revoked) assignments, `0` for every non-Field-Supervisor role, always present. The role-change dialog states this number; the server guard still decides on confirm.
+- **C2**: removing yourself lands on `/enter`; demoting yourself to Viewer or Field Supervisor lands on the dashboard. Another member's change or removal stays on the page with its notice. A refusal always refreshes the list first, so the notice never describes stale state.
+- An Admin sees no controls on an Owner's row (nothing rendered, not disabled); an Analyst sees none anywhere. Only the signed-in person's own row is marked "(you)".
+
+**Message keys** (binding for T072; Arabic checked by the product owner at T098): under `Admin.members` in `apps/web/messages/{en,ar}.json` — `title`, `intro`, `loading`, `broken`, `brokenText`, `loadAgain`, `none`, `noneText`, `goInvitations`, `columns.{person,email,role,joined,actions}`, `you`, `noEmail`, `changeRole`, `remove`, `actionFor`, `more`, `changeTitle`, `changeFor`, `askText`, `toRole`, `assignmentsEnd` (all six Arabic plural categories), `ownerEffect`, `changing`, `changeConfirm`, `cancel`, `close`, `removeTitle`, `removeText`, `removeSelf`, `keep`, `confirmRemove`, `removing`, `done.{changed,removed}`, `problems.{role,forbidden,lastOwner,changed,gone,signedOut,teamChanged,failed,unknown,unknownRemove}`, plus `Shell.admin.members`. Role names (`Account.roles.*`) and one-line explanations (`Admin.invitations.can.*`) are reused, not duplicated. The exact English and Arabic wordings were in the design-check report delivered with this approval; any wording change while building is recorded here as an addition, as at T035.

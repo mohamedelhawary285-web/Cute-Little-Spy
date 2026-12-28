@@ -441,7 +441,9 @@ export type MarketSummary = {
 }
 
 export type Member = {
+  "assignment_count": number
   "created_at": string
+  "email": string | null
   "full_name": string | null
   "role": "owner" | "admin" | "analyst" | "field_supervisor" | "viewer"
   "user_id": string
@@ -753,6 +755,7 @@ export type ReviewQueueItem = {
 }
 
 export type RoleChange = {
+  "expected_role"?: "owner" | "admin" | "analyst" | "field_supervisor" | "viewer" | null
   "role": "owner" | "admin" | "analyst" | "field_supervisor" | "viewer"
 }
 
@@ -1332,7 +1335,9 @@ export const marketSummarySchema = z.object({
 })
 
 export const memberSchema = z.object({
+  assignment_count: z.number().int(),
   created_at: z.string().datetime(),
+  email: z.union([z.string(), z.null()]),
   full_name: z.union([z.string(), z.null()]),
   role: z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"]),
   user_id: z.string().uuid()
@@ -1595,6 +1600,7 @@ export const reviewPageSchema = z.object({
 })
 
 export const roleChangeSchema = z.object({
+  expected_role: z.union([z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"]), z.null()]).optional(),
   role: z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
 })
 
@@ -2693,6 +2699,9 @@ export interface Operations {
     method: 'DELETE'
     path: '/members/{user_id}'
     contractStatus: 'stable'
+    query: {
+    "expected_role"?: "owner" | "admin" | "analyst" | "field_supervisor" | "viewer" | null
+    }
     pathParams: {
     "user_id": string
     }

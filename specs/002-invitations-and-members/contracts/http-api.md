@@ -36,7 +36,8 @@ Body: `token_hash` and `type` (`email` for a sign-in link, `recovery` for a pass
 
 ## Members, assignments, audit log
 
-- `GET /members`, `PATCH /members/{user_id}`: `Member` gains `email` (null only when the account has none).
+- `GET /members`, `PATCH /members/{user_id}`: `Member` gains `email` (null only when the account has none) and `assignment_count` (T067, C1): the current assignments of a Field Supervisor, 0 for every other role.
+- `PATCH` and `DELETE /members/{user_id}` take an optional `expected_role` (body; query): the role the caller saw. Another role by now is 409 `conflict`, and nothing changes.
 - `POST /members/transfer-ownership`: unchanged answer. After commit it emails both people in their own language.
 - `GET /assignments`: `AssignmentOut` gains `region_name_en` and `region_name_ar`.
 - `GET /audit-log`: `AuditEntry` gains `actor_name` and `actor_erased`. The CSV gains the same two columns **at the end**.

@@ -29,6 +29,14 @@ const ROLES = {
 }
 
 const modeOf = (tenant) => tenant.split('-')[0]
+/** Who `/me` says is signed in, by role: the first member of it (`mock-admin.mjs`). */
+export const MEMBER_IDS = {
+  owner: 'a0000000-0000-4000-8000-000000000001',
+  admin: 'a0000000-0000-4000-8000-000000000003',
+  analyst: 'a0000000-0000-4000-8000-000000000004',
+  field_supervisor: 'cccccccc-0000-4000-8000-000000000001',
+  viewer: 'a0000000-0000-4000-8000-000000000006'
+}
 export const roleOf = (tenant) => ROLES[modeOf(tenant)] ?? 'analyst'
 
 const assignment = (n, region_name_en, region_name_ar, can_submit) => ({

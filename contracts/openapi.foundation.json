@@ -2766,10 +2766,26 @@
       },
       "Member": {
         "properties": {
+          "assignment_count": {
+            "minimum": 0.0,
+            "title": "Assignment Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "full_name": {
             "anyOf": [
@@ -2803,7 +2819,9 @@
           "user_id",
           "role",
           "full_name",
-          "created_at"
+          "created_at",
+          "email",
+          "assignment_count"
         ],
         "title": "Member",
         "type": "object"
@@ -4718,6 +4736,24 @@
       "RoleChange": {
         "additionalProperties": false,
         "properties": {
+          "expected_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "owner",
+                  "admin",
+                  "analyst",
+                  "field_supervisor",
+                  "viewer"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Role"
+          },
           "role": {
             "enum": [
               "owner",
@@ -12490,6 +12526,29 @@
             }
           },
           {
+            "in": "query",
+            "name": "expected_role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "analyst",
+                    "field_supervisor",
+                    "viewer"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Role"
+            }
+          },
+          {
             "description": "The acting tenant's id. Required on every tenant-scoped operation; missing -> tenant_header_missing (400).",
             "in": "header",
             "name": "X-Tenant-Id",
@@ -12527,6 +12586,30 @@
               }
             },
             "description": "not_found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/conflict",
+                            "/problems/last_owner_protected"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "conflict, last_owner_protected"
           },
           "422": {
             "content": {
@@ -12613,6 +12696,30 @@
               }
             },
             "description": "not_found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/conflict",
+                            "/problems/last_owner_protected"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "conflict, last_owner_protected"
           },
           "422": {
             "content": {

@@ -33,9 +33,10 @@ describe('who may open an administration page', () => {
 
 describe('the Administration group', () => {
   it('lists only pages that are built and that the role may read', () => {
-    expect(adminPagesFor('owner')).toEqual(['invitations'])
-    expect(adminPagesFor('admin')).toEqual(['invitations'])
-    for (const role of ['analyst', 'viewer', 'field_supervisor', null] as const) {
+    expect(adminPagesFor('owner')).toEqual(['members', 'invitations'])
+    expect(adminPagesFor('admin')).toEqual(['members', 'invitations'])
+    expect(adminPagesFor('analyst')).toEqual(['members'])
+    for (const role of ['viewer', 'field_supervisor', null] as const) {
       expect(adminPagesFor(role)).toEqual([])
     }
   })

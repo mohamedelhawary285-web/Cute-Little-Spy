@@ -18,8 +18,8 @@ const RULES: Record<AdminPage, { read: readonly Role[]; change: readonly Role[] 
   audit: { read: MANAGERS, change: [] }
 }
 
-/** The pages that exist. A page joins the menu in the task that builds it (T035). */
-const BUILT = ['invitations'] as const satisfies readonly AdminPage[]
+/** The pages that exist. A page joins the menu in the task that builds it (T035, T072). */
+const BUILT = ['members', 'invitations'] as const satisfies readonly AdminPage[]
 export type BuiltAdminPage = (typeof BUILT)[number]
 
 const ROLES: readonly string[] = ['owner', 'admin', 'analyst', 'viewer', 'field_supervisor']

@@ -23,6 +23,7 @@
     "myArea": "My area",
     "administration": "Administration",
     "admin": {
+      "members": "Members",
       "invitations": "Invitations"
     },
     "close": "Close",
@@ -785,6 +786,62 @@
     "loading": "Loading your regions"
   },
   "Admin": {
+    "members": {
+      "title": "Members",
+      "intro": "Everyone who belongs to this team, oldest first.",
+      "loading": "Loading the members",
+      "broken": "The members did not load",
+      "brokenText": "The connection dropped. Nothing was changed.",
+      "loadAgain": "Load again",
+      "none": "No members yet",
+      "noneText": "Nobody belongs to this team yet.",
+      "goInvitations": "Go to invitations",
+      "columns": {
+        "person": "Person",
+        "email": "Email",
+        "role": "Role",
+        "joined": "Joined",
+        "actions": "Actions"
+      },
+      "you": "(you)",
+      "noEmail": "No email address",
+      "changeRole": "Change role",
+      "remove": "Remove",
+      "actionFor": "{action}: {person}",
+      "more": "Show more members",
+      "changeTitle": "Change role",
+      "changeFor": "Change the role of <person></person>",
+      "askText": "Choose the new role for <person></person>.",
+      "toRole": "New role",
+      "assignmentsEnd": "{count, plural, =0 {No assignments will end.} one {# assignment will end.} other {# assignments will end.}}",
+      "ownerEffect": "The team must keep at least one Owner. If this is the only Owner, the change will be refused.",
+      "changing": "Changing…",
+      "changeConfirm": "Change role",
+      "cancel": "Cancel",
+      "close": "Close",
+      "removeTitle": "Remove member",
+      "removeText": "Remove <person></person> from the team? They will lose access at once.",
+      "removeSelf": "You will lose access to this team at once.",
+      "keep": "Keep member",
+      "confirmRemove": "Remove member",
+      "removing": "Removing…",
+      "done": {
+        "changed": "<person></person> is now {role}.",
+        "removed": "<person></person> was removed from the team."
+      },
+      "problems": {
+        "role": "Choose a role.",
+        "forbidden": "Your role does not allow this. Nothing was changed.",
+        "lastOwner": "The team needs at least one Owner. This was refused, and nothing was changed.",
+        "changed": "This member has changed, so your request was not carried out. The list is up to date now.",
+        "gone": "This member is no longer in the team. The list is up to date now.",
+        "signedOut": "You are signed out. Sign in, then try again.",
+        "teamChanged": "You switched to another team, so nothing was changed. Load this page again.",
+        "failed": "This did not work. Nothing was changed.",
+        "unknown": "We could not confirm that the role was changed. Check the list before you try again.",
+        "unknownRemove": "We could not confirm that the member was removed. Check the list before you try again."
+      }
+    },
     "invitations": {
       "title": "Invitations",
       "intro": "People invited to <team></team>. An invitation works for 7 days, and only the newest link counts.",

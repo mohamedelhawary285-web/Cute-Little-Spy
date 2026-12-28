@@ -4,6 +4,18 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-28 - members (spec 002 US4, T071)
+
+- **Two new fields on `Member`**, in `GET /members` and
+  `PATCH /members/{user_id}`: `email` (null only when the account has none) and
+  `assignment_count` (the current assignments of a Field Supervisor, 0 for every
+  other role). Both are always present.
+- **New optional `expected_role`**, in the body of `PATCH` and the query of
+  `DELETE /members/{user_id}`: when the member has another role by now, the
+  answer is `409 conflict` and nothing changes. Without it nothing is checked.
+- **Compatibility**: additive only. The roles that may read members are
+  unchanged: Owner, Admin and Analyst. `packages/api-client` regenerated.
+
 ## 2026-12-27 - joining a tenant (spec 002 US3, T055)
 
 - **`POST /invitations/accept` is built** and leaves

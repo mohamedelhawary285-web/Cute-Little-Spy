@@ -19,7 +19,7 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { roleOf } from './mock-regions.mjs'
+import { MEMBER_IDS, roleOf } from './mock-regions.mjs'
 
 const OWN = '11111111-1111-1111-1111-111111111111'
 const BETA = '22222222-2222-2222-2222-222222222222'
@@ -133,7 +133,10 @@ export function answerRecords(method, url, tenant, body) {
       tenant_status: 'active',
       role
     }
-    return [200, { full_name: 'Sara Al-Otaibi', memberships: [membership] }]
+    return [
+      200,
+      { user_id: MEMBER_IDS[role], full_name: 'Sara Al-Otaibi', memberships: [membership] }
+    ]
   }
   if (path === '/tenant') return [200, { base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
   if (path === '/companies' && method === 'GET') {

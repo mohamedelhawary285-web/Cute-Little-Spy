@@ -195,12 +195,12 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 
 **Independent test**: Change one member and remove another while both are signed in; both changes apply on their next action.
 
-- [ ] T067 [US4] Get approval of the designs for the members page and its confirmations and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
-- [ ] T068 [P] [US4] Write failing journeys in `apps/web/e2e/members.spec.ts`, including the last Owner (SC-010) and a changed role and a removal that apply on the next action (SC-008), with routes in `apps/web/e2e/mock-admin.mjs`
-- [ ] T069 [P] [US4] Write failing tests in `supabase/tests/573_member_directory.sql` and add to `apps/api/tests/integration/test_members.py`: addresses for the three reading roles only, never another tenant's; `audit_actor_names` for each role, former members, erased people and another tenant's ids; and rejoining without old assignments
-- [ ] T070 [US4] Write `supabase/migrations/0073_member_directory.sql` per SQL
-- [ ] T071 [US4] Return `email` from `packages/py-core/src/py_core/services/membership_service.py` and `apps/api/src/api/routers/members.py`
-- [ ] T072 [US4] Build `WEB/app/admin/members/page.tsx`, `apps/web/src/lib/admin/members.ts` and `apps/web/src/components/admin/member-actions.tsx`, with the confirmations of UI and the current state shown after a conflict
+- [X] T067 [US4] Get approval of the designs for the members page and its confirmations and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [X] T068 [P] [US4] Write failing journeys in `apps/web/e2e/members.spec.ts`, including the last Owner (SC-010) and a changed role and a removal that apply on the next action (SC-008), with routes in `apps/web/e2e/mock-admin.mjs`
+- [X] T069 [P] [US4] Write failing tests in `supabase/tests/573_member_directory.sql` and add to `apps/api/tests/integration/test_members.py`: addresses for the three reading roles only, never another tenant's; `audit_actor_names` for each role, former members, erased people and another tenant's ids; and rejoining without old assignments
+- [X] T070 [US4] Write `supabase/migrations/0073_member_directory.sql` per SQL
+- [X] T071 [US4] Return `email` from `packages/py-core/src/py_core/services/membership_service.py` and `apps/api/src/api/routers/members.py`
+- [X] T072 [US4] Build `WEB/app/admin/members/page.tsx`, `apps/web/src/lib/admin/members.ts` and `apps/web/src/components/admin/member-actions.tsx`, with the confirmations of UI and the current state shown after a conflict
 
 **Checkpoint**: Access can be corrected and ended.
 
