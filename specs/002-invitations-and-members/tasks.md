@@ -218,7 +218,7 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 - [ ] T074 [P] [US5] Write failing journeys in `apps/web/e2e/regions-assignments.spec.ts`, including an assignment that appears in and leaves "My area", with routes in `apps/web/e2e/mock-regions.mjs`
 - [ ] T075 [P] [US5] Write failing tests in `apps/web/src/lib/admin/__tests__/region-tree.test.ts`: order, eight levels, a missing parent, pages of results joined
 - [ ] T076 [US5] Build `apps/web/src/lib/admin/region-tree.ts`, `apps/web/src/lib/admin/regions.ts`, `apps/web/src/components/admin/region-tree.tsx` and `WEB/app/admin/regions/page.tsx`
-- [ ] T077 [US5] Build `WEB/app/admin/assignments/page.tsx` and `apps/web/src/lib/admin/assignments.ts`: current and withdrawn, supervisors without a region, submit choice, no store choice
+- [ ] T077 [US5] Build `WEB/app/admin/assignments/page.tsx` and `apps/web/src/lib/admin/assignments.ts`: current and withdrawn, supervisors without a region, every supervisor of each region (D77), submit choice, no store choice
 - [ ] T078 [US5] Add planned regions to `apps/web/src/components/admin/invitation-dialog.tsx`, for Field Supervisors only (FR-018), show skipped regions in the list, and say so after "Send again" when a planned region was dropped because it no longer exists
 
 **Checkpoint**: Administrators decide where supervisors work.

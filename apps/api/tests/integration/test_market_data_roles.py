@@ -4,6 +4,10 @@ tasks.md T027: "pytest `apps/api/tests/test_market_data_roles.py`: Viewer and
 Field Supervisor are refused create/edit/delete on every dimension;
 Owner/Admin/Analyst succeed within the tenant (FR-008; SC-008)."
 
+Amended by ADR 0020: the Field Supervisor here holds no region, so they are
+still refused everything and read no record that has a place. What a region
+gives them is `test_supervisor_scope.py`'s.
+
 http-api.md:8: "**Minimum role** uses the FR-008 set: **write =
 Owner/Admin/Analyst**, **read = any member** (Viewer and Field Supervisor
 included)." The refusal is `require_role`'s: `problem(request, "forbidden")`
@@ -20,6 +24,7 @@ import pytest
 from _market_data_fixtures import (
     ANALYSIS_ONLY,
     PATHS,
+    PLACED,
     READ_ONLY,
     RESOURCES,
     ROLES,
@@ -67,9 +72,12 @@ async def test_read_only_roles_are_refused_every_write(
     before = await w["count"](res)
 
     r = await api.post(PATHS[res], headers=h, json=create_body(res, w["refs"]))
-    problem_json(r, 403, "forbidden")
+    placed = role == "field_supervisor" and res in PLACED
+    problem_json(r, 403, "out_of_scope" if placed else "forbidden")
+    # An editor's draft is not theirs to see, so it is not there to change.
     problem_json(
-        await api.patch(url, headers=h, json=patch_body(res)), 403, "forbidden"
+        await api.patch(url, headers=h, json=patch_body(res)),
+        *((404, "not_found") if placed else (403, "forbidden")),
     )
     problem_json(
         await api.delete(url, headers=delete_headers(res, h)), 403, "forbidden"
@@ -102,12 +110,21 @@ async def test_writer_roles_create_edit_and_delete(api, md_world, res, role) -> 
 async def test_every_role_may_read(api, md_world, problem_json, res, role) -> None:
     w, h = md_world, md_world["h"][role]
     row = await create(api, w, res)
-    if res in ANALYSIS_ONLY and role == "field_supervisor":  # spec 015 V30, D66
+    if res in ANALYSIS_ONLY and role == "field_supervisor":  # D66, D78
         for url in (PATHS[res], f"{PATHS[res]}/{row['id']}"):
             problem_json(await api.get(url, headers=h), 403, "role_not_permitted")
         return
     if res != "fx-rates":  # data-model.md §2: fx_rates is exempt from the review
         await _approve(w, res, row["id"])  # gate and keeps P0009 (draft only)
+    # The picture here is of a product, which is catalogue; the others have a
+    # region or a subject the supervisor does not hold.
+    if role == "field_supervisor" and res in PLACED and res != "store-images":
+        r = await api.get(PATHS[res], headers=h)
+        assert (r.status_code, r.json()["items"]) == (200, []), r.text
+        problem_json(
+            await api.get(f"{PATHS[res]}/{row['id']}", headers=h), 404, "not_found"
+        )
+        return
 
     r = await api.get(PATHS[res], headers=h, params={"limit": 200})
     assert r.status_code == 200, f"{role} GET {PATHS[res]}: {r.text}"

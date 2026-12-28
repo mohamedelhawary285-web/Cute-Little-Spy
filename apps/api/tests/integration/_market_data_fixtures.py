@@ -32,9 +32,12 @@ ADMIN_DSN = os.environ.get(
 ROLES = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 #: http-api.md:8 -- "write = Owner/Admin/Analyst, read = any member".
 WRITERS = ("owner", "admin", "analyst")
+#: Neither writes here: the Field Supervisor of `world()` holds no region.
 READ_ONLY = ("viewer", "field_supervisor")
-#: spec 015 §4 (D66): read by the analysis readers, so no Field Supervisor.
-ANALYSIS_ONLY = ("campaigns", "promotions")
+#: D66, D78: read by the analysis readers, so no Field Supervisor.
+ANALYSIS_ONLY = ("campaigns", "headcount", "messaging", "reviews")
+#: ADR 0020: a Field Supervisor sends these in, inside their regions.
+PLACED = ("locations", "store-images", "promotions", "market-share")
 BASE_CURRENCY = "SAR"
 
 # ---------------------------------------------------------------------------
@@ -511,18 +514,20 @@ def sweep_requests() -> dict[str, tuple]:
 
 def matrix_requests() -> dict[str, tuple[str, str, tuple]]:
     """op -> (area, matrix op, harmless request with `{unknown}`): reads are
-    `market_data` (any member) or, for `ANALYSIS_ONLY`, `analysis`; writes `market_data_write` (FR-008). A write
+    `market_data` (any member) or, for `ANALYSIS_ONLY`, `analysis`; writes `market_data_write` (FR-008), or
+    `field_write` where the record has a place (`PLACED`, ADR 0020). A write
     names `review_state`, so an allowed role gets a 422 and nothing is stored."""
     probe = {"review_state": "draft"}
     out = {}
     for op, res, verb in operations():
         base, one = PATHS[res], f"{PATHS[res]}/{{unknown}}"
         readers = "analysis" if res in ANALYSIS_ONLY else "market_data"
+        writers = "field_write" if res in PLACED else "market_data_write"
         out[op] = {
             "list": (readers, "R", ("GET", base, None)),
             "read": (readers, "R", ("GET", one, None)),
-            "create": ("market_data_write", "C", ("POST", base, probe)),
-            "update": ("market_data_write", "U", ("PATCH", one, probe)),
+            "create": (writers, "C", ("POST", base, probe)),
+            "update": (writers, "U", ("PATCH", one, probe)),
             "delete": ("market_data_write", "D", ("DELETE", one, None)),
         }[verb]
     return out

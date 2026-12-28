@@ -15,7 +15,8 @@ named in `UNGATED` (no authentication or no tenant, so no role decides them).
 
 Operations from later specs on the same table are probed against THEIR
 contract, recorded in `OTHER_SPECS` with its source: market-data reads are any
-member and writes Owner/Admin/Analyst (spec 004 http-api; generated from
+member and writes Owner/Admin/Analyst, plus the Field Supervisor for records
+with a place (ADR 0020) (spec 004 http-api; generated from
 `integration/_market_data_fixtures.py`, so until those routes merge their
 cells are "not in the route table" and `test_every_cell_is_decided` fails), and `/analysis/*` is Owner, Admin, Analyst and
 Viewer with the route's own refusal slug `role_not_permitted` (spec 010 §6).
@@ -110,6 +111,9 @@ OTHER_SPECS: dict[str, frozenset[str]] = {
     ),
     # spec 004 http-api:8, FR-008: "write = Owner/Admin/Analyst".
     "market_data_write": frozenset(md.WRITERS),
+    # ADR 0020 (D79): a Field Supervisor sends in and corrects records with a
+    # place, never deletes them. Which places is `test_supervisor_scope.py`'s.
+    "field_write": frozenset({*md.WRITERS, "field_supervisor"}),
     # spec 010 §6: Viewer and above, Field Supervisor excluded.
     "analysis": frozenset({"owner", "admin", "analyst", "viewer"}),
     # spec 005 http-api: the queue and bulk approval are the reviewers'
@@ -359,7 +363,7 @@ CELLS: dict[str, tuple[str, str, str, Req]] = {
         lambda w: ("GET", "/price-changes?month=2026-12-01", None),
     ),
     "POST /store-images/upload": (
-        "market_data_write",
+        "field_write",
         "C",
         "forbidden",
         lambda w: ("POST", "/store-images/upload", None),

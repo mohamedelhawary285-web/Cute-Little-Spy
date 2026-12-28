@@ -48,10 +48,11 @@ def _month(start: str) -> dict[str, str]:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("path", ["/campaigns", "/promotions"])
-async def test_a_field_supervisor_is_refused_before_anything_is_said(
-    api, w, problem_json, path
+async def test_a_field_supervisor_is_refused_campaigns_before_anything_is_said(
+    api, w, problem_json
 ) -> None:
+    # Offers have a region, so ADR 0020 opened them: test_supervisor_scope.py.
+    path = "/campaigns"
     h = w["h"]["field_supervisor"]
     problem_json(await api.get(path, headers=h), 403, "role_not_permitted")
     # An id that exists and one that does not get the same answer.

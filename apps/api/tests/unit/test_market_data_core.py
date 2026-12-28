@@ -249,11 +249,19 @@ def test_campaigns_and_promotions_are_registered_as_the_contract_says() -> None:
     )
     for dim in (campaigns, promotions):
         assert dim.create_only == ("company_id",)
-        assert dim.analysis_only
-    assert [d.slug for d in DIMENSIONS.values() if d.analysis_only] == [
+    # ADR 0020: what a Field Supervisor never reads, and what has a place.
+    assert {d.slug for d in DIMENSIONS.values() if d.analysis_only} == {
+        "reviews",
+        "messaging",
+        "headcount",
         "campaigns",
+    }
+    assert {d.slug for d in DIMENSIONS.values() if d.has_place} == {
+        "market-share",
+        "locations",
+        "store-images",
         "promotions",
-    ]
+    }
 
 
 @pytest.mark.parametrize("slug", ["campaigns", "promotions"])

@@ -97,7 +97,8 @@ questions the plan raised. Each decision cites the governing requirement or clar
   from an Analyst typing a correction.
 - **Alternatives considered**: Owner/Admin only — rejected: contradicts US8's Analyst actor. Include
   Field Supervisor writing in-scope directly — rejected: conflates field submission (spec `008`) with
-  dimension authoring and would need scope logic this spec does not own.
+  dimension authoring and would need scope logic this spec does not own. *Reversed on 2026-12-28 by
+  the product owner (D79, ADR 0020), once that scope logic existed.*
 
 ## R8 — FX rates as a dimension; conversion is a downstream view
 

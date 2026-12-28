@@ -13,6 +13,7 @@ import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
 
+import asyncpg
 import httpx
 from fastapi import APIRouter, Request
 from py_core.domain.market_data import DIMENSIONS
@@ -23,7 +24,8 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from api import picture_files
 from api.contract import contract
-from api.deps.require_role import Writer
+from api.deps.require_role import FieldWriter
+from api.deps.require_scope import refuse_out_of_scope
 from api.problems import problem
 from api.schemas.branches import PictureFields
 from api.schemas.market_data import MODELS, out
@@ -74,6 +76,7 @@ _FORM_SCHEMA = {
         },
     },
     "x-problems": {
+        "403": ["out_of_scope"],
         "413": ["picture_too_large"],
         "415": ["picture_type_unsupported"],
         "422": ["picture_subject_required", "cross_tenant_reference"],
@@ -146,7 +149,7 @@ async def _read_form(request: Request) -> tuple[bytes, dict[str, Any]]:
     openapi_extra=_FORM_SCHEMA,
 )
 @contract("stable")
-async def upload_picture(request: Request, tenant: Writer) -> dict[str, Any]:
+async def upload_picture(request: Request, tenant: FieldWriter) -> dict[str, Any]:
     """Checked by content, stripped of EXIF data including GPS, then stored."""
     data, raw = await _read_form(request)
     try:
@@ -168,15 +171,21 @@ async def upload_picture(request: Request, tenant: Writer) -> dict[str, Any]:
         raise problem(request, refused.slug) from None
 
     conn = request.state.db
-    made = await conn.fetchrow(
-        "select id, storage_path from app.add_stored_picture($1, $2, $3, $4, $5, $6)",
-        tenant.tenant_id,
-        fields.location_id,
-        fields.product_id,
-        clean.extension,
-        fields.alt_text,
-        fields.taken_on,
-    )
+    try:
+        made = await conn.fetchrow(
+            "select id, storage_path"
+            " from app.add_stored_picture($1, $2, $3, $4, $5, $6)",
+            tenant.tenant_id,
+            fields.location_id,
+            fields.product_id,
+            clean.extension,
+            fields.alt_text,
+            fields.taken_on,
+        )
+    except asyncpg.PostgresError as exc:
+        if exc.sqlstate != "P0028":
+            raise
+        raise refuse_out_of_scope(request, tenant) from None
     try:
         await picture_files.store(request, made["storage_path"], clean)
     except (httpx.HTTPError, RuntimeError) as exc:

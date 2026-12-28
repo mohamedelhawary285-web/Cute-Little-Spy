@@ -132,7 +132,8 @@ select throws_ok(
           values (%L, 'competitor', 'Injected', 'manual')$$, :'tenant_b'),
   '42501'::char(5), NULL::text, 'the analyst cannot insert into tenant B');
 select tests.authenticate_as('fs@md7-a.example');
-select is((select count(*) from public.companies where tenant_id = :'tenant_a'), 1::bigint, 'the field supervisor reads it');
+select is((select count(*) from public.companies where tenant_id = :'tenant_a'), 0::bigint,
+  'the field supervisor does not read it: it is a draft (0074, ADR 0020)');
 select throws_ok(
   format($$insert into public.companies (tenant_id, kind, name, method)
           values (%L, 'competitor', 'Injected', 'manual')$$, :'tenant_b'),

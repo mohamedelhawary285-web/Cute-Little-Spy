@@ -177,7 +177,9 @@ meaning without an enum migration).
 
 - **Write roles (FR-008):** the `insert`/`update`/`delete` policies and column grants permit Owner,
   Admin, Analyst; Viewer and Field Supervisor get `select` only. Field-supervisor data entry is spec
-  `008`.
+  `008`. *Amended by ADR 0020 (`0074`): a Field Supervisor's `select` is narrowed to their regions,
+  their `update` to their own records in `correction_requested`, and they create through
+  `app.submit_field_record`.*
 - **`review_state` (FR-006):** excluded from every client `insert`/`update` column grant; a guard
   rejects any attempt to create or set a non-`draft` value until spec `005`.
 - **Audit (FR-007):** the database trigger on each market-data table is the sole audit writer;

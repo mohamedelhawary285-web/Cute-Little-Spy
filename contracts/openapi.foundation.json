@@ -9227,6 +9227,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/role_not_permitted"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "role_not_permitted"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -9552,6 +9575,29 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/role_not_permitted"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "role_not_permitted"
           },
           "422": {
             "content": {
@@ -10797,6 +10843,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/out_of_scope"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "out_of_scope"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -10830,7 +10899,7 @@
             "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference"
           }
         },
-        "summary": "Create one of locations (always draft)",
+        "summary": "Create one of locations (draft; submitted from a Field Supervisor)",
         "tags": [
           "market-data"
         ],
@@ -11272,7 +11341,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/forbidden"
+                            "/problems/forbidden",
+                            "/problems/out_of_scope"
                           ]
                         }
                       }
@@ -11281,7 +11351,7 @@
                 }
               }
             },
-            "description": "forbidden"
+            "description": "forbidden, out_of_scope"
           },
           "409": {
             "content": {
@@ -11736,6 +11806,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/out_of_scope"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "out_of_scope"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -11772,7 +11865,7 @@
             "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, market_share_subject_invalid, category_requires_company, period_label_invalid"
           }
         },
-        "summary": "Create one of market-share (always draft)",
+        "summary": "Create one of market-share (draft; submitted from a Field Supervisor)",
         "tags": [
           "market-data"
         ],
@@ -12149,7 +12242,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/forbidden"
+                            "/problems/forbidden",
+                            "/problems/out_of_scope"
                           ]
                         }
                       }
@@ -12158,7 +12252,7 @@
                 }
               }
             },
-            "description": "forbidden"
+            "description": "forbidden, out_of_scope"
           },
           "409": {
             "content": {
@@ -12839,6 +12933,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/role_not_permitted"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "role_not_permitted"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -13177,6 +13294,29 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/role_not_permitted"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "role_not_permitted"
           },
           "422": {
             "content": {
@@ -15534,29 +15674,6 @@
             },
             "description": "Successful Response"
           },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "type": {
-                          "enum": [
-                            "/problems/role_not_permitted"
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "role_not_permitted"
-          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -15823,6 +15940,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/out_of_scope"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "out_of_scope"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -15858,7 +15998,7 @@
             "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, date_range_invalid, company_mismatch"
           }
         },
-        "summary": "Create one of promotions (always draft)",
+        "summary": "Create one of promotions (draft; submitted from a Field Supervisor)",
         "tags": [
           "market-data"
         ],
@@ -16020,29 +16160,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    },
-                    {
-                      "properties": {
-                        "type": {
-                          "enum": [
-                            "/problems/role_not_permitted"
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "description": "role_not_permitted"
           },
           "422": {
             "content": {
@@ -16312,7 +16429,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/forbidden"
+                            "/problems/forbidden",
+                            "/problems/out_of_scope"
                           ]
                         }
                       }
@@ -16321,7 +16439,7 @@
                 }
               }
             },
-            "description": "forbidden"
+            "description": "forbidden, out_of_scope"
           },
           "409": {
             "content": {
@@ -16849,6 +16967,29 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/role_not_permitted"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "role_not_permitted"
           },
           "422": {
             "content": {
@@ -17691,6 +17832,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/role_not_permitted"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "role_not_permitted"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -18223,6 +18387,29 @@
             },
             "description": "Successful Response"
           },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/out_of_scope"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "out_of_scope"
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -18257,7 +18444,7 @@
             "description": "Validation failed, or review_state_not_writable, provenance_method_not_yet_supported, cross_tenant_reference, picture_subject_required"
           }
         },
-        "summary": "Create one of store-images (always draft)",
+        "summary": "Create one of store-images (draft; submitted from a Field Supervisor)",
         "tags": [
           "market-data"
         ],
@@ -18333,6 +18520,29 @@
               }
             },
             "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "enum": [
+                            "/problems/out_of_scope"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "out_of_scope"
           },
           "413": {
             "content": {
@@ -18749,7 +18959,8 @@
                       "properties": {
                         "type": {
                           "enum": [
-                            "/problems/forbidden"
+                            "/problems/forbidden",
+                            "/problems/out_of_scope"
                           ]
                         }
                       }
@@ -18758,7 +18969,7 @@
                 }
               }
             },
-            "description": "forbidden"
+            "description": "forbidden, out_of_scope"
           },
           "409": {
             "content": {

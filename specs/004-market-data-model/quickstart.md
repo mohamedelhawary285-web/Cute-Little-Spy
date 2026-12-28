@@ -53,6 +53,9 @@ client path yields a non-`draft` row.
 ### V5 — Write access by role (FR-008)
 As Viewer and as Field Supervisor, attempt `POST`/`PATCH`/`DELETE` on each dimension. **Expected**: all
 refused (read-only). As Owner/Admin/Analyst, the same writes succeed within the tenant.
+**Amended by ADR 0020:** this holds for a Field Supervisor with no assignment. Assign them a region
+with "Can submit": a branch, branch picture, offer or market share there is stored as `submitted`, and
+the same record for another region answers `out_of_scope` 403.
 
 ### V6 — `market_share` exactly one subject (FR-009)
 Insert `market_share` with zero subjects set, then with two set. **Expected**: both refused

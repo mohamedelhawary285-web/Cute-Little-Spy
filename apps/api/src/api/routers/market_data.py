@@ -83,18 +83,14 @@ router = APIRouter(tags=["market-data"])
 
 # Read is any member (`Member`): `contracts/http-api.md:9` grants every dimension read to
 # every role, "(Viewer and Field Supervisor included)", and spec 004 restricts
-# only WRITES by those two (FR-008, SC-008). `require_scope` is deliberately
-# NOT used: it refuses a scope-limited caller on any route naming no
-# `region_id`, which would 403 every Field Supervisor on `prices`.
+# `require_scope` is deliberately NOT used: it refuses a scope-limited caller on
+# any route naming no `region_id`, which would 403 every Field Supervisor on
+# `prices`.
 #
-# **A Field Supervisor therefore reads locations across their whole tenant,
-# not only their assigned regions.** RLS on `locations` enforces
-# `app.is_member(tenant_id)` plus the viewer/approved rule and NOTHING about
-# assignments, so the route is the only place that could narrow it. That is
-# the written contract rather than an oversight: assignment scope governs
-# spec 008 field operations, and no router uses `require_scope` today.
-# Raised in review 13 Dec 2026 and checked against the live policy before
-# being left as-is -- narrowing it is a product decision, not a code fix.
+# **A Field Supervisor's rows are narrowed by RLS, not here** (ADR 0020,
+# migration 0074): approved prices, as a Viewer; and of the locations the
+# approved ones in their assigned regions and below, plus those they sent in.
+# A `region_id` outside their assignments is an empty list, not a refusal.
 
 #: C18's opt-in parameter (http-api.md, "Reading drafts of prices and
 #: locations"): one of the seven `app.review_state` values, or `any`.

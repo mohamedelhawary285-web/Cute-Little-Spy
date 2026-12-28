@@ -166,8 +166,9 @@ screens; audit log; staging environment stood up.
 **Exit (Gate 1, Thu Dec 31 2026):** a person can be invited, accept, sign in, switch tenant and see a
 role-appropriate shell in EN and AR, on **staging** · role matrix tests green for the six roles ·
 **region** assignment scope enforced at API and SQL, with `scope_type: "location"` refused with 422
-(D40, conflict C10 — store scope arrives in P2 with the `locations` table) · rollback exercised once
-on staging.
+(D40, conflict C10 — store scope arrives in P2 with the `locations` table) · a Field Supervisor reads
+and sends in market data **only for their assigned regions**, and another region is refused at API and
+SQL (D78, D79, ADR 0020) · rollback exercised once on staging.
 
 ### P2 — Data core vertical · **Sun Jan 3 2027 → Thu Jan 21 2027** · 15 working days
 
@@ -181,7 +182,9 @@ operations (visits, observations, photo capture, submit, correction loop); resea
 and API.
 **Exit (Gate 2, Thu Jan 21 2027):** a Field Supervisor submits a visit with observations and photos from
 an assigned store; an Analyst reviews, requests a correction, then approves; an approved
-observation appears as a price record — all on staging, in both languages · no code path writes
+observation appears as a price record — all on staging, in both languages · everything a Field
+Supervisor sends in, field operations and market data alike, enters review as `submitted` and only
+for a region or store assigned to them (D79) · no code path writes
 `approved` on insert · self-approval blocked for every role · Pro plan active and staging at
 production scale · load test within targets.
 

@@ -36,11 +36,19 @@ from uuid import UUID
 import asyncpg
 
 from py_core.domain.market_data import DEFAULT_METHOD, Dimension
-from py_core.repositories.base import Connection
+from py_core.repositories.base import Connection, RecordNotFound
 from py_core.repositories.market_data import repository_for
 from py_core.repositories.reviews import translate_review_error
 
-__all__ = ["MarketDataService"]
+__all__ = ["MarketDataService", "NotCorrectable", "OutOfScope"]
+
+
+class OutOfScope(Exception):
+    """A Field Supervisor's write reaches outside their assigned regions."""
+
+
+class NotCorrectable(Exception):
+    """A Field Supervisor's edit of a record nobody asked them to correct."""
 
 
 def _jsonable(value: Any) -> Any:
@@ -152,6 +160,45 @@ class MarketDataService:
             row["method"] = DEFAULT_METHOD.value
         await self._expect_base(dim, expected_base_currency)
         return await self._repo(dim).insert(await self._resolve_category(dim, row))
+
+    async def submit(self, dim: Dimension, values: Mapping[str, Any]) -> Any:
+        """Send one record in as a Field Supervisor (ADR 0020).
+
+        `app.submit_field_record` stores it as `submitted`, never `draft`, and
+        only inside a region assigned to the caller with `can_submit`."""
+        self._refuse_review_state(values)
+        row = await self._resolve_category(dim, values)
+        if row.get("method") is None:
+            row["method"] = DEFAULT_METHOD.value
+        try:
+            made = await self.conn.fetchval(
+                "select app.submit_field_record($1, $2, $3::jsonb)",
+                self.tenant_id,
+                dim.table,
+                json.dumps({col: _jsonable(value) for col, value in row.items()}),
+            )
+        except asyncpg.PostgresError as exc:
+            if exc.sqlstate == "P0028":
+                raise OutOfScope from exc
+            raise
+        return await self._repo(dim).get(made)
+
+    async def correct(
+        self, dim: Dimension, entity_id: UUID, values: Mapping[str, Any]
+    ) -> Any:
+        """Edit one's own record as a Field Supervisor, after a correction was
+        asked for. The UPDATE policy (0074) is the rule; the read before it only
+        tells the refusals apart. A record not yet approved is visible to its
+        sender alone, so what the policy still refuses is the region: one the
+        caller has lost, or one they would move the record to."""
+        self._refuse_review_state(values)
+        values = await self._resolve_category(dim, values)
+        if await self._state_of(dim, entity_id) != "correction_requested":
+            raise NotCorrectable
+        try:
+            return await self._repo(dim).update(entity_id, values)
+        except (RecordNotFound, asyncpg.InsufficientPrivilegeError) as exc:
+            raise OutOfScope from exc
 
     async def update(
         self,

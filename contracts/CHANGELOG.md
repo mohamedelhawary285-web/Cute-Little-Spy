@@ -4,6 +4,21 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-28 - a Field Supervisor's regions (ADR 0020, D78, D79)
+
+- **A Field Supervisor may `POST` and `PATCH`** `locations`, `store-images` (and
+  `/store-images/upload`), `promotions` and `market-share` inside a region
+  assigned to them with `can_submit`. Their new record answers
+  `review_state: "submitted"`; they edit only their own, once a correction is
+  requested. New published refusal: `403 out_of_scope`.
+- **Narrowed for a Field Supervisor only**: those four, and `/branches`, answer
+  their regions' approved records and their own; `companies`, `products`,
+  `features` and `prices` answer approved records; `headcount`, `messaging` and
+  `reviews` answer `403 role_not_permitted`, as `campaigns` does. `promotions`
+  no longer does.
+- **Compatibility**: no field or parameter changed, and nothing changed for the
+  other roles. `packages/api-client` regenerated.
+
 ## 2026-12-28 - members (spec 002 US4, T071)
 
 - **Two new fields on `Member`**, in `GET /members` and

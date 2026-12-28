@@ -43,7 +43,7 @@ Rules that apply to every tenant-owned table, without exception:
 | `revenue` | **Parked, unused until after R2** (D68, A35). amount/period/method; RLS on; no API route or screen |
 | `sales_estimates` | **Removed by D68 (ADR 0018).** Do not create it |
 | `campaigns` | Built in `0066`. company_id, name, channel, objective, starts_on, ends_on (null = not known), spend_estimate with its currency, description. Not readable by a Field Supervisor (D66) |
-| `promotions` | Built in `0066`. company_id, campaign_id, product_id, and a region or a location (each nullable, each of the same company), title, mechanic (`discount`/`bundle`/`gift`/`other`), value as a percent or an amount with its currency, starts_on, ends_on. Not readable by a Field Supervisor (D66) |
+| `promotions` | Built in `0066`. company_id, campaign_id, product_id, and a region or a location (each nullable, each of the same company), title, mechanic (`discount`/`bundle`/`gift`/`other`), value as a percent or an amount with its currency, starts_on, ends_on. A Field Supervisor reads those of their regions (D78) |
 | `messaging` | channel, message, theme, seen_on |
 | `reviews`, `headcount` | source, rating, body, language; headcount, as_of |
 | `locations` | name, address, city, country, `region_id` **NEW**, geog `geography(Point,4326)`, opened_on, status |

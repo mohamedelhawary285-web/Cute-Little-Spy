@@ -278,7 +278,7 @@ An administrator reads who changed what and when, filters the list, and download
 
 - **FR-035**: Administrators MUST be able to add, rename, move and delete regions, within the limits of spec `001` FR-031 and FR-032. A region MUST NOT be deleted while other regions, assignments (withdrawn ones included, because they are history), branches or market records refer to it.
 - **FR-036**: Administrators MUST be able to assign Field Supervisors to regions, choose whether they may submit there, and withdraw an assignment.
-- **FR-037**: The assignments page MUST show current and withdrawn assignments, and which Field Supervisors have none.
+- **FR-037**: The assignments page MUST show current and withdrawn assignments, and which Field Supervisors have none. It MUST also list, for each region, every Field Supervisor assigned to it, because a region may have several (D77).
 - **FR-038**: Assignment to a single store MUST stay refused (spec `001` FR-038) and MUST NOT be offered on a screen.
 - **FR-050**: A Field Supervisor MUST be able to read their own current assignments on "My area". No other role gets this page.
 

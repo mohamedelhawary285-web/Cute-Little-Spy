@@ -123,6 +123,8 @@ SQLSTATE_SLUGS: dict[str, str] = {
     "P0025": "name_required",
     "P0026": "already_member",
     "P0027": "planned_regions_invalid",
+    # 0074: a Field Supervisor's record outside their assigned regions
+    "P0028": "out_of_scope",
 }
 
 # 23503/23505/23514 are shared by several conditions; the functions below resolve

@@ -8,14 +8,11 @@ route itself admits every role that appears anywhere in the matrix
 per pair; the Viewer appears in no cell, so the route's own gate refuses
 it. Both refusals are the same `forbidden` 403.
 
-The Field Supervisor's correction-only path (US1 sc.4) is pinned to
-TODAY's behaviour: `app.in_assigned_scope` belongs to spec 008 and is not
-wired into the correction branch (migration 0047 says so in place), so a
-Field Supervisor's correction request is refused as `forbidden` 403 until
-that spec lands. The refusal is asserted here deliberately so the change
-is a deliberate edit to this file, not a silent drift -- and the one act
-the role DOES hold on the lifecycle (submitting, a write role) is proven
-beside it.
+Since ADR 0020 (migration 0074) a Field Supervisor does not see a record of
+somebody else before it is approved, so every step on one answers the
+`not_found` 404 an unknown id does. Their own records, which enter review as
+`submitted`, are `test_supervisor_scope.py`'s. Asking for a correction on
+someone else's record (US1 sc.4) stays with spec 008.
 """
 
 from __future__ import annotations
@@ -31,7 +28,7 @@ import _market_data_fixtures as md  # noqa: E402
 import _review_fixtures as rv  # noqa: E402
 
 REVIEWERS = ("owner", "admin", "analyst")
-WRITERS = ("owner", "admin", "analyst", "field_supervisor")
+WRITERS = REVIEWERS
 
 
 @pytest.fixture
@@ -191,7 +188,7 @@ async def test_a_submitter_demoted_to_viewer_keeps_the_resubmission_arm(
 
 
 # ---------------------------------------------------------------------------
-# draft -> submitted: the four write roles, never the Viewer
+# draft -> submitted: the three editor roles
 # ---------------------------------------------------------------------------
 
 
@@ -202,6 +199,18 @@ async def test_submitting_is_a_write_role(api, rev_world, problem_json, role):
     r = await _post(api, w, role, "prices", draft, {"to_state": "submitted"})
     assert r.status_code == 200, r.text
     assert r.json() == {"review_state": "submitted"}
+
+
+async def test_a_field_supervisor_cannot_submit_an_editors_draft(
+    api, rev_world, problem_json
+):
+    w = rev_world
+    draft, _ = await _submitted_by_analyst(w)
+    r = await _post(
+        api, w, "field_supervisor", "prices", draft, {"to_state": "submitted"}
+    )
+    problem_json(r, 404, "not_found")
+    assert await rv.state_of(w["op"], "prices", draft) == "draft"
 
 
 async def test_the_viewer_cannot_submit(api, rev_world, problem_json):
@@ -227,24 +236,27 @@ async def test_claiming_is_a_reviewer_act(api, rev_world, problem_json, role):
     assert r.json() == {"review_state": "under_review"}
 
 
-@pytest.mark.parametrize("role", ("viewer", "field_supervisor"))
-async def test_a_field_supervisor_cannot_claim_or_decide(
-    api, rev_world, problem_json, role
+@pytest.mark.parametrize(
+    ("role", "answer"),
+    (("viewer", (403, "forbidden")), ("field_supervisor", (404, "not_found"))),
+)
+async def test_the_other_roles_cannot_claim_or_decide(
+    api, rev_world, problem_json, role, answer
 ):
-    """US1 sc.4: a Field Supervisor may submit (above) but never claims,
-    approves or rejects -- the reviewer's acts are the reviewers'."""
+    """US1 sc.4: claiming, approving and rejecting are the reviewers'. A Field
+    Supervisor's own record, which they do see, is in test_supervisor_scope."""
     w = rev_world
     _, submitted = await _submitted_by_analyst(w)
     r = await _post(api, w, role, "prices", submitted, {"to_state": "under_review"})
-    problem_json(r, 403, "forbidden")
+    problem_json(r, *answer)
 
     row = await _claimed(w)
     r = await _post(api, w, role, "prices", row, {"to_state": "approved"})
-    problem_json(r, 403, "forbidden")
+    problem_json(r, *answer)
     r = await _post(
         api, w, role, "prices", row, {"to_state": "rejected", "reason": "supervisor"}
     )
-    problem_json(r, 403, "forbidden")
+    problem_json(r, *answer)
     assert await rv.state_of(w["op"], "prices", row) == "under_review"
 
 
@@ -253,11 +265,9 @@ async def test_a_field_supervisor_correction_request_is_refused_today(
 ):
     """TODAY's pinned behaviour, not the end state (spec 008 hand-off).
 
-    US1 sc.4 wants the in-scope Field Supervisor to request corrections,
-    but `app.in_assigned_scope` is spec 008's and is deliberately not
-    wired into the correction branch (migration 0047 records the reason
-    in place); until then the request is `forbidden` 403. This test pins
-    the current answer so spec 008's change is a deliberate edit here.
+    US1 sc.4 wants the in-scope Field Supervisor to request corrections.
+    ADR 0020 leaves that to spec 008; until then the record is not theirs
+    to see. This test pins the answer so that change is a deliberate edit.
     """
     w = rev_world
     row = await _claimed(w)
@@ -269,7 +279,7 @@ async def test_a_field_supervisor_correction_request_is_refused_today(
         row,
         {"to_state": "correction_requested", "reason": "please recheck"},
     )
-    problem_json(r, 403, "forbidden")
+    problem_json(r, 404, "not_found")
     assert await rv.state_of(w["op"], "prices", row) == "under_review"
 
 

@@ -151,13 +151,16 @@ def _write_problems(dim: Dimension, *, create: bool) -> dict[str, list[str]]:
     """Per operation: only what THIS write can answer."""
     crossing = [] if dim.slug == "companies" else ["cross_tenant_reference"]
     problems = {"422": [*_WRITE_422, *crossing, *_OWN_422.get(dim.slug, [])]}
+    if dim.has_place:
+        # A Field Supervisor's record outside their regions (ADR 0020).
+        problems["403"] = ["out_of_scope"]
     conflicts = list(_OWN_409.get(dim.slug, []))
     if not create and not dim.fx:
         # spec 005 T022: an `approved` target routes through the approved-edit
         # policies, so the edit can also answer the
         # Analyst-under-`allow_with_audit` refusal and the concurrent-reopen
         # 409.
-        problems["403"] = ["forbidden"]
+        problems["403"] = ["forbidden", *problems.get("403", [])]
         conflicts.append("invalid_transition")
     if conflicts:
         problems["409"] = conflicts
