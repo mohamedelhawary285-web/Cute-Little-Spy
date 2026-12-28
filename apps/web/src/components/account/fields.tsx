@@ -21,9 +21,9 @@ export function Fields({ invalid, children }: { invalid: boolean; children: Reac
 
 type FieldProps = { invalid: boolean; describedBy?: string; onEdit: () => void }
 
-const LABEL =
+export const LABEL =
   'flex min-w-0 flex-1 flex-col rounded-account-field px-4 pt-2 pb-1.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-muted-foreground'
-const INPUT =
+export const INPUT =
   'min-h-7 w-full bg-transparent text-account-base text-foreground outline-none rtl:text-right'
 
 export function EmailField({
@@ -60,12 +60,7 @@ export function EmailField({
   )
 }
 
-export function NameField({
-  label,
-  invalid,
-  describedBy,
-  onEdit
-}: FieldProps & { label: string }) {
+export function NameField({ label, invalid, describedBy, onEdit }: FieldProps & { label: string }) {
   return (
     <div className="flex">
       <label className={LABEL}>

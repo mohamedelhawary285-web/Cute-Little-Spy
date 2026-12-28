@@ -30,6 +30,7 @@
  *
  *   *-last-*           one Owner only: removal and demotion are refused
  *   *-race-*           two Owners (personas p1 and p2 remove themselves)
+ *   *-nofield-*        no Field Supervisor
  *   *-stale-*           the first change a caller makes is beaten to it:
  *                      the mock changes the member first, then answers 409
  *
@@ -42,7 +43,15 @@
 
 import { randomUUID } from 'node:crypto'
 
-import { MEMBER_IDS, roleOf } from './mock-regions.mjs'
+import {
+  FREE_SUPERVISOR,
+  hasRegion,
+  MEMBER_IDS,
+  SECOND_SUPERVISOR,
+  regionId,
+  roleOf,
+  tenantParts
+} from './mock-regions.mjs'
 
 const DAY = 86_400_000
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -77,6 +86,18 @@ const invitation = (email, role, status, day, more = {}) => {
   }
 }
 
+/** With regions in the tenant (T078): some planned, and one skipped on joining. */
+const plannedSeed = () => [
+  invitation('planned', 'field_supervisor', 'pending', '2026-12-27', {
+    pending_assignments: [1, 3].map((n) => ({
+      scope_type: 'region',
+      region_id: regionId(n),
+      can_submit: true
+    }))
+  }),
+  invitation('skipped', 'field_supervisor', 'accepted', '2026-12-26', { skipped_regions: 1 })
+]
+
 /** Newest first, as the API lists them. */
 function seed() {
   const replacement = invitation('khalid', 'field_supervisor', 'accepted', '2026-12-15')
@@ -102,7 +123,10 @@ function seed() {
 
 const tenants = new Map()
 function rowsOf(tenant) {
-  if (!tenants.has(tenant)) tenants.set(tenant, tenant.startsWith('uninvited-') ? [] : seed())
+  if (!tenants.has(tenant)) {
+    const planned = tenantParts(tenant).middles.includes('tree') ? plannedSeed() : []
+    tenants.set(tenant, tenant.startsWith('uninvited-') ? [] : [...planned, ...seed()])
+  }
   return tenants.get(tenant)
 }
 
@@ -144,6 +168,12 @@ const member = (user_id, full_name, email, role, joined, assignment_count = 0) =
   _seedRole: role
 })
 
+/** Two more Field Supervisors, for the assignments page (T074): one with nothing. */
+const moreSupervisors = () => [
+  member(SECOND_SUPERVISOR, 'Sentinel Second', 'fieldtwo', 'field_supervisor', '2026-04-02', 1),
+  member(FREE_SUPERVISOR, 'Sentinel Free', 'fieldfree', 'field_supervisor', '2026-04-03')
+]
+
 function memberSeed(middles) {
   const owner = member(MEMBER_IDS.owner, 'Sentinel Owner', 'owner', 'owner', '2026-01-05')
   const second = member(
@@ -165,21 +195,12 @@ function memberSeed(middles) {
       '2026-04-01',
       2
     ),
+    ...(middles.includes('tree') || middles.includes('cut') ? moreSupervisors() : []),
     member(MEMBER_IDS.viewer, 'Sentinel Viewer', 'viewer', 'viewer', '2026-05-01'),
     // Joined before names were asked for (spec 002 edge case): no name, so
     // the page must show the address instead.
     member('a0000000-0000-4000-8000-000000000007', null, 'nameless', 'analyst', '2026-06-01')
   ]
-}
-
-const UUID_AT_END = /([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i
-
-/** `owner-p2-race-<uuid>` -> `{ key: <uuid>, middles: ['p2', 'race'] }`. */
-function tenantParts(tenant) {
-  const found = UUID_AT_END.exec(tenant)
-  const head = found ? tenant.slice(0, found.index) : tenant
-  const bits = head.split('-').filter(Boolean)
-  return { key: found ? found[1] : tenant, middles: bits.slice(1) }
 }
 
 const memberStores = new Map()
@@ -188,6 +209,8 @@ function memberStore(tenant) {
   const { key, middles } = tenantParts(tenant)
   if (!memberStores.has(key)) {
     const seeded = memberSeed(middles)
+    if (middles.includes('nofield'))
+      seeded.splice(0, seeded.length, ...seeded.filter((m) => m.role !== 'field_supervisor'))
     memberStores.set(key, {
       byId: new Map(seeded.map((m) => [m.user_id, m])),
       order: seeded.map((m) => m.user_id),
@@ -197,6 +220,12 @@ function memberStore(tenant) {
     })
   }
   return memberStores.get(key)
+}
+
+/** The role a member of this tenant has now, or null for nobody. */
+export function memberRole(tenant, userId) {
+  const store = memberStore(tenant)
+  return store.live.has(userId) ? store.byId.get(userId).role : null
 }
 
 /** The member this tenant string acts as, stable across changes/removal. */
@@ -369,6 +398,10 @@ export async function answerAdmin(method, url, tenant, body) {
       return [422, 'validation_failed']
     if (!['en', 'ar'].includes(locale)) return [422, 'validation_failed']
     if (body.role === 'owner' && role !== 'owner') return [403, 'forbidden']
+    const planned = body.pending_assignments ?? []
+    if (planned.length && body.role !== 'field_supervisor') return [422, 'planned_regions_invalid']
+    if (!planned.every((p) => hasRegion(tenant, p.region_id)))
+      return [422, 'planned_regions_invalid']
     if (mode === 'limited') return limited
     if (email === MEMBER) return [409, 'already_member']
     if (rows.some((r) => r.email === email && r.status === 'pending')) {
@@ -390,7 +423,9 @@ export async function answerAdmin(method, url, tenant, body) {
   if (method === 'POST' && tail === 'resend') {
     if (!['pending', 'expired'].includes(row.status)) return [409, 'conflict']
     if (mode === 'limited') return limited
-    const added = issue(rows, row)
+    // The API leaves out the regions that were deleted since.
+    const kept = row.pending_assignments.filter((p) => hasRegion(tenant, p.region_id))
+    const added = issue(rows, { ...row, pending_assignments: kept })
     Object.assign(row, { status: 'superseded', superseded_by: added.id })
     return [201, added]
   }

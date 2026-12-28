@@ -11,6 +11,7 @@ import {
   type InvitationRow,
   type Refusal
 } from '@/lib/admin/invitations'
+import type { RegionRow } from '@/lib/admin/region-tree'
 
 import { InvitationDialog } from './invitation-dialog'
 import { RevokeDialog } from './revoke-dialog'
@@ -19,10 +20,15 @@ import { RevokeDialog } from './revoke-dialog'
 export type Team = { id: string; name: string; timezone: string; defaultLocale: EmailLocale }
 
 /** An invitation that can be acted on: one whose address is known. */
-export type Target = Pick<InvitationRow, 'id'> & { email: string }
+export type Target = Pick<InvitationRow, 'id' | 'planned'> & { email: string }
 
 export type Notice =
-  | { done: 'invited' | 'again' | 'revoked'; email: string }
+  | {
+      done: 'invited' | 'again' | 'revoked'
+      email: string
+      /** Planned regions that no longer exist and were left out. */
+      dropped?: number
+    }
   | { refusal: Refusal; email: string; revoking?: boolean }
 
 type Board = {
@@ -55,10 +61,13 @@ type Open = { kind: 'invite' } | { kind: 'revoke'; target: Target }
 export function InvitationsBoard({
   team,
   roles,
+  regions,
   children
 }: {
   team: Team
   roles: Role[]
+  /** For the dialog, which waits for them; null when they did not load. */
+  regions: Promise<RegionRow[] | null>
   children: ReactNode
 }) {
   const [open, setOpen] = useState<Open | null>(null)
@@ -98,12 +107,13 @@ export function InvitationsBoard({
       const form = new FormData()
       form.set('tenant', team.id)
       form.set('id', target.id)
+      form.set('planned', String(target.planned))
       const answer: Answer = await sendAgain(form).catch(() => refused('unknown'))
       busy.current = false
       setSending(null)
       setNotice(
         'done' in answer
-          ? { done: 'again', email: target.email }
+          ? { done: 'again', email: target.email, dropped: answer.dropped }
           : { refusal: answer, email: target.email }
       )
     },
@@ -128,7 +138,13 @@ export function InvitationsBoard({
     <BoardContext value={board}>
       {children}
       {open?.kind === 'invite' ? (
-        <InvitationDialog team={team} roles={roles} onClose={close} onNotice={setNotice} />
+        <InvitationDialog
+          team={team}
+          roles={roles}
+          regions={regions}
+          onClose={close}
+          onNotice={setNotice}
+        />
       ) : null}
       {open?.kind === 'revoke' ? (
         <RevokeDialog team={team} target={open.target} onClose={close} onNotice={setNotice} />

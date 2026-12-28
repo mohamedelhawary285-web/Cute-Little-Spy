@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { LogoTile } from '@/components/account/account-logo'
 import { accountButton } from '@/components/account/account-ui'
@@ -14,6 +14,7 @@ import {
   type InvitationRow,
   type InvitationStatus
 } from '@/lib/admin/invitations'
+import type { RegionRow } from '@/lib/admin/region-tree'
 import { getInvitations } from '@/lib/admin/server'
 import { ApiError } from '@/lib/api/errors'
 import { cn } from '@/lib/utils'
@@ -26,12 +27,15 @@ export async function InvitationList({
   status,
   pages,
   role,
+  regions,
   locale,
   timezone
 }: {
   status: InvitationStatus | null
   pages: number
   role: Role | null
+  /** Only for their names: null when they did not load. */
+  regions: Promise<RegionRow[] | null>
   locale: string
   timezone: string
 }) {
@@ -55,7 +59,8 @@ export async function InvitationList({
     )
   }
 
-  const rows = found.items.map((item) => toRow(item, { role, locale, timezone }))
+  const names = new Map((await regions)?.map((region) => [region.id, region.name]))
+  const rows = found.items.map((item) => toRow(item, { role, locale, timezone }, names))
   if (!rows.length) {
     return status ? (
       <ListMessage title={t(`noMatch.${status}`)}>
@@ -72,8 +77,8 @@ export async function InvitationList({
 
   return (
     <>
-      <InvitationTable rows={rows} />
-      <InvitationCards rows={rows} />
+      <InvitationTable rows={rows} locale={locale} />
+      <InvitationCards rows={rows} locale={locale} />
       <ShowOlder
         href={found.more ? invitationsHref(status, pages + 1) : null}
         shown={rows.length}
@@ -123,9 +128,9 @@ export async function ListLoading() {
   )
 }
 
-const actionsOf = ({ id, email, canResend, canRevoke }: InvitationRow) =>
+const actionsOf = ({ id, email, planned, canResend, canRevoke }: InvitationRow) =>
   email && (canResend || canRevoke) ? (
-    <RowActions target={{ id, email }} canResend={canResend} canRevoke={canRevoke} />
+    <RowActions target={{ id, email, planned }} canResend={canResend} canRevoke={canRevoke} />
   ) : null
 
 const statusWeight = (status: InvitationStatus) => (status === 'pending' ? 'font-semibold' : '')
@@ -140,7 +145,7 @@ const COLUMNS = [
 ] as const
 const CELL = 'border-b border-border py-3.5 pe-3 text-start align-top'
 
-async function InvitationTable({ rows }: { rows: InvitationRow[] }) {
+async function InvitationTable({ rows, locale }: { rows: InvitationRow[]; locale: string }) {
   const t = await getTranslations('Admin.invitations')
   const role = await getTranslations('Account.roles')
   return (
@@ -167,10 +172,18 @@ async function InvitationTable({ rows }: { rows: InvitationRow[] }) {
             <th scope="row" data-row={index} tabIndex={-1} className={cn(CELL, 'outline-none')}>
               <Email address={row.email} erased={t('erased')} />
             </th>
-            <td className={CELL}>{role(row.role)}</td>
+            <td className={CELL}>
+              {role(row.role)}
+              <PlannedNames names={row.regions} locale={locale} />
+            </td>
             <td className={CELL}>
               <div className={statusWeight(row.status)}>{t(`status.${row.status}`)}</div>
               {row.notSent ? <NotSent text={t('notSent')} /> : null}
+              {row.skipped ? (
+                <div className="text-account-xs text-muted-foreground">
+                  {t('skipped', { count: row.skipped })}
+                </div>
+              ) : null}
             </td>
             <td className={CELL}>
               {row.sent}
@@ -191,7 +204,7 @@ async function InvitationTable({ rows }: { rows: InvitationRow[] }) {
   )
 }
 
-async function InvitationCards({ rows }: { rows: InvitationRow[] }) {
+async function InvitationCards({ rows, locale }: { rows: InvitationRow[]; locale: string }) {
   const t = await getTranslations('Admin.invitations')
   const role = await getTranslations('Account.roles')
   return (
@@ -218,8 +231,14 @@ async function InvitationCards({ rows }: { rows: InvitationRow[] }) {
               </span>
               <span className={statusWeight(row.status)}>{t(`status.${row.status}`)}</span>
             </div>
-            <p>{role(row.role)}</p>
+            <div>
+              {role(row.role)}
+              <PlannedNames names={row.regions} locale={locale} />
+            </div>
             {row.notSent ? <NotSent text={t('notSent')} /> : null}
+            {row.skipped ? (
+              <p className="text-muted-foreground">{t('skipped', { count: row.skipped })}</p>
+            ) : null}
             <p className="text-muted-foreground">
               {row.by
                 ? t.rich('sentBy', { date: row.sent, person: () => <bdi>{row.by}</bdi> })
@@ -240,6 +259,18 @@ const Email = ({ address, erased }: { address: string | null; erased: string }) 
   ) : (
     <span className="font-normal text-muted-foreground">{erased}</span>
   )
+
+const PlannedNames = ({ names, locale }: { names: string[]; locale: string }) =>
+  names.length ? (
+    <div className="text-account-xs text-muted-foreground">
+      {names.map((name, index) => (
+        <Fragment key={index}>
+          {index ? (locale === 'ar' ? '، ' : ', ') : null}
+          <bdi>{name}</bdi>
+        </Fragment>
+      ))}
+    </div>
+  ) : null
 
 /** An icon and bold words, never colour alone (T012). */
 const NotSent = ({ text }: { text: string }) => (

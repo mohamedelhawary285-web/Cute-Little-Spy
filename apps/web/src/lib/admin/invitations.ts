@@ -1,6 +1,7 @@
 import type { Invitation } from '@cute-little-spy/api-client'
 
 import { ApiError } from '@/lib/api/errors'
+import { UUID } from '@/lib/records/types'
 
 import { asRole, canManageInvitation, type Role } from './access'
 
@@ -26,6 +27,11 @@ export type InvitationRow = {
   expires: string
   by: string | null
   notSent: boolean
+  /** The names of the planned regions that still exist (T078). */
+  regions: string[]
+  /** Planned regions, and those that were gone when the person joined. */
+  planned: number
+  skipped: number
   canResend: boolean
   canRevoke: boolean
 }
@@ -57,7 +63,8 @@ export function formatClock(at: string, timeZone: string): string {
 
 export function toRow(
   invitation: Invitation,
-  viewer: { role: Role | null; locale: string; timezone: string }
+  viewer: { role: Role | null; locale: string; timezone: string },
+  regionNames: ReadonlyMap<string, string> = new Map()
 ): InvitationRow {
   const { id, role, status } = invitation
   const manages = !invitation.email_erased && canManageInvitation(viewer.role, role)
@@ -70,6 +77,11 @@ export function toRow(
     expires: formatDate(viewer.locale, invitation.expires_at, viewer.timezone),
     by: invitation.invited_by_name || null,
     notSent: invitation.email_status === 'failed',
+    regions: invitation.pending_assignments.flatMap(
+      ({ region_id }) => regionNames.get(region_id ?? '') ?? []
+    ),
+    planned: invitation.pending_assignments.length,
+    skipped: invitation.skipped_regions,
     canResend: manages && (status === 'pending' || status === 'expired'),
     canRevoke: manages && status === 'pending'
   }
@@ -96,7 +108,7 @@ export function invitationsHref(status: InvitationStatus | null, pages = 1): str
   return `/app/admin/invitations${query.size ? `?${query}` : ''}`
 }
 
-export type FieldProblem = 'address' | 'role' | 'exists' | 'member'
+export type FieldProblem = 'address' | 'role' | 'exists' | 'member' | 'regions'
 export type Problem =
   | FieldProblem
   | 'conflict'
@@ -115,7 +127,13 @@ export type Refusal = {
   /** `conflict`: what the invitation is now, when that could be read. */
   status?: InvitationStatus | null
 }
-export type Answer = { done: true } | Refusal
+export type Answer =
+  | {
+      done: true
+      /** Sent again: how many planned regions no longer exist and were left out. */
+      dropped?: number
+    }
+  | Refusal
 
 export const refused = (...problems: Problem[]): Refusal => ({ problems })
 
@@ -126,10 +144,36 @@ const text = (form: FormData, name: string) => {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-/** What the dialog sends, or every field that is wrong. */
-export function readInvite(
-  form: FormData
-): { body: { email: string; role: Role; locale: EmailLocale } } | Refusal {
+export type PlannedRegion = { scope_type: 'region'; region_id: string; can_submit: boolean }
+
+/** The regions the dialog chose, as it wrote them, or null when they are not that. */
+function readPlanned(value: string): PlannedRegion[] | null {
+  if (!value) return []
+  try {
+    const chosen: unknown = JSON.parse(value)
+    if (!Array.isArray(chosen)) return null
+    const planned = chosen.map((one: { region_id?: unknown; can_submit?: unknown } | null) =>
+      typeof one?.region_id === 'string' &&
+      UUID.test(one.region_id) &&
+      typeof one.can_submit === 'boolean'
+        ? { scope_type: 'region' as const, region_id: one.region_id, can_submit: one.can_submit }
+        : null
+    )
+    return planned.every((one) => one !== null) ? planned : null
+  } catch {
+    return null
+  }
+}
+
+export type InviteBody = {
+  email: string
+  role: Role
+  locale: EmailLocale
+  pending_assignments?: PlannedRegion[]
+}
+
+/** What the dialog sends, or every field that is wrong. Only a Field Supervisor gets regions. */
+export function readInvite(form: FormData): { body: InviteBody } | Refusal {
   const email = text(form, 'email')
   const role = asRole(text(form, 'role'))
   const locale = EMAIL_LOCALES.find((known) => known === text(form, 'locale'))
@@ -137,7 +181,11 @@ export function readInvite(
   if (email.length > 320 || !EMAIL.test(email)) problems.push('address')
   if (!role) problems.push('role')
   if (problems.length || !role) return { problems }
-  return locale ? { body: { email, role, locale } } : refused('failed')
+  const planned = role === 'field_supervisor' ? readPlanned(text(form, 'regions')) : []
+  if (!locale || !planned) return refused('failed')
+  return {
+    body: { email, role, locale, ...(planned.length ? { pending_assignments: planned } : {}) }
+  }
 }
 
 /** The API's refusal of a change. No answer, or a broken one, is never "it failed". */
@@ -148,6 +196,8 @@ export function explain(cause: unknown, now = Date.now()): Refusal {
       return refused('exists')
     case 'already_member':
       return refused('member')
+    case 'planned_regions_invalid':
+      return refused('regions')
     case 'forbidden':
       return refused('forbidden')
     case 'unauthenticated':

@@ -3,7 +3,31 @@
 import { useEffect, useId, type ReactNode, type RefObject } from 'react'
 
 import { TITLE_TYPE } from '@/components/account/account-ui'
+import { Icon } from '@/components/ui/icon'
 import { cn } from '@/lib/utils'
+
+const TICK =
+  'size-5.5 shrink-0 cursor-pointer appearance-none border-2 border-input bg-background focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-muted-foreground'
+export const RADIO = cn(TICK, 'rounded-full checked:border-7 checked:border-primary')
+export const CHECKBOX = cn(
+  TICK,
+  'grid place-items-center rounded-md checked:border-primary checked:bg-primary checked:after:mb-0.5 checked:after:h-2.5 checked:after:w-1.5 checked:after:rotate-45 checked:after:border-e-2 checked:after:border-b-2 checked:after:border-primary-foreground rtl:checked:after:border-s-2 rtl:checked:after:border-e-0'
+)
+export const BOX = 'rounded-account-field border border-input'
+
+/** The way out in the corner of a dialog with a form. */
+export function CloseCorner({ label, onClose }: { label: string; onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClose}
+      className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-muted-foreground"
+    >
+      <Icon name="close" className="size-5" />
+    </button>
+  )
+}
 
 /**
  * A dialog of the approved design (spec 002 T035): in the middle of a wide
@@ -21,7 +45,7 @@ export function AdminDialog({
 }: {
   ref: RefObject<HTMLDialogElement | null>
   size: 'form' | 'question'
-  title: string
+  title: ReactNode
   subtitle?: ReactNode
   /** Beside the title. */
   corner?: ReactNode

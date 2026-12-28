@@ -7,7 +7,6 @@ import { accountButton } from '@/components/account/account-ui'
 import { EmailField, Fields } from '@/components/account/fields'
 import { ProblemAlert } from '@/components/account/problem-alert'
 import { SubmitButton } from '@/components/account/submit-button'
-import { Icon } from '@/components/ui/icon'
 import type { Role } from '@/lib/admin/access'
 import { invite } from '@/lib/admin/invitation-actions'
 import {
@@ -18,15 +17,14 @@ import {
   type Problem,
   type Refusal
 } from '@/lib/admin/invitations'
+import type { RegionRow } from '@/lib/admin/region-tree'
 import { cn } from '@/lib/utils'
 
-import { AdminDialog, DialogButtons } from './admin-dialog'
+import { AdminDialog, BOX, CloseCorner, DialogButtons, RADIO } from './admin-dialog'
 import { useRefusalWords } from './invitation-words'
 import type { Notice, Team } from './invitations-board'
+import { PlannedRegions, type Chosen } from './planned-regions'
 
-const RADIO =
-  'size-5.5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-input bg-background checked:border-7 checked:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-muted-foreground'
-const BOX = 'rounded-account-field border border-input'
 const EMAIL_PROBLEMS: readonly Problem[] = ['address', 'exists', 'member']
 /** Each language by its own name, in both languages. */
 const LANGUAGES = { en: 'English', ar: 'العربية' }
@@ -51,16 +49,18 @@ function Choices({
 /**
  * Invites one address with one role (spec 002 T047; FR-014, FR-017). No role is
  * chosen in advance. What was typed survives a refusal, which is why the form
- * is sent by script. Regions for a Field Supervisor come with T078.
+ * is sent by script. Only a Field Supervisor gets regions (T078, FR-018).
  */
 export function InvitationDialog({
   team,
   roles,
+  regions,
   onClose,
   onNotice
 }: {
   team: Team
   roles: Role[]
+  regions: Promise<RegionRow[] | null>
   onClose: () => void
   onNotice: (notice: Notice) => void
 }) {
@@ -73,11 +73,13 @@ export function InvitationDialog({
   const form = useRef<HTMLFormElement>(null)
   const [pending, setPending] = useState(false)
   const [last, setLast] = useState<{ refusal: Refusal; email: string } | null>(null)
+  const [as, setAs] = useState<Role | null>(null)
+  const [chosen, setChosen] = useState<Chosen>(new Map())
 
   const problems = last?.refusal.problems ?? []
   const emailProblem = problems.find((problem) => EMAIL_PROBLEMS.includes(problem))
   const roleProblem = problems.includes('role')
-  const formProblem = problems.find((p) => p !== emailProblem && p !== 'role')
+  const formProblem = problems.find((p) => p !== emailProblem && p !== 'role' && p !== 'regions')
   const languages = locale === 'ar' ? [...EMAIL_LOCALES].reverse() : EMAIL_LOCALES
 
   useEffect(() => {
@@ -132,16 +134,7 @@ export function InvitationDialog({
       title={t('invite')}
       subtitle={t.rich('inviteTo', { team: () => <bdi>{team.name}</bdi> })}
       onClose={onClose}
-      corner={
-        <button
-          type="button"
-          aria-label={t('close')}
-          onClick={() => dialog.current?.close()}
-          className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-muted-foreground"
-        >
-          <Icon name="close" className="size-5" />
-        </button>
-      }
+      corner={<CloseCorner label={t('close')} onClose={() => dialog.current?.close()} />}
     >
       <form ref={form} onSubmit={send} noValidate className="flex flex-col gap-5.5">
         <div className="flex flex-col gap-4">
@@ -178,7 +171,10 @@ export function InvitationDialog({
                     type="radio"
                     name="role"
                     value={name}
-                    onChange={() => forget(['role'])}
+                    onChange={() => {
+                      setAs(name)
+                      forget(['role', 'regions'])
+                    }}
                     className={RADIO}
                   />
                   <span className="flex flex-col leading-snug rtl:leading-relaxed">
@@ -194,6 +190,18 @@ export function InvitationDialog({
           </Choices>
           {roleProblem ? <ProblemAlert id={`${id}-role`} text={t('problems.role')} /> : null}
         </div>
+
+        {as === 'field_supervisor' ? (
+          <PlannedRegions
+            regions={regions}
+            chosen={chosen}
+            onChange={(next) => {
+              setChosen(next)
+              forget(['regions'])
+            }}
+            problem={problems.includes('regions') ? t('problems.regions') : null}
+          />
+        ) : null}
 
         <Choices legend={t('language')}>
           <div className="flex gap-3">

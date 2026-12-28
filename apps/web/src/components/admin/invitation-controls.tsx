@@ -46,8 +46,9 @@ export function BoardNotice() {
           <p className="mt-5 flex items-start gap-2 rounded-account-group bg-muted px-4 py-3.5 text-account-sm font-semibold lg:mt-7">
             <Icon name="done" className="mt-0.5 size-5" />
             <span>
-              {t.rich(`done.${notice.done}`, {
-                address: () => <Address>{notice.email}</Address>
+              {t.rich(notice.dropped ? 'done.againDropped' : `done.${notice.done}`, {
+                address: () => <Address>{notice.email}</Address>,
+                count: notice.dropped ?? 0
               })}
             </span>
           </p>

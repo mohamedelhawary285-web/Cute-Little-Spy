@@ -271,13 +271,13 @@ test('someone is invited', async ({ page }, info) => {
   const roles = form.getByRole('group', { name: t.role })
   await expect(roles.getByRole('radio')).toHaveCount(5)
   for (const line of t.explained) await expect(roles).toContainText(line)
-  // Regions come with story 5 (T078).
+  // Only a Field Supervisor gets regions (T078; regions-assignments.spec.ts).
   await role(t.roles.field).check()
-  await expect(form.getByText(t.regions, { exact: true })).toHaveCount(0)
-  await expect(form.getByRole('checkbox')).toHaveCount(0)
+  await expect(form.getByRole('group', { name: t.regions })).toBeVisible()
 
   await email.fill(at('sara'))
   await role(t.roles.viewer).check()
+  await expect(form.getByRole('group', { name: t.regions })).toHaveCount(0)
   await send.click()
   await expect(notice(page, t.sent(at('sara')))).toBeVisible()
   await expect(form).toHaveCount(0)

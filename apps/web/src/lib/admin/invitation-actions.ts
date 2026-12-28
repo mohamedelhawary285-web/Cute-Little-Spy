@@ -22,7 +22,14 @@ import {
  */
 
 /** After these the list on the page may be out of date. */
-const STALE: readonly Problem[] = ['conflict', 'exists', 'forbidden', 'member', 'unknown']
+const STALE: readonly Problem[] = [
+  'conflict',
+  'exists',
+  'forbidden',
+  'member',
+  'regions',
+  'unknown'
+]
 
 async function change(
   form: FormData,
@@ -84,12 +91,20 @@ function idOf(form: FormData): string | null {
 export async function sendAgain(form: FormData): Promise<Answer> {
   const id = idOf(form)
   if (!id) return refused('failed')
-  return change(
+  // The API leaves out regions deleted since, without saying so: they are counted.
+  const planned = Number(form.get('planned')) || 0
+  let kept = planned
+  const answer = await change(
     form,
-    (client) =>
-      client.call('resend_invitation_invitations__id__resend_post', { pathParams: { id } }),
+    async (client) => {
+      const sent = await client.call('resend_invitation_invitations__id__resend_post', {
+        pathParams: { id }
+      })
+      if (planned) kept = sent.pending_assignments.length
+    },
     id
   )
+  return 'done' in answer && kept < planned ? { done: true, dropped: planned - kept } : answer
 }
 
 export async function revoke(form: FormData): Promise<Answer> {

@@ -18,7 +18,9 @@ type IconName = ComponentProps<typeof Icon>['name']
 
 export const ADMIN_ICONS: Record<BuiltAdminPage, IconName> = {
   members: 'people',
-  invitations: 'mail'
+  invitations: 'mail',
+  regions: 'pin',
+  assignments: 'covered'
 }
 
 /**

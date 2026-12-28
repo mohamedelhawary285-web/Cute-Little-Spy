@@ -103,7 +103,16 @@ export function MemberRowActions({ row }: { row: MemberRow }) {
  * Opens one more page of the list. The focus then goes to the first row that
  * came with it, because this link may be gone.
  */
-export function ShowMoreMembers({ href, shown }: { href: string | null; shown: number }) {
+export function ShowMoreMembers({
+  href,
+  shown,
+  label
+}: {
+  href: string | null
+  shown: number
+  /** Where the list is not of members. */
+  label?: string
+}) {
   const t = useTranslations('Admin.members')
   const asked = useRef<number | null>(null)
 
@@ -128,7 +137,7 @@ export function ShowMoreMembers({ href, shown }: { href: string | null; shown: n
         }}
         className={ROW_ACTION}
       >
-        {t('more')}
+        {label ?? t('more')}
       </Link>
     </div>
   ) : null

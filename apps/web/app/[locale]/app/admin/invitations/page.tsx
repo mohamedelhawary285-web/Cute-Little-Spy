@@ -11,6 +11,8 @@ import { InvitationsBoard } from '@/components/admin/invitations-board'
 import { Link } from '@/i18n/navigation'
 import { canRead, rolesToInvite } from '@/lib/admin/access'
 import { invitationsHref, readPages, readStatus, STATUSES } from '@/lib/admin/invitations'
+import { buildTree } from '@/lib/admin/region-tree'
+import { getAllRegions } from '@/lib/admin/server'
 import { getAccess, getApi, getTenant } from '@/lib/records/server'
 import { cn } from '@/lib/utils'
 
@@ -62,6 +64,11 @@ export default async function InvitationsPage({
   }
 
   const { name, timezone, defaultLocale } = tenant
+  // Not waited for here. Without them the invitations still work.
+  const regions = getAllRegions().then(
+    (all) => buildTree(all, locale),
+    () => null
+  )
   return (
     <main
       className={cn(
@@ -74,6 +81,7 @@ export default async function InvitationsPage({
         key={api.tenantId}
         team={{ id: api.tenantId, name, timezone, defaultLocale }}
         roles={rolesToInvite(access.role)}
+        regions={regions}
       >
         <div>
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-8">
@@ -109,6 +117,7 @@ export default async function InvitationsPage({
             status={status}
             pages={pages}
             role={access.role}
+            regions={regions}
             locale={locale}
             timezone={timezone}
           />

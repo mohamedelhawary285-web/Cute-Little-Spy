@@ -153,8 +153,8 @@ function filtersOf(url) {
   }
 }
 
-function problem(res, status, slug, title, headers) {
-  return send(res, status, { type: `/problems/${slug}`, title, status }, headers)
+function problem(res, status, slug, title, headers, more) {
+  return send(res, status, { type: `/problems/${slug}`, title, status, ...more }, headers)
 }
 
 function send(res, status, body, headers = {}) {
@@ -231,18 +231,18 @@ const server = http.createServer(async (req, res) => {
       ? JSON.parse(raw)
       : {}
   const answer =
-    answerRegions(req.method, url, tenant) ??
+    answerRegions(req.method, url, tenant, body) ??
     (await answerAdmin(req.method, url, tenant, body)) ??
     answerMarket(req.method, url, tenant) ??
     answerCampaigns(req.method, url, tenant, body) ??
     (await answerBranches(req.method, url, tenant, body)) ??
     answerRecords(req.method, url, tenant, body)
   if (answer) {
-    const [status, content, headers] = answer
+    const [status, content, headers, more] = answer
     // A connection that drops before the answer (mock-admin.mjs).
     if (status === 0) return res.destroy()
     return status >= 400
-      ? problem(res, status, content, content, headers)
+      ? problem(res, status, content, content, headers, more)
       : send(res, status, content)
   }
 

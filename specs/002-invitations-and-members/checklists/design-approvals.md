@@ -98,5 +98,10 @@ Each page of this spec is built only after the product owner approves its design
 - There is no switch between "Can submit" and "View only": withdraw the region, then assign it again.
 - Every region needs a country. It starts as the country of the region above.
 - An Analyst sees both pages without controls.
+- Added while building (T076 to T078) and approved on 28 December 2026 by the product owner, in the Claude Code session, in both languages in `apps/web/messages/{en,ar}.json`:
+  - `Admin.regions`: `moveGained`, `moveLost`, `noneRead`, `done.added`, `done.movedTop`, `done.saved`, `problems.{parentGone,unknown,unknownDelete,forbidden,failed,signedOut,teamChanged}`.
+  - `Admin.assignments`: `includesLater`, `noneAssigned`, `noMatch`, `problems.{regionGone,gone,unknownWithdraw,forbidden,failed,signedOut,teamChanged}`.
+  - `Admin.invitations`: `regions.{loading,broken,noMatch}`, and the plural forms of `skipped` and `done.againDropped`.
+  - The words on a button while it works ("Adding…", "Saving…", "Deleting…", "Assigning…", "Withdrawing…").
 
 **Not tested in the canvas**: the change from one state to the next. T074 tests it in the build.

@@ -12,12 +12,8 @@ import { changeMemberRole } from '@/lib/admin/member-actions'
 import { readRoleChange, refused, type Answer, type Refusal } from '@/lib/admin/members'
 import { cn } from '@/lib/utils'
 
-import { AdminDialog, DialogButtons } from './admin-dialog'
+import { AdminDialog, BOX, DialogButtons, RADIO } from './admin-dialog'
 import type { MemberTarget, Notice, Team } from './members-board'
-
-const RADIO =
-  'size-5.5 shrink-0 cursor-pointer appearance-none rounded-full border-2 border-input bg-background checked:border-7 checked:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-muted-foreground'
-const BOX = 'rounded-account-field border border-input'
 
 /**
  * Changes one member's role (spec 002 T072; FR-033). No role is chosen in

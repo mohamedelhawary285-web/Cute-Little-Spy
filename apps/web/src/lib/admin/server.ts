@@ -1,7 +1,9 @@
 import 'server-only'
 
-import type { Invitation, Member } from '@cute-little-spy/api-client'
+import type { AssignmentOut, Invitation, Member, RegionOut } from '@cute-little-spy/api-client'
+import { cache } from 'react'
 
+import { everyPage } from '@/lib/api/every-page'
 import { getApi } from '@/lib/records/server'
 
 import type { InvitationStatus } from './invitations'
@@ -43,4 +45,29 @@ export async function getMembers(pages: number): Promise<{ items: Member[]; more
     if (!cursor) break
   }
   return { items, more: cursor !== null }
+}
+
+/** Every region of the team, as the API gives them: flat, in no useful order. */
+export const getAllRegions = cache(async (): Promise<RegionOut[]> => {
+  const api = await getApi()
+  if (!api) throw new Error('Nobody is signed in.')
+  return everyPage<RegionOut>((query) => api.client.call('list_regions_regions_get', { query }))
+})
+
+/** Every member and every assignment, the withdrawn ones too: they are the history. */
+export async function getAssignments(): Promise<{
+  members: Member[]
+  assignments: AssignmentOut[]
+}> {
+  const api = await getApi()
+  if (!api) throw new Error('Nobody is signed in.')
+  const [members, assignments] = await Promise.all([
+    everyPage<Member>((query) => api.client.call('list_members_members_get', { query })),
+    everyPage<AssignmentOut>((query) =>
+      api.client.call('list_assignments_assignments_get', {
+        query: { ...query, include_revoked: true }
+      })
+    )
+  ])
+  return { members, assignments }
 }

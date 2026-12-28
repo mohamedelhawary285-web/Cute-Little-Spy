@@ -20,6 +20,7 @@ import { cache } from 'react'
 import { visitorHeaders } from '@/lib/account/visitor'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
+import { everyPage } from '@/lib/api/every-page'
 import { asRole, type Role } from '@/lib/admin/access'
 import { getServerApiContext } from '@/lib/auth/server'
 
@@ -117,28 +118,6 @@ export const getTenant = cache(async () => {
     timezone: typeof tenant.timezone === 'string' ? tenant.timezone : 'Asia/Riyadh'
   }
 })
-
-/** All the rows of a list the API gives in pages. */
-async function everyPage<T>(
-  read: (query: {
-    limit: number
-    cursor?: string
-  }) => Promise<{ items: T[]; next_cursor: string | null }>
-): Promise<T[]> {
-  const found: T[] = []
-  const seen = new Set<string>()
-  let cursor: string | null = null
-  do {
-    const page: { items: T[]; next_cursor: string | null } = await read({
-      limit: 200,
-      ...(cursor ? { cursor } : {})
-    })
-    found.push(...page.items)
-    cursor = page.next_cursor
-    // A server that repeats a cursor must not hold the page forever.
-  } while (cursor && !seen.has(cursor) && seen.add(cursor))
-  return found
-}
 
 /** Every approved company that is not archived, ours first. */
 export const getCompanies = cache(async (): Promise<Company[]> => {

@@ -28,6 +28,8 @@ const saved = (more: Partial<Invitation> = {}) =>
     invited_by_name: 'Noura Al-Harbi',
     email_status: 'sent',
     email_erased: false,
+    pending_assignments: [],
+    skipped_regions: 0,
     ...more
   }) as Invitation
 const owner = { role: 'owner', locale: 'en', timezone: RIYADH } as const
@@ -53,6 +55,9 @@ describe('dates', () => {
 describe('a row', () => {
   it('says what the page needs', () => {
     expect(toRow(saved(), owner)).toEqual({
+      planned: 0,
+      regions: [],
+      skipped: 0,
       id: saved().id,
       email: 'omar@dune.example',
       role: 'analyst',
