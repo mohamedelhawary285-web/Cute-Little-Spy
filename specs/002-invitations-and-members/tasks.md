@@ -214,7 +214,7 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 
 **Independent test**: Assign the middle of a three-level tree and see it in "My area"; withdraw it and see the empty message.
 
-- [ ] T073 [US5] Get approval of the designs for regions and assignments and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [X] T073 [US5] Get approval of the designs for regions and assignments and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
 - [ ] T074 [P] [US5] Write failing journeys in `apps/web/e2e/regions-assignments.spec.ts`, including an assignment that appears in and leaves "My area", with routes in `apps/web/e2e/mock-regions.mjs`
 - [ ] T075 [P] [US5] Write failing tests in `apps/web/src/lib/admin/__tests__/region-tree.test.ts`: order, eight levels, a missing parent, pages of results joined
 - [ ] T076 [US5] Build `apps/web/src/lib/admin/region-tree.ts`, `apps/web/src/lib/admin/regions.ts`, `apps/web/src/components/admin/region-tree.tsx` and `WEB/app/admin/regions/page.tsx`

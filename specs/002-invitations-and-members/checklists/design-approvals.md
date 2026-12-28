@@ -8,6 +8,7 @@ Each page of this spec is built only after the product owner approves its design
 | T035 | Invitations page, invite dialog and both invitation emails: canvas "Invitations design", <https://claude.ai/artifact/TMwGNDoZ64t9miQodynV6D>, version `1798362755-4e70` | 27 December 2026, product owner, in the Claude Code session |
 | T048 | Invitation page: canvas "Invitation page design", <https://claude.ai/artifact/1w1oemh6Fq1J5yxzuNEQcW>, version `1798374738-f049` | 27 December 2026, product owner, in the Claude Code session |
 | T067 | Members page and its confirmations (role change, removal): no canvas — extension of the T012/T035 look, specified by the UI/UX design check and approved with decisions C1/C2 below | 28 December 2026, product owner, in this session |
+| T073 | Regions and assignments: canvas "Regions and assignments design", <https://claude.ai/artifact/PMpc2HCfNWGHEErNDvpryQ>, version `1798450538-e713` | 28 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -81,3 +82,21 @@ Each page of this spec is built only after the product owner approves its design
 - An Admin sees no controls on an Owner's row (nothing rendered, not disabled); an Analyst sees none anywhere. Only the signed-in person's own row is marked "(you)".
 
 **Message keys** (binding for T072; Arabic checked by the product owner at T098): under `Admin.members` in `apps/web/messages/{en,ar}.json` — `title`, `intro`, `loading`, `broken`, `brokenText`, `loadAgain`, `none`, `noneText`, `goInvitations`, `columns.{person,email,role,joined,actions}`, `you`, `noEmail`, `changeRole`, `remove`, `actionFor`, `more`, `changeTitle`, `changeFor`, `askText`, `toRole`, `assignmentsEnd` (all six Arabic plural categories), `ownerEffect`, `changing`, `changeConfirm`, `cancel`, `close`, `removeTitle`, `removeText`, `removeSelf`, `keep`, `confirmRemove`, `removing`, `done.{changed,removed}`, `problems.{role,forbidden,lastOwner,changed,gone,signedOut,teamChanged,failed,unknown,unknownRemove}`, plus `Shell.admin.members`. Role names (`Account.roles.*`) and one-line explanations (`Admin.invitations.can.*`) are reused, not duplicated. The exact English and Arabic wordings were in the design-check report delivered with this approval; any wording change while building is recorded here as an addition, as at T035.
+
+## T073: regions and assignments
+
+**Covers**: English and Arabic, dark and light, desktop and phone. The regions tree with add, edit, move and delete; assignments by person, by region and withdrawn; assign and withdraw; and the messages and special cases of both pages, with the one about a dropped region after an invitation is sent again.
+
+**Does not cover**: the planned regions inside the invite dialog (approved in T035), and pages where a Field Supervisor sends in records.
+
+**Decided with it**
+
+- The look is the one approved in T012.
+- "By region" lists every supervisor of a region (D77). One region is assigned to one person at a time.
+- Moving a region warns that the supervisors who cover it will change.
+- "Can submit" is selected at first when assigning.
+- There is no switch between "Can submit" and "View only": withdraw the region, then assign it again.
+- Every region needs a country. It starts as the country of the region above.
+- An Analyst sees both pages without controls.
+
+**Not tested in the canvas**: the change from one state to the next. T074 tests it in the build.
