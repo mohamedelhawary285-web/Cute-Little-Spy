@@ -354,11 +354,11 @@ describe('signOut', () => {
     calls = []
   })
 
-  it('ends this session only, and clears its cookies and the tenant', async () => {
+  it('ends this session only, clears its cookies and keeps the team for next time', async () => {
     const to = await target(signOut())
     expect(to.pathname).toBe('/sign-in')
     expect(sessionCookies()).toHaveLength(0)
-    expect(jar.has('active-tenant')).toBe(false)
+    expect(jar.get('active-tenant')).toBe('tenant-1')
     const ended = made('POST', '/auth/v1/logout')
     expect(ended.map((c) => c.url.searchParams.get('scope'))).toEqual(['local'])
   })
@@ -372,6 +372,6 @@ describe('signOut', () => {
     const to = await target(signOut())
     expect(to.pathname).toBe('/sign-in')
     expect(sessionCookies()).toHaveLength(0)
-    expect(jar.has('active-tenant')).toBe(false)
+    expect(jar.get('active-tenant')).toBe('tenant-1')
   })
 })

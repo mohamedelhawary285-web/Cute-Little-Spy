@@ -19,6 +19,7 @@ const NOT_IN_A_TEAM: Record<string, string> = {
   confirmLink: 'nobody is signed in yet',
   setPassword: 'changes the account',
   signOut: 'ends the session',
+  switchTenant: 'chooses the team, after reading the memberships',
   signOutToInvitation: 'ends the session',
   keepInvitation: 'keeps a link in a cookie',
   acceptInvitation: 'the link names the team'

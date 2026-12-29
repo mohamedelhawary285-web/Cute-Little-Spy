@@ -11,6 +11,8 @@ import type { BuiltAdminPage } from '@/lib/admin/access'
 import { companyHref, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
 
+import { TeamSwitch, type Teams } from './tenant-switch'
+
 const ROW =
   'flex min-h-11 items-center gap-3 rounded-account-field px-3 py-1 focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground'
 
@@ -35,6 +37,7 @@ export function AreaNav({
   isFieldSupervisor,
   adminPages,
   person,
+  teams,
   signOut,
   logo
 }: {
@@ -43,6 +46,7 @@ export function AreaNav({
   isFieldSupervisor: boolean
   adminPages: BuiltAdminPage[]
   person: string | null
+  teams: Teams
   signOut?: () => Promise<void>
   logo: { phone: ReactNode; rail: ReactNode }
 }) {
@@ -166,6 +170,9 @@ export function AreaNav({
           {t('menu')}
         </button>
       </header>
+      <div className="px-4 lg:hidden">
+        <TeamSwitch {...teams} on="page" />
+      </div>
       {/* The browser keeps the focus inside, and Escape closes it. */}
       <dialog
         ref={menu}
@@ -203,6 +210,7 @@ export function AreaNav({
           <Link href="/app" aria-label={t('home')} className="self-start ps-3">
             <LogoTile className="dark:px-3 dark:py-1.5">{logo.rail}</LogoTile>
           </Link>
+          <TeamSwitch {...teams} on="panel" />
           {list}
         </div>
       </div>

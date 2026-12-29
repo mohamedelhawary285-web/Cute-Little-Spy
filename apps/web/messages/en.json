@@ -29,7 +29,22 @@
       "assignments": "Assignments"
     },
     "close": "Close",
-    "signedInAs": "Signed in as <person></person>"
+    "signedInAs": "Signed in as <person></person>",
+    "team": {
+      "switch": "Switch team",
+      "switchFrom": "Switch team. You are in",
+      "here": "You are here",
+      "opening": "Opening…",
+      "unsaved": "Anything you have not saved on this page will be lost.",
+      "unnamed": "Your team",
+      "elsewhere": "You switched to <other></other> in another tab. This page still shows <team></team>, and nothing on it can be saved.",
+      "go": "Go to <other></other>",
+      "problems": {
+        "gone": "You are no longer in <other></other>, so you are still in <team></team>.",
+        "suspended": "<other></other> is suspended, so you are still in <team></team>.",
+        "failed": "The team could not be changed. Try again."
+      }
+    }
   },
   "States": {
     "loading": "Loading…",

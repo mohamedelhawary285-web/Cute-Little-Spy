@@ -29,7 +29,22 @@
       "assignments": "الإسناد"
     },
     "close": "إغلاق",
-    "signedInAs": "مسجّل الدخول: <person></person>"
+    "signedInAs": "مسجّل الدخول: <person></person>",
+    "team": {
+      "switch": "تبديل الفريق",
+      "switchFrom": "تبديل الفريق. أنت في",
+      "here": "أنت هنا",
+      "opening": "جارٍ الفتح…",
+      "unsaved": "سيضيع كل ما لم تحفظه في هذه الصفحة.",
+      "unnamed": "فريقك",
+      "elsewhere": "انتقلت إلى فريق <other></other> في علامة تبويب أخرى. ما زالت هذه الصفحة تعرض فريق <team></team>، ولا يمكن حفظ أي شيء فيها.",
+      "go": "انتقل إلى <other></other>",
+      "problems": {
+        "gone": "لم تعد ضمن فريق <other></other>، لذلك ما زلت في فريق <team></team>.",
+        "suspended": "فريق <other></other> موقوف، لذلك ما زلت في فريق <team></team>.",
+        "failed": "تعذر تبديل الفريق. حاول مرة أخرى."
+      }
+    }
   },
   "States": {
     "loading": "جارٍ التحميل…",

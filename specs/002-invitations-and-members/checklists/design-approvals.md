@@ -9,6 +9,7 @@ Each page of this spec is built only after the product owner approves its design
 | T048 | Invitation page: canvas "Invitation page design", <https://claude.ai/artifact/1w1oemh6Fq1J5yxzuNEQcW>, version `1798374738-f049` | 27 December 2026, product owner, in the Claude Code session |
 | T067 | Members page and its confirmations (role change, removal): no canvas — extension of the T012/T035 look, specified by the UI/UX design check and approved with decisions C1/C2 below | 28 December 2026, product owner, in this session |
 | T073 | Regions and assignments: canvas "Regions and assignments design", <https://claude.ai/artifact/PMpc2HCfNWGHEErNDvpryQ>, version `1798450538-e713` | 28 December 2026, product owner, in the Claude Code session |
+| T079 | Tenant name and switch: canvas "Team name and switch design", <https://claude.ai/artifact/3cPiANdKEUi3Miuuk4r68k>, version `1798456138-f8fd` | 28 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -105,3 +106,22 @@ Each page of this spec is built only after the product owner approves its design
   - The words on a button while it works ("Adding…", "Saving…", "Deleting…", "Assigning…", "Withdrawing…").
 
 **Not tested in the canvas**: the change from one state to the next. T074 tests it in the build.
+
+## T079: tenant name and switch
+
+**Covers**: English and Arabic, dark and light, desktop and phone. The name with one team and with several, the switch, the first page after switching, another tab that still shows the team before, and seven messages and special cases, with pages that still have the earlier look.
+
+**Does not cover**: a new look for the pages built before T012.
+
+**Decided with it**
+
+- The look is the one approved in T012.
+- The name and the role are always visible: under the logo, and on a phone under the bar at the top.
+- The switch shows with two or more teams. A suspended team is marked and cannot be pressed.
+- After a switch the whole page loads again, so nothing of the team before stays.
+- Another open tab says that the team changed. What was typed there stays readable but cannot be saved, and its next page is a whole page of the new team.
+- The browser remembers the last team after signing out (US6 scenario 3). Before, signing out forgot it. Only the team's id is kept, and it never grants access.
+- Approved with it, not drawn: the message for a team that is suspended while the list is open (`Shell.team.problems.suspended`).
+- The texts are under `Shell.team` in `apps/web/messages/{en,ar}.json`.
+
+**Not tested in the canvas**: the switch itself, two tabs and signing in again. T081 tests them in the build.

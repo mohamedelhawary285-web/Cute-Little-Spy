@@ -117,6 +117,31 @@ const page = (items) => ({ items, next_cursor: null, total: items.length })
 const NOT_FOUND = [404, 'not_found']
 
 /** `[status, body]`, `[status, slug]` for a refusal, or null when not ours. */
+/**
+ * `<role>-teams-<uuid>`: a person in three teams, whichever of them is open.
+ * With `teams2` they have left the second one by the next time `/me` is read.
+ */
+function teamsOf(tenant) {
+  const [, kind, ...rest] = tenant.split('-')
+  if (kind !== 'teams' && kind !== 'teams2') return null
+  const team = (role, tenant_name, tenant_status = 'active') => ({
+    tenant_id: `${role}-${kind}-${rest.join('-')}`,
+    tenant_name,
+    tenant_slug: role,
+    tenant_status,
+    role
+  })
+  const all = [
+    team('owner', 'Dune Coffee'),
+    team('viewer', 'Palm Bakery'),
+    team('admin', 'Cedar Market', 'suspended')
+  ]
+  if (kind === 'teams') return all
+  meReads.set(tenant, (meReads.get(tenant) ?? 0) + 1)
+  return meReads.get(tenant) > 1 ? [all[0], all[2]] : all
+}
+const meReads = new Map()
+
 export function answerRecords(method, url, tenant, body) {
   const path = url.pathname
   const mode = tenant.split('-')[0]
@@ -133,9 +158,15 @@ export function answerRecords(method, url, tenant, body) {
       tenant_status: 'active',
       role
     }
+    const teams = teamsOf(tenant)
     return [
       200,
-      { user_id: MEMBER_IDS[role], full_name: 'Sara Al-Otaibi', memberships: [membership] }
+      {
+        // One person, whichever of their teams is open.
+        user_id: MEMBER_IDS[teams ? 'owner' : role],
+        full_name: 'Sara Al-Otaibi',
+        memberships: teams ?? [membership]
+      }
     ]
   }
   if (path === '/tenant') return [200, { base_currency: 'SAR', timezone: 'Asia/Riyadh' }]

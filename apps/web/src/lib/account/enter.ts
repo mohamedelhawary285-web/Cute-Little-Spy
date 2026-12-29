@@ -18,10 +18,32 @@ export type Membership = {
   role?: string
 }
 
+/** The memberships in an answer of `GET /me`; null when it holds none to read. */
+export function membershipsIn(
+  me: { memberships?: unknown } | null | undefined
+): Membership[] | null {
+  if (!Array.isArray(me?.memberships)) return null
+  const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
+  return me.memberships
+    .filter(
+      (m): m is Record<string, unknown> & { tenant_id: string } =>
+        typeof m === 'object' && m !== null && typeof m.tenant_id === 'string'
+    )
+    .map((m) => ({
+      tenant_id: m.tenant_id,
+      tenant_name: text(m.tenant_name),
+      tenant_slug: text(m.tenant_slug),
+      tenant_status: text(m.tenant_status),
+      role: text(m.role)
+    }))
+}
+
 export type Entry = { path: string; tenantId: string | null }
 
-const usable = (memberships: Membership[]) =>
-  memberships.filter((m) => (m.tenant_status ?? 'active') === 'active')
+/** A tenant is usable only while its status is `active`. */
+export const isUsable = (team: Membership) => (team.tenant_status ?? 'active') === 'active'
+
+const usable = (memberships: Membership[]) => memberships.filter(isUsable)
 
 const firstPage = (locale: string, role: string | undefined) =>
   role === 'field_supervisor' ? `/${locale}/app/my-area` : `/${locale}/app`

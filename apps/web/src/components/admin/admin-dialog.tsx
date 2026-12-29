@@ -44,7 +44,7 @@ export function AdminDialog({
   children
 }: {
   ref: RefObject<HTMLDialogElement | null>
-  size: 'form' | 'question'
+  size: 'form' | 'question' | 'list'
   title: ReactNode
   subtitle?: ReactNode
   /** Beside the title. */
@@ -72,7 +72,7 @@ export function AdminDialog({
           <div>
             <h2
               id={titleId}
-              className={cn(TITLE_TYPE, size === 'form' ? 'text-xl' : 'text-account-question')}
+              className={cn(TITLE_TYPE, size === 'question' ? 'text-account-question' : 'text-xl')}
             >
               {title}
             </h2>

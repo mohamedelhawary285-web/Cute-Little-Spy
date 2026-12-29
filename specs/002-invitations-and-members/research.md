@@ -77,6 +77,7 @@ Each item gives the decision, the reason, and what was rejected. Nothing is left
 ## R12. Current tenant
 
 - **Decision**: The existing `active-tenant` cookie, httpOnly, one year. `/[locale]/enter` (a route handler) reads `/me`, sets the cookie and redirects: one usable tenant → its first page; the remembered one if still a member; otherwise `/choose-tenant`; none → `/no-tenant`; suspended → `/suspended`.
+- Signing out keeps the cookie, so that signing in again on this device opens the same tenant (US6 scenario 3; product owner, 28 December 2026). `/enter` reads `/me` before it uses it.
 - Every form sends the tenant it was drawn for. `apiForForm()` refuses the save when it differs from the cookie (FR-041).
 - After sign-out and on `/app/**`, responses are `no-store`, and a page restored by Back reloads itself.
 

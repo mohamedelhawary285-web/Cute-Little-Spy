@@ -328,7 +328,7 @@ test('sc.7: after signing out, Back shows no tenant data', async ({ page }, info
   await page.getByRole('button', { name: words(info).signOut }).click()
   await isAt(page, info, '/sign-in')
   const kept = (await page.context().cookies()).map((cookie) => cookie.name)
-  expect(kept.filter((name) => name.startsWith('sb-') || name === 'active-tenant')).toEqual([])
+  expect(kept.filter((name) => name.startsWith('sb-'))).toEqual([])
 
   for (let step = 0; step < 2; step++) {
     await page.goBack()

@@ -10,6 +10,7 @@ import { companyHref, tabsFor, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
 
 import { ADMIN_ICONS, AreaNav } from './area-nav'
+import { TeamSwitch, type Teams } from './tenant-switch'
 
 /** `page` on the page itself, `true` on a page below it. */
 export function currentFor(path: string, href: string): 'page' | 'true' | undefined {
@@ -53,6 +54,7 @@ export function AppNav({
   canAnalyse,
   isFieldSupervisor = false,
   person = null,
+  teams = { all: [], current: null },
   adminPages = [],
   signOut,
   logo
@@ -64,6 +66,8 @@ export function AppNav({
   isFieldSupervisor?: boolean
   /** The name shown beside "Sign out" on the pages with the new look. */
   person?: string | null
+  /** The person's teams and the one on screen (spec 002 T082). */
+  teams?: Teams
   /** The Administration pages this person may read (spec 002 T046). */
   adminPages?: BuiltAdminPage[]
   /** The sign-out Server Action, passed by the server layout (spec 002 T032). */
@@ -86,6 +90,7 @@ export function AppNav({
         isFieldSupervisor={isFieldSupervisor}
         adminPages={adminPages}
         person={person}
+        teams={teams}
         signOut={signOut}
         logo={logo}
       />
@@ -238,11 +243,17 @@ export function AppNav({
           </div>
         </details>
       </header>
+      <div className="bg-muted px-4 pb-3 lg:hidden">
+        <TeamSwitch {...teams} on="panel" />
+      </div>
       <div className="hidden w-62 shrink-0 bg-muted lg:block">
         <div className="sticky top-0 flex h-dvh flex-col overflow-y-auto">
           <Link href="/app" aria-label={t('home')} className="block bg-logo-tile px-8 py-6">
             {logo.rail}
           </Link>
+          <div className="px-3 pt-4">
+            <TeamSwitch {...teams} on="panel" />
+          </div>
           {list}
         </div>
       </div>

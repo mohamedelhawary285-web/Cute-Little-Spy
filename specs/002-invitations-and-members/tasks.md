@@ -233,11 +233,11 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 
 **Independent test**: Switch between two tenants with different roles; data and controls change completely.
 
-- [ ] T079 [US6] Get approval of the design for the tenant name and switch and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
-- [ ] T080 [P] [US6] Write failing tests in `apps/web/src/lib/account/__tests__/tenant.test.ts`: a tenant the person left, a suspended one and a changed cookie
-- [ ] T081 [P] [US6] Write failing journeys in `apps/web/e2e-prod/switch.spec.ts`, including two tabs and signing in again
-- [ ] T082 [US6] Build `apps/web/src/components/shell/tenant-switch.tsx` and place it in `apps/web/src/components/shell/app-nav.tsx`
-- [ ] T083 [US6] Build the switch action in `apps/web/src/lib/account/tenant.ts` (R12)
+- [X] T079 [US6] Get approval of the design for the tenant name and switch and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [X] T080 [P] [US6] Write failing tests in `apps/web/src/lib/account/__tests__/tenant.test.ts`: a tenant the person left, a suspended one and a changed cookie
+- [X] T081 [P] [US6] Write failing journeys in `apps/web/e2e-prod/switch.spec.ts`, including two tabs and signing in again
+- [X] T082 [US6] Build `apps/web/src/components/shell/tenant-switch.tsx` and place it in `apps/web/src/components/shell/app-nav.tsx`
+- [X] T083 [US6] Build the switch action in `apps/web/src/lib/account/tenant.ts` (R12)
 
 **Checkpoint**: A person can move between their tenants.
 

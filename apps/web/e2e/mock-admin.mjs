@@ -269,8 +269,15 @@ const beatenToIt = (role) =>
 function answerMembers(method, url, tenant, body) {
   const { key, middles } = tenantParts(tenant)
   const persona = middles.some((w) => /^p\d+$/.test(w))
+  // In several teams: `teamsOf` in mock-records.mjs answers `/me`.
+  const several = middles.some((w) => /^teams2?$/.test(w))
 
-  if (url.pathname === '/me' && method === 'GET' && (persona || memberStores.has(key))) {
+  if (
+    url.pathname === '/me' &&
+    method === 'GET' &&
+    !several &&
+    (persona || memberStores.has(key))
+  ) {
     const store = memberStore(tenant)
     const actor = actorOf(store, tenant)
     if (!actor) return null

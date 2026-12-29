@@ -7,12 +7,7 @@ import { redirect } from '@/i18n/navigation'
 
 import { INVITATION_PATH, isInvitationPath, safeNextPath } from './next-path'
 import { passwordProblem } from './password-rule'
-import {
-  clearActiveTenant,
-  clearInviteToken,
-  createWritableSessionClient,
-  readInviteToken
-} from './session'
+import { clearInviteToken, createWritableSessionClient, readInviteToken } from './session'
 import { visitorHeaders } from './visitor'
 
 /**
@@ -233,7 +228,8 @@ async function endSession(): Promise<void> {
     }
   }
   await clearSessionCookies()
-  await clearActiveTenant()
+  // The remembered team stays (US6 scenario 3): signing in again on this device
+  // opens it. It is an id that grants nothing; `/enter` reads `/me` first.
 }
 
 export async function signOut(): Promise<void> {

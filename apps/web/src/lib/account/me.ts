@@ -6,7 +6,7 @@ import { cache } from 'react'
 
 import { getApi } from '@/lib/records/server'
 
-import type { Membership } from './enter'
+import { membershipsIn, type Membership } from './enter'
 
 export type Me = { name: string | null; memberships: Membership[] }
 
@@ -24,21 +24,8 @@ export const getMe = cache(async (): Promise<Me | null> => {
   if (!api) return null
   try {
     const me = await api.client.call('read_me_me_get')
-    if (!Array.isArray(me?.memberships)) return null
-    const memberships = me.memberships
-      .filter(
-        (m): m is Record<string, unknown> =>
-          typeof m === 'object' &&
-          m !== null &&
-          typeof (m as { tenant_id?: unknown }).tenant_id === 'string'
-      )
-      .map((m) => ({
-        tenant_id: m.tenant_id as string,
-        tenant_name: typeof m.tenant_name === 'string' ? m.tenant_name : undefined,
-        tenant_slug: typeof m.tenant_slug === 'string' ? m.tenant_slug : undefined,
-        tenant_status: typeof m.tenant_status === 'string' ? m.tenant_status : undefined,
-        role: typeof m.role === 'string' ? m.role : undefined
-      }))
+    const memberships = membershipsIn(me)
+    if (!memberships) return null
     return { name: typeof me.full_name === 'string' ? me.full_name : null, memberships }
   } catch {
     return null

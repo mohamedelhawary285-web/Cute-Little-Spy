@@ -182,8 +182,9 @@ describe('coming back to the invitation', () => {
     browser.jar.set('sb-session', 'x')
     browser.jar.set('active-tenant', 't')
     await expect(signOutToInvitation()).rejects.toThrow('to /invite/accept')
-    expect([...browser.jar.keys()]).toEqual(['invite'])
+    // The team used last is remembered on this device (US6 scenario 3).
+    expect([...browser.jar.keys()].sort()).toEqual(['active-tenant', 'invite'])
     await expect(signOut()).rejects.toThrow('to /sign-in')
-    expect(browser.jar.size).toBe(0)
+    expect([...browser.jar.keys()]).toEqual(['active-tenant'])
   })
 })
