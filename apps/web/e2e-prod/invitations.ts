@@ -27,24 +27,9 @@ export function removeTeam(locale: string): void {
   sql(`delete from public.tenants where slug = 'join-' || :'locale';`, { locale })
 }
 
-/**
- * A new account counts as just emailed, so GoTrue sends no password email for
- * it: the local stack would hand one to Resend for an address nobody owns.
- */
-export function holdPasswordEmails(locale: string): void {
-  releasePasswordEmails(locale)
-  sql(
-    `create schema e2e_join_${locale};
-     create function e2e_join_${locale}.stamp() returns trigger language plpgsql as
-       $$ begin new.recovery_sent_at := now(); return new; end $$;
-     create trigger e2e_join_${locale} before insert on auth.users for each row
-       when (new.email like '%-${locale}@join.example')
-       execute function e2e_join_${locale}.stamp();`
-  )
-}
-export function releasePasswordEmails(locale: string): void {
-  sql(`set client_min_messages = warning; drop schema if exists e2e_join_${locale} cascade;`)
-}
+/** Whether a password email was ever asked for: joining needs only the invitation. */
+export const passwordEmails = (email: string) =>
+  sql(`select count(recovery_sent_at) from auth.users where email = :'email';`, { email })
 
 /** An address that no run has used. */
 export const newAddress = (locale: string) =>

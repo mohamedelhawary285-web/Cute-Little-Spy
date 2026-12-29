@@ -1957,6 +1957,18 @@
         "additionalProperties": false,
         "description": "`POST /invitations/accept`: the raw token from the email link.",
         "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "maxLength": 320,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
           "full_name": {
             "anyOf": [
               {
@@ -1969,6 +1981,19 @@
               }
             ],
             "title": "Full Name"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "format": "password",
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
           },
           "token": {
             "maxLength": 512,
@@ -1984,12 +2009,12 @@
         "type": "object"
       },
       "InvitationAcceptResult": {
-        "description": "What the client does next (D39, `invitations.md` \u00a72).\n\n* `accepted` -- the membership exists; `tenant_id` and `role` name it.\n* `password_setup_sent` -- call 1 for a person with no account: the account\n  was created and a set-password link sent; the invitation is still live\n  and the person accepts again, signed in, with the same token.\n* `sign_in_required` -- the invited address has an account and the caller\n  is not signed in as it.\n\nEvery failure (unknown, expired, revoked, superseded, accepted, wrong\naddress) is the one `invitation_invalid` problem, never an outcome here.",
+        "description": "What the client does next (D80, `invitations.md` \u00a72).\n\n* `accepted` -- the membership exists; `tenant_id` and `role` name it.\n  For a person who had no account, `session` signs them in.\n* `account_required` -- the invited address has no account. Nothing changed;\n  the person accepts with a name and a password of their choice.\n* `sign_in_required` -- the invited address has an account and the caller\n  is not signed in as it.\n\nEvery failure (unknown, expired, revoked, superseded, accepted, wrong\naddress) is the one `invitation_invalid` problem, never an outcome here.",
         "properties": {
           "outcome": {
             "enum": [
               "accepted",
-              "password_setup_sent",
+              "account_required",
               "sign_in_required"
             ],
             "title": "Outcome",
@@ -1999,6 +2024,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/MemberRole"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionResponse"
               },
               {
                 "type": "null"
@@ -10160,7 +10195,9 @@
                           "properties": {
                             "type": {
                               "enum": [
-                                "/problems/name_required"
+                                "/problems/name_required",
+                                "/problems/password_refused",
+                                "/problems/invitation_email_mismatch"
                               ]
                             }
                           }
@@ -10171,7 +10208,7 @@
                 }
               }
             },
-            "description": "Validation failed, or name_required"
+            "description": "Validation failed, or name_required, password_refused, invitation_email_mismatch"
           },
           "429": {
             "content": {
@@ -10197,7 +10234,7 @@
             "description": "rate_limited"
           }
         },
-        "summary": "Accept an invitation (no X-Tenant-Id; a session only for call 2)",
+        "summary": "Accept an invitation (no X-Tenant-Id; signed in, or with a new password)",
         "tags": [
           "invitations"
         ],

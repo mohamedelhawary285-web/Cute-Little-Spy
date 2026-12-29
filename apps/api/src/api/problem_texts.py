@@ -42,6 +42,8 @@ TITLES: dict[str, str] = {
     "already_member": "Already a member",
     "planned_regions_invalid": "Planned regions invalid",
     "name_required": "Name required",
+    "password_refused": "Password refused",
+    "invitation_email_mismatch": "Another email address",
 }
 
 
@@ -106,6 +108,9 @@ DETAILS: dict[str, dict[str, str]] = {
         "already_member": "This person is already a member of this workspace.",
         "planned_regions_invalid": "Check the chosen regions.",
         "name_required": "Enter your name to continue.",
+        "password_refused": "This password is not safe to use. Choose another.",
+        "invitation_email_mismatch": "This invitation was sent to another email address."
+        " Enter that one.",
     },
     "ar": {
         "unauthenticated": "سجّل الدخول للمتابعة.",
@@ -157,6 +162,9 @@ DETAILS: dict[str, dict[str, str]] = {
         "already_member": "هذا الشخص عضو في مساحة العمل هذه بالفعل.",
         "planned_regions_invalid": "تحقّق من المناطق المختارة.",
         "name_required": "أدخل اسمك للمتابعة.",
+        "password_refused": "كلمة المرور هذه غير آمنة. اختر كلمة أخرى.",
+        "invitation_email_mismatch": "أُرسلت هذه الدعوة إلى عنوان بريد آخر."
+        " أدخل ذلك العنوان.",
     },
 }
 

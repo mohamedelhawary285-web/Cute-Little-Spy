@@ -29,15 +29,19 @@ Each item gives the decision, the reason, and what was rejected. Nothing is left
 
 - **Decision**: The invitation link is `{WEB_BASE_URL}/{locale}/invite/accept#token=…`. The page reads the fragment, hands it to a Server Action that stores it in a protected cookie (`invite`: httpOnly, Secure, SameSite=Lax, 24 hours), and removes it from the address bar.
 - **Why**: A fragment is never sent to a server, so it cannot appear in an access log or a referrer (FR-023, SC-007). A query string would be in every edge log.
-- The cookie also brings a new person back after they choose a password. On another device they open the invitation email again; the page says so.
+- The cookie also brings a person back after they sign in. On another device they open the invitation email again.
 - **Consequence**: `invitations.md` §2 shows `?token=` and must be corrected. The page needs JavaScript and says so without it.
 - **Rejected**: Putting the token in the password email's return address. It would need a pattern in the exact callback allow-list.
 
 ## R5. Joining without an account
 
-- **Decision**: As D39. Call 1 creates the account with the service role (`POST /auth/v1/admin/users`, `email_confirm: true`, `app_metadata.created_by = "invitation"`), then asks for the password email with the publishable key. Call 2 accepts.
-- `app.invitation_next_step(token_hash)` tells the API which case applies. If such an account exists but was never signed in to, call 1 sends the password email again, so an unread email does not strand the person.
-- The one service-role function lives in `api/security/invited_account.py`, takes only an email address. The attempt is audited and committed **before** the account is created, and the result after it, so no service-role write can go unrecorded. `app.record_invited_account` inserts both entries itself, because `audit.write` refuses callers who are not members.
+- **Decision** (29 December 2026, D80; it replaces the two calls of D39): the invitation page asks for the name, the invited address and the password, and one call joins. The API creates the account with the service role (`POST /auth/v1/admin/users`, with the password, `email_confirm: true`, `app_metadata.created_by = "invitation"`), signs in with that password and the publishable key, and accepts as that person.
+- **Why**: The invitation already proves the address, so a second email only delayed people. The service role gains nothing: it can still only create, it signs nobody in and it makes no membership.
+- `app.invitation_next_step(token_hash)` tells the API which case applies. The page asks it when the link opens, without a password, and nothing changes. Its answer `set_password`, an account nobody has used, counts as an account that exists.
+- **An account that exists is never changed**, so a link that was passed on opens nobody's account. The person types the invited address, and a wrong one counts towards the limit of 20 failures. What is left: before it is used, whoever holds the link and knows that address can open an account for it. The product owner's choice of one email accepts this.
+- GoTrue applies its password rule, and in production its check for leaked passwords, on this path too (measured on v2.200.0: `422 weak_password`; v2.177.0 did not, so action A23 must check this path in production). The API also refuses less than 10 characters, and more than the 72 bytes GoTrue reads.
+- The one service-role function lives in `api/security/invited_account.py`. The attempt is audited and committed **before** the account is created, and the result after it, so no service-role write can go unrecorded. `app.record_invited_account` inserts both entries itself, because `audit.write` refuses callers who are not members.
+- **Rejected**: Setting the password through a recovery link made by the service role. It works for every account, so it is a wider power than creating one.
 
 ## R6. Accepting stays one database function
 

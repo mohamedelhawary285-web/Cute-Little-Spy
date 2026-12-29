@@ -71,6 +71,16 @@ def test_arabic_details_are_arabic() -> None:
             "Check the chosen regions.",
         ),
         ("name_required", "Name required", "Enter your name to continue."),
+        (
+            "invitation_email_mismatch",
+            "Another email address",
+            "This invitation was sent to another email address. Enter that one.",
+        ),
+        (
+            "password_refused",
+            "Password refused",
+            "This password is not safe to use. Choose another.",
+        ),
     ],
 )
 def test_002_invitation_texts(slug: str, title: str, english: str) -> None:

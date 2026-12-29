@@ -7,7 +7,14 @@ import { redirect } from '@/i18n/navigation'
 
 import { INVITATION_PATH, isInvitationPath, safeNextPath } from './next-path'
 import { passwordProblem } from './password-rule'
-import { clearInviteToken, createWritableSessionClient, readInviteToken } from './session'
+import {
+  clearInviteToken,
+  clearSessionCookies,
+  createWritableSessionClient,
+  installSession,
+  readInviteToken,
+  type SessionAnswer
+} from './session'
 import { visitorHeaders } from './visitor'
 
 /**
@@ -30,15 +37,7 @@ export type AccountState = {
   length?: number
   sent?: string
   /** What `/invite/accept` shows next (`invite.ts`). */
-  step?: 'email' | 'signIn' | 'name' | 'unusable' | 'noLink'
-}
-
-type SessionAnswer = {
-  access_token: string
-  refresh_token?: string
-  expires_in?: number
-  token_type?: string
-  user?: { id: string }
+  step?: 'new' | 'signIn' | 'name' | 'unusable' | 'noLink'
 }
 
 const apiBase = () => process.env.API_BASE_URL ?? 'http://localhost:8000'
@@ -59,36 +58,6 @@ function retryAtOf(response: Response): string {
   const seconds = Number(response.headers.get('retry-after'))
   const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 60
   return new Date(Date.now() + wait * 1000).toISOString()
-}
-
-async function clearSessionCookies(): Promise<void> {
-  const store = await cookies()
-  for (const cookie of store.getAll()) {
-    if (cookie.name.startsWith('sb-')) store.delete(cookie.name)
-  }
-}
-
-/**
- * Installs the API's session on the writable server client (R1). A session
- * that cannot be installed leaves no cookies behind: the caller hears
- * `unavailable`, never "signed in".
- */
-async function install(session: SessionAnswer): Promise<boolean> {
-  const supabase = await createWritableSessionClient()
-  if (!supabase) return false
-  const { error } = await supabase.auth.setSession({
-    access_token: session.access_token,
-    refresh_token: session.refresh_token,
-    expires_in: session.expires_in,
-    token_type: session.token_type
-    // `user` is not part of a session to install; setSession reads it back
-    // from the auth server, which is also what can refuse it.
-  } as Parameters<typeof supabase.auth.setSession>[0])
-  if (error) {
-    await clearSessionCookies()
-    return false
-  }
-  return true
 }
 
 const text = (form: FormData, name: string) => {
@@ -113,7 +82,7 @@ export async function signIn(form: FormData): Promise<AccountState> {
   if (!response.ok) return { problem: 'unavailable' }
 
   const session = (await response.json()) as SessionAnswer
-  if (!(await install(session))) return { problem: 'unavailable' }
+  if (!(await installSession(session))) return { problem: 'unavailable' }
 
   const locale = await getLocale()
   const asked = text(form, 'next')
@@ -161,7 +130,7 @@ export async function confirmLink(form: FormData): Promise<AccountState> {
   if (!response.ok) return { problem: 'unavailable' }
 
   const session = (await response.json()) as SessionAnswer
-  if (!(await install(session))) return { problem: 'unavailable' }
+  if (!(await installSession(session))) return { problem: 'unavailable' }
   // The browser that opened an invitation goes back to it, signed in.
   const signedIn = (await readInviteToken()) ? INVITATION_PATH : '/enter'
   redirect({

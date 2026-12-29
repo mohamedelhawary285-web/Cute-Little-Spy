@@ -1,8 +1,8 @@
 # Decisions, Conflicts and Actions — Authoritative Tracker
 
-**Version:** 1.23 · **Date:** 2026-12-28 · This file is the single registry for decision IDs,
+**Version:** 1.24 · **Date:** 2026-12-29 · This file is the single registry for decision IDs,
 conflicts and open actions. Where any other document disagrees with it, this file wins.
-Decisions **D1–D79** · conflicts **C1–C21** · actions **A1–A37**.
+Decisions **D1–D80** · conflicts **C1–C21** · actions **A1–A37**.
 **§6.1** is the normative approval-tier table · **§6.2** the verified Git baseline ·
 **§7.1** the product owner's approvals of record.
 
@@ -103,7 +103,7 @@ instruction of 2 December 2026, which is the evidence of record for D25, D26, D3
 | D36 | `memberships.role` is a **five**-value enum; Platform Super Admin is a `platform_admins` row and never a membership | Accepted (forced) | v2.3 · ADR 0010 |
 | D37 | Audit is **two** tables: `audit_log` with `tenant_id NOT NULL`, and `platform_audit_log` for actions that have no tenant | Accepted (forced) | v2.3 · ADR 0010 |
 | D38 | `app.has_membership(tenant)` is added beside `app.is_member(tenant)`, so the API can distinguish 403 (not a member) from 423 (tenant suspended) | Accepted (forced) | v2.3 · ADR 0010 |
-| D39 | Invitation acceptance by a person with no account is **two calls**; the service-role exception of D21 is not widened | Accepted (forced) | v2.3 · ADR 0010 |
+| D39 | Invitation acceptance by a person with no account is **two calls**; the service-role exception of D21 is not widened | Accepted (forced) · **replaced by D80** | v2.3 · ADR 0010 |
 | D40 | Store-level (`location`) assignments ship in **P2**, not P1. P1 delivers region assignments only, because `locations` does not exist until P2.1 | **Accepted** | PO 2 Dec (A19 / C10) · v2.3 |
 | D41 | The Supabase **Data API is disabled** (exposed schemas: none) in all three projects, and `anon` holds no privileges in `public` | **Accepted** | PO 2 Dec (A18) · v2.3 · ADR 0010 |
 | D42 | Supabase-sent auth emails (magic link, reset, confirmation) use **one bilingual template**; API-owned emails are localised per recipient | **Accepted** | PO 2 Dec (A18) · v2.3 · ADR 0010 |
@@ -144,6 +144,7 @@ instruction of 2 December 2026, which is the evidence of record for D25, D26, D3
 | **D77** | **The Company Owner and Company Admins manage regions and assignments.** The Platform Super Admin reads them and changes nothing. One region may have several Field Supervisors; each assignment is made on its own. Already enforced by `0005` and `0007`; now stated and tested | **Accepted** | Product owner, 28 Dec 2026 · ADR 0020 |
 | **D78** | **A Field Supervisor reads their assigned regions, not the tenant.** Records with a place: the approved ones in their regions and below, plus their own. The catalogue (companies, products, features, prices): approved only. Revenue, headcount, messaging, reviews and campaigns: nothing. Replaces the tenant-wide read of spec 004 and narrows D66, which now covers campaigns and offers with no area | **Accepted** | Product owner, 28 Dec 2026 · ADR 0020 · migration `0074` |
 | **D79** | **A Field Supervisor sends in both field operations and market data**, inside a region assigned to them with `can_submit`. Every record enters review as `submitted`; they change only their own, only after a correction request, and approve and delete nothing. Visits and observations follow in spec 008, file import in spec 006. Replaces "never by direct dimension CRUD" (spec 004 FR-008) | **Accepted** | Product owner, 28 Dec 2026 · ADR 0020 · migration `0074` |
+| **D80** | **A new person joins from the invitation page alone, with one email.** The page asks for a name, the invited address, and a password typed twice, and one call creates the account, signs the person in and makes the membership. Replaces the two calls and the second email of D39. The service role still only creates the account (D21), now with the password the person chose; it cannot change an account that exists, sign anyone in or create a membership. Existing accounts sign in as before. **Accepted risk**: somebody who is given the link before it is used, and knows the invited address, can open an account for it; before, they also needed that mailbox. The page never names the address. The link still works once, for seven days, and ends when it is revoked or sent again | **Accepted** | Product owner, 29 Dec 2026 · ADR 0006, ADR 0010 |
 
 ## 2. Decision-ID crosswalk
 
@@ -435,6 +436,7 @@ costed on.
 
 | Version | Date | Note |
 |---|---|---|
+| **1.24** | **29 Dec** | **D80 accepted, D39 replaced**: a new person joins from the invitation page with a name, the invited address and a password. No second email |
 | **1.23** | **28 Dec** | **D77, D78 and D79 accepted; A31 closed.** A Field Supervisor reads and writes in their assigned regions; Owner and Admin manage regions and assignments. D66 narrowed. ADR 0020 |
 | **1.22** | **26 Dec** | **D72–D76 accepted**: ownership transfer restored in spec 002 (D15 and D68 reversed in part), invitation secret in the URL fragment (R4), 30-day/7-day Supabase session limits (R10), other sessions signed out after a password change (R11), and 90-day erasure of unused invitation addresses (R14) |
 | **1.21** | **24 Dec** | **D71 accepted, C21 closed**: a work list for editors on the dashboard. ADR 0019, constitution 2.1.0 |

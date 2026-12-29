@@ -15,8 +15,10 @@ body, name the refusals and hand the email over.
   immutable on a row.
 * **`location` grants are refused before the database**, as `POST /assignments`
   refuses them (FR-038).
-* **`POST /invitations/accept` needs no session and no `X-Tenant-Id`** (D39):
-  call 1 for a person with no account is made signed out. A bearer token, when
+* **`POST /invitations/accept` needs no session and no `X-Tenant-Id`** (D80): a
+  person with no account sends the invited address, a name and a password, and
+  joins and is signed in with that one call. Without a password a signed-out call changes
+  nothing and says what the person needs. A bearer token, when
   one is sent, is still verified -- an invalid token is `unauthenticated`
   rather than silently ignored. It has no request transaction (`main._db`):
   the attempt and the record of a new account must be saved whatever follows.
@@ -33,7 +35,14 @@ from uuid import UUID
 
 import asyncpg
 from fastapi import APIRouter, Depends, Query, Request, Response
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    StringConstraints,
+)
 
 from api import mail
 from api.contract import contract
@@ -44,13 +53,16 @@ from api.deps.require_role import require_role
 from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.problems import problem
 from api.routers.assignments import LOCATION_SCOPE_PHASE
+from api.routers.auth import SessionResponse, session_aal
 from api.security import invite_throttle
 from api.security.client_address import client_address
 from api.security.invited_account import (
     AccountServiceError,
+    PasswordRefused,
     create_account,
-    send_password_email,
+    first_sign_in,
 )
+from api.security.security_events import note_session
 from py_core.domain.roles import MemberRole
 from py_core.services.invitation_service import (
     EmailLimit,
@@ -140,10 +152,18 @@ class InvitationPage(BaseModel):
     next_cursor: str | None
 
 
+def _password_length(value: SecretStr) -> SecretStr:
+    """FR-017 in every environment. The sign-in service reads 72 bytes at most."""
+    text = value.get_secret_value()
+    if len(text) < 10 or len(text.encode("utf-8", "surrogatepass")) > 72:
+        raise ValueError("between 10 characters and 72 bytes")
+    return value
+
+
 class InvitationAccept(BaseModel):
     """`POST /invitations/accept`: the raw token from the email link."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     token: Annotated[str, Field(min_length=1, max_length=512, repr=False)]
     #: Saved when the person has no name yet (`Person.full_name`); an existing
@@ -157,15 +177,21 @@ class InvitationAccept(BaseModel):
         ]
         | None
     ) = Field(default=None, repr=False)
+    #: Typed by a person with no account: it must be the invited address, which no
+    #: answer names. Ignored for anyone else, as the password is.
+    email: Annotated[str, Field(max_length=320, repr=False)] | None = None
+    #: Of a person with no account, who joins with it. Never used for
+    #: anyone else: an invitation does not change an account that exists.
+    password: Annotated[SecretStr, AfterValidator(_password_length)] | None = None
 
 
 class InvitationAcceptResult(BaseModel):
-    """What the client does next (D39, `invitations.md` §2).
+    """What the client does next (D80, `invitations.md` §2).
 
     * `accepted` -- the membership exists; `tenant_id` and `role` name it.
-    * `password_setup_sent` -- call 1 for a person with no account: the account
-      was created and a set-password link sent; the invitation is still live
-      and the person accepts again, signed in, with the same token.
+      For a person who had no account, `session` signs them in.
+    * `account_required` -- the invited address has no account. Nothing changed;
+      the person accepts with a name and a password of their choice.
     * `sign_in_required` -- the invited address has an account and the caller
       is not signed in as it.
 
@@ -173,9 +199,10 @@ class InvitationAcceptResult(BaseModel):
     address) is the one `invitation_invalid` problem, never an outcome here.
     """
 
-    outcome: Literal["accepted", "password_setup_sent", "sign_in_required"]
+    outcome: Literal["accepted", "account_required", "sign_in_required"]
     tenant_id: UUID | None = None
     role: MemberRole | None = None
+    session: SessionResponse | None = Field(default=None, repr=False)
 
 
 @contextmanager
@@ -325,11 +352,15 @@ async def revoke_invitation(request: Request, tenant: _Manager, id: UUID) -> Res
 
 @router.post(
     "/invitations/accept",
-    summary="Accept an invitation (no X-Tenant-Id; a session only for call 2)",
+    summary="Accept an invitation (no X-Tenant-Id; signed in, or with a new password)",
     openapi_extra={
         "x-problems": {
             "400": ["invitation_invalid"],
-            "422": ["name_required"],
+            "422": [
+                "name_required",
+                "password_refused",
+                "invitation_email_mismatch",
+            ],
             "429": ["rate_limited"],
         }
     },
@@ -347,12 +378,18 @@ async def accept_invitation(
     token_hash = hashlib.sha256(body.token.encode("utf-8")).digest()
     try:
         if user is None:
-            result = await _first_call(token_hash, origin)
+            result = await _signed_out(request, token_hash, body, origin)
         else:
             result = await _join(user, token_hash, body.full_name)
     except _Unusable:
         # The one failure that counts, so its attempt stays reserved (R9).
         raise problem(request, "invitation_invalid") from None
+    except _OtherAddress:
+        # A guess, so it counts as well.
+        raise problem(request, "invitation_email_mismatch") from None
+    except PasswordRefused:
+        await invite_throttle.refund(origin)
+        raise problem(request, "password_refused") from None
     except BaseException as exc:
         await invite_throttle.refund(origin)
         if isinstance(exc, AccountServiceError):
@@ -360,6 +397,10 @@ async def accept_invitation(
         raise
     await invite_throttle.refund(origin)
     return result
+
+
+class _OtherAddress(Exception):
+    """Somebody who does not know the invited address."""
 
 
 class _Unusable(Exception):
@@ -397,8 +438,10 @@ async def _join(
     return InvitationAcceptResult(outcome="accepted", tenant_id=tenant_id, role=role)
 
 
-async def _first_call(token_hash: bytes, origin: str) -> InvitationAcceptResult:
-    """Signed out: an account if there is none, and the password email (R5). No
+async def _signed_out(
+    request: Request, token_hash: bytes, body: InvitationAccept, origin: str
+) -> InvitationAcceptResult:
+    """Signed out: a new person joins with a password of their own (R5). No
     connection is held while the sign-in service works."""
     async with request_connection() as conn:
         step, email = await conn.fetchrow(
@@ -406,19 +449,36 @@ async def _first_call(token_hash: bytes, origin: str) -> InvitationAcceptResult:
         )
         if step == "invalid":
             raise _Unusable
-        if step == "sign_in":
+        if step != "create_account":
+            # Also an account nobody has used yet: whoever holds the link must
+            # not choose the password of an account that exists.
             return InvitationAcceptResult(outcome="sign_in_required")
-        if step == "create_account":
-            # Committed before the account is created (D21).
-            with _unusable_links():
-                await conn.execute("select app.record_invited_account($1)", token_hash)
-    if step == "create_account":
-        account = await create_account(email, origin)
-        if account is not None:
-            with _unusable_links():
-                async with request_connection() as conn:
-                    await conn.execute(
-                        "select app.record_invited_account($1, $2)", token_hash, account
-                    )
-    await send_password_email(email, origin)
-    return InvitationAcceptResult(outcome="password_setup_sent")
+        if body.password is None:
+            return InvitationAcceptResult(outcome="account_required")
+        # Stored in lower case.
+        if (body.email or "").strip().lower() != email:
+            raise _OtherAddress
+        if not body.full_name:
+            raise problem(request, "name_required")
+        # Committed before the account is created (D21).
+        with _unusable_links():
+            await conn.execute("select app.record_invited_account($1)", token_hash)
+    password = body.password.get_secret_value()
+    account = await create_account(email, password, origin)
+    if account is None:
+        return InvitationAcceptResult(outcome="sign_in_required")
+    with _unusable_links():
+        async with request_connection() as conn:
+            await conn.execute(
+                "select app.record_invited_account($1, $2)", token_hash, account
+            )
+    # From here on they are a signed-in person like any other: the service role
+    # neither signs them in nor makes them a member.
+    session = SessionResponse.model_validate(
+        await first_sign_in(email, password, origin)
+    )
+    aal = session_aal(session.access_token)
+    note_session(request, actor=session.user.id, aal=aal)
+    user = CurrentUser(user_id=session.user.id, email=email, aal=aal)
+    result = await _join(user, token_hash, body.full_name)
+    return result.model_copy(update={"session": session})

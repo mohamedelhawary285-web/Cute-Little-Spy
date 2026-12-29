@@ -4,6 +4,23 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-29 - joining in one step (spec 002 US3, D80)
+
+- **New optional fields on `InvitationAccept`**, for a person with no account:
+  `password` (10 characters to 72 bytes) and `email`, which must be the invited
+  address. With them and `full_name`, one signed-out call makes the account, joins the tenant and answers `accepted`.
+- **New field on `InvitationAcceptResult`**: `session`, the body of
+  `POST /auth/sign-in`, for that person only. Null in every other answer.
+- **Changed**: signed out and without a password, an address with no account
+  answers `account_required`, and nothing changes. **Removed**: the outcome
+  `password_setup_sent` and the password email behind it. An account nobody has
+  used answers `sign_in_required`, as every account that exists.
+- **New published refusals**: `422 password_refused`, when the sign-in service
+  does not take the password, and `422 invitation_email_mismatch`, which counts
+  towards the 20 failures in an hour.
+- **Compatibility**: not additive, because an outcome is gone. The only client is
+  `apps/web`, changed in the same commit. `packages/api-client` regenerated.
+
 ## 2026-12-28 - a Field Supervisor's regions (ADR 0020, D78, D79)
 
 - **A Field Supervisor may `POST` and `PATCH`** `locations`, `store-images` (and

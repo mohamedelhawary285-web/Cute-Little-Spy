@@ -37,14 +37,14 @@ def visitor() -> str:
 
 
 class Accounts:
-    """GoTrue as the API sees it. `create` and `recover` are the next answers:
-    a status, `"down"`, or `"wait"`: this address got an email just now."""
+    """GoTrue as the API sees it. `create` and `sign_in` are the next answers:
+    a status, `"down"`, or `"weak"`: the password is refused."""
 
     def __init__(self) -> None:
         self.create: int | str = 200
-        self.recover: int | str = 200
+        self.sign_in: int | str = 200
         self.created: list[dict[str, Any]] = []
-        self.recovered: list[str] = []
+        self.signed_in: list[dict[str, Any]] = []
         self.audited_before: list[list[str]] = []
         self.together: asyncio.Barrier | None = None
 
@@ -55,27 +55,47 @@ class Accounts:
             assert key == SERVICE_KEY
             assert request.headers["authorization"] == f"Bearer {SERVICE_KEY}"
             return await self._create(request, body)
-        if request.url.path == "/auth/v1/recover":
+        if request.url.path == "/auth/v1/token":
+            assert request.url.params["grant_type"] == "password"
             assert key == PUBLISHABLE_KEY, "only the account needs the service role"
             assert SERVICE_KEY not in str(request.headers)
-            self.recovered.append(body["email"])
-            return self._answer(request, self.recover)
+            self.signed_in.append(body)
+            return await self._session(request, body)
         raise AssertionError(f"unexpected call to {request.url.path}")
 
     @staticmethod
     def _answer(request: httpx.Request, status: int | str) -> httpx.Response:
         if status == "down":
             raise httpx.ConnectError("refused", request=request)
-        if status == "wait":
-            text = "For security purposes, you can only request this after 42 seconds."
-            code = "over_email_send_rate_limit"
-            return httpx.Response(429, json={"error_code": code, "msg": text})
-        if status == 429:
-            # The limit of the whole service: the same code, but nothing was sent.
-            code = "over_email_send_rate_limit"
-            text = "email rate limit exceeded"
-            return httpx.Response(429, json={"error_code": code, "msg": text})
+        if status == "weak":
+            text = "Password is known to be weak and easy to guess."
+            return httpx.Response(
+                422, json={"error_code": "weak_password", "msg": text}
+            )
         return httpx.Response(int(status), json={})
+
+    async def _session(self, request: httpx.Request, body: dict) -> httpx.Response:
+        if self.sign_in != 200:
+            return self._answer(request, self.sign_in)
+        op = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
+        try:
+            uid = await op.fetchval(
+                "update auth.users set last_sign_in_at = now() where email = $1"
+                " returning id",
+                body["email"],
+            )
+        finally:
+            await op.close()
+        return httpx.Response(
+            200,
+            json={
+                "access_token": "session-access",
+                "refresh_token": "session-refresh",
+                "expires_in": 3600,
+                "token_type": "bearer",
+                "user": {"id": str(uid)},
+            },
+        )
 
     async def _create(self, request: httpx.Request, body: dict) -> httpx.Response:
         self.created.append(body)
@@ -134,7 +154,11 @@ async def accounts(monkeypatch):
     monkeypatch.setenv("SUPABASE_SERVICE_ROLE_KEY", SERVICE_KEY)
     yield stand_in
     op = await asyncpg.connect(ADMIN_DSN, statement_cache_size=0)
-    await op.execute("delete from auth.users where email like '%@invited.example'")
+    # The security log is append-only, so whoever signed in through it stays.
+    await op.execute(
+        "delete from auth.users u where email like '%@invited.example' and not exists"
+        " (select 1 from public.platform_audit_log l where l.actor_id = u.id)"
+    )
     await op.close()
 
 

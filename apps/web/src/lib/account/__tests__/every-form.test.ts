@@ -22,6 +22,7 @@ const NOT_IN_A_TEAM: Record<string, string> = {
   switchTenant: 'chooses the team, after reading the memberships',
   signOutToInvitation: 'ends the session',
   keepInvitation: 'keeps a link in a cookie',
+  lookAtInvitation: 'asks as nobody, and changes nothing',
   acceptInvitation: 'the link names the team'
 }
 const CHANGES = ['POST', 'PUT', 'PATCH', 'DELETE']

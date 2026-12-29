@@ -93,6 +93,8 @@ PROBLEMS: dict[str, int] = {
     "already_member": 409,
     "planned_regions_invalid": 422,
     "name_required": 422,
+    "password_refused": 422,
+    "invitation_email_mismatch": 422,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by

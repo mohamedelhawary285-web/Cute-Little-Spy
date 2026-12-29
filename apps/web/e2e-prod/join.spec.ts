@@ -5,26 +5,25 @@ import { expect, test, type Browser, type Page, type TestInfo } from '@playwrigh
 import {
   established,
   freshTeam,
-  holdPasswordEmails,
   invitation,
   joined,
   leaveAcme,
   newAddress,
-  releasePasswordEmails,
+  passwordEmails,
   removeTeam,
   spendLinkTries,
   teamId,
   traces
 } from './invitations'
-import { forgetTries, link, PASSWORD } from './people'
+import { forgetTries, PASSWORD } from './people'
 
 /**
  * Joining a team with an invitation, as a person does it (spec 002 T051;
  * story 3; FR-023 to FR-031). Real GoTrue, real API, production build, in both
- * languages. The words are the approved ones of T048.
+ * languages. A new person joins on the page itself, with one email (D80).
  *
  * Run through `pnpm e2e:prod`. No email is sent and none is read: invitation
- * links come from `invitations.ts` and password links from `people.ts`.
+ * links come from `invitations.ts`.
  */
 
 const VISITOR_HEADER = process.env.E2E_PROD_CLIENT_ADDRESS_HEADER ?? ''
@@ -34,18 +33,16 @@ const WORDS = {
   en: {
     accept: 'Accept invitation',
     open: 'You are invited to a team',
-    checkEmail: 'Check your email',
-    again: 'Send it again',
-    otherDevice: 'On another phone or computer, open the invitation email again instead.',
     signInFirst: 'Sign in to accept',
     comeBack: 'Sign in to accept your invitation. You go back to it afterwards.',
     signIn: 'Sign in',
     email: 'Email',
     password: 'Password',
-    go: 'Continue',
-    newPassword: 'New password',
-    save: 'Save password',
-    askName: 'What is your name?',
+    rule: 'At least 10 characters, with letters and digits.',
+    digit: 'Add at least one digit.',
+    confirm: 'Confirm password',
+    differ: 'The passwords do not match.',
+    otherEmail: 'This invitation was sent to another email address. Enter that one.',
     name: 'Your name',
     nameEmpty: 'Enter your name.',
     ready: 'Accept your invitation',
@@ -59,18 +56,16 @@ const WORDS = {
   ar: {
     accept: 'قبول الدعوة',
     open: 'أنت مدعو إلى فريق',
-    checkEmail: 'تحقق من بريدك الإلكتروني',
-    again: 'أعد الإرسال',
-    otherDevice: 'أما على هاتف أو حاسوب آخر، فافتح رسالة الدعوة مجددًا.',
     signInFirst: 'سجّل الدخول لقبول الدعوة',
     comeBack: 'سجّل الدخول لقبول دعوتك. ستعود إليها بعد ذلك.',
     signIn: 'تسجيل الدخول',
     email: 'البريد الإلكتروني',
     password: 'كلمة المرور',
-    go: 'متابعة',
-    newPassword: 'كلمة المرور الجديدة',
-    save: 'احفظ كلمة المرور',
-    askName: 'ما اسمك؟',
+    rule: '10 أحرف على الأقل، تتضمن حروفًا وأرقامًا.',
+    digit: 'أضف رقمًا واحدًا على الأقل.',
+    confirm: 'تأكيد كلمة المرور',
+    differ: 'كلمتا المرور غير متطابقتين.',
+    otherEmail: 'أُرسلت هذه الدعوة إلى عنوان بريد آخر. أدخل ذلك العنوان.',
     name: 'اسمك',
     nameEmpty: 'أدخل اسمك.',
     ready: 'اقبل دعوتك',
@@ -129,33 +124,17 @@ const press = (page: Page, name: string) =>
 const invitationCookie = async (page: Page) =>
   (await page.context().cookies()).find((cookie) => cookie.name === 'invite')
 
-async function fillAndSignIn(page: Page, info: TestInfo, email: string) {
+async function fillAndSignIn(page: Page, info: TestInfo, email: string, password = PASSWORD) {
   const t = words(info)
   addresses.push(email)
   await page.getByLabel(t.email, { exact: true }).fill(email)
-  await page.getByLabel(t.password, { exact: true }).fill(PASSWORD)
+  await passwordField(page, info).fill(password)
   await page.getByRole('button', { name: t.signIn, exact: true }).click()
 }
-/** The password email, opened and used as far as the saved password. */
-async function choosePassword(page: Page, info: TestInfo, email: string) {
-  const t = words(info)
-  await open(page, `/${localeOf(info)}/auth/confirm?token_hash=${link(email)}&type=recovery`)
-  await page.getByRole('button', { name: t.go, exact: true }).click()
-  await isAt(page, info, '/reset-password')
-  await page
-    .getByLabel(t.newPassword, { exact: true })
-    .fill(`fresh-beans-${randomBytes(4).toString('hex')}-1`)
-  await page.getByRole('button', { name: t.save, exact: true }).click()
-}
-/** From "accept your invitation" to the team, for somebody without a name. */
-async function acceptWithName(page: Page, info: TestInfo, name: string) {
-  const t = words(info)
-  await expect(heading(page, t.ready)).toBeVisible()
-  await press(page, t.accept)
-  await expect(heading(page, t.askName)).toBeVisible()
-  await page.getByLabel(t.name, { exact: true }).fill(name)
-  await press(page, t.accept)
-}
+const nameField = (page: Page, info: TestInfo) => page.getByLabel(words(info).name, { exact: true })
+const passwordField = (page: Page, info: TestInfo) =>
+  page.getByLabel(words(info).password, { exact: true })
+
 async function isInTheTeam(page: Page, info: TestInfo) {
   await isAt(page, info, '/app')
   // The page has loaded, and it is this team's, not one they were in before.
@@ -169,18 +148,17 @@ async function isInTheTeam(page: Page, info: TestInfo) {
 
 test.beforeAll(({}, info) => {
   team = freshTeam(localeOf(info))
-  holdPasswordEmails(localeOf(info))
 })
 test.beforeEach(({ page }) => asNewVisitor(page))
 test.afterAll(({}, info) => {
   forgetTries(addresses, [...visitors.values()])
   leaveAcme(localeOf(info))
   removeTeam(localeOf(info))
-  releasePasswordEmails(localeOf(info))
 })
 
-test('a new person chooses a password, gives a name and is in the team', async ({
-  page
+test('a new person gives a name and a password and is in the team', async ({
+  page,
+  browser
 }, info) => {
   const t = words(info)
   const email = newAddress(localeOf(info))
@@ -194,26 +172,38 @@ test('a new person chooses a password, gives a name and is in the team', async (
   await openInvitation(page, info, token)
   await expect(heading(page, t.open)).toBeVisible()
   await expect.poll(() => page.url()).not.toContain(token)
-  await press(page, t.accept)
-  await expect(heading(page, t.checkEmail)).toBeVisible()
-  await expect(page.getByRole('main')).toContainText(t.otherDevice)
+  // Whoever holds the link may not be the person it was sent to.
   await expect(page.getByRole('main')).not.toContainText(email)
-  await press(page, t.again)
-  await expect(heading(page, t.checkEmail)).toBeVisible()
-  expect(joined(email, localeOf(info))).toBe('')
+  await expect(page.getByText(t.rule)).toBeVisible()
 
-  await choosePassword(page, info, email)
-  await isAt(page, info, PAGE)
-  await expect(heading(page, t.ready)).toBeVisible()
-  await expect(page.getByText(t.signedInAs)).toContainText(email)
-  await press(page, t.accept)
-  await expect(heading(page, t.askName)).toBeVisible()
   await press(page, t.accept)
   await expect(page.getByText(t.nameEmpty, { exact: true })).toBeVisible()
-  await page.getByLabel(t.name, { exact: true }).fill('  منى Adel ')
+  await nameField(page, info).fill('  منى Adel ')
+  const emailField = page.getByLabel(t.email, { exact: true })
+  const confirmField = page.getByLabel(t.confirm, { exact: true })
+  await emailField.fill('somebody@join.example')
+  await passwordField(page, info).fill('fresh-beans')
+  await expect(page.getByText(t.digit, { exact: true })).toBeVisible()
+  await press(page, t.accept)
+  await expect(page.getByRole('alert').filter({ hasText: t.digit })).toBeVisible()
+  expect(joined(email, localeOf(info))).toBe('')
+
+  const password = `fresh-beans-${randomBytes(4).toString('hex')}-1`
+  await passwordField(page, info).fill(password)
+  await confirmField.fill(`${password.slice(0, 5)}x`)
+  await expect(page.getByText(t.differ, { exact: true })).toBeVisible()
+  await press(page, t.accept)
+  await expect(page.getByRole('alert').filter({ hasText: t.differ })).toBeVisible()
+  await confirmField.fill(password)
+  await press(page, t.accept)
+  await expect(page.getByRole('alert').filter({ hasText: t.otherEmail })).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText(email)
+  expect(joined(email, localeOf(info))).toBe('')
+  await emailField.fill(email.toUpperCase())
   await press(page, t.accept)
   await isInTheTeam(page, info)
   expect(joined(email, localeOf(info))).toBe('viewer|منى Adel')
+  expect(passwordEmails(email), 'the invitation was the only email').toBe('0')
 
   // The secret was in no address, no referrer and no other header but the cookie's.
   const leaks = asked.filter((line) => line.replace(/"cookie":"[^"]*"/g, '').includes(token))
@@ -223,13 +213,19 @@ test('a new person chooses a password, gives a name and is in the team', async (
   await openInvitation(page, info, token)
   await press(page, t.accept)
   await expect(heading(page, t.unusable)).toBeVisible()
+
+  // The password is theirs from now on.
+  const again = await newDevice(browser, info)
+  await open(again, `/${localeOf(info)}/sign-in`)
+  await fillAndSignIn(again, info, email, password)
+  await isAt(again, info, '/app')
+  await again.context().close()
 })
 
 test('a person with an account signs in and comes straight back', async ({ page }, info) => {
   const t = words(info)
   const email = established('known', localeOf(info))
   await openInvitation(page, info, invitation(email, localeOf(info)))
-  await press(page, t.accept)
   await expect(heading(page, t.signInFirst)).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText(email)
   await press(page, t.signIn)
@@ -265,8 +261,7 @@ test('signed in with another address: nothing happens until they change', async 
 
   // Signing out here keeps the invitation, so the email is not needed again.
   await press(page, t.changePerson)
-  await expect(heading(page, t.open)).toBeVisible()
-  await press(page, t.accept)
+  await expect(heading(page, t.signInFirst)).toBeVisible()
   await press(page, t.signIn)
   await fillAndSignIn(page, info, right)
   await expect(page.getByText(t.signedInAs)).toContainText(right)
@@ -282,12 +277,9 @@ test('after an invitation was sent again only the new link works', async ({ page
   const fresh = invitation(email, localeOf(info))
 
   await openInvitation(page, info, old)
-  await press(page, t.accept)
   await expect(heading(page, t.unusable)).toBeVisible()
   // The new link takes the place of the stored old one.
   await openInvitation(page, info, fresh)
-  await expect(heading(page, t.open)).toBeVisible()
-  await press(page, t.accept)
   await expect(heading(page, t.signInFirst)).toBeVisible()
   await press(page, t.signIn)
   await fillAndSignIn(page, info, email)
@@ -322,26 +314,6 @@ test('opening the link changes nothing', async ({ page, browser }, info) => {
   expect(traces(token)).toBe(before)
 })
 
-test('the password email is opened in another browser', async ({ page, browser }, info) => {
-  const t = words(info)
-  const email = newAddress(localeOf(info))
-  const token = invitation(email, localeOf(info))
-  await openInvitation(page, info, token)
-  await press(page, t.accept)
-  await expect(heading(page, t.checkEmail)).toBeVisible()
-
-  const phone = await newDevice(browser, info)
-  await choosePassword(phone, info, email)
-  // This browser never saw the invitation, so it says what to open.
-  await isAt(phone, info, PAGE)
-  await expect(heading(phone, t.noLink)).toBeVisible()
-  await openInvitation(phone, info, token)
-  await acceptWithName(phone, info, 'Phone Person')
-  await isInTheTeam(phone, info)
-  expect(joined(email, localeOf(info))).toBe('viewer|Phone Person')
-  await phone.context().close()
-})
-
 test('without a link the page asks for the email', async ({ page }, info) => {
   await open(page, `/${localeOf(info)}${PAGE}`)
   await expect(heading(page, words(info).noLink)).toBeVisible()
@@ -354,7 +326,6 @@ test('after too many tries it says when to come back', async ({ page }, info) =>
   const before = traces(token)
   spendLinkTries(visitors.get(page)!)
   await openInvitation(page, info, token)
-  await press(page, t.accept)
   // Next's route announcer is an alert too, and always empty.
   const alert = page.getByRole('alert').filter({ hasText: /\S/ })
   await expect(alert).toContainText(t.tooMany)

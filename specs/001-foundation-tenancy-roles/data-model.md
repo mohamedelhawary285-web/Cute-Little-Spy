@@ -356,8 +356,8 @@ the tenant has an owner at every instant (FR-029); and leaving `field_supervisor
 assignment (FR-036a). A return to `field_supervisor` grants nothing back.
 
 **Invitation** — `live → accepted | revoked | superseded | expired`. One live invitation per address
-per tenant. Terminal in every direction; a resend creates a new row. Acceptance is two calls for a
-person with no account (D39), and is idempotent by construction — row lock, `accepted_at`, and the
+per tenant. Terminal in every direction; a resend creates a new row. Acceptance is one call, also
+for a person with no account (D80), and is idempotent by construction — row lock, `accepted_at`, and the
 unique `(tenant_id, user_id)` membership key — which is why `Idempotency-Key` can be accepted and
 ignored until P2.
 

@@ -1,6 +1,9 @@
 # Invitation and Membership Activation — Authoritative Workflow
 
-**Version:** 1.2 · **Date:** 2026-12-27 · Decisions: D20, D21, D28, **D39**, **D42**, **D73**, **D76**. ADR 0006.
+**Version:** 1.3 · **Date:** 2026-12-29 · Decisions: D20, D21, D28, **D42**, **D73**, **D76**, **D80**. ADR 0006.
+
+**v1.3 (29 Dec)** a new person gives a name, the invited address and a password on the invitation page. There is no
+second email and no second call (**D80**, which replaces D39).
 
 **v1.2 (27 Dec)** follows what spec 002 built: the secret travels in the URL fragment (**D73**), audit
 entries hold no address, accepting saves the name and the regions, and unused addresses are erased
@@ -41,31 +44,35 @@ invitations through Resend. **The API owns invitations. `inviteUserByEmail` is n
    invitation entry in any audit log holds an address.
 
 **Accept.** `POST /invitations/accept` is callable without a session, with
-`{ token, full_name? }`:
+`{ token, full_name?, email?, password? }`:
 
 1. Hash the token and look it up. Reject when not found, `accepted_at` set, `revoked_at` set,
    `superseded_by` set, or `expires_at` passed. All failures return the same generic error, so the
    endpoint cannot be used to probe which tokens exist.
-2. Branch on the email. **A person with no account needs two calls (D39)**, because at the moment
-   the auth user is created there is no session, so `auth.uid()` is null and the membership cannot
-   be created as the caller. Splitting the call is what keeps **D21**'s service-role exception
-   exactly as narrow as it is written, rather than widening it to cover membership creation:
+2. Branch on the email:
 
-   - **Auth user exists** → the caller must be signed in as that user. If not, the response tells
-     the client to sign in and return to the same link. No membership is created for a different
-     signed-in user, even if they hold the token. Acceptance completes in **one** call (step 3).
-   - **No auth user — call 1** (no session): validate the token, use the **service role** solely to
-     create the auth user for that email (D21), and send the Supabase recovery email so the person
-     sets their own password. The `invite` cookie brings them back to acceptance in the same
-     browser; in another one the page asks them to open the invitation email again. An account that
-     was never signed in to gets the password email once more instead of a second account. **The invitation stays live: `accepted_at` is not
-     set.** The API never receives, sets or stores a password.
-   - **No auth user — call 2** (now signed in, same token): step 3 runs normally.
+   - **An account exists** → the caller must be signed in as that person. If not, the answer is
+     `sign_in_required`, whatever was sent with it, and the page returns to the invitation after
+     sign-in. No membership is created for a different signed-in user, even if they hold the token.
+     This also holds for an account that nobody has signed in to yet: **an invitation never sets or
+     changes the password of an account that exists.** Such a person uses "Forgot your password?".
+   - **No account, no password sent** → `account_required`, and nothing changes. The page asks this as
+     soon as the link is opened, so that it can show the right form.
+   - **No account, with `email`, `password` and `full_name`** (**D80**) → the typed address
+     must be the invited one, or the answer is `422 invitation_email_mismatch`, which names no address
+     and counts as a failed attempt. Then one call does everything:
+     1. record the attempt and commit it (`app.record_invited_account`);
+     2. create the account with the **service role** and the password the person chose (D21), then
+        record the result;
+     3. sign in with that password and the publishable key, as any person does;
+     4. run step 3 below as that signed-in person, and answer with the session.
 
-   The attempt to create an account is recorded and committed before it, and the result after it
-   (`app.record_invited_account`). **Documented consequence:** an abandoned call 1 leaves
-   an auth user with no membership. That is harmless — such a user signs in and sees nothing — but
-   it is a real state, and the members list and platform user list must not present it as an error.
+     The API passes the password on and never stores or logs it. The sign-in service applies its own
+     rule and its check for leaked passwords (`422 password_refused`, FR-017a).
+
+   If the call stops after the account was made, the account has the password its person chose: they
+   sign in and accept. An account that never joins is erased with its invitation (**Erase**, below),
+   and the platform user list must not present it as an error.
 
 3. In one transaction, through `app.accept_invitation(token_hash, full_name)`: insert `memberships`
    with the invited role, save the name of a person who has none (`422 name_required` asks for it,
@@ -96,7 +103,8 @@ deleted.
 
 Creating the invited auth user is the **only** service-role operation in the invitation flow, and
 one of a small number in the whole system (constitution Principle I). It is wrapped in a single
-function, takes an email and nothing else, and writes an audit entry on every call.
+function, takes the invited address and the password its person chose, can only create, and writes an
+audit entry on every call.
 
 **Membership creation does not use the service role, and it cannot run under the caller's own RLS
 either.** An accepting user is not yet a member, so they satisfy no `INSERT` policy on
@@ -105,7 +113,7 @@ therefore created by **`app.accept_invitation(token_hash, full_name)`**, a secur
 caller invokes: the caller's identity is `auth.uid()` inside it, the service role is never involved,
 and the token check, the membership, the pending assignments, `accepted_at` and the audit row all
 land in one transaction. This corrects the earlier wording "membership creation itself runs as the
-caller through normal RLS", which was not implementable (**D39**,
+caller through normal RLS", which was not implementable (D39,
 `design/p0-foundation-tables.md` §9.4).
 
 ## 4. Where Resend is configured

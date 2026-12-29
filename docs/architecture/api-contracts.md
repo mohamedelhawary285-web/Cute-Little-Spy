@@ -21,7 +21,7 @@ nobody validated:
 |---|---|---|---|
 | `GET /fx-rates` · `PUT /fx-rates` | `S`, in the identity block | **`D`**, moved to the market-data block | `fx_rates` is a **P2.1** table (`design/p0-foundation-tables.md` §9.8) |
 | all `/platform/*` | `S` | **`D` until P3** | Service-role path and per-call audit are **P3.4** work (`design/p0-auth-and-contract.md` §9.5) |
-| `POST /invitations/accept` | "no session required" | **`S`, two-step for a person with no account** | **D39**; see `invitations.md` §2 |
+| `POST /invitations/accept` | "no session required" | **`S`, or a new person's own password** | **D80**; see `invitations.md` §2 |
 
 **v1.2 (12 Dec)** resolves conflict **C15**: this document and
 `specs/004-market-data-model/contracts/http-api.md` defined **incompatible** read surfaces for the
@@ -72,7 +72,7 @@ it needs a table, a spec and its own row.
 | `GET /members` · `PATCH /members/{user_id}` · `DELETE /members/{user_id}` | list, re-role, remove | Analyst R / Admin U D | S |
 | `POST /members/transfer-ownership` | transfer | Owner | S |
 | `GET /invitations` · `POST /invitations` · `POST /invitations/{id}/resend` · `DELETE /invitations/{id}` | manage | Admin | S |
-| `POST /invitations/accept` | accept token. **Two calls for a person with no account** (D39): call 1 without a session creates the auth user and sends the set-password link, leaving the invitation live; call 2, signed in with the same token, creates the membership. One call for an existing auth user, who must be signed in as the invited address | — | S |
+| `POST /invitations/accept` | accept token. A person with no account sends `full_name`, the invited `email` and `password` and joins in this one call, which answers with their session (**D80**). Signed out and without a password, the call changes nothing and says what the person needs. An existing auth user must be signed in as the invited address | — | S |
 | `GET /regions` · `POST /regions` · `PATCH /regions/{id}` · `DELETE /regions/{id}` | region tree | Analyst R / Admin C U D | S |
 | `GET /assignments` · `POST /assignments` · `DELETE /assignments/{id}` | Field Supervisor scope. **`scope_type: "location"` returns 422 until P2.3** (D40) — the contract is final, the behaviour is documented and tested | Admin | S |
 | `GET /audit-log` (`?format=csv`) | tenant audit | Admin | S |

@@ -73,7 +73,12 @@ def test_none_is_published_with_a_501(document) -> None:
         ("delete", "/invitations/{id}", "404", {"not_found"}),
         ("delete", "/invitations/{id}", "409", {"conflict"}),
         ("post", "/invitations/accept", "400", {"invitation_invalid"}),
-        ("post", "/invitations/accept", "422", {"name_required"}),
+        (
+            "post",
+            "/invitations/accept",
+            "422",
+            {"name_required", "password_refused", "invitation_email_mismatch"},
+        ),
         ("post", "/invitations/accept", "429", {"rate_limited"}),
     ],
 )

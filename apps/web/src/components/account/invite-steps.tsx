@@ -6,22 +6,23 @@ import { useEffect, useId, useRef, useState, type ReactNode, type SyntheticEvent
 import type { Look } from '@/components/brand/logo-look'
 import { Icon } from '@/components/ui/icon'
 import { Link } from '@/i18n/navigation'
-import { acceptInvitation, keepInvitation } from '@/lib/account/invite'
+import { acceptInvitation, keepInvitation, lookAtInvitation } from '@/lib/account/invite'
 import { INVITATION_PATH } from '@/lib/account/next-path'
 
 import { AccountLogo } from './account-logo'
 import { AccountPage } from './account-page'
 import { ACCOUNT_LINK, accountButton, AccountIntro, SmallText } from './account-ui'
 import { Fields, NameField } from './fields'
+import { NewPerson } from './invite-new-person'
 import { ProblemAlert, useProblemText } from './problem-alert'
 import { SubmitButton } from './submit-button'
 import { useAccountAction } from './use-account-action'
 
-type Step = 'opening' | 'open' | 'ready' | 'email' | 'signIn' | 'name' | 'unusable' | 'noLink'
+type Step = 'opening' | 'open' | 'ready' | 'new' | 'signIn' | 'name' | 'unusable' | 'noLink'
 
 /** The approved logo of each step looks at what the step is about (T048). */
 const AHEAD: Look = [0, 0.9]
-const LOOKS: Partial<Record<Step, Look>> = { email: [0.9, -0.7], unusable: [-1, 0.2] }
+const LOOKS: Partial<Record<Step, Look>> = { unusable: [-1, 0.2] }
 
 /**
  * Takes the secret out of the address and hands it to the server (R4). The page
@@ -101,8 +102,17 @@ function Steps({
     if (answered) title.current?.focus()
   }, [answered])
 
+  // Signed out, the page asks at once what this person needs: a password of their
+  // own, or the account they have. Asking changes nothing.
+  const look = link === 'kept' && !email
+  useEffect(() => {
+    if (look) run(lookAtInvitation, new FormData())
+    // Once for each link; the button asks again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look])
+
   const step: Step =
-    link === 'opening'
+    link === 'opening' || (look && !state)
       ? 'opening'
       : (answered ?? (link === 'none' ? 'noLink' : email ? 'ready' : 'open'))
   const badName = state?.problem === 'nameEmpty' || state?.problem === 'nameLong'
@@ -111,7 +121,7 @@ function Steps({
   else if (state?.problem === 'nameEmpty') problem = join('nameEmpty')
   else if (state?.problem === 'nameLong') {
     problem = join('nameLong', { length: String(state.length ?? 0) })
-  } else if (state?.problem) problem = join('unconfirmed')
+  } else if (state?.problem) problem = join(step === 'open' ? 'notOpened' : 'unconfirmed')
 
   function send(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -126,9 +136,7 @@ function Steps({
   )
   const who = email ? (
     <div className="flex flex-col">
-      <SmallText>
-        {t.rich('signedInAs', { person: () => <bdi dir="ltr">{email}</bdi> })}
-      </SmallText>
+      <SmallText>{t.rich('signedInAs', { person: () => <bdi dir="ltr">{email}</bdi> })}</SmallText>
       {signOut}
     </div>
   ) : null
@@ -143,10 +151,7 @@ function Steps({
       case 'opening':
         return (
           <>
-            <p
-              role="status"
-              className="flex items-center justify-center gap-2.5 noscript:hidden"
-            >
+            <p role="status" className="flex items-center justify-center gap-2.5 noscript:hidden">
               <Icon name="busy" className="size-5" />
               {join('opening')}
             </p>
@@ -161,7 +166,16 @@ function Steps({
         return (
           <>
             {intro(join('open'), join('openText'))}
-            {accept}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault()
+                run(lookAtInvitation, new FormData())
+              }}
+              className="flex flex-col gap-4"
+            >
+              {alert}
+              <SubmitButton pending={pending} label={t('checkAgain')} working={join('opening')} />
+            </form>
             <SmallText>{join('unexpected')}</SmallText>
           </>
         )
@@ -173,30 +187,17 @@ function Steps({
             {who}
           </>
         )
-      case 'email':
+      case 'new':
         return (
-          <>
-            {intro(join('email'), join('emailText'))}
-            <ol className="rounded-account-group bg-muted text-start">
-              {(['first', 'second', 'third'] as const).map((name, index) => (
-                <li key={name} className="flex gap-3.5 ps-4">
-                  <span aria-hidden="true" className="py-3 font-semibold text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <span
-                    className={`flex-1 py-3 pe-4 ${index ? 'border-t border-background' : ''}`}
-                  >
-                    {join(`steps.${name}`)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <SmallText>{join('emailNote')}</SmallText>
-            <form onSubmit={send} className="flex flex-col gap-4">
-              {alert}
-              <SubmitButton pending={pending} label={t('sendAgain')} look="quiet" />
-            </form>
-          </>
+          <NewPerson
+            intro={intro(join('open'), join('openText'))}
+            state={state}
+            problem={problem}
+            badName={badName}
+            pending={pending}
+            onSend={send}
+            onEdit={edited}
+          />
         )
       case 'signIn':
         return (

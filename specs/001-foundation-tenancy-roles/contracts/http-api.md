@@ -97,7 +97,7 @@ never learn that a probe was aimed at their tenant — FR-048.
 | Operation | Min role | | Notes |
 |---|---|---|---|
 | `GET /invitations` · `POST /invitations` · `POST /invitations/{id}/resend` · `DELETE /invitations/{id}` | Admin | S | `DELETE` is a revocation |
-| `POST /invitations/accept` | — | S | Two calls for a person with no account (D39) |
+| `POST /invitations/accept` | — | S | One call, also for a person with no account (D80) |
 
 These five return **`501 Not Implemented`** until spec `002`. The table, its policies and
 `app.accept_invitation` ship here, so freezing the shape is legitimate. A unit test asserts that

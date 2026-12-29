@@ -63,6 +63,8 @@ actions with no tenant. Both append-only by grant, by policy and by trigger.
 send the link, then complete acceptance once signed in with the same token. D21's service-role
 exception is not widened, and `app.accept_invitation()` is a security-definer function the caller
 invokes, so the membership insert never needs a service-role write.
+*Replaced by **D80** (product owner, 29 Dec 2026): one call and no second email. The membership is
+still created by `app.accept_invitation()` as the signed-in person, never by the service role.*
 
 **D41** (approved, A18, 2 Dec 2026). The Supabase Data API is disabled in all three projects and
 `anon` holds no privileges in `public`. This follows from D10: the browser never queries Postgres,

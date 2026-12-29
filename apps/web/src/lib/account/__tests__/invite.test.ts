@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  */
 
 const browser = vi.hoisted(() => ({ jar: new Map<string, string>(), signedIn: false }))
-const auth = vi.hoisted(() => ({ created_by: undefined as string | undefined }))
+const auth = vi.hoisted(() => ({ created_by: undefined as string | undefined, broken: false }))
 vi.mock('server-only', () => ({}))
 vi.mock('next/headers', () => ({
   headers: async () => new Headers(),
@@ -36,7 +36,11 @@ vi.mock('@/lib/auth/server', () => ({
 vi.mock('@supabase/ssr', () => ({
   createServerClient: () => ({
     auth: {
-      setSession: async () => ({ error: null }),
+      setSession: async (session: { access_token: string }) => {
+        if (auth.broken) return { error: new Error('refused') }
+        browser.jar.set('sb-session', session.access_token)
+        return { error: null }
+      },
       signOut: async () => ({ error: null }),
       updateUser: async () => ({
         data: { user: { app_metadata: { created_by: auth.created_by } } },
@@ -47,7 +51,7 @@ vi.mock('@supabase/ssr', () => ({
 }))
 
 import { confirmLink, setPassword, signIn, signOut, signOutToInvitation } from '../actions'
-import { acceptInvitation, keepInvitation } from '../invite'
+import { acceptInvitation, keepInvitation, lookAtInvitation } from '../invite'
 
 const emptyJar = () => [...browser.jar.keys()].forEach((name) => browser.jar.delete(name))
 const send = vi.fn<typeof fetch>()
@@ -67,6 +71,7 @@ beforeEach(() => {
   browser.jar.set('invite', 'secret')
   browser.signedIn = false
   auth.created_by = undefined
+  auth.broken = false
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://auth.test')
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'publishable')
   send.mockReset()
@@ -84,6 +89,41 @@ describe('keepInvitation', () => {
   })
 })
 
+const PASSWORD = 'fresh-beans-2027'
+const NEW = {
+  name: ' Mona Adel ',
+  email: ' mona@dune.example ',
+  password: PASSWORD,
+  confirm: PASSWORD
+}
+const body = () => new Request(...(send.mock.calls[0] as Parameters<typeof fetch>)).json()
+
+describe('lookAtInvitation', () => {
+  it.each([
+    ['account_required', 'new'],
+    ['sign_in_required', 'signIn']
+  ])('%s leads to %s', async (outcome, step) => {
+    // Somebody signed in since the page was drawn: still asked as nobody, or
+    // opening the page could accept (FR-024).
+    browser.signedIn = true
+    answer(200, { outcome })
+    expect(await lookAtInvitation()).toEqual({ step })
+    const sent = new Request(...(send.mock.calls[0] as Parameters<typeof fetch>))
+    expect(await sent.json()).toEqual({ token: 'secret' })
+    expect(sent.headers.has('authorization')).toBe(false)
+    expect(invited()).toBe('secret')
+  })
+
+  it('forgets a dead link, and keeps one it could not ask about', async () => {
+    refuse(500, 'internal_error')
+    expect(await lookAtInvitation()).toEqual({ problem: 'unavailable' })
+    expect(invited()).toBe('secret')
+    refuse(400, 'invitation_invalid')
+    expect(await lookAtInvitation()).toEqual({ step: 'unusable' })
+    expect(await lookAtInvitation()).toEqual({ step: 'noLink' })
+  })
+})
+
 describe('acceptInvitation', () => {
   it('sends the secret and no team, and goes to the team that was joined', async () => {
     browser.signedIn = true
@@ -98,21 +138,65 @@ describe('acceptInvitation', () => {
     expect(invited()).toBeUndefined()
   })
 
-  it.each([
-    ['password_setup_sent', 'email'],
-    ['sign_in_required', 'signIn']
-  ])('after %s the next step is %s', async (outcome, step) => {
-    answer(200, { outcome, tenant_id: null, role: null })
-    expect(await acceptInvitation(form())).toEqual({ step })
+  it('signs a new person in with the password they chose, in one step', async () => {
+    const session = { access_token: 'a', refresh_token: 'b', user: { id: 'u' } }
+    answer(200, { outcome: 'accepted', tenant_id: 't-9', role: 'viewer', session })
+    await expect(acceptInvitation(form(NEW))).rejects.toThrow('to /enter?tenant=t-9')
+    const sent = await body()
+    expect(sent).toEqual({
+      token: 'secret',
+      full_name: 'Mona Adel',
+      email: 'mona@dune.example',
+      password: PASSWORD
+    })
+    expect([...browser.jar.keys()]).toEqual(['sb-session'])
+  })
+
+  it('has joined even when the browser cannot be signed in', async () => {
+    auth.broken = true
+    answer(200, { outcome: 'accepted', tenant_id: 't-9', session: { access_token: 'a' } })
+    await expect(acceptInvitation(form(NEW))).rejects.toThrow('to /sign-in')
+    expect(browser.jar.size).toBe(0)
+  })
+
+  it('sends no password for somebody who is signed in', async () => {
+    browser.signedIn = true
+    answer(200, { outcome: 'accepted', tenant_id: 't-9', role: 'viewer' })
+    await expect(acceptInvitation(form(NEW))).rejects.toThrow('to /enter')
+    expect(await body()).toEqual({ token: 'secret', full_name: 'Mona Adel' })
+  })
+
+  it('hands on what is wrong with the password or the address', async () => {
+    refuse(422, 'password_refused')
+    expect(await acceptInvitation(form(NEW))).toEqual({ step: 'new', problem: 'leaked' })
+    refuse(422, 'invitation_email_mismatch')
+    expect(await acceptInvitation(form(NEW))).toEqual({ step: 'new', problem: 'emailOther' })
     expect(invited()).toBe('secret')
   })
 
   it.each([
-    ['', { step: 'name', problem: 'nameEmpty' }],
-    ['   ', { step: 'name', problem: 'nameEmpty' }],
-    ['ن'.repeat(201), { step: 'name', problem: 'nameLong', length: 201 }]
-  ])('refuses the name %j before asking anyone', async (name, expected) => {
-    expect(await acceptInvitation(form({ name }))).toEqual(expected)
+    [{ name: ' ' }, { problem: 'nameEmpty' }],
+    [{ name: 'ن'.repeat(201) }, { problem: 'nameLong', length: 201 }],
+    [{ email: '  ' }, { problem: 'emailEmpty' }],
+    [{ confirm: '' }, { problem: 'mismatch' }],
+    [{ confirm: 'fresh-beans-2028' }, { problem: 'mismatch' }],
+    [{ password: '' }, { problem: 'passwordEmpty' }],
+    [{ password: 'beans-1' }, { problem: 'short', length: 7 }],
+    [{ password: 'fresh-beans' }, { problem: 'digit' }],
+    [{ password: '1234567890' }, { problem: 'letter' }],
+    [{ password: 'x1'.repeat(37) }, { problem: 'long' }],
+    [{ password: `a1${'ن'.repeat(36)}` }, { problem: 'long' }]
+  ])('refuses %j of a new person before asking anyone', async (wrong, expected) => {
+    expect(await acceptInvitation(form({ ...NEW, ...wrong }))).toEqual({ step: 'new', ...expected })
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('asks a signed-in person again for an empty name', async () => {
+    browser.signedIn = true
+    expect(await acceptInvitation(form({ name: '' }))).toEqual({
+      step: 'name',
+      problem: 'nameEmpty'
+    })
     expect(send).not.toHaveBeenCalled()
   })
 

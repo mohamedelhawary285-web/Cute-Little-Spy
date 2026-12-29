@@ -13,7 +13,7 @@ import { ProblemAlert, useProblemText } from './problem-alert'
 import { SubmitButton } from './submit-button'
 import { useAccountAction } from './use-account-action'
 
-const FIELD_PROBLEMS = new Set(['passwordEmpty', 'short', 'letter', 'digit', 'leaked'])
+const FIELD_PROBLEMS = new Set(['passwordEmpty', 'short', 'long', 'letter', 'digit', 'leaked'])
 
 /**
  * A new password (spec 002 T014; FR-009): the rule is shown first and describes

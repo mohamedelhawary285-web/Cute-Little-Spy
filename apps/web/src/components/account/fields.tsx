@@ -82,12 +82,14 @@ export function NameField({ label, invalid, describedBy, onEdit }: FieldProps & 
 
 export function PasswordField({
   label,
+  name = 'password',
   autoComplete,
   invalid,
   describedBy,
   onEdit
 }: Omit<FieldProps, 'onEdit'> & {
   label: string
+  name?: 'password' | 'confirm'
   autoComplete: 'current-password' | 'new-password'
   onEdit: (value: string) => void
 }) {
@@ -98,7 +100,7 @@ export function PasswordField({
       <label className={LABEL}>
         <span className="text-account-xs text-muted-foreground">{label}</span>
         <input
-          name="password"
+          name={name}
           type={show ? 'text' : 'password'}
           autoComplete={autoComplete}
           required

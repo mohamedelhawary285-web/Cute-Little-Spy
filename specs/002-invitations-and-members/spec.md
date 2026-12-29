@@ -22,6 +22,7 @@
 - Q: Which page does a Field Supervisor see first? → A: **A "My area" page** with their assigned regions. Spec `008` can add visits to it.
 - Q: How long does a person stay signed in? → A: **Until 7 days without use, and never longer than 30 days.**
 - Q: Where does a new person's name come from? → A: **They enter it when joining.** It is required.
+- Q: How many emails does a new person need? → A (29 December 2026): **One.** The invitation page asks for the name, the address and the password. This replaces the separate password email (D80).
 - Q: Who gets an email when someone else changes their access? → A: **Only an ownership transfer sends one, to both people.** A new role or a removal sends none.
 - Q: How long is the address of someone who never joined kept? → A: **90 days after the invitation ended, then it is erased.** The history entry stays without it.
 
@@ -96,8 +97,8 @@ A person opens the link in their email and accepts. Someone new chooses a passwo
 
 **Acceptance Scenarios**:
 
-1. **Given** a person with no account, **When** they start accepting, **Then** they are asked to choose a password through a second email, and until they finish they are not a member and the invitation stays pending.
-2. **Given** they have chosen a password, **When** they enter their name and accept, **Then** they become a member with that name and the invited role, and land in that tenant. Without a name they cannot accept.
+1. **Given** a person with no account, **When** they open the link, **Then** the same page asks for their name, the invited email address, and a password typed twice. No second email is sent, and until they accept they are not a member and the invitation stays pending.
+2. **Given** they have entered a name, the invited address and a password, **When** they accept, **Then** in one step they get an account, become a member with that name and the invited role, are signed in, and land in that tenant. Without a name, or with another address, they cannot accept, and the page never names the invited address.
 3. **Given** a person who already has an account, **When** they accept while signed in with the invited address, **Then** they join in one step, are not asked for a name they already have, and keep their other memberships.
 4. **Given** a person signed in with a different address, **When** they try to accept, **Then** no membership is created, and they get the message of scenario 5. The page shows which address is signed in and offers to sign out.
 5. **Given** a link that is unknown, expired, revoked, replaced, already used or for another address, **When** it is accepted, **Then** the same message is shown each time, with the advice to ask for a new invitation.
@@ -205,7 +206,7 @@ An administrator reads who changed what and when, filters the list, and download
 - **The tenant is suspended before acceptance**: Acceptance is refused with the same message as an invalid link. After reactivation the link works if it has not expired.
 - **A planned region is deleted before acceptance**: The person joins without it, and administrators see that it was not assigned. No wider region replaces it.
 - **The wrong role or address was invited**: These cannot be edited. The administrator revokes the invitation and sends a new one.
-- **A new person stops after choosing a password**: They can open the same link again until it expires. Signed in without accepting, they see scenario 9 of story 1.
+- **A new person's account is made but joining does not finish**: They sign in with the password they chose and open the same link again until it expires. Signed in without accepting, they see scenario 9 of story 1.
 - **The address differs only in capital letters or surrounding spaces**: It is the same address.
 - **An invitation expires while the page is open**: Acceptance is refused with the message for an invalid link.
 - **A platform operator accepts an invitation**: It is refused, because an operator is never a member of a tenant (spec `001` FR-024).

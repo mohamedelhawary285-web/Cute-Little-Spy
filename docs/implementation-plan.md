@@ -113,7 +113,7 @@ three local implementers, and the consequences both produced.
 | Membership role enum | "6-value" | **Five** values; Platform Super Admin is a `platform_admins` row (**D36**) |
 | Audit | One `audit_log` | **`audit_log` + `platform_audit_log`**, because Principle I forbids a nullable `tenant_id` (**D37**) |
 | Membership helpers | `is_member`, `has_role`, `in_assigned_scope`, `is_platform_admin` | Adds **`has_membership`**, so 403 and 423 are distinguishable (**D38**) |
-| Invitation acceptance | One transaction | **Two calls** for a person with no account; D21's service-role exception is not widened (**D39**) |
+| Invitation acceptance | One transaction | One call, also for a person with no account, who sends the password they chose; the service role only creates the account (**D80**, which replaced D39) |
 | Assignment scope in P1 | Region **and** store | **Region only** until P2 brings `locations` (**D40**, conflict **C10**, approved 2 Dec) |
 | Supabase surface | Not specified | **Data API disabled**, `anon` holds no privileges in `public` (**D41**, approved 2 Dec) |
 | Auth emails | "bilingual" | **One bilingual template** for Supabase-sent mail; API-owned mail localised per recipient (**D42**, approved 2 Dec) |

@@ -17,18 +17,21 @@ Refusals: `invitation_exists`, `already_member`, `planned_regions_invalid`, `for
 
 ## `POST /invitations/accept`
 
-No tenant header. New optional body field `full_name` (`data-model.md` `Person.full_name`).
+No tenant header. New optional body fields `full_name` (`data-model.md` `Person.full_name`), and, only for a person with no account (D80), `email` (the invited address) and `password` (10 characters to 72 bytes).
 
 | Caller | Invitation | Answer |
 |---|---|---|
 | anyone | cannot be used | 400 `invitation_invalid`, always the same body |
-| signed out | address has no account, or one never signed in to | 200 `password_setup_sent` |
-| signed out | address has an account | 200 `sign_in_required` |
+| signed out, no password | address has no account | 200 `account_required`; nothing changes |
+| signed out, password but not the invited `email` | address has no account | 422 `invitation_email_mismatch`; nothing changes, and no address is named |
+| signed out, password but no name | address has no account | 422 `name_required`; nothing changes |
+| signed out, password, address and name | address has no account | 200 `accepted` with `tenant_id`, `role` and `session`, or 422 `password_refused` |
+| signed out, with or without a password | address has an account, used or not | 200 `sign_in_required`; the account is not changed |
 | signed in, other address | any | 400 `invitation_invalid` |
 | signed in, invited address, no name saved or sent | usable | 422 `name_required` |
 | signed in, invited address | usable | 200 `accepted` with `tenant_id` and `role` |
 
-After 20 failures in an hour from one visitor address: 429 `rate_limited` with `Retry-After`. Only `invitation_invalid` counts as a failure. The body is never logged.
+After 20 failures in an hour from one visitor address: 429 `rate_limited` with `Retry-After`. Only `invitation_invalid` and `invitation_email_mismatch` count as a failure. The body is never logged. `session` is the body of `POST /auth/sign-in`, and is null in every other answer.
 
 ## `POST /auth/confirm` (new, no session)
 

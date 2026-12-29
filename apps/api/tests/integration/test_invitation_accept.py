@@ -3,8 +3,8 @@
 FR-024 to FR-031).
 
 What the database decides is in `supabase/tests/571_accept_invitation.sql`.
-Here: every row of the HTTP table, one refusal for every reason, the one
-service-role call and its record, and the limit per visitor.
+Here: every row of the HTTP table, one refusal for every reason, and the limit
+per visitor. A new person's account is in `test_invitation_signup.py`.
 
 GoTrue is replaced by an httpx transport (`accounts`) that writes the account
 into the local database, as the real one would. Nothing leaves this machine.
@@ -13,9 +13,7 @@ into the local database, as the real one would. Nothing leaves this machine.
 from __future__ import annotations
 
 import asyncio
-import logging
 
-import pytest
 from _accept_fixtures import (  # noqa: F401
     SERVICE_KEY,
     accept,
@@ -38,8 +36,9 @@ from _invitation_fixtures import (  # noqa: F401
 from api.security import invite_throttle
 
 LIMIT = 20
-SETUP_SENT = {"outcome": "password_setup_sent", "tenant_id": None, "role": None}
-SIGN_IN = {"outcome": "sign_in_required", "tenant_id": None, "role": None}
+NOTHING_YET = {"tenant_id": None, "role": None, "session": None}
+ACCOUNT_REQUIRED = {"outcome": "account_required", **NOTHING_YET}
+SIGN_IN = {"outcome": "sign_in_required", **NOTHING_YET}
 
 
 # ---------------------------------------------------------------------------
@@ -55,10 +54,11 @@ async def test_the_invited_person_joins(accept, world, invited, accounts) -> Non
         "outcome": "accepted",
         "tenant_id": str(world["a"]),
         "role": "analyst",
+        "session": None,
     }
     assert await role(world, person) == "analyst"
     assert await entries(world["op"], person["email"]) == ["invitation.accepted"]
-    assert accounts.created == accounts.recovered == []
+    assert accounts.created == accounts.signed_in == []
 
 
 async def test_a_person_without_a_name_is_asked_for_one(
@@ -226,7 +226,7 @@ async def test_every_refusal_is_the_same(
     first = answers["unknown", False]
     different = {why: body for why, body in answers.items() if body != first}
     assert not different, different
-    assert accounts.created == accounts.recovered == []
+    assert accounts.created == accounts.signed_in == []
 
 
 async def test_a_platform_operator_gets_the_same_refusal(
@@ -243,7 +243,7 @@ async def test_a_platform_operator_gets_the_same_refusal(
 async def test_a_broken_session_is_not_a_signed_out_visitor(
     api, invited, accounts, problem_json
 ) -> None:
-    """Otherwise an expired session would send password emails."""
+    """Otherwise an expired session would be offered a new account."""
     person = await invited()
     r = await api.post(
         "/invitations/accept",
@@ -251,133 +251,7 @@ async def test_a_broken_session_is_not_a_signed_out_visitor(
         json={"token": person["token"]},
     )
     problem_json(r, 401, "unauthenticated")
-    assert accounts.created == accounts.recovered == []
-
-
-# ---------------------------------------------------------------------------
-# Signed out: the first call (R5)
-# ---------------------------------------------------------------------------
-
-
-async def test_a_new_person_gets_an_account_and_a_password_email(
-    accept, world, invited, accounts
-) -> None:
-    person = await invited("new")
-    r = await accept(person["token"], full_name="Too Early")
-    assert (r.status_code, r.json()) == (200, SETUP_SENT), r.text
-
-    (made,) = accounts.created
-    assert made == {
-        "email": person["email"],
-        "email_confirm": True,
-        "app_metadata": {"created_by": "invitation"},
-    }, "an address and nothing else, least of all a password"
-    assert accounts.recovered == [person["email"]]
-    # Recorded and committed before the account was created, and again after.
-    assert accounts.audited_before == [["invitation.account_requested"]]
-    assert await entries(world["op"], person["email"]) == [
-        "invitation.account_requested",
-        "invitation.account_created",
-    ]
-    # Nobody has joined, and the same link works once they are signed in.
-    person["id"] = await world["op"].fetchval(
-        "select id from auth.users where email = $1", person["email"]
-    )
-    assert await role(world, person) is None
-    r = await accept(person["token"], person, full_name="New Person")
-    assert r.json()["outcome"] == "accepted", r.text
-
-
-async def test_an_unread_password_email_is_sent_again(
-    accept, invited, accounts
-) -> None:
-    person = await invited("unread", "unused")
-    # "wait": GoTrue sent one within the last minute, so there is one to open.
-    for accounts.recover in (200, "wait"):
-        r = await accept(person["token"])
-        assert (r.status_code, r.json()) == (200, SETUP_SENT), r.text
-    assert accounts.recovered == [person["email"]] * 2
-    assert accounts.created == []
-
-
-async def test_a_person_with_an_account_signs_in_first(
-    accept, world, invited, accounts
-) -> None:
-    person = await invited("known", "used", "Known Person")
-    r = await accept(person["token"])
-    assert (r.status_code, r.json()) == (200, SIGN_IN), r.text
-    assert accounts.created == accounts.recovered == []
-    assert await entries(world["op"], person["email"]) == []
-    assert await role(world, person) is None
-
-
-async def test_two_first_calls_create_one_account(
-    accept, world, invited, accounts
-) -> None:
-    person = await invited("new")
-    accounts.together = asyncio.Barrier(2)
-    answers = await asyncio.gather(*(accept(person["token"]) for _ in range(2)))
-    assert [(r.status_code, r.json()) for r in answers] == [(200, SETUP_SENT)] * 2
-    count = "select count(*) from auth.users where email = $1"
-    assert await world["op"].fetchval(count, person["email"]) == 1
-    log = await entries(world["op"], person["email"])
-    assert log.count("invitation.account_created") == 1, log
-
-
-@pytest.mark.parametrize("answer", ["down", 500, 401])
-async def test_the_attempt_is_recorded_even_when_creation_fails(
-    accept, world, invited, accounts, problem_json, answer
-) -> None:
-    person = await invited("new")
-    accounts.create = answer
-    problem_json(
-        await accept(person["token"]),
-        500,
-        "internal_error",
-        must_not_contain=[person["email"], SERVICE_KEY],
-    )
-    assert await entries(world["op"], person["email"]) == [
-        "invitation.account_requested"
-    ]
-    assert accounts.recovered == []
-    assert await failures(world, accept.visitor) == 0, "not the visitor's failure"
-
-    accounts.create = 200
-    assert (await accept(person["token"])).json() == SETUP_SENT
-
-
-@pytest.mark.parametrize("answer", ["down", 500, 429])
-async def test_an_email_that_was_not_sent_is_not_called_sent(
-    accept, invited, accounts, problem_json, answer
-) -> None:
-    person = await invited("new")
-    accounts.recover = answer
-    problem_json(await accept(person["token"]), 500, "internal_error")
-    # The account exists by now; trying again only sends the email.
-    accounts.recover = 200
-    assert (await accept(person["token"])).json() == SETUP_SENT
-    assert len(accounts.created) == 1
-
-
-async def test_nothing_secret_is_logged(
-    accept, world, invited, accounts, caplog
-) -> None:
-    person = await invited("new")
-    with caplog.at_level(logging.DEBUG):
-        await accept(person["token"], full_name="Private Name")
-        accounts.create = "down"
-        await accept((await invited("other"))["token"])
-        await accept(person["token"] + "x")
-    logged = "\n".join(f"{r.getMessage()} {vars(r)}" for r in caplog.records)
-    assert logged, "nothing was captured, so this proved nothing"
-    for secret in (person["token"], person["email"], SERVICE_KEY, "Private Name"):
-        assert secret not in logged
-    stored = await world["op"].fetchval(
-        "select string_agg(l::text, ' ') from public.audit_log l"
-        " where tenant_id = $1 and action like 'invitation.acc%'",
-        world["a"],
-    )
-    assert stored and "@" not in stored and person["token"] not in stored
+    assert accounts.created == accounts.signed_in == []
 
 
 # ---------------------------------------------------------------------------
@@ -393,7 +267,7 @@ async def test_twenty_failures_an_hour_and_a_success_uses_none(
         problem_json(await accept(f"wrong-{n}"), 400, "invitation_invalid")
     assert await failures(world, accept.visitor) == LIMIT - 1
     # Every answer that is not a refusal gives its attempt back.
-    assert (await accept(new["token"])).json() == SETUP_SENT
+    assert (await accept(new["token"])).json() == ACCOUNT_REQUIRED
     assert (await accept(known["token"])).json() == SIGN_IN
     assert (await accept(known["token"], known)).json()["outcome"] == "accepted"
     assert await failures(world, accept.visitor) == LIMIT - 1
@@ -404,7 +278,7 @@ async def test_twenty_failures_an_hour_and_a_success_uses_none(
         problem_json(refused, 429, "rate_limited")
         assert 1 <= int(refused.headers["Retry-After"]) <= 3600
     # Another visitor is not affected.
-    assert (await accept(new["token"], visitor=visitor())).json() == SETUP_SENT
+    assert (await accept(new["token"], visitor=visitor())).json() == ACCOUNT_REQUIRED
 
 
 async def test_joining_succeeds_even_when_the_attempt_cannot_be_given_back(

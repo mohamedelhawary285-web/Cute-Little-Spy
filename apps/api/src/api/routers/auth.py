@@ -42,7 +42,12 @@ from api.security import throttle
 from api.security.client_address import client_address
 from api.security.security_events import note_session
 
-__all__ = ["REDIRECT_ALLOW_LIST", "router"]
+__all__ = [
+    "REDIRECT_ALLOW_LIST",
+    "SessionResponse",
+    "router",
+    "session_aal",
+]
 
 log = logging.getLogger("api.auth")
 
@@ -166,7 +171,7 @@ async def _admit(request: Request, email: str) -> None:
     await throttle.pause(decision)
 
 
-def _aal(access_token: str) -> str:
+def session_aal(access_token: str) -> str:
     """The session's assurance level, read from the token GoTrue just issued
     over the server-to-server call. Not a trust decision: every later request
     verifies the token in full (`current_user`)."""
@@ -212,7 +217,9 @@ async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
             token_type=data.get("token_type", "bearer"),
             user=SessionUser(id=data["user"]["id"]),
         )
-        note_session(request, actor=session.user.id, aal=_aal(session.access_token))
+        note_session(
+            request, actor=session.user.id, aal=session_aal(session.access_token)
+        )
         return session
 
     if resp.status_code == 400:
@@ -271,7 +278,9 @@ async def confirm(body: ConfirmRequest, request: Request) -> SessionResponse:
             token_type=data.get("token_type", "bearer"),
             user=SessionUser(id=data["user"]["id"]),
         )
-        note_session(request, actor=session.user.id, aal=_aal(session.access_token))
+        note_session(
+            request, actor=session.user.id, aal=session_aal(session.access_token)
+        )
         return session
 
     if resp.status_code == 429:

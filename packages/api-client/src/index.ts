@@ -318,13 +318,16 @@ export type Invitation = {
 }
 
 export type InvitationAccept = {
+  "email"?: string | null
   "full_name"?: string | null
+  "password"?: string | null
   "token": string
 }
 
 export type InvitationAcceptResult = {
-  "outcome": "accepted" | "password_setup_sent" | "sign_in_required"
+  "outcome": "accepted" | "account_required" | "sign_in_required"
   "role"?: MemberRole | null
+  "session"?: SessionResponse | null
   "tenant_id"?: string | null
 }
 
@@ -1230,13 +1233,28 @@ export const invitationSchema = z.object({
 })
 
 export const invitationAcceptSchema = z.object({
+  email: z.union([z.string(), z.null()]).optional(),
   full_name: z.union([z.string(), z.null()]).optional(),
+  password: z.union([z.string(), z.null()]).optional(),
   token: z.string()
 })
 
+export const sessionUserSchema = z.object({
+  id: z.string().uuid()
+})
+
+export const sessionResponseSchema = z.object({
+  access_token: z.string(),
+  expires_in: z.number().int(),
+  refresh_token: z.string(),
+  token_type: z.string(),
+  user: sessionUserSchema
+})
+
 export const invitationAcceptResultSchema = z.object({
-  outcome: z.enum(["accepted", "password_setup_sent", "sign_in_required"]),
+  outcome: z.enum(["accepted", "account_required", "sign_in_required"]),
   role: z.union([memberRoleSchema, z.null()]).optional(),
+  session: z.union([sessionResponseSchema, z.null()]).optional(),
   tenant_id: z.union([z.string().uuid(), z.null()]).optional()
 })
 
@@ -1602,18 +1620,6 @@ export const reviewPageSchema = z.object({
 export const roleChangeSchema = z.object({
   expected_role: z.union([z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"]), z.null()]).optional(),
   role: z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
-})
-
-export const sessionUserSchema = z.object({
-  id: z.string().uuid()
-})
-
-export const sessionResponseSchema = z.object({
-  access_token: z.string(),
-  expires_in: z.number().int(),
-  refresh_token: z.string(),
-  token_type: z.string(),
-  user: sessionUserSchema
 })
 
 export const signInRequestSchema = z.object({

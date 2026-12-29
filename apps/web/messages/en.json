@@ -693,6 +693,7 @@
     "email": "Email",
     "password": "Password",
     "newPassword": "New password",
+    "confirmPassword": "Confirm password",
     "emailLink": "Email me a link instead",
     "forgot": "Forgot your password?",
     "show": "Show",
@@ -739,13 +740,16 @@
     "problems": {
       "credentials": "The email or password is not right.",
       "emailEmpty": "Enter your email.",
+      "emailOther": "This invitation was sent to another email address. Enter that one.",
       "passwordEmpty": "Enter your password.",
       "unavailable": "Sign-in is not working right now. Your password was not checked. Try again in a few minutes.",
       "tooMany": "Too many tries. Try again at {time}, in {count, plural, one {{minutes} minute} other {{minutes} minutes}}.",
       "short": "Use at least 10 characters. This has {length}.",
+      "long": "This password is too long. Use a shorter one.",
       "letter": "Add at least one letter.",
       "digit": "Add at least one digit.",
       "leaked": "This password has appeared in a data leak. Choose another.",
+      "mismatch": "The passwords do not match.",
       "link": "This link no longer works."
     },
     "join": {
@@ -757,14 +761,6 @@
       "unexpected": "Did not expect this? Close the page and nothing happens.",
       "ready": "Accept your invitation",
       "readyText": "The email names the team and your role. Teams you are already in stay as they are.",
-      "email": "Check your email",
-      "emailText": "You need a password first. We sent a new link to the address that was invited.",
-      "steps": {
-        "first": "Open the link in the new email. It works once, for one hour.",
-        "second": "Choose a password.",
-        "third": "Enter your name and accept the invitation."
-      },
-      "emailNote": "After step 2 you come back here. On another phone or computer, open the invitation email again instead.",
       "signIn": "Sign in to accept",
       "signInText": "The invited address already has an account. Sign in with it and you come straight back here.",
       "comeBack": "Sign in to accept your invitation. You go back to it afterwards.",
@@ -773,6 +769,7 @@
       "nameLabel": "Your name",
       "nameEmpty": "Enter your name.",
       "nameLong": "Use at most 200 characters. This has {length}.",
+      "notOpened": "We could not open your invitation. Try again.",
       "unconfirmed": "We could not confirm that you joined. Try again.",
       "unusable": "This invitation cannot be used",
       "unusableText": "Ask the person who invited you for a new one.",

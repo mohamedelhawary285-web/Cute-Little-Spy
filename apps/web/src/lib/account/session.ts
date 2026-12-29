@@ -92,3 +92,41 @@ export async function writeInviteToken(token: string): Promise<void> {
 export async function clearInviteToken(): Promise<void> {
   ;(await cookies()).set(INVITE_COOKIE, '', { ...inviteCookieOptions, maxAge: 0 })
 }
+
+export type SessionAnswer = {
+  access_token: string
+  refresh_token?: string
+  expires_in?: number
+  token_type?: string
+  user?: { id: string }
+}
+
+export async function clearSessionCookies(): Promise<void> {
+  const store = await cookies()
+  for (const cookie of store.getAll()) {
+    if (cookie.name.startsWith('sb-')) store.delete(cookie.name)
+  }
+}
+
+/**
+ * Installs the API's session on the writable server client (R1). A session
+ * that cannot be installed leaves no cookies behind: the caller hears
+ * `unavailable`, never "signed in".
+ */
+export async function installSession(session: SessionAnswer): Promise<boolean> {
+  const supabase = await createWritableSessionClient()
+  if (!supabase) return false
+  const { error } = await supabase.auth.setSession({
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    expires_in: session.expires_in,
+    token_type: session.token_type
+    // `user` is not part of a session to install; setSession reads it back
+    // from the auth server, which is also what can refuse it.
+  } as Parameters<typeof supabase.auth.setSession>[0])
+  if (error) {
+    await clearSessionCookies()
+    return false
+  }
+  return true
+}

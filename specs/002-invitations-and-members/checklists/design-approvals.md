@@ -10,6 +10,7 @@ Each page of this spec is built only after the product owner approves its design
 | T067 | Members page and its confirmations (role change, removal): no canvas — extension of the T012/T035 look, specified by the UI/UX design check and approved with decisions C1/C2 below | 28 December 2026, product owner, in this session |
 | T073 | Regions and assignments: canvas "Regions and assignments design", <https://claude.ai/artifact/PMpc2HCfNWGHEErNDvpryQ>, version `1798450538-e713` | 28 December 2026, product owner, in the Claude Code session |
 | T079 | Tenant name and switch: canvas "Team name and switch design", <https://claude.ai/artifact/3cPiANdKEUi3Miuuk4r68k>, version `1798456138-f8fd` | 28 December 2026, product owner, in the Claude Code session |
+| T048, changed | Joining on the invitation page (D80): no canvas, approved from pictures of the built page | 29 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -125,3 +126,15 @@ Each page of this spec is built only after the product owner approves its design
 - The texts are under `Shell.team` in `apps/web/messages/{en,ar}.json`.
 
 **Not tested in the canvas**: the switch itself, two tabs and signing in again. T081 tests them in the build.
+
+## T048, changed: joining on the invitation page (no canvas)
+
+**Covers**: the page a new person sees when they open the link. It replaces "check your email" and, for them, the separate page for the name. The pictures showed English in light on desktop and phone, and Arabic in dark on a phone.
+
+**Decided with it**
+
+- One email only (D80). The page asks for the name, email, password and confirm password, in that order.
+- The email must be the invited one. The page never names it.
+- The password rule is always visible. While typing, a red line says what the password still lacks, or that the two differ.
+- The page asks what the visitor needs as soon as the link opens. Somebody with an account sees "Sign in to accept" at once.
+- New texts: `Account.confirmPassword`, `Account.problems.{emailOther,mismatch,long}` and `Account.join.notOpened` in `apps/web/messages/{en,ar}.json`.

@@ -10,11 +10,14 @@ import { cn } from '@/lib/utils'
 const PLAIN = [
   'credentials',
   'emailEmpty',
+  'emailOther',
   'passwordEmpty',
   'unavailable',
+  'long',
   'letter',
   'digit',
   'leaked',
+  'mismatch',
   'link'
 ] as const
 
