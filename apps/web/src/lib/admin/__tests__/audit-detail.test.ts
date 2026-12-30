@@ -112,5 +112,7 @@ describe('automatic approval', () => {
     expect(change(false, true)).toEqual({ kind: 'switched', on: true })
     expect(change(true, false)).toEqual({ kind: 'switched', on: false })
     expect(change(true, true)).toBeNull()
+    expect(change(undefined, true)).toBeNull()
+    expect(change('no', true)).toBeNull()
   })
 })

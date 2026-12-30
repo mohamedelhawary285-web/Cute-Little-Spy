@@ -93,7 +93,7 @@ type Param = string | string[] | undefined
 export const readStatus = (value: Param): InvitationStatus | null =>
   STATUSES.find((status) => status === value) ?? null
 
-const MOST_PAGES = 100
+export const MOST_PAGES = 100
 
 /** How many pages of the list are open. */
 export function readPages(value: Param): number {

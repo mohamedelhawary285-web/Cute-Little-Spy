@@ -20,6 +20,7 @@ import {
   type AuditFilter,
   type AuditPerson
 } from '@/lib/admin/audit-text'
+import { MOST_PAGES } from '@/lib/admin/invitations'
 import { ApiError } from '@/lib/api/errors'
 import { cn } from '@/lib/utils'
 
@@ -69,6 +70,7 @@ export async function AuditList({
     )
   }
 
+  const next = found.failed ? pages : pages + 1
   let index = 0
   const days = groupByDay(found.items, timezone).map(({ day, entries }) => {
     const near = nearDay(day, timezone)
@@ -93,7 +95,8 @@ export async function AuditList({
       <div data-audit="list" className="flex flex-wrap items-center gap-x-4">
         {found.failed ? <ProblemAlert text={t('olderBroken')} /> : null}
         <ShowMoreMembers
-          href={found.more ? auditHref(filter, found.failed ? pages : pages + 1) : null}
+          // Entries past the last page this list opens are reached by period.
+          href={found.more && next <= MOST_PAGES ? auditHref(filter, next) : null}
           shown={found.items.length}
           label={found.failed ? t('loadAgain') : t('older')}
         />

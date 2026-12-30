@@ -107,7 +107,9 @@ export function detailOf(
         fieldOf(get(name), 'auto_approve_enabled')
       )
       // Another of its settings can change while this one stays.
-      return typeof after === 'boolean' && before !== after ? { kind: 'switched', on: after } : null
+      return typeof before === 'boolean' && typeof after === 'boolean' && before !== after
+        ? { kind: 'switched', on: after }
+        : null
     }
   }
   if (action.startsWith('invitation.')) {
