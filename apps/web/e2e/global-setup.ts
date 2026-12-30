@@ -42,7 +42,9 @@ async function globalSetup(config: FullConfig) {
           '/app/admin/members',
           '/app/admin/invitations',
           '/app/admin/regions',
-          '/app/admin/assignments'
+          '/app/admin/assignments',
+          '/app/admin/audit',
+          '/app/admin/audit/download'
         ]
   const paths = [
     '',

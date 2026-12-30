@@ -12,6 +12,7 @@ Each page of this spec is built only after the product owner approves its design
 | T079 | Tenant name and switch: canvas "Team name and switch design", <https://claude.ai/artifact/3cPiANdKEUi3Miuuk4r68k>, version `1798456138-f8fd` | 28 December 2026, product owner, in the Claude Code session |
 | T048, changed | Joining on the invitation page (D80): no canvas, approved from pictures of the built page | 29 December 2026, product owner, in the Claude Code session |
 | T084 | Handing over ownership and both emails: page "Ownership handover and dashboard review", <https://claude.ai/artifact/1suuukE1CuPT9ojwKXD9w5>, version `1798614619-9034` | 30 December 2026, product owner, in the Claude Code session |
+| T089 | Activity log (the audit page) and its download: page "Activity log design review", <https://claude.ai/artifact/VSa6U5V7E26gP7G9dQ5tY1>, version `1798619492-3810` | 30 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -150,3 +151,17 @@ Each page of this spec is built only after the product owner approves its design
 - Nobody is chosen in advance. The explanation appears once a member is chosen: it names the new Owner and says who can undo it. If the team has another Owner, it says that they can undo it too.
 - The emails have no link, so they cannot be mistaken for a request to sign in.
 - The texts are under `Admin.members` in `apps/web/messages/{en,ar}.json` and in `apps/api/src/api/mail_texts.py`.
+
+## T089: the activity log
+
+**Covers**: English and Arabic, dark and light, desktop, tablet and phone. The list, the filter, the download, the states (loading, no match, empty, list failed, older entries failed, download failed, dates the wrong way round) and the words for every action in the registry.
+
+**Decided with it**
+
+- The page is called "Activity log" / "سجل النشاط", not "Audit log".
+- Entries are grouped by day, newest first, and the page names the tenant's time zone.
+- The filter has one choice of what happened and two dates. The "To" day is included. The download holds exactly what the applied filter shows.
+- An erased person is "Erased person" with the first 8 characters of their id. The file has the full id.
+- A removed member is "Someone who is no longer in the team" with the same short code, because names come only for people who acted in the log.
+- An entry without a person reads "LCCS, automatically"; an account made from an invitation reads "The invited person".
+- The filter does not offer the five actions that a team's log does not normally hold, but they have words too.

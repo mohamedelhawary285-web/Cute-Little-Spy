@@ -159,7 +159,7 @@ function problem(res, status, slug, title, headers, more) {
 
 function send(res, status, body, headers = {}) {
   if (status === 204) return res.writeHead(204).end()
-  const json = JSON.stringify(body)
+  const json = typeof body === 'string' ? body : JSON.stringify(body)
   res.writeHead(status, {
     'content-type': status >= 400 ? 'application/problem+json' : 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(json),
@@ -243,7 +243,7 @@ const server = http.createServer(async (req, res) => {
     if (status === 0) return res.destroy()
     return status >= 400
       ? problem(res, status, content, content, headers, more)
-      : send(res, status, content)
+      : send(res, status, content, headers)
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

@@ -4,6 +4,19 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-30 - names in the audit log (spec 002 US8, T093)
+
+- **Two new fields on `AuditEntry`**, in `GET /audit-log`: `actor_name` (the
+  person's name at reading time, never stored with the entry) and
+  `actor_erased`. Both are always present. The name is null for an erased
+  person, who is marked with `actor_erased: true`, and for an entry that no
+  person made. A former member keeps their name.
+- **The CSV gains the same two columns at the end**, so no older column moves.
+  `actor_erased` is `true` or `false`, a null name is an empty cell, and a name
+  that a spreadsheet would run as a formula gets a leading `'`.
+- **Compatibility**: additive only. The roles that may read the log are
+  unchanged: Owner and Admin. `packages/api-client` regenerated.
+
 ## 2026-12-29 - joining in one step (spec 002 US3, D80)
 
 - **New optional fields on `InvitationAccept`**, for a person with no account:

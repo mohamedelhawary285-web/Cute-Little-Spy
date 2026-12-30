@@ -42,6 +42,9 @@ COLUMNS = [
     "entity_type",
     "entity_id",
     "metadata",
+    # Spec 002 FR-044: at the end, so no older reader of the file is shifted.
+    "actor_name",
+    "actor_erased",
 ]
 
 
@@ -234,6 +237,8 @@ async def world():
             "region_2": region_2,
             "member_1": member_1,
             "b_entity": b_entity,
+            # Accounts a test adds here are removed after the log that names them.
+            "users": users,
         }
     finally:
         for tid in tenants:
@@ -373,6 +378,8 @@ async def test_item_shape(api, world, token_factory) -> None:
     assert item["actor_type"] == "user"
     assert item["metadata"] == {"from": "viewer", "to": "analyst"}
     assert item["created_at"].endswith("Z")
+    assert item["actor_name"] == world["owner_a"][1].split("@")[0]
+    assert item["actor_erased"] is False
 
 
 # ---------------------------------------------------------------------------
@@ -589,6 +596,8 @@ async def test_csv_round_trips_to_the_json_rows(api, world, token_factory) -> No
                 assert json.loads(cell) == value
             elif value is None:
                 assert cell == ""
+            elif isinstance(value, bool):
+                assert cell == str(value).lower()
             else:
                 text = str(value)
                 if text.startswith(("=", "+", "-", "@", "\t", "\r")):

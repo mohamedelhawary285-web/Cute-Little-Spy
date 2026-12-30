@@ -43,6 +43,7 @@
 
 import { randomUUID } from 'node:crypto'
 
+import { answerAudit } from './mock-audit.mjs'
 import {
   FREE_SUPERVISOR,
   hasRegion,
@@ -389,6 +390,9 @@ export async function answerAdmin(method, url, tenant, body) {
     const settings = { name: 'Dune Coffee', default_locale: defaultLocale, role }
     return [200, { ...settings, base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
   }
+
+  const audit = await answerAudit(method, url, manager, tenant)
+  if (audit) return audit
 
   const members = answerMembers(method, url, tenant, body)
   if (members) return members

@@ -41,7 +41,9 @@ export type AssignmentPage = {
 
 export type AuditEntry = {
   "action": string
+  "actor_erased": boolean
   "actor_id": string | null
+  "actor_name": string | null
   "actor_type": string
   "created_at": string
   "entity_id": string | null
@@ -870,7 +872,9 @@ export const assignmentPageSchema = z.object({
 
 export const auditEntrySchema = z.object({
   action: z.string(),
+  actor_erased: z.boolean(),
   actor_id: z.union([z.string(), z.null()]),
+  actor_name: z.union([z.string(), z.null()]),
   actor_type: z.string(),
   created_at: z.string(),
   entity_id: z.union([z.string(), z.null()]),

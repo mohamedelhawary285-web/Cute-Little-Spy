@@ -267,13 +267,13 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 
 **Independent test**: Invite, change and remove a member, then find each entry by filter and in the file.
 
-- [ ] T089 [US8] Get approval of the design for the audit page and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
-- [ ] T090 [P] [US8] Write failing journeys in `apps/web/e2e/audit.spec.ts`, with routes in `apps/web/e2e/mock-admin.mjs`
-- [ ] T091 [P] [US8] Write failing tests in `apps/web/src/lib/admin/__tests__/audit-text.test.ts`: every action in the registry has English and Arabic words, an unknown one still shows, times use the tenant's timezone
-- [ ] T092 [US8] Extend `apps/api/tests/integration/test_audit_log.py` before T093: former members named, two erased people kept apart, no names from another tenant, a name that starts with `=`
-- [ ] T093 [US8] Return `actor_name` and `actor_erased` from `apps/api/src/api/routers/audit.py`, with the CSV columns last and values safe to open in a spreadsheet
-- [ ] T094 [US8] Build `apps/web/src/lib/admin/audit-text.ts`, `apps/web/src/lib/admin/audit.ts` and `WEB/app/admin/audit/page.tsx`
-- [ ] T095 [US8] Build the download in `WEB/app/admin/audit/download/route.ts`: same filter, all its pages, role checked again
+- [x] T089 [US8] Get approval of the design for the audit page and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [x] T090 [P] [US8] Write failing journeys in `apps/web/e2e/audit.spec.ts`, with routes in `apps/web/e2e/mock-admin.mjs`
+- [x] T091 [P] [US8] Write failing tests in `apps/web/src/lib/admin/__tests__/audit-text.test.ts`: every action in the registry has English and Arabic words, an unknown one still shows, times use the tenant's timezone
+- [x] T092 [US8] Extend `apps/api/tests/integration/test_audit_log.py` and `test_audit_log_names.py` before T093: former members named, two erased people kept apart, no names from another tenant, a name that starts with `=`
+- [x] T093 [US8] Return `actor_name` and `actor_erased` from `apps/api/src/api/routers/audit.py`, with the CSV columns last and values safe to open in a spreadsheet
+- [x] T094 [US8] Build `apps/web/src/lib/admin/audit-text.ts`, `apps/web/src/lib/admin/audit.ts` and `WEB/app/admin/audit/page.tsx`
+- [x] T095 [US8] Build the download in `WEB/app/admin/audit/download/route.ts`: same filter, all its pages, role checked again
 
 ---
 

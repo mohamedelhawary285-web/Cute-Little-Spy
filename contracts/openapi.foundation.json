@@ -203,6 +203,10 @@
             "title": "Action",
             "type": "string"
           },
+          "actor_erased": {
+            "title": "Actor Erased",
+            "type": "boolean"
+          },
           "actor_id": {
             "anyOf": [
               {
@@ -213,6 +217,17 @@
               }
             ],
             "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name"
           },
           "actor_type": {
             "title": "Actor Type",
@@ -255,7 +270,9 @@
           "action",
           "entity_type",
           "entity_id",
-          "metadata"
+          "metadata",
+          "actor_name",
+          "actor_erased"
         ],
         "title": "AuditEntry",
         "type": "object"

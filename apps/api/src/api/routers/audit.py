@@ -4,7 +4,7 @@
 `?format=csv` returns the same rows as a UTF-8 CSV with a BOM, for a
 spreadsheet.
 
-Three rules shape this file:
+Four rules shape this file:
 
 * **Own tenant only, twice.** RLS on `audit_log` already limits a caller to
   the tenants where they are Owner or Admin; the query still names
@@ -15,7 +15,10 @@ Three rules shape this file:
   rows already in memory -- never from a cursor iterated after the return.
 * **`security_events` has no route here, in any form** (FR-048). A tenant
   administrator can never learn that a probe was aimed at their tenant, so
-  this module reads `audit_log` and nothing else.
+  this module reads `audit_log` and the names of the people in it, and nothing
+  else.
+* **Names are read, never stored** (spec 002 FR-044). `app.audit_actor_names`
+  (0073) gives each actor's name as it is now, and none for an erased person.
 
 Query parameters arrive as strings and are validated here rather than by
 FastAPI's own coercion, so every rejection is the catalogue's
@@ -66,6 +69,9 @@ COLUMNS = (
     "entity_type",
     "entity_id",
     "metadata",
+    # Spec 002 FR-044: at the end, so no older reader of the file is shifted.
+    "actor_name",
+    "actor_erased",
 )
 
 #: A cell a spreadsheet would evaluate as a formula (CSV injection). `\t` and
@@ -122,7 +128,21 @@ def _neutralise(cell: str) -> str:
     return cell
 
 
-def _item(row: Any) -> dict[str, Any]:
+async def _actors(db: Any, tenant_id: UUID, rows: list[Any]) -> dict[UUID, Any]:
+    """The current name and erased mark of everyone who acted in `rows`."""
+    ids = {row["actor_id"] for row in rows if row["actor_id"] is not None}
+    if not ids:
+        return {}
+    found = await db.fetch(
+        "select user_id, full_name, erased from app.audit_actor_names($1, $2::uuid[])",
+        tenant_id,
+        list(ids),
+    )
+    return {actor["user_id"]: actor for actor in found}
+
+
+def _item(row: Any, actors: dict[UUID, Any]) -> dict[str, Any]:
+    actor = actors.get(row["actor_id"])
     return {
         "id": row["id"],
         "created_at": _iso(row["created_at"]),
@@ -132,12 +152,16 @@ def _item(row: Any) -> dict[str, Any]:
         "entity_type": row["entity_type"],
         "entity_id": str(row["entity_id"]) if row["entity_id"] is not None else None,
         "metadata": json.loads(row["metadata"]),
+        "actor_name": actor["full_name"] if actor is not None else None,
+        "actor_erased": actor["erased"] if actor is not None else False,
     }
 
 
 def _csv_cell(column: str, value: Any) -> str:
     if value is None:
         return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if column == "metadata":
         text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     else:
@@ -164,6 +188,8 @@ class AuditEntry(BaseModel):
     entity_type: str
     entity_id: str | None
     metadata: dict[str, Any]
+    actor_name: str | None
+    actor_erased: bool
 
 
 class AuditLogPage(BaseModel):
@@ -273,7 +299,8 @@ async def read_audit_log(
         rows, next_cursor = page_of(
             rows, page_size, key=lambda r: r["created_at"], row_id=lambda r: r["id"]
         )  # type: ignore[arg-type]
-    items = [_item(r) for r in rows]
+    actors = await _actors(request.state.db, tenant.tenant_id, rows)
+    items = [_item(r, actors) for r in rows]
 
     if as_csv:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")

@@ -33,7 +33,7 @@ describe('who may open an administration page', () => {
 
 describe('the Administration group', () => {
   it('lists only pages that are built and that the role may read', () => {
-    const all = ['members', 'invitations', 'regions', 'assignments']
+    const all = ['members', 'invitations', 'regions', 'assignments', 'audit']
     expect(adminPagesFor('owner')).toEqual(all)
     expect(adminPagesFor('admin')).toEqual(all)
     expect(adminPagesFor('analyst')).toEqual(['members', 'regions', 'assignments'])
