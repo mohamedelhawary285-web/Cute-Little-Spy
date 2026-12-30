@@ -10,6 +10,9 @@
   state -- and afterwards exactly the recipient is owner and the predecessor
   is admin.
 - Only an owner can transfer.
+- A transfer emails the new and the previous owner, each in their own language
+  (spec 002 T085; FR-049). Nothing else on this page sends an email, and an
+  email that fails never undoes the transfer.
 
 Committed, self-cleaning data under unique names, exactly as `test_members.py`
 (the app opens its own connections and cannot see a rolled-back transaction).
@@ -18,12 +21,15 @@ Committed, self-cleaning data under unique names, exactly as `test_members.py`
 from __future__ import annotations
 
 import json
+import logging
 import os
 import uuid
 from typing import Any
 
 import asyncpg
+import httpx
 import pytest
+from _invitation_fixtures import MAIL_KEY, outbox  # noqa: F401
 
 ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
@@ -64,7 +70,7 @@ async def api(jwks):
 
 
 @pytest.fixture
-async def world():
+async def world(outbox):  # noqa: F811 -- no test here may reach a real email service
     """Tenant `a`: one owner, an admin, an analyst. Tenant `b`: one owner."""
     from api.security import security_events
 
@@ -95,7 +101,7 @@ async def world():
             uid,
             role,
         )
-        return {"id": uid, "email": email}
+        return {"id": uid, "email": email, "name": f"{label.title()} {tag}"}
 
     a = await tenant("a")
     b = await tenant("b")
@@ -280,3 +286,181 @@ async def test_transfer_to_oneself_is_refused(
     )
     problem_json(r, 422, "validation_failed")
     assert (await _roles(world["op"], world["a"]))[owner["id"]] == "owner"
+
+
+# ---------------------------------------------------------------------------
+# The two emails (spec 002 T085; FR-049)
+# ---------------------------------------------------------------------------
+
+
+async def _speaks(op: asyncpg.Connection, person: dict[str, Any], locale: str) -> None:
+    await op.execute(
+        "update public.profiles set locale = $2 where user_id = $1",
+        person["id"],
+        locale,
+    )
+
+
+async def _transfer(api, world, token_factory, to: Any, who: str = "owner") -> Any:
+    return await api.post(
+        "/members/transfer-ownership",
+        json={"to_user_id": str(to)},
+        headers=_h(token_factory, world["people"][who], world["a"]),
+    )
+
+
+@pytest.mark.parametrize(("new", "previous"), (("ar", "en"), ("en", "ar")))
+async def test_both_people_get_an_email_in_their_own_language(
+    api,
+    world,
+    token_factory,
+    outbox,  # noqa: F811
+    new,
+    previous,
+) -> None:
+    op, people = world["op"], world["people"]
+    owner, recipient = people["owner"], people["analyst"]
+    await _speaks(op, recipient, new)
+    await _speaks(op, owner, previous)
+    r = await _transfer(api, world, token_factory, recipient["id"])
+    assert r.status_code == 204, r.text
+
+    sent = {m["to"][0]: m for m in await outbox.settled()}
+    assert len(outbox.messages) == 2
+    assert set(sent) == {recipient["email"], owner["email"]}
+    team = await op.fetchval(
+        "select name from public.tenants where id = $1", world["a"]
+    )
+    when = {"en": "Riyadh time", "ar": "بتوقيت الرياض"}
+    for person, locale in ((recipient, new), (owner, previous)):
+        message = sent[person["email"]]
+        assert f'lang="{locale}"' in message["html"]
+        assert team in message["subject"]
+        for part in (message["html"], message["text"]):
+            assert team in part and recipient["name"] in part
+            assert person is owner or owner["name"] in part
+            assert when[locale] in part
+            assert "http://" not in part and "https://" not in part, "no link"
+    # Each is told their own side of it.
+    assert sent[recipient["email"]]["subject"] != sent[owner["email"]]["subject"]
+
+
+async def test_the_previous_owner_is_told_who_can_undo_it(
+    api,
+    world,
+    token_factory,
+    outbox,  # noqa: F811
+) -> None:
+    """Only the new Owner, unless the team has another Owner."""
+    op, people = world["op"], world["people"]
+    only = "Only they can make you the Owner again."
+    assert (
+        await _transfer(api, world, token_factory, people["analyst"]["id"])
+    ).status_code == 204
+    texts = {m["to"][0]: m["text"] for m in await outbox.settled()}
+    assert only in texts[people["owner"]["email"]]
+
+    outbox.requests.clear()
+    await op.execute(
+        "update public.memberships set role = 'owner' where tenant_id = $1 and user_id = $2",
+        world["a"],
+        people["owner"]["id"],
+    )
+    # Now `analyst` is an Owner too, and stays one.
+    assert (
+        await _transfer(api, world, token_factory, people["admin"]["id"])
+    ).status_code == 204
+    texts = {m["to"][0]: m["text"] for m in await outbox.settled()}
+    assert set(texts) == {people["owner"]["email"], people["admin"]["email"]}
+    assert only not in texts[people["owner"]["email"]]
+
+
+async def test_a_person_without_a_profile_is_named_by_their_address(
+    api,
+    world,
+    token_factory,
+    outbox,  # noqa: F811
+) -> None:
+    recipient = world["people"]["analyst"]
+    await world["op"].execute(
+        "delete from public.profiles where user_id = $1",
+        recipient["id"],
+    )
+    assert (
+        await _transfer(api, world, token_factory, recipient["id"])
+    ).status_code == 204
+    texts = {m["to"][0]: m["text"] for m in await outbox.settled()}
+    assert recipient["email"] in texts[world["people"]["owner"]["email"]]
+
+
+async def test_a_refused_transfer_sends_nothing(
+    api,
+    world,
+    token_factory,
+    outbox,  # noqa: F811
+) -> None:
+    people = world["people"]
+    for to, who, status in (
+        (people["analyst"]["id"], "admin", 403),
+        (world["outsider"]["id"], "owner", 404),
+        (uuid.uuid4(), "owner", 404),
+        (people["owner"]["id"], "owner", 422),
+    ):
+        r = await _transfer(api, world, token_factory, to, who)
+        assert r.status_code == status, r.text
+    assert await outbox.settled() == []
+
+
+async def test_a_role_change_and_a_removal_send_nothing(
+    api,
+    world,
+    token_factory,
+    outbox,  # noqa: F811
+) -> None:
+    people = world["people"]
+    headers = _h(token_factory, people["owner"], world["a"])
+    # Even to Owner: that adds one, it does not hand anything over.
+    for role in ("viewer", "owner"):
+        r = await api.patch(
+            f"/members/{people['analyst']['id']}", json={"role": role}, headers=headers
+        )
+        assert r.status_code == 200, r.text
+    r = await api.delete(f"/members/{people['admin']['id']}", headers=headers)
+    assert r.status_code == 204, r.text
+    assert await outbox.settled() == []
+
+
+@pytest.mark.parametrize("failure", ("refused", "unreachable"))
+async def test_a_failed_email_leaves_the_transfer_in_place(
+    api,
+    world,
+    token_factory,
+    outbox,  # noqa: F811
+    caplog,
+    failure,
+) -> None:
+    op, people = world["op"], world["people"]
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        if failure == "unreachable":
+            raise httpx.ConnectError("no route", request=request)
+        return httpx.Response(500, json={"message": people["owner"]["email"]})
+
+    outbox.answer = answer
+    with caplog.at_level(logging.WARNING, logger="api.mail"):
+        r = await _transfer(api, world, token_factory, people["analyst"]["id"])
+        assert r.status_code == 204, r.text
+        # One failure does not keep the other email from being tried.
+        assert len(await outbox.settled()) == 2
+    roles = await _roles(op, world["a"])
+    assert roles[people["analyst"]["id"]] == "owner"
+    assert roles[people["owner"]["id"]] == "admin"
+    # Recorded for the operator: which team, and nobody's address or name.
+    lines = [r.getMessage() for r in caplog.records if r.name == "api.mail"]
+    assert len(lines) == 2
+    assert all(str(world["a"]) in line for line in lines)
+    for secret in (
+        MAIL_KEY,
+        *(p[k] for p in people.values() for k in ("email", "name")),
+    ):
+        assert secret not in caplog.text

@@ -18,7 +18,7 @@ vi.mock('@/lib/auth/server', () => ({
       : null
 }))
 
-import { changeMemberRole, removeMember } from '../member-actions'
+import { changeMemberRole, removeMember, transferOwnership } from '../member-actions'
 
 const ID = 'a2f6f0a4-0000-4000-8000-000000000001'
 type Call = { method: string; path: string; tenant: string | null; body: unknown }
@@ -123,5 +123,46 @@ describe.each([
       problems: [route.startsWith('DELETE') ? 'unknownRemove' : 'unknown']
     })
     expect(refresh).toHaveBeenCalledOnce()
+  })
+})
+
+describe('handing over ownership', () => {
+  const route = 'POST /members/transfer-ownership'
+  beforeEach(() => {
+    answers[route] = () => new Response(null, { status: 204 })
+  })
+  it('names the new Owner to the open team, and refreshes', async () => {
+    expect(await transferOwnership(form({}))).toEqual({ done: true })
+    expect(calls).toEqual([
+      {
+        method: 'POST',
+        path: '/members/transfer-ownership',
+        tenant: 'team-1',
+        body: { to_user_id: ID }
+      }
+    ])
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+  it('asks the API nothing without a member', async () => {
+    expect(await transferOwnership(form({ id: '' }))).toEqual({ problems: ['newOwner'] })
+    expect(calls).toEqual([])
+  })
+  it('hands nothing over when the team was switched since', async () => {
+    session.tenant = 'team-2'
+    expect(await transferOwnership(form({}))).toEqual({ problems: ['teamChanged'] })
+    expect(calls).toEqual([])
+  })
+  it.each([
+    [403, 'forbidden', 'forbidden'],
+    [404, 'not_found', 'gone'],
+    [500, 'internal_error', 'unknownTransfer']
+  ])('explains a %i', async (status, slug, said) => {
+    answers[route] = problem(status, slug)
+    expect(await transferOwnership(form({}))).toEqual({ problems: [said] })
+    expect(refresh).toHaveBeenCalledOnce()
+  })
+  it('never says that a lost answer failed', async () => {
+    delete answers[route]
+    expect(await transferOwnership(form({}))).toEqual({ problems: ['unknownTransfer'] })
   })
 })

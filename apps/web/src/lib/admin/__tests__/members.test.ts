@@ -10,7 +10,8 @@ import {
   membersHref,
   readRoleChange,
   rolesToOffer,
-  toMemberRow
+  toMemberRow,
+  toTransfer
 } from '../members'
 
 const RIYADH = 'Asia/Riyadh'
@@ -96,6 +97,53 @@ describe('the form', () => {
   })
 })
 
+describe('who ownership can be handed to', () => {
+  const viewer = { role: 'owner' as const, viewerId: 'me' }
+  const me = saved({ user_id: 'me', role: 'owner' })
+  const one = (user_id: string, more: Partial<Member> = {}) =>
+    saved({ user_id, full_name: user_id, email: `${user_id}@x.example`, role: 'viewer', ...more })
+
+  it('is everybody but the Owners, whatever their role', () => {
+    const found = toTransfer([me, one('a'), one('b', { role: 'admin' })], viewer, 'none')
+    expect(found).toEqual({
+      people: [
+        { id: 'a', person: 'a', label: 'a' },
+        { id: 'b', person: 'b', label: 'b' }
+      ],
+      otherOwner: false
+    })
+    const second = toTransfer([me, one('a'), one('b', { role: 'owner' })], viewer, 'none')
+    expect(second!.people.map((p) => p.id)).toEqual(['a'])
+    expect(second!.otherOwner).toBe(true)
+  })
+  it('tells two people with one name apart, and names the nameless', () => {
+    const found = toTransfer(
+      [
+        me,
+        one('a', { full_name: 'Sara' }),
+        one('b', { full_name: 'Sara' }),
+        one('c', { full_name: null }),
+        one('d', { full_name: null, email: null })
+      ],
+      viewer,
+      'none'
+    )
+    expect(found!.people.map((p) => p.label)).toEqual([
+      'Sara (a@x.example)',
+      'Sara (b@x.example)',
+      'c@x.example',
+      'none'
+    ])
+    expect(found!.people[0]!.person).toBe('Sara')
+  })
+  it('is nobody for the other roles, or in a team of one', () => {
+    for (const role of ['admin', 'analyst', 'viewer', null] as const)
+      expect(toTransfer([me, one('a')], { role, viewerId: 'me' }, 'none')).toBeNull()
+    expect(toTransfer([me, one('a')], { role: 'owner', viewerId: null }, 'none')).toBeNull()
+    expect(toTransfer([me], viewer, 'none')).toBeNull()
+  })
+})
+
 describe('a refusal', () => {
   const refusal = (slug: string, status: number) =>
     explainMember(new ApiError({ type: `/problems/${slug}`, title: slug, status }))
@@ -112,7 +160,7 @@ describe('a refusal', () => {
   })
   it('never says that a lost answer failed', () => {
     expect(explainMember(new TypeError('fetch failed'))).toEqual({ problems: ['unknown'] })
-    expect(explainMember(new TypeError('fetch failed'), true)).toEqual({
+    expect(explainMember(new TypeError('fetch failed'), 'unknownRemove')).toEqual({
       problems: ['unknownRemove']
     })
     expect(refusal('unexpected', 502)).toEqual({ problems: ['unknown'] })

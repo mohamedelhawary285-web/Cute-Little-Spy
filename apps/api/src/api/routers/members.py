@@ -36,6 +36,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from api import mail
 from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
@@ -180,4 +181,21 @@ async def transfer_ownership(
         raise problem(request, "validation_failed")
     service = MembershipService(request.state.db, tenant.tenant_id)
     await service.transfer_ownership(caller, body.to_user_id)
+    told = await service.transfer_notice(caller, body.to_user_id)
+    for reader in ("new", "previous"):
+        # Sent after the commit; a failed email never undoes the transfer (FR-049).
+        mail.note_ownership(
+            request,
+            mail.OwnershipMail(
+                tenant_id=tenant.tenant_id,
+                reader=reader,
+                to=told[f"{reader}_email"],
+                locale=told[f"{reader}_locale"],
+                tenant_name=told["tenant_name"],
+                new_owner=told["new_name"],
+                previous_owner=told["previous_name"],
+                other_owner=told["other_owner"],
+                at=told["at"],
+            ),
+        )
     return Response(status_code=204)

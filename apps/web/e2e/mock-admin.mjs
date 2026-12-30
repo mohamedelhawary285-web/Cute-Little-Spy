@@ -303,7 +303,6 @@ function answerMembers(method, url, tenant, body) {
 
   const [, kind, id] = url.pathname.split('/')
   if (kind !== 'members') return null
-  if (url.pathname === '/members/transfer-ownership') return null // T088's route
 
   const store = memberStore(tenant)
   const actor = actorOf(store, tenant)
@@ -321,6 +320,17 @@ function answerMembers(method, url, tenant, body) {
         next_cursor: null
       }
     ]
+  }
+
+  if (id === 'transfer-ownership') {
+    if (method !== 'POST') return null
+    if (actorRole !== 'owner') return [403, 'forbidden']
+    if (body.to_user_id === actor.user_id) return [422, 'validation_failed']
+    if (!store.live.has(body.to_user_id)) return [404, 'not_found']
+    const next = store.byId.get(body.to_user_id)
+    Object.assign(next, { role: 'owner', assignment_count: 0 })
+    actor.role = 'admin'
+    return [204, null]
   }
 
   if (!['owner', 'admin'].includes(actorRole)) return [403, 'forbidden']

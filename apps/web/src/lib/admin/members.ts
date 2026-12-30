@@ -53,12 +53,47 @@ export function toMemberRow(
   }
 }
 
+/** What the handover dialog needs: who can be chosen, and who could undo it. */
+export type Transfer = {
+  /** `label` tells two people with one name apart. */
+  people: { id: string; person: string; label: string }[]
+  /** The team has an Owner besides the viewer. */
+  otherOwner: boolean
+}
+
+/** Every member but the Owners; null where there is nothing to offer (FR-034). */
+export function toTransfer(
+  members: Member[],
+  viewer: { role: Role | null; viewerId: string | null },
+  noEmail: string
+): Transfer | null {
+  if (viewer.role !== 'owner' || !viewer.viewerId) return null
+  const nameOf = (member: Member) => member.full_name || member.email || noEmail
+  const others = members.filter((member) => member.user_id !== viewer.viewerId)
+  const free = others.filter((member) => member.role !== 'owner')
+  if (!free.length) return null
+  const names = free.map(nameOf)
+  return {
+    people: free.map((member, index) => {
+      const person = names[index]!
+      const shared = names.filter((name) => name === person).length > 1
+      return {
+        id: member.user_id,
+        person,
+        label: shared && member.full_name && member.email ? `${person} (${member.email})` : person
+      }
+    }),
+    otherOwner: free.length < others.length
+  }
+}
+
 export function membersHref(pages = 1): string {
   return `/app/admin/members${pages > 1 ? `?pages=${pages}` : ''}`
 }
 
 export type Problem =
   | 'role'
+  | 'newOwner'
   | 'forbidden'
   | 'lastOwner'
   | 'changed'
@@ -68,6 +103,7 @@ export type Problem =
   | 'failed'
   | 'unknown'
   | 'unknownRemove'
+  | 'unknownTransfer'
 
 export type Refusal = { problems: Problem[] }
 export type Answer = { done: true } | Refusal
@@ -86,8 +122,11 @@ export function readRoleChange(form: FormData): { body: { role: Role } } | Refus
 }
 
 /** The API's refusal of a change. No answer, or a broken one, is never "it failed". */
-export function explainMember(cause: unknown, removing = false): Refusal {
-  if (!(cause instanceof ApiError)) return refused(removing ? 'unknownRemove' : 'unknown')
+export function explainMember(
+  cause: unknown,
+  unknown: 'unknown' | 'unknownRemove' | 'unknownTransfer' = 'unknown'
+): Refusal {
+  if (!(cause instanceof ApiError)) return refused(unknown)
   switch (cause.slug) {
     case 'forbidden':
       return refused('forbidden')
@@ -100,8 +139,6 @@ export function explainMember(cause: unknown, removing = false): Refusal {
     case 'not_found':
       return refused('gone')
     default:
-      return refused(
-        cause.problem.status >= 500 ? (removing ? 'unknownRemove' : 'unknown') : 'failed'
-      )
+      return refused(cause.problem.status >= 500 ? unknown : 'failed')
   }
 }

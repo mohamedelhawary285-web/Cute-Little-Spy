@@ -7,7 +7,7 @@ import { ACCOUNT_LINK } from '@/components/account/account-ui'
 import { ProblemAlert } from '@/components/account/problem-alert'
 import { Icon } from '@/components/ui/icon'
 import { Link } from '@/i18n/navigation'
-import type { MemberRow } from '@/lib/admin/members'
+import type { MemberRow, Transfer } from '@/lib/admin/members'
 import { cn } from '@/lib/utils'
 
 import { useMembersBoard, type MemberTarget } from './members-board'
@@ -34,7 +34,7 @@ export function MembersNotice() {
                     person: () => <bdi>{notice.person}</bdi>,
                     role: role(notice.role)
                   })
-                : t.rich('done.removed', {
+                : t.rich(`done.${notice.done}`, {
                     person: () => <bdi>{notice.person}</bdi>
                   })}
             </span>
@@ -59,19 +59,49 @@ const targetOf = (row: MemberRow, noEmail: string): MemberTarget => ({
   offeredRoles: row.offeredRoles
 })
 
-/** Changing a role and removing both ask first. Nothing is rendered without the right. */
-export function MemberRowActions({ row }: { row: MemberRow }) {
-  const t = useTranslations('Admin.members')
-  const { openChange, openRemove, keepFocus } = useMembersBoard()
-  const box = useRef<HTMLDivElement>(null)
-
+/** Around controls that go once they have done their work, perhaps with the focus. */
+function useKeptFocus<T extends HTMLElement>() {
+  const { keepFocus } = useMembersBoard()
+  const box = useRef<T>(null)
   useLayoutEffect(() => {
     const here = box.current
-    // The row changed and these buttons go, one of them perhaps with the focus.
     return () => {
       if (here?.contains(document.activeElement)) keepFocus()
     }
   }, [keepFocus])
+  return box
+}
+
+/** Gone after a handover, while the rest of the row stays. */
+function TransferButton({ transfer }: { transfer: Transfer }) {
+  const t = useTranslations('Admin.members')
+  const { openTransfer } = useMembersBoard()
+  const button = useKeptFocus<HTMLButtonElement>()
+  return (
+    <button
+      ref={button}
+      type="button"
+      aria-haspopup="dialog"
+      onClick={(event) => openTransfer(event.currentTarget, transfer)}
+      className={ROW_ACTION}
+    >
+      {t('transfer')}
+    </button>
+  )
+}
+
+/** Each of them asks first. Nothing is rendered without the right. */
+export function MemberRowActions({
+  row,
+  transfer
+}: {
+  row: MemberRow
+  /** On the Owner's own row only. */
+  transfer: Transfer | null
+}) {
+  const t = useTranslations('Admin.members')
+  const { openChange, openRemove } = useMembersBoard()
+  const box = useKeptFocus<HTMLDivElement>()
 
   const target = targetOf(row, t('noEmail'))
   const named = (action: string) => t('actionFor', { action, person: target.person })
@@ -95,6 +125,7 @@ export function MemberRowActions({ row }: { row: MemberRow }) {
       >
         {t('remove')}
       </button>
+      {transfer ? <TransferButton transfer={transfer} /> : null}
     </div>
   )
 }

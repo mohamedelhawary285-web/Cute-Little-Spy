@@ -5,8 +5,14 @@ import type { ReactNode } from 'react'
 import { accountButton } from '@/components/account/account-ui'
 import { Link } from '@/i18n/navigation'
 import type { Role } from '@/lib/admin/access'
-import { membersHref, toMemberRow, type MemberRow } from '@/lib/admin/members'
-import { getMembers } from '@/lib/admin/server'
+import {
+  membersHref,
+  toMemberRow,
+  toTransfer,
+  type MemberRow,
+  type Transfer
+} from '@/lib/admin/members'
+import { getEveryMember, getMembers } from '@/lib/admin/server'
 import { ApiError } from '@/lib/api/errors'
 import { cn } from '@/lib/utils'
 
@@ -29,8 +35,11 @@ export async function MemberList({
 }) {
   const t = await getTranslations('Admin.members')
   let found: Awaited<ReturnType<typeof getMembers>>
+  let transfer: Transfer | null
   try {
     found = await getMembers(pages)
+    const everybody = role === 'owner' && found.more ? await getEveryMember() : found.items
+    transfer = toTransfer(everybody, { role, viewerId }, t('noEmail'))
   } catch (cause) {
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
@@ -57,8 +66,8 @@ export async function MemberList({
 
   return (
     <>
-      <MemberTable rows={rows} />
-      <MemberCards rows={rows} />
+      <MemberTable rows={rows} transfer={transfer} />
+      <MemberCards rows={rows} transfer={transfer} />
       <ShowMoreMembers href={found.more ? membersHref(pages + 1) : null} shown={rows.length} />
     </>
   )
@@ -98,7 +107,10 @@ export async function MembersLoading() {
   )
 }
 
-const actionsOf = (row: MemberRow) => (row.canManage ? <MemberRowActions row={row} /> : null)
+type Rows = { rows: MemberRow[]; transfer: Transfer | null }
+
+const actionsOf = (row: MemberRow, transfer: Transfer | null) =>
+  row.canManage ? <MemberRowActions row={row} transfer={row.self ? transfer : null} /> : null
 
 const COLUMNS = [
   ['person', 'w-[24%]'],
@@ -134,7 +146,7 @@ const Email = ({ row, noEmail }: { row: MemberRow; noEmail: string }) =>
     <span className="font-normal text-muted-foreground">{noEmail}</span>
   )
 
-async function MemberTable({ rows }: { rows: MemberRow[] }) {
+async function MemberTable({ rows, transfer }: Rows) {
   const t = await getTranslations('Admin.members')
   const role = await getTranslations('Account.roles')
   return (
@@ -167,7 +179,7 @@ async function MemberTable({ rows }: { rows: MemberRow[] }) {
             <td className={CELL}>{role(row.role)}</td>
             <td className={CELL}>{row.joined}</td>
             <td className={CELL}>
-              <div className="-my-2.5">{actionsOf(row)}</div>
+              <div className="-my-2.5">{actionsOf(row, transfer)}</div>
             </td>
           </tr>
         ))}
@@ -176,13 +188,13 @@ async function MemberTable({ rows }: { rows: MemberRow[] }) {
   )
 }
 
-async function MemberCards({ rows }: { rows: MemberRow[] }) {
+async function MemberCards({ rows, transfer }: Rows) {
   const t = await getTranslations('Admin.members')
   const role = await getTranslations('Account.roles')
   return (
     <ul className="rounded-account-group bg-muted text-account-sm xl:hidden">
       {rows.map((row, index) => {
-        const actions = actionsOf(row)
+        const actions = actionsOf(row, transfer)
         return (
           <li
             key={row.id}

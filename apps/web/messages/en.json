@@ -839,12 +839,23 @@
       "keep": "Keep member",
       "confirmRemove": "Remove member",
       "removing": "Removing…",
+      "transfer": "Hand over ownership",
+      "transferOf": "of <team></team>",
+      "newOwner": "New Owner",
+      "chooseMember": "Choose a member",
+      "transferEffect": "<person></person> becomes the Owner at once, and you become an Admin.",
+      "transferUndo": "You cannot undo this yourself. Only <person></person> can make you the Owner again.",
+      "transferUndoOther": "You cannot undo this yourself. Only <person></person> or another Owner can make you the Owner again.",
+      "transferEmails": "Both of you get an email about it.",
+      "transferring": "Handing over…",
       "done": {
+        "transferred": "<person></person> is now the Owner, and you are an Admin.",
         "changed": "<person></person> is now {role}.",
         "removed": "<person></person> was removed from the team."
       },
       "problems": {
         "role": "Choose a role.",
+        "newOwner": "Choose the new Owner.",
         "forbidden": "Your role does not allow this. Nothing was changed.",
         "lastOwner": "The team needs at least one Owner. This was refused, and nothing was changed.",
         "changed": "This member has changed, so your request was not carried out. The list is up to date now.",
@@ -853,7 +864,8 @@
         "teamChanged": "You switched to another team, so nothing was changed. Load this page again.",
         "failed": "This did not work. Nothing was changed.",
         "unknown": "We could not confirm that the role was changed. Check the list before you try again.",
-        "unknownRemove": "We could not confirm that the member was removed. Check the list before you try again."
+        "unknownRemove": "We could not confirm that the member was removed. Check the list before you try again.",
+        "unknownTransfer": "We could not confirm that ownership was handed over. Check the list before you try again."
       }
     },
     "invitations": {

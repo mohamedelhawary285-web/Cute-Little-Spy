@@ -47,6 +47,13 @@ export async function getMembers(pages: number): Promise<{ items: Member[]; more
   return { items, more: cursor !== null }
 }
 
+/** All of them: for a choice that must not depend on how much of the list is open. */
+export async function getEveryMember(): Promise<Member[]> {
+  const api = await getApi()
+  if (!api) throw new Error('Nobody is signed in.')
+  return everyPage<Member>((query) => api.client.call('list_members_members_get', { query }))
+}
+
 /** Every region of the team, as the API gives them: flat, in no useful order. */
 export const getAllRegions = cache(async (): Promise<RegionOut[]> => {
   const api = await getApi()
@@ -62,7 +69,7 @@ export async function getAssignments(): Promise<{
   const api = await getApi()
   if (!api) throw new Error('Nobody is signed in.')
   const [members, assignments] = await Promise.all([
-    everyPage<Member>((query) => api.client.call('list_members_members_get', { query })),
+    getEveryMember(),
     everyPage<AssignmentOut>((query) =>
       api.client.call('list_assignments_assignments_get', {
         query: { ...query, include_revoked: true }

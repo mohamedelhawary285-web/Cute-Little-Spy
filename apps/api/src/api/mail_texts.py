@@ -1,5 +1,5 @@
 """The words of the emails the API sends, in English and Arabic (spec 002 R8,
-FR-017; the design approved in T035).
+FR-017, FR-049; the designs approved in T035 and T084).
 
 Plain functions, no template engine. In the html every value is escaped and
 stands in a `<bdi>`, so a name in the other direction cannot turn the sentence
@@ -13,8 +13,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from html import escape
+from typing import Literal
 
-__all__ = ["LOGO_CONTENT_ID", "MailContent", "invitation_email"]
+__all__ = ["LOGO_CONTENT_ID", "MailContent", "invitation_email", "ownership_email"]
 
 #: The `cid:` name of the logo that `api.mail` attaches.
 LOGO_CONTENT_ID = "lccs-logo"
@@ -80,6 +81,50 @@ _INVITATION = {
     },
 }
 
+#: One text for each reader. No link: it asks for nothing.
+_OWNERSHIP = {
+    "en": {
+        "team": "Team",
+        "owner": "New Owner",
+        "when": "When",
+        "new": {
+            "title": "You are now the Owner of {tenant}",
+            "intro": "{previous} handed ownership of the team to you in LCCS.",
+            "effect": "You can now do everything in the team, including handing"
+            " ownership on. {previous} is now an Admin.",
+            "warning": "If you did not expect this, talk to {previous}.",
+        },
+        "previous": {
+            "title": "{new} is now the Owner of {tenant}",
+            "intro": "You handed ownership of the team to {new} in LCCS.",
+            "effect": "You are now an Admin. You keep access to the team, but you"
+            " can no longer hand ownership on.",
+            "warning": "If you did not do this, talk to {new} at once.",
+            "undo": "Only they can make you the Owner again.",
+        },
+    },
+    "ar": {
+        "team": "الفريق",
+        "owner": "المالك الجديد",
+        "when": "الوقت",
+        "new": {
+            "title": "أصبحت مالك {tenant}",
+            "intro": "نقل إليك {previous} ملكية الفريق في LCCS.",
+            "effect": "يمكنك الآن تنفيذ كل شيء في الفريق، بما في ذلك نقل الملكية."
+            " أصبح دور {previous} الآن «مسؤول».",
+            "warning": "إذا لم تكن تتوقع ذلك، فتحدث إلى {previous}.",
+        },
+        "previous": {
+            "title": "أصبح {new} مالك {tenant}",
+            "intro": "نقلت ملكية الفريق إلى {new} في LCCS.",
+            "effect": "دورك الآن «مسؤول». يبقى وصولك إلى الفريق، لكن لم يعد"
+            " بإمكانك نقل الملكية.",
+            "warning": "إذا لم تفعل ذلك، فتحدث إلى {new} فورًا.",
+            "undo": "لا يمكنك استعادة الملكية إلا عن طريق المالك الجديد.",
+        },
+    },
+}
+
 
 @dataclass(frozen=True, slots=True)
 class MailContent:
@@ -127,6 +172,39 @@ def _page(locale: str, title: str, body: str) -> str:
 """
 
 
+def _title(locale: str, text: str) -> str:
+    height = "1.5" if locale == "ar" else "1.25"
+    return (
+        f'<h1 style="margin: 0 0 12px; font-size: 26px; line-height: {height};'
+        f' font-weight: 600">{text}</h1>'
+    )
+
+
+def _paragraph(
+    locale: str, text: str, style: str = "margin: 0 0 16px; font-size: 16px"
+) -> str:
+    height = "1.8" if locale == "ar" else "1.5"
+    return f'<p style="{style}; line-height: {height}">{text}</p>'
+
+
+def _facts(locale: str, facts: list[tuple[str, str]]) -> str:
+    side = "right" if locale == "ar" else "left"
+    cell = "padding: 6px 16px; font-size: 15px; line-height: 1.6"
+    return "\n".join(
+        [
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"'
+            ' style="margin-bottom: 24px; padding: 8px 0; background: #D8CBCB;'
+            f' border-radius: 12px; border-collapse: separate; text-align: {side}">',
+            *(
+                f'<tr><td width="30%" valign="top" style="{cell}; color: #5C505D">'
+                f'{name}</td><td style="{cell}; font-weight: 600">{value}</td></tr>'
+                for name, value in facts
+            ),
+            "</table>",
+        ]
+    )
+
+
 def invitation_email(
     *,
     locale: str,
@@ -152,42 +230,34 @@ def invitation_email(
     intro = words["sender" if values["inviter"] else "no_sender"]
     role_name = _ROLES[locale][role]
     before = _riyadh_time(expires_at, locale)
-    height, title_height = ("1.8", "1.5") if locale == "ar" else ("1.5", "1.25")
-
-    def paragraph(text: str, style: str = "margin: 0 0 16px; font-size: 16px") -> str:
-        return f'<p style="{style}; line-height: {height}">{text}</p>'
-
-    def fact(name: str, value: str) -> str:
-        cell = "padding: 6px 16px; font-size: 15px; line-height: 1.6"
-        return (
-            f'<tr><td width="30%" valign="top" style="{cell}; color: #5C505D">{name}</td>'
-            f'<td style="{cell}; font-weight: 600">{value}</td></tr>'
-        )
-
     href = escape(link)
     side = "right" if locale == "ar" else "left"
     body = "\n".join(
         [
-            f'<h1 style="margin: 0 0 12px; font-size: 26px; line-height: {title_height};'
-            f' font-weight: 600">{words["title"].format(**marked)}</h1>',
-            paragraph(intro.format(**marked), "margin: 0 0 20px; font-size: 16px"),
-            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"'
-            ' style="margin-bottom: 24px; padding: 8px 0; background: #D8CBCB;'
-            f' border-radius: 12px; border-collapse: separate; text-align: {side}">',
-            fact(words["team"], marked["tenant"]),
-            fact(words["role"], role_name),
-            fact(words["before"], before),
-            "</table>",
+            _title(locale, words["title"].format(**marked)),
+            _paragraph(
+                locale, intro.format(**marked), "margin: 0 0 20px; font-size: 16px"
+            ),
+            _facts(
+                locale,
+                [
+                    (words["team"], marked["tenant"]),
+                    (words["role"], role_name),
+                    (words["before"], before),
+                ],
+            ),
             '<table role="presentation" cellpadding="0" cellspacing="0"'
             ' style="margin-bottom: 24px"><tr>'
             '<td align="center" style="background: #5C505D; border-radius: 25px">'
             f'<a href="{href}" style="display: inline-block; padding: 13px 28px;'
             " font-size: 17px; font-weight: 600; color: #FCF9F5;"
             f' text-decoration: none">{words["button"]}</a></td></tr></table>',
-            paragraph(words["choice"]),
-            paragraph(words["only"].format(**marked)),
-            paragraph(
-                words["copy"], "margin: 0 0 4px; font-size: 14px; color: #5C505D"
+            _paragraph(locale, words["choice"]),
+            _paragraph(locale, words["only"].format(**marked)),
+            _paragraph(
+                locale,
+                words["copy"],
+                "margin: 0 0 4px; font-size: 14px; color: #5C505D",
             ),
             # Text to copy, not a second button: some apps break a long link.
             '<p dir="ltr" style="margin: 0; font-size: 14px; line-height: 1.5;'
@@ -205,6 +275,69 @@ def invitation_email(
             f"{words['button']}:\n{link}",
             words["choice"],
             words["only"].format(**values),
+        ]
+    )
+    return MailContent(
+        subject=subject,
+        html=_page(locale, escape(subject), body),
+        text=f"{text}\n",
+    )
+
+
+def ownership_email(
+    *,
+    locale: str,
+    reader: Literal["new", "previous"],
+    tenant_name: str,
+    new_owner: str,
+    previous_owner: str,
+    other_owner: bool,
+    at: datetime,
+) -> MailContent:
+    """Ownership was handed over, told to one of the two people (FR-049).
+
+    `other_owner`: the team has a third Owner, who could undo it too."""
+    words, mine = _OWNERSHIP[locale], _OWNERSHIP[locale][reader]
+    values = {
+        "tenant": _one_line(tenant_name),
+        "new": _one_line(new_owner),
+        "previous": _one_line(previous_owner),
+    }
+    marked = {name: f"<bdi>{escape(value)}</bdi>" for name, value in values.items()}
+    warning = mine["warning"]
+    if "undo" in mine and not other_owner:
+        warning = f"{warning} {mine['undo']}"
+    when = _riyadh_time(at, locale)
+    body = "\n".join(
+        [
+            _title(locale, mine["title"].format(**marked)),
+            _paragraph(
+                locale,
+                mine["intro"].format(**marked),
+                "margin: 0 0 20px; font-size: 16px",
+            ),
+            _facts(
+                locale,
+                [
+                    (words["team"], marked["tenant"]),
+                    (words["owner"], marked["new"]),
+                    (words["when"], when),
+                ],
+            ),
+            _paragraph(locale, mine["effect"].format(**marked)),
+            _paragraph(locale, warning.format(**marked), "margin: 0; font-size: 16px"),
+        ]
+    )
+    subject = mine["title"].format(**values)
+    text = "\n\n".join(
+        [
+            subject,
+            mine["intro"].format(**values),
+            f"{words['team']}: {values['tenant']}\n"
+            f"{words['owner']}: {values['new']}\n"
+            f"{words['when']}: {when}",
+            mine["effect"].format(**values),
+            warning.format(**values),
         ]
     )
     return MailContent(

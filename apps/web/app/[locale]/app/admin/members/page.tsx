@@ -66,7 +66,7 @@ export default async function MembersPage({
       )}
     >
       {/* Another team is another page: no open form or message of the last one stays. */}
-      <MembersBoard key={api.tenantId} team={{ id: api.tenantId }}>
+      <MembersBoard key={api.tenantId} team={{ id: api.tenantId, name: tenant.name }}>
         <div>
           <div className="flex max-w-160 flex-col gap-1.5">
             <AccountTitle size="area">{t('title')}</AccountTitle>

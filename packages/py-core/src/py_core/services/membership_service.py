@@ -318,3 +318,38 @@ class MembershipService:
             recipient["id"],
             {"from_user_id": str(from_user_id), "to_user_id": str(to_user_id)},
         )
+
+    async def transfer_notice(self, from_user_id: UUID, to_user_id: UUID) -> Any:
+        """What the emails about a transfer that just happened say (FR-049).
+
+        Read in the transfer's own transaction, as the previous owner, who is
+        an admin by now and may still read addresses (`app.member_emails`).
+        A person without a profile is called by their address.
+        """
+        return await self.conn.fetchrow(
+            """
+            with person as (
+                select m.user_id, e.email, coalesce(p.locale, t.default_locale) as locale,
+                       coalesce(p.full_name, e.email, '') as name
+                  from public.memberships m
+                  join public.tenants t on t.id = m.tenant_id
+                  left join public.profiles p on p.user_id = m.user_id
+                  left join app.member_emails($1) e on e.user_id = m.user_id
+                 where m.tenant_id = $1 and m.user_id in ($2, $3)
+            )
+            select t.name as tenant_name, now() as at,
+                   n.email as new_email, n.locale as new_locale, n.name as new_name,
+                   o.email as previous_email, o.locale as previous_locale,
+                   o.name as previous_name,
+                   exists (select 1 from public.memberships m
+                            where m.tenant_id = $1 and m.role = 'owner'
+                              and m.user_id <> $3) as other_owner
+              from public.tenants t
+              join person o on o.user_id = $2
+              join person n on n.user_id = $3
+             where t.id = $1
+            """,
+            self.tenant_id,
+            from_user_id,
+            to_user_id,
+        )

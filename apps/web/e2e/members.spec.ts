@@ -25,8 +25,7 @@ import {
  * asserted on the row and through the API. Every string pinned beyond the
  * approved ones is flagged PINNED in the handoff report.
  *
- * There is deliberately no transfer-ownership journey here: T067 puts
- * transfer on no page in T072, and US7/T086 owns it.
+ * Handing over ownership is in `ownership.spec.ts` (US7, T086).
  */
 
 const PATH = '/app/admin/members'

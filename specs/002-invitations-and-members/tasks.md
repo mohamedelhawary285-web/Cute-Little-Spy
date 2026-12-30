@@ -251,11 +251,11 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 
 **Independent test**: Transfer it; an Owner exists throughout, both roles apply at once, both people get an email.
 
-- [ ] T084 [US7] Get approval of the designs for the transfer dialog and both emails and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
-- [ ] T085 [P] [US7] Extend `apps/api/tests/integration/test_ownership.py` with failing tests: two emails in each person's language, none after a refused transfer, none for a role change or removal, and a failed email leaves the transfer in place
-- [ ] T086 [P] [US7] Write failing journeys in `apps/web/e2e/ownership.spec.ts`: offered to Owners only, names the new Owner, says who can undo it
-- [ ] T087 [US7] Send the emails from `apps/api/src/api/routers/members.py` with texts in `apps/api/src/api/mail_texts.py`
-- [ ] T088 [US7] Build `apps/web/src/components/admin/transfer-dialog.tsx` and its action in `apps/web/src/lib/admin/members.ts`
+- [x] T084 [US7] Get approval of the designs for the transfer dialog and both emails and record it in `specs/002-invitations-and-members/checklists/design-approvals.md`
+- [x] T085 [P] [US7] Extend `apps/api/tests/integration/test_ownership.py` with failing tests: two emails in each person's language, none after a refused transfer, none for a role change or removal, and a failed email leaves the transfer in place
+- [x] T086 [P] [US7] Write failing journeys in `apps/web/e2e/ownership.spec.ts`: offered to Owners only, names the new Owner, says who can undo it
+- [x] T087 [US7] Send the emails from `apps/api/src/api/routers/members.py` with texts in `apps/api/src/api/mail_texts.py`
+- [x] T088 [US7] Build `apps/web/src/components/admin/transfer-dialog.tsx` and its action in `apps/web/src/lib/admin/member-actions.ts`
 
 ---
 

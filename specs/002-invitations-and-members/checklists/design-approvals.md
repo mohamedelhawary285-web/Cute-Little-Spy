@@ -11,6 +11,7 @@ Each page of this spec is built only after the product owner approves its design
 | T073 | Regions and assignments: canvas "Regions and assignments design", <https://claude.ai/artifact/PMpc2HCfNWGHEErNDvpryQ>, version `1798450538-e713` | 28 December 2026, product owner, in the Claude Code session |
 | T079 | Tenant name and switch: canvas "Team name and switch design", <https://claude.ai/artifact/3cPiANdKEUi3Miuuk4r68k>, version `1798456138-f8fd` | 28 December 2026, product owner, in the Claude Code session |
 | T048, changed | Joining on the invitation page (D80): no canvas, approved from pictures of the built page | 29 December 2026, product owner, in the Claude Code session |
+| T084 | Handing over ownership and both emails: page "Ownership handover and dashboard review", <https://claude.ai/artifact/1suuukE1CuPT9ojwKXD9w5>, version `1798614619-9034` | 30 December 2026, product owner, in the Claude Code session |
 
 ## T012: account pages and "My area"
 
@@ -138,3 +139,14 @@ Each page of this spec is built only after the product owner approves its design
 - The password rule is always visible. While typing, a red line says what the password still lacks, or that the two differ.
 - The page asks what the visitor needs as soon as the link opens. Somebody with an account sees "Sign in to accept" at once.
 - New texts: `Account.confirmPassword`, `Account.problems.{emailOther,mismatch,long}` and `Account.join.notOpened` in `apps/web/messages/{en,ar}.json`.
+
+## T084: handing over ownership
+
+**Covers**: English and Arabic, dark and light, desktop and phone. The action on the Owner's own row of the Members page, the dialog, the message afterwards, and the emails to the new and the previous Owner.
+
+**Decided with it**
+
+- Only an Owner sees the action, and only on their own row.
+- Nobody is chosen in advance. The explanation appears once a member is chosen: it names the new Owner and says who can undo it. If the team has another Owner, it says that they can undo it too.
+- The emails have no link, so they cannot be mistaken for a request to sign in.
+- The texts are under `Admin.members` in `apps/web/messages/{en,ar}.json` and in `apps/api/src/api/mail_texts.py`.

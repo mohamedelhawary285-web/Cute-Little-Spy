@@ -10,8 +10,8 @@ import { asRole } from './access'
 import { explainMember, readRoleChange, refused, type Answer } from './members'
 
 /**
- * Changing a member's role and removing a member (spec 002 T072; FR-032,
- * FR-033). The API decides who may do what; these read a form, call it as the
+ * Changing a member's role, removing a member and handing over ownership (spec
+ * 002 T072, T088; FR-032 to FR-034). The API decides who may do what; these read a form, call it as the
  * signed-in user and say what happened. An answer never carries an address,
  * and nothing is logged. Every answer the API gave refreshes the list first,
  * so a notice never describes stale state (T067 C2). `from` is the role the page
@@ -20,7 +20,7 @@ import { explainMember, readRoleChange, refused, type Answer } from './members'
 
 async function act(
   form: FormData,
-  removing: boolean,
+  unknown: 'unknown' | 'unknownRemove' | 'unknownTransfer',
   write: (client: ApiClient) => Promise<unknown>
 ): Promise<Answer> {
   const api = await apiForForm(form)
@@ -29,7 +29,7 @@ async function act(
     await write(api.client)
   } catch (cause) {
     refresh()
-    return explainMember(cause, removing)
+    return explainMember(cause, unknown)
   }
   refresh()
   return { done: true }
@@ -46,7 +46,7 @@ export async function changeMemberRole(form: FormData): Promise<Answer> {
   const id = idOf(form)
   const seen = asRole(form.get('from'))
   if (!id || !seen) return refused('failed')
-  return act(form, false, (client) =>
+  return act(form, 'unknown', (client) =>
     client.call('change_member_role_members__user_id__patch', {
       pathParams: { user_id: id },
       body: { ...read.body, expected_role: seen }
@@ -58,10 +58,19 @@ export async function removeMember(form: FormData): Promise<Answer> {
   const id = idOf(form)
   const seen = asRole(form.get('from'))
   if (!id || !seen) return refused('failed')
-  return act(form, true, (client) =>
+  return act(form, 'unknownRemove', (client) =>
     client.call('remove_member_members__user_id__delete', {
       pathParams: { user_id: id },
       query: { expected_role: seen }
     })
+  )
+}
+
+/** No role goes with it: the API refuses anybody who is no longer an Owner. */
+export async function transferOwnership(form: FormData): Promise<Answer> {
+  const id = idOf(form)
+  if (!id) return refused('newOwner')
+  return act(form, 'unknownTransfer', (client) =>
+    client.call('transfer_ownership_members_transfer_ownership_post', { body: { to_user_id: id } })
   )
 }
