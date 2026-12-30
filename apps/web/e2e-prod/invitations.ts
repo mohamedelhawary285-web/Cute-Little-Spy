@@ -10,21 +10,21 @@ import { person, sql } from './people'
 const hashOf = (token: string) => createHash('sha256').update(token).digest('hex')
 
 /** The team of one language's run, made anew: nothing of an earlier run counts. */
-export function freshTeam(locale: string): string {
+export function freshTeam(locale: string, slug = `join-${locale}`): string {
   const name = `Join Co ${locale.toUpperCase()}`
   sql(
-    `delete from public.tenants where slug = 'join-' || :'locale';
+    `delete from public.tenants where slug = :'slug';
      insert into public.tenants (name, slug, country, base_currency, default_locale, status)
-     values (:'name', 'join-' || :'locale', 'SA', 'SAR', :'locale', 'active');`,
-    { locale, name }
+     values (:'name', :'slug', 'SA', 'SAR', :'locale', 'active');`,
+    { locale, name, slug }
   )
   return name
 }
 export const teamId = (locale: string) =>
   sql(`select id from public.tenants where slug = 'join-' || :'locale';`, { locale })
 
-export function removeTeam(locale: string): void {
-  sql(`delete from public.tenants where slug = 'join-' || :'locale';`, { locale })
+export function removeTeam(locale: string, slug = `join-${locale}`): void {
+  sql(`delete from public.tenants where slug = :'slug';`, { slug })
 }
 
 /** Whether a password email was ever asked for: joining needs only the invitation. */
@@ -50,24 +50,24 @@ export function leaveAcme(locale: string): void {
 }
 
 /** Invites an address to this run's team; an open invitation is replaced. */
-export function invitation(email: string, locale: string): string {
+export function invitation(email: string, locale: string, slug = `join-${locale}`): string {
   const token = randomBytes(32).toString('base64url')
   sql(
     `begin;
      update public.invitations i set revoked_at = now()
        from public.tenants t
-      where t.id = i.tenant_id and t.slug = 'join-' || :'locale' and i.email = :'email'
+      where t.id = i.tenant_id and t.slug = :'slug' and i.email = :'email'
         and i.accepted_at is null and i.revoked_at is null;
      insert into public.invitations (tenant_id, email, role, token_hash, expires_at, locale)
      select id, :'email', 'viewer', decode(:'hash', 'hex'), now() + interval '1 day', :'locale'
-       from public.tenants where slug = 'join-' || :'locale';
+       from public.tenants where slug = :'slug';
      update public.invitations old set superseded_by = new.id
        from public.invitations new
       where new.token_hash = decode(:'hash', 'hex') and old.tenant_id = new.tenant_id
         and old.email = new.email and old.id <> new.id and old.accepted_at is null
         and old.superseded_by is null;
      commit;`,
-    { email, locale, hash: hashOf(token) }
+    { email, locale, slug, hash: hashOf(token) }
   )
   return token
 }

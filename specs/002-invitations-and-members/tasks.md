@@ -281,21 +281,21 @@ A person can belong to two tenants from here on, so this ships with the MVP.
 
 **Roles**: Claude Code T096, T101–T110 · `senior-qa-automation-engineer` T097, T099 · product owner T098, T100, T107 (approval or check)
 
-- [ ] T096 [P] Add every new page and route to the role matrix in `apps/api/tests/test_role_matrix.py` and `apps/web/e2e-prod/roles.spec.ts` (SC-009)
-- [ ] T097 [P] Add accessibility checks for every new page, both themes and directions, in `apps/web/e2e/admin-a11y.spec.ts` and `apps/web/e2e-prod/account-a11y.spec.ts` (SC-011)
+- [X] T096 [P] Add every new page and route to the role matrix in `apps/api/tests/test_role_matrix.py` and `apps/web/e2e-prod/roles.spec.ts` (SC-009)
+- [X] T097 [P] Add accessibility checks for every new page, both themes and directions, in `apps/web/e2e/admin-a11y.spec.ts` and `apps/web/e2e-prod/account-a11y.spec.ts` (SC-011)
 - [ ] T098 [P] Check the Arabic texts in `apps/web/messages/ar.json` and `apps/api/src/api/mail_texts.py` with the product owner
-- [ ] T099 [P] Measure sign-in to first page on the production build in `apps/web/e2e-prod/lcp.spec.ts` (SC-005)
+- [X] T099 [P] Measure sign-in to first page on the production build in `apps/web/e2e-prod/signin.spec.ts` (SC-005)
 - [ ] T100 [P] Hold the test with five new people and record it in `specs/002-invitations-and-members/checklists/usability.md` (SC-001, SC-003, SC-004)
-- [ ] T101 [P] Search captured API logs, responses and audit rows for link secrets across the whole suite in `apps/api/tests/integration/test_no_invitation_secret.py` (SC-007)
-- [ ] T102 Add a CI job for `pnpm e2e:prod` in `.github/workflows/ci.yml`
-- [ ] T103 [P] Update `docs/architecture/frontend.md` (routes, who reads them) and `docs/architecture/security.md` (90 days, visitor address)
-- [ ] T104 [P] Update spec `003`'s share of the work in `docs/implementation-plan.md`, and rows 1, 2, 4, 25 and 27 of `docs/traceability.md`
-- [ ] T105 Run a security review of the whole change and record it in `specs/002-invitations-and-members/checklists/security.md`
-- [ ] T106 Run every check in `quickstart.md`, by hand and automatic, and record the results in `specs/002-invitations-and-members/checklists/validation.md`
+- [X] T101 [P] Search captured API logs, responses and audit rows for link secrets across the whole suite in `apps/api/tests/integration/test_no_invitation_secret.py` (SC-007)
+- [X] T102 Add a CI job for `pnpm e2e:prod` in `.github/workflows/ci.yml`
+- [X] T103 [P] Update `docs/architecture/frontend.md` (routes, who reads them) and `docs/architecture/security.md` (90 days, visitor address)
+- [X] T104 [P] Update spec `003`'s share of the work in `docs/implementation-plan.md`, and rows 1, 2, 4, 25 and 27 of `docs/traceability.md`
+- [X] T105 Run a security review of the whole change and record it in `specs/002-invitations-and-members/checklists/security.md`
+- [X] T106 Run every check in `quickstart.md`, by hand and automatic, and record the results in `specs/002-invitations-and-members/checklists/validation.md`
 - [ ] T107 With the product owner's approval, apply the hosted steps of `quickstart.md` and record them in `docs/architecture/infrastructure.md` (needs A2, A5; session limits need A23)
 - [ ] T108 Time ten real invitations after T107 and record them in `specs/002-invitations-and-members/checklists/validation.md` (SC-002)
-- [ ] T109 Run `/speckit-converge` and finish what it adds to `specs/002-invitations-and-members/tasks.md`
-- [ ] T110 Update the test counts and new settings in `CLAUDE.md`
+- [X] T109 Run `/speckit-converge` and finish what it adds to `specs/002-invitations-and-members/tasks.md`
+- [X] T110 Update the test counts and new settings in `CLAUDE.md`
 
 ---
 
@@ -329,3 +329,7 @@ Only in separate worktrees, with one writer each.
 1. **MVP**: T001 to T066. It includes "My area" and the protection of every form. Real invitations also need T107.
 2. **Second release**: US4, US5 and US6.
 3. **Third release**: US7 and US8, then Phase 11.
+
+## Phase 12: Convergence
+
+- [X] T111 CRITICAL: Record every download of the audit log in the audit log, in `apps/api/src/api/routers/audit.py`, with its words on the page per Constitution VI (missing)

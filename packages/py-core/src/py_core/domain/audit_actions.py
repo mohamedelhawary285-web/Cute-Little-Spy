@@ -42,6 +42,8 @@ Membership:
   four are in the tenant's log; `invitation.addresses_erased` is in the platform
   log only, with a count. No invitation entry ever holds an address or a link
   secret: ids, the role and counts only.
+- `audit_log.exported` -- added by spec 002 T111: a download of the audit log,
+  with its filter and the number of entries.
 """
 
 from __future__ import annotations
@@ -64,6 +66,7 @@ AUDIT_ACTIONS: frozenset[str] = frozenset(
         "invitation.account_requested",
         "invitation.account_created",
         "invitation.addresses_erased",  # platform log only
+        "audit_log.exported",
         # spec 001 Wave 1 -- the API write paths (FR-039, FR-019)
         "tenant.settings_changed",
         "membership.removed",

@@ -1201,6 +1201,7 @@
         "review_reopened": "Opened a review again",
         "review_approved_edited": "Edited an approved record",
         "review_deleted_approved": "Deleted an approved record",
+        "audit_log_exported": "Downloaded the activity log",
         "tenant_settings_changed": "Changed the team’s settings",
         "tenant_auto_approval_changed": "Changed automatic approval",
         "mall_created": "Added a mall",

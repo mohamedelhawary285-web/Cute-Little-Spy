@@ -3,6 +3,8 @@ import 'server-only'
 import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
+import { sessionCookieOptions } from '@/lib/auth/session-cookie'
+
 /**
  * Session and protected cookies for the account flow (spec 002 T009, R4, R12).
  *
@@ -47,6 +49,7 @@ export async function createWritableSessionClient() {
 
   const store = await cookies()
   return createServerClient(supabaseUrl, supabasePublishableKey, {
+    cookieOptions: sessionCookieOptions,
     cookies: {
       getAll() {
         return store.getAll()

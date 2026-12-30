@@ -338,9 +338,7 @@ async def test_list_bounds_are_validated(api, world, token_factory, query) -> No
 async def test_member_emails_present_correct_and_paginated(
     api, world, token_factory, role
 ) -> None:
-    extras = [
-        await world["member"](world["a"], "viewer", f"page{i}") for i in range(3)
-    ]
+    extras = [await world["member"](world["a"], "viewer", f"page{i}") for i in range(3)]
     expected = _expected_emails(world, *extras)
     headers = _h(token_factory, world["people"][role], world["a"])
 

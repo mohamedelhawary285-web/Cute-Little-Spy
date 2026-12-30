@@ -146,6 +146,26 @@ test('sc.1: the right password opens the first page of the tenant', async ({ pag
   await isAt(page, info, '/app')
 })
 
+test('the session is out of reach of scripts, and no site may frame the app', async ({
+  page
+}, info) => {
+  await signIn(page, info, person(mail('protected', info), 'acme'))
+  await isAt(page, info, '/app')
+  const session = (await page.context().cookies()).filter((cookie) => cookie.name.startsWith('sb-'))
+  expect(session.length).toBeGreaterThan(0)
+  for (const cookie of session) {
+    expect(cookie, cookie.name).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Lax' })
+  }
+  expect(await page.evaluate(() => document.cookie)).not.toContain('sb-')
+
+  const sent = (await page.reload())!.headers()
+  const rules = sent['content-security-policy']!.split(';').map((rule) => rule.trim())
+  expect(rules.filter((rule) => rule.startsWith('frame-ancestors'))).toEqual([
+    "frame-ancestors 'none'"
+  ])
+  expect(sent['x-content-type-options']).toBe('nosniff')
+})
+
 test('sc.1: a Field Supervisor lands on My area', async ({ page }, info) => {
   await signIn(page, info, 'supervisor@acme.example')
   await isAt(page, info, '/app/my-area')

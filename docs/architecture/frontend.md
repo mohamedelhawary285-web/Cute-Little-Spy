@@ -161,7 +161,10 @@ viewport, not only at desktop and tablet.
 
 | Route | Screen | Min role |
 |---|---|---|
-| `/[locale]/sign-in`, `/forgot-password`, `/reset-password`, `/invite/accept` | auth and invitation acceptance | public |
+| `/[locale]` | no page: goes to `/enter`, or to `/sign-in` | public |
+| `/[locale]/sign-in`, `/forgot-password`, `/auth/confirm`, `/reset-password`, `/invite/accept` | signing in, email links, joining a team (spec 002) | public |
+| `/[locale]/enter`, `/choose-tenant`, `/no-tenant`, `/suspended` | the team a person starts in, and what to do without one (spec 002) | signed in |
+| `/[locale]/app/my-area` | the regions a Field Supervisor covers (spec 002) | Field Supervisor only |
 | `/[locale]/app` | dashboard: where our prices stand, each competitor, what changed, and an editor's work list (spec 015) | Viewer; a Field Supervisor is refused |
 | `/[locale]/app/comparison` | unified market comparison | Viewer |
 | `/[locale]/app/analysis/[view]` | price positioning, share and trends, locations map | Viewer |
@@ -177,7 +180,10 @@ viewport, not only at desktop and tablet.
 | `/[locale]/app/assistant`, `/assistant/[conversationId]` | **NEW** AI Assistant chat with citations and history | Viewer, Analyst |
 | `/[locale]/app/insights` | AI insights (SWOT, recommendations), editable | Analyst |
 | `/[locale]/app/reports`, `/reports/[id]`, `/exports` | saved reports, exports list | Viewer |
-| `/[locale]/app/admin/members`, `/invitations`, `/assignments`, `/regions`, `/settings`, `/audit` | tenant administration | Admin |
+| `/[locale]/app/admin/members`, `/regions`, `/assignments` | who is in the team, its regions, who covers them (spec 002) | Analyst R, Admin C U D; ownership transfer: Owner |
+| `/[locale]/app/admin/invitations` | invitations and their state (spec 002) | Admin |
+| `/[locale]/app/admin/audit`, `/audit/download` | the activity log, and the same entries as a file (spec 002) | Admin R |
+| `/[locale]/app/admin/settings` | tenant settings; no spec owns it yet | Admin |
 | `/[locale]/platform/tenants`, `/users`, `/usage`, `/jobs`, `/ai-config` | platform administration | Platform Super Admin |
 | `/[locale]/print/report/[exportId]` | print-only layout rendered to PDF by the worker | internal |
 
@@ -191,11 +197,14 @@ rather than a disabled version of the analyst app:
 
 | Role | Sidebar |
 |---|---|
-| Field Supervisor | Field (my visits, new visit, corrections), Assistant, my uploads |
+| Field Supervisor | My area, Field (my visits, new visit, corrections), Assistant, my uploads |
 | Viewer | Dashboard, Comparison, Analysis, Competitors, Our Company, Projects, Reports, Assistant |
-| Analyst | Viewer's items + Uploads, Review, Insights |
-| Company Admin / Owner | Analyst's items + Administration |
+| Analyst | Viewer's items + Uploads, Review, Insights, and in Administration: Members, Regions, Assignments |
+| Company Admin / Owner | Analyst's items + the rest of Administration: Invitations, Activity log |
 | Platform Super Admin | a separate `/platform` shell, visually distinct from any tenant |
+
+A role that may not read an administration page gets the app's "not found" page (404), and so does the
+download. "My area" says instead that it is only for Field Supervisors.
 
 A project selector appears on Projects, Uploads, Field, Assistant, Insights and Reports, and is
 always optional — "No project" is a valid, first-class choice.
@@ -215,7 +224,7 @@ what keeps the review lifecycle visible rather than confusing.
 | Playwright | every P1 user story, run in **both `en` and `ar`** |
 | Visual regression | key screens across the full matrix: **dark and light** × **LTR and RTL** × phone, tablet and desktop. Field Supervisor screens are covered at phone width |
 | Theme | both themes render from tokens with no hard-coded colour; the server-rendered theme matches the stored preference with no flash; the print route and emails stay light |
-| Role-based E2E | one journey per role, asserting that forbidden routes redirect and the API refuses |
+| Role-based E2E | one journey per role, asserting that forbidden routes answer 404 and the API refuses (`e2e-prod/roles.spec.ts`, `test_role_matrix.py`) |
 | axe-core | **WCAG 2.2 AA**, zero serious violations, **run against both themes** — contrast that passes on dark can fail on light |
 | Lighthouse CI | the §7a budget below, as hard thresholds; sign-in to dashboard < 3 s |
 

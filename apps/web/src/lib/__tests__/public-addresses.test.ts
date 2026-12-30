@@ -12,7 +12,7 @@ describe('the addresses a page may load from', () => {
     expect(contentPolicy()).toBe(
       "connect-src 'self' https://tiles.example; " +
         "img-src 'self' data: blob: https://project.example; " +
-        "font-src 'self'; worker-src 'self' blob:"
+        "font-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'"
     )
     vi.stubEnv('NEXT_PUBLIC_MAP_TILES_URL', 'https://other.example/b.pmtiles')
     expect(contentPolicy()).toContain("connect-src 'self' https://other.example;")
@@ -22,7 +22,8 @@ describe('the addresses a page may load from', () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'not an address')
     expect(mapTilesUrl()).toBeNull()
     expect(contentPolicy()).toBe(
-      "connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; worker-src 'self' blob:"
+      "connect-src 'self'; img-src 'self' data: blob:; font-src 'self'; " +
+        "worker-src 'self' blob:; frame-ancestors 'none'"
     )
   })
 })

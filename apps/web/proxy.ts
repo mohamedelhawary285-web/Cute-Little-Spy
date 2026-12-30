@@ -3,6 +3,7 @@ import createMiddleware from 'next-intl/middleware'
 import { type NextRequest } from 'next/server'
 
 import { routing } from './src/i18n/routing'
+import { sessionCookieOptions } from './src/lib/auth/session-cookie'
 import { contentPolicy } from './src/lib/public-addresses'
 
 const handleLocale = createMiddleware(routing)
@@ -60,6 +61,7 @@ export default async function proxy(request: NextRequest) {
   // proxy still routes locales.
   if (SUPABASE_URL && SUPABASE_PUBLISHABLE_KEY) {
     const supabase = createServerClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      cookieOptions: sessionCookieOptions,
       cookies: {
         getAll() {
           return request.cookies.getAll()

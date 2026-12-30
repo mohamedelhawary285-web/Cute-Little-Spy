@@ -43,6 +43,10 @@
  * the analysis worker (`uv run --package worker worker`, local database only),
  * because without it a stale snapshot is never refreshed and the dashboard would
  * be measured showing its "Recomputing" banner instead of its steady state.
+ *
+ * `--agent` (`pnpm e2e:prod:agent`) runs `apps/web/tests-prod` instead of
+ * Playwright: an AI agent that uses the pages as a person does. It needs the
+ * Claude Code login of this computer and costs a little, so CI does not run it.
  */
 
 import { execFileSync, spawn } from 'node:child_process'
@@ -61,7 +65,8 @@ const WEB_PORT = 3200
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
 
 const LCP = process.argv.includes('--lcp')
-const passthrough = process.argv.slice(2).filter((arg) => arg !== '--lcp')
+const AGENT = process.argv.includes('--agent')
+const passthrough = process.argv.slice(2).filter((arg) => arg !== '--lcp' && arg !== '--agent')
 
 const log = (message) => console.log(`[prod] ${message}`)
 const delay = (ms) => new Promise((done) => setTimeout(done, ms))
@@ -363,13 +368,15 @@ async function main() {
     exitCode = await run(
       'pnpm',
       [
-        '--filter', '@cute-little-spy/web', 'exec', 'playwright', 'test',
-        '--config', 'playwright.prod.config.ts',
+        '--filter', '@cute-little-spy/web', 'exec',
+        ...(AGENT
+          ? ['e2e', 'run', '--config', 'e2e.prod.config.ts']
+          : ['playwright', 'test', '--config', 'playwright.prod.config.ts']),
         ...(LCP ? ['e2e-prod/lcp.spec.ts'] : []),
         ...passthrough
       ],
-      webEnv,
-      'Playwright'
+      AGENT ? { ...webEnv, E2E_TELEMETRY_DISABLED: '1' } : webEnv,
+      AGENT ? 'the AI agent' : 'Playwright'
     )
   } finally {
     stopApi()

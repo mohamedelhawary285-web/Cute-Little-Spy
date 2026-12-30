@@ -303,6 +303,20 @@ async def read_audit_log(
     items = [_item(r, actors) for r in rows]
 
     if as_csv:
+        # After the read, so the file never holds its own entry.
+        asked = {
+            "rows": len(items),
+            "action": action,
+            "entity_type": entity_type,
+            "entity_id": entity_id,
+            "from": from_,
+            "to": to,
+        }
+        await request.state.db.execute(
+            "select audit.write($1, 'audit_log.exported', 'audit_log', null, $2::jsonb)",
+            tenant.tenant_id,
+            json.dumps({k: v for k, v in asked.items() if v is not None}),
+        )
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
         return Response(
             content=_to_csv(items).encode("utf-8"),

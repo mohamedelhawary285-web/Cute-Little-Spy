@@ -49,7 +49,10 @@ test('every page is readable within its budget', async ({ page, context, request
   await expectDashboard(page)
   const first = async (selector: string) =>
     (await page.locator(selector).first().getAttribute('href'))!
-  const products = await first('main table tbody th a')
+  const products = (await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Competitor A', exact: true })
+    .getAttribute('href'))!
   await page.goto(products)
   const product = await first('main table tbody th a')
   const company = products.replace(/\/products$/, '')
@@ -57,7 +60,7 @@ test('every page is readable within its budget', async ({ page, context, request
   const slow: string[] = []
   // Each with something only its records can put there: a refusal has a heading too.
   for (const [name, path, record] of [
-    ['dashboard', dashboard, 'tbody th a'],
+    ['dashboard', dashboard, '[role="application"]'],
     ['competitors', '/en/app/competitors', 'tbody th a'],
     ['price changes', `/en/app/competitors/price-changes?month=${PERIOD}`, 'tbody tr'],
     ['products', products, 'tbody th a'],

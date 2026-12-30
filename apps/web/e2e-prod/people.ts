@@ -1,6 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 
+import type { BrowserContext } from '@playwright/test'
+
 /**
  * People and email links for `account.spec.ts` (spec 002 T016), written into
  * the LOCAL database: `scripts/prod_signin_e2e.mjs` refuses a hosted project.
@@ -57,12 +59,12 @@ export function person(email: string, tenant?: 'acme'): string {
 }
 
 /** Takes this spec's people out of the seeded tenant again. */
-export function removeMemberships(locale: string): void {
+export function removeMemberships(locale: string, domain = 'account.example'): void {
   // One language only: the other may still be running.
   sql(
     `delete from public.memberships
-      where user_id in (select id from auth.users where email like '%-' || :'locale' || '@account.example');`,
-    { locale }
+      where user_id in (select id from auth.users where email like '%-' || :'locale' || '@' || :'domain');`,
+    { locale, domain }
   )
 }
 
@@ -97,6 +99,17 @@ export function sessionCount(email: string): number {
 }
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+
+/** Makes a browser a visitor of its own, so no test uses up another's tries. */
+export async function newVisitor(context: BrowserContext): Promise<string> {
+  const part = () => randomBytes(2).toString('hex')
+  // The API counts the address in its normal form.
+  const visitor = new URL(`http://[2001:db8::${part()}:${part()}]`).hostname.slice(1, -1)
+  await context.setExtraHTTPHeaders({
+    [process.env.E2E_PROD_CLIENT_ADDRESS_HEADER!]: visitor
+  })
+  return visitor
+}
 
 /** As if this address had used up its ten tries in this hour (spec 001 FR-021). */
 export function spendTries(email: string): void {

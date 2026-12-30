@@ -582,3 +582,25 @@ async def test_cell(op: str, role: str, api, world, token_factory) -> None:
             r.status_code == 403
         ), f"{op} is refused for {role} but answered {r.status_code}: {r.text}"
         assert r.json()["type"] == f"/problems/{slug}", r.text
+
+
+@pytest.mark.parametrize("role", [r.value for r in ROLES])
+async def test_the_audit_file_has_the_roles_of_the_list(
+    role: str, api, world, token_factory
+) -> None:
+    """The download of spec 002 US8 is the same route with another format."""
+    person = world["people"][role]
+    token = token_factory(user_id=person["id"], email=person["email"])
+    r = await api.get(
+        "/audit-log?format=csv",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "X-Tenant-Id": str(world["tenant"]),
+        },
+    )
+    if role in allowed("GET /audit-log"):
+        assert r.status_code == 200, r.text
+        assert r.headers["content-type"].startswith("text/csv")
+    else:
+        assert r.status_code == 403, r.text
+        assert r.json()["type"] == "/problems/forbidden"

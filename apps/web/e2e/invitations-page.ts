@@ -189,13 +189,51 @@ export async function saysWhen(message: Locator, sentence: RegExp, asked: number
   expect(possible).toContain(shown)
 }
 
-export async function isAccessible(page: Page, where: string) {
+/** WCAG 2.2 A and AA. Without tags axe leaves out its rule for the size of targets. */
+export const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+/** Colours between two themes would be measured as faults. An endless spinner is not waited for. */
+const settled = (page: Page) =>
+  page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (one) => one.playState !== 'running' || one.effect?.getComputedTiming().endTime === Infinity
+      )
+  )
+
+export async function isAccessible(page: Page, where: string, tags?: string[]) {
   for (const theme of ['dark', 'light']) {
     await page.evaluate((name) => {
       document.documentElement.dataset.theme = name
     }, theme)
-    const { violations } = await new AxeBuilder({ page }).analyze()
-    const bad = violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))
+    await settled(page)
+    const scan = async () => {
+      const axe = new AxeBuilder({ page })
+      const { violations } = await (tags ? axe.withTags(tags) : axe).analyze()
+      return violations.filter((v) => ['serious', 'critical'].includes(v.impact ?? ''))
+    }
+    let bad = await scan()
+    // `next dev` can take the title away for 300 ms while it refreshes a page after a
+    // change. A page that never has one fails here.
+    if (bad.some((v) => v.id === 'document-title')) {
+      await expect(page, `${where}, ${theme}: a title`).toHaveTitle(/\S/)
+      bad = await scan()
+    }
     expect(bad, `${where}, ${theme}`).toEqual([])
+  }
+}
+
+/** Both themes on a phone and on a wide page, each time with `shown` in sight. */
+export async function meetsWcag(page: Page, where: string, shown: Locator) {
+  for (const size of [
+    { width: 390, height: 844 },
+    { width: 1280, height: 860 }
+  ]) {
+    const here = `${where}, ${size.width} wide`
+    await page.setViewportSize(size)
+    await expect(shown, here).toBeVisible()
+    expect(await overflow(page), here).toBe(0)
+    await isAccessible(page, here, WCAG)
   }
 }

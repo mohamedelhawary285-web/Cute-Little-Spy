@@ -52,6 +52,8 @@ COLUMNS = [
     "entity_type",
     "entity_id",
     "metadata",
+    "actor_name",
+    "actor_erased",
 ]
 
 
@@ -776,6 +778,8 @@ async def _json_pages(api, headers, filters: dict[str, str]) -> list[dict[str, A
 def _expected_cell(column: str, value: Any) -> str:
     if value is None:
         return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
     if column == "metadata":
         text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     else:
@@ -812,8 +816,7 @@ async def test_csv_export_round_trips_to_the_json_pages(
         assert r.status_code < 300, r.text
 
     start = (datetime.now(UTC) - timedelta(hours=1)).isoformat()
-    total = (await _mark(world["op"], world["t"]))[0]
-    assert total >= 6
+    assert (await _mark(world["op"], world["t"]))[0] >= 6
     for filters in (
         {},
         {"action": "assignment.revoked"},
@@ -821,6 +824,8 @@ async def test_csv_export_round_trips_to_the_json_pages(
         {"entity_id": str(world["t"])},
         {"from": start},
     ):
+        # Counted each time: every download adds an entry of its own.
+        total = (await _mark(world["op"], world["t"]))[0]
         items = await _json_pages(api, owner, filters)
         r = await api.get(
             "/audit-log", headers=owner, params={**filters, "format": "csv"}

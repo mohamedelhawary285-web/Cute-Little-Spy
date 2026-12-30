@@ -605,3 +605,34 @@ async def test_csv_round_trips_to_the_json_rows(api, world, token_factory) -> No
                 assert cell == text, (column, value, cell)
     # The B row never travels in A's export.
     assert "globex-only" not in r.content.decode("utf-8-sig")
+
+
+async def test_a_download_is_recorded_and_reading_is_not(
+    api, world, token_factory
+) -> None:
+    """Every export is in the log (constitution VI): who, how much, which filter."""
+    headers = _as(world, token_factory, "admin_a")
+    before = (await _get_all(api, headers))["items"]
+    region = next(i for i in before if i["action"] == "region.updated")["entity_id"]
+    r = await _csv(
+        api,
+        headers,
+        action="region.updated",
+        entity_type="region",
+        entity_id=region,
+        to="2100-01-01T00:00:00Z",
+    )
+    file = list(csv.reader(io.StringIO(r.content.decode("utf-8-sig"), newline="")))
+
+    entry, *rest = (await _get_all(api, headers))["items"]
+    assert rest == before, "one entry more, and only by the download"
+    assert entry["action"] == "audit_log.exported"
+    assert entry["entity_type"] == "audit_log" and entry["entity_id"] is None
+    assert entry["actor_id"] == str(world["admin_a"][0])
+    assert entry["metadata"] == {
+        "rows": len(file) - 1,
+        "action": "region.updated",
+        "entity_type": "region",
+        "entity_id": region,
+        "to": "2100-01-01T00:00:00Z",
+    }

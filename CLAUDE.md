@@ -195,15 +195,17 @@ uv run pytest apps/worker # worker gate — also scoped
 uv run pytest apps/api  # API gate — MUST be scoped. Bare `uv run pytest` gives 71 collection
                         # errors: the root pyproject has no [tool.pytest], and
                         # asyncio_mode="auto" lives in apps/api/pyproject.toml
-pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 70 files, 1,335 tests
+pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 83 files, 1,833 tests
 pnpm run db:check       # forward-only migration guard, no DB needed (exit 2 = could not check)
 pnpm run db:start       # local Supabase stack (required for reset/test)
 pnpm run db:provision   # re-create the api_user connection role (db reset drops it)
+pnpm e2e:prod           # production build, real API and sign-in, local Supabase (ports 3200 and 8000)
+pnpm e2e:prod:agent     # the same with an AI agent (apps/web/tests-prod); needs a Claude Code login, not in CI
 ```
 
 The full gate is both: `pnpm run db:verify` **and** `uv run pytest apps/api` after any API change
 (plus `uv run pytest apps/worker` after a worker change). `apps/web` exists, so `pnpm test` (vitest),
-`pnpm lint`, `pnpm typecheck` and `pnpm e2e` (Playwright, mock API on 4010) are real gates too, as is
+`pnpm lint`, `pnpm typecheck`, `pnpm e2e` (Playwright, mock API on 4010) and `pnpm e2e:prod` are real gates too, as is
 `pnpm gen:client` with no diff in `packages/api-client` (CI's client-drift job).
 
 `db:reset` recreates the cluster's roles, so it **drops `api_user`** — the role the API
@@ -211,9 +213,13 @@ connects as. `db:verify` therefore re-provisions it (`db:provision`) after the r
 run `pnpm run db:reset` on its own, run `pnpm run db:provision` before the pytest gate or
 every test fails with `password authentication failed for user "api_user"`.
 
-As of 2026-12-24 the DB gate is **green** (70 files / 1,335 pgTAP tests). `apps/api` is **1774P/4S/0F**
-(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 205P, Playwright 178P/14S — the 4 API skips are the spec-009 `research_project_companies` cases,
+As of 2026-12-30 the DB gate is **green** (83 files / 1,833 pgTAP tests). `apps/api` is **2342P/4S/0F**
+(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 656P, `pnpm e2e` 458P/16S, `pnpm e2e:prod` 98P/1S — the 4 API skips are the spec-009 `research_project_companies` cases,
 which skip until that table lands.
+
+Settings that spec 002 added (`WEB_PROXY_SECRET`, `CLIENT_ADDRESS_HEADER`, `RESEND_API_KEY`, `MAIL_FROM`,
+`WEB_BASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` for the API only) are listed in
+`docs/architecture/infrastructure.md`. Tests need none of them: `pnpm e2e:prod` makes its own.
 
 ## Gotchas
 

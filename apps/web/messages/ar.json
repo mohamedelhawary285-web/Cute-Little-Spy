@@ -1201,6 +1201,7 @@
         "review_reopened": "إعادة فتح مراجعة",
         "review_approved_edited": "تعديل سجل معتمد",
         "review_deleted_approved": "حذف سجل معتمد",
+        "audit_log_exported": "تنزيل سجل النشاط",
         "tenant_settings_changed": "تغيير إعدادات الفريق",
         "tenant_auto_approval_changed": "تغيير الاعتماد التلقائي",
         "mall_created": "إضافة مركز تجاري",

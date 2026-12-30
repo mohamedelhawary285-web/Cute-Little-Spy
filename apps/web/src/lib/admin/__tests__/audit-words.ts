@@ -73,6 +73,8 @@ export const GROUPS: { key: string; words: Words; actions: Record<string, Words>
     key: 'settings',
     words: ['Settings', 'الإعدادات'],
     actions: {
+      // T111, waiting for the product owner's check in T098.
+      'audit_log.exported': ['Downloaded the activity log', 'تنزيل سجل النشاط'],
       'tenant.settings_changed': ['Changed the team’s settings', 'تغيير إعدادات الفريق'],
       'tenant.auto_approval_changed': ['Changed automatic approval', 'تغيير الاعتماد التلقائي'],
       'mall.created': ['Added a mall', 'إضافة مركز تجاري'],

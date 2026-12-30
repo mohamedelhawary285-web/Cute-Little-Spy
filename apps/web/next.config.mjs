@@ -45,6 +45,10 @@ const nextConfig = {
   // own: it asks nobody for anything.
   headers: async () => [
     {
+      source: '/:path*',
+      headers: [{ key: 'X-Content-Type-Options', value: 'nosniff' }]
+    },
+    {
       source: '/_next/static/:path*',
       headers: [{ key: 'Content-Security-Policy', value: "connect-src 'self'" }]
     }

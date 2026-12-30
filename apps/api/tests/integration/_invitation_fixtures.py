@@ -108,7 +108,7 @@ async def outbox(monkeypatch):
 
 
 @pytest.fixture
-async def world(outbox):
+async def world(outbox, secret_watch):
     """Tenant `a` with one member per role and a region; tenant `b` with an
     Owner, a region and an invitation of its own."""
     from api import mail
@@ -192,6 +192,7 @@ async def world(outbox):
     finally:
         await mail.drain()
         await security_events.drain()
+        leaked = await secret_watch.stored(op)
         for tid in tenants:
             await op.execute("delete from public.tenants where id = $1", tid)
         await op.execute(
@@ -203,6 +204,7 @@ async def world(outbox):
             users,
         )
         await op.close()
+        assert not leaked, f"the secret of an invitation link is in {leaked}"
 
 
 @pytest.fixture

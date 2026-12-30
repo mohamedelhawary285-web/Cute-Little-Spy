@@ -319,8 +319,8 @@ brief and its technical shape from the architecture documents.
 | Spec | Scope | Phase | Briefs |
 |---|---|---|---|
 | `001-foundation-tenancy-roles` | tenancy, six roles, regions, assignments, RLS core, auth config | P0–P1 | FB-001 |
-| `002-invitations-and-members` | invitation workflow, members, assignments administration, audit | P1 | FB-001, FB-008 |
-| `003-app-shell-i18n` | `/[locale]` shell, RTL, role-driven navigation, auth screens | P1 | FB-001 |
+| `002-invitations-and-members` | auth screens, invitation workflow, members and ownership, regions and assignments administration, "My area", tenant switch, audit | P1 | FB-001, FB-008 |
+| `003-app-shell-i18n` | what is left of the `/[locale]` shell: profile page and theme choice. Spec `002` already built the auth screens, the tenant switch, RTL for them, and the role-driven navigation of Administration and "My area" | P1 | FB-001 |
 | `004-market-data-model` | all market dimensions, provenance, history, FX, approved views | P2 | FB-002, FB-003 |
 | `005-review-lifecycle` | state machine, transitions, self-approval ban, corrections | P2 | FB-005, FB-011 |
 | `006-ingestion-and-mapping` | uploads, parsers, mapping templates, job status | P2 | FB-004 |
