@@ -23,6 +23,7 @@ const WORDS = {
     undo: `You cannot undo this yourself. Only ${NEW} can make you the Owner again.`,
     undoOther: `You cannot undo this yourself. Only ${NEW} or another Owner can make you the Owner again.`,
     emails: 'Both of you get an email about it.',
+    assignments: '2 assignments will end.',
     cancel: 'Cancel',
     choose: 'Choose the new Owner.',
     done: `${NEW} is now the Owner, and you are an Admin.`,
@@ -39,6 +40,7 @@ const WORDS = {
     undoOther:
       'لا يمكنك التراجع عن ذلك بنفسك. لا يمكنك استعادة الملكية إلا عن طريق المالك الجديد أو مالك آخر.',
     emails: 'تصل إلى كل منكما رسالة بريد إلكتروني بذلك.',
+    assignments: 'سينتهي إسنادان (2).',
     cancel: 'تراجع',
     choose: 'اختر المالك الجديد.',
     done: `${NEW} هو المالك الآن، ودورك «مسؤول».`,
@@ -150,6 +152,18 @@ test('with another Owner it says that they can undo it too', async ({ page }, in
   await expect(who.getByRole('option', { name: 'Sentinel Secondowner' })).toHaveCount(0)
   await who.selectOption({ label: NEW })
   await expect(dialog).toContainText(t.undoOther)
+})
+
+test('says how many assignments a Field Supervisor gives up', async ({ page }, info) => {
+  const t = words(info)
+  await open(page, info, 'owner')
+  const { dialog, who } = await begin(page, info)
+  await who.selectOption({ label: 'Sentinel Field' })
+  await expect(dialog).toContainText(t.assignments)
+  // Nobody else has any to lose.
+  await who.selectOption({ label: NEW })
+  await expect(dialog).toContainText(t.effect)
+  await expect(dialog).not.toContainText(/assignment|إسناد/)
 })
 
 test('asks for a member when nobody was chosen', async ({ page }, info) => {

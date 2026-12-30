@@ -107,14 +107,18 @@ describe('who ownership can be handed to', () => {
     const found = toTransfer([me, one('a'), one('b', { role: 'admin' })], viewer, 'none')
     expect(found).toEqual({
       people: [
-        { id: 'a', person: 'a', label: 'a' },
-        { id: 'b', person: 'b', label: 'b' }
+        { id: 'a', person: 'a', label: 'a', assignmentsEnd: null },
+        { id: 'b', person: 'b', label: 'b', assignmentsEnd: null }
       ],
       otherOwner: false
     })
     const second = toTransfer([me, one('a'), one('b', { role: 'owner' })], viewer, 'none')
     expect(second!.people.map((p) => p.id)).toEqual(['a'])
     expect(second!.otherOwner).toBe(true)
+  })
+  it('knows what a Field Supervisor gives up', () => {
+    const field = one('a', { role: 'field_supervisor', assignment_count: 3 })
+    expect(toTransfer([me, field], viewer, 'none')!.people[0]!.assignmentsEnd).toBe(3)
   })
   it('tells two people with one name apart, and names the nameless', () => {
     const found = toTransfer(

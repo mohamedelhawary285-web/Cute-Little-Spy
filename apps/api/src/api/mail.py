@@ -3,11 +3,12 @@
 A route NOTES an email on the request (`note_invitation`, `note_ownership`). The
 request middleware calls `dispatch` only after the transaction has committed,
 so a refused or rolled-back request never sends anything. A background task
-then posts the message. For an invitation it records the outcome on the row: `sending` becomes
-`sent` or `failed`. A row that a stopped server left in `sending` is reported
-as `failed` after two minutes (`py_core.services.invitation_service`). An
-email about ownership has no row: a failed one is a warning in the log that
-names the team, and the transfer stands (FR-049).
+then posts the message. For an invitation it records the outcome on the row:
+`sending` becomes `sent` or `failed`. A row that a stopped server left in
+`sending` is reported as `failed` after two minutes
+(`py_core.services.invitation_service`). An email about ownership has no row: a
+failed one is a warning in the log that names the team, and the transfer stands
+(FR-049).
 
 The link secret exists only in the note and in the message (FR-023). There is
 no queue for that reason: a queued message would store it. Logs name the

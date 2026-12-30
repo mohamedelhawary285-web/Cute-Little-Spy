@@ -55,8 +55,14 @@ export function toMemberRow(
 
 /** What the handover dialog needs: who can be chosen, and who could undo it. */
 export type Transfer = {
-  /** `label` tells two people with one name apart. */
-  people: { id: string; person: string; label: string }[]
+  people: {
+    id: string
+    person: string
+    /** Tells two people with one name apart. */
+    label: string
+    /** How many a Field Supervisor gives up with that role; null for the others. */
+    assignmentsEnd: number | null
+  }[]
   /** The team has an Owner besides the viewer. */
   otherOwner: boolean
 }
@@ -80,7 +86,8 @@ export function toTransfer(
       return {
         id: member.user_id,
         person,
-        label: shared && member.full_name && member.email ? `${person} (${member.email})` : person
+        label: shared && member.full_name && member.email ? `${person} (${member.email})` : person,
+        assignmentsEnd: member.role === 'field_supervisor' ? (member.assignment_count ?? 0) : null
       }
     }),
     otherOwner: free.length < others.length

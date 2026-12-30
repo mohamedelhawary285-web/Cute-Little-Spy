@@ -100,6 +100,11 @@ export function TransferDialog({
             {next ? (
               <>
                 <p className="text-pretty">{t.rich('transferEffect', { person })}</p>
+                {next.assignmentsEnd === null ? null : (
+                  <p className="text-pretty">
+                    {t('assignmentsEnd', { count: next.assignmentsEnd })}
+                  </p>
+                )}
                 <p className="text-pretty">
                   {t.rich(transfer.otherOwner ? 'transferUndoOther' : 'transferUndo', { person })}
                 </p>
