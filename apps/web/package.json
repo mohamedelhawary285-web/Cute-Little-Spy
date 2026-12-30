@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "gen:tokens": "node scripts/gen-tokens.mjs"
+    "gen:tokens": "node scripts/gen-tokens.mjs",
+    "test:e2e": "e2e run"
   },
   "dependencies": {
     "@cute-little-spy/api-client": "workspace:*",
@@ -33,7 +34,11 @@
     "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.120.1",
     "@axe-core/playwright": "4.14.1",
+    "@e2e-dev/acp": "0.1.5",
+    "@e2e-dev/core": "0.26.1",
+    "@e2e-dev/web": "0.17.2",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.5.1",
     "@playwright/test": "1.66.0",
@@ -43,6 +48,7 @@
     "@types/node": "22.20.8",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "e2e": "0.26.1",
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.1",
     "eslint-config-prettier": "10.2.0",
