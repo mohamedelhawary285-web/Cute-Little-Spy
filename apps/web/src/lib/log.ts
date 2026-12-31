@@ -28,7 +28,11 @@ function describe(cause: unknown): Fields {
     error: cause.name,
     // A parser quotes the text it could not read, and the sign-in service may
     // quote an address.
-    message: cause instanceof SyntaxError || auth ? undefined : cause.message,
+    message:
+      cause instanceof SyntaxError || auth
+        ? undefined
+        : // A header that cannot be sent is quoted, and it may be a token.
+          cause.message.replace(/"[^]*"/g, '"…"'),
     code: typeof reason === 'string' ? reason : undefined,
     status: typeof status === 'number' ? status : undefined,
     // The first lines are the message again.
@@ -50,8 +54,12 @@ export function logFault(event: string, fields: Fields, cause?: unknown): void {
   }
 }
 
-/** An answer that says no, rather than something that broke. */
-function isRefusal(cause: unknown): boolean {
+/**
+ * An answer that says no, rather than something that broke. A 4xx that is not
+ * worded as our API words it came from something else, such as a proxy.
+ */
+export function isRefusal(cause: unknown): boolean {
+  if (cause instanceof ApiError && cause.slug === 'unexpected') return false
   const status =
     cause instanceof ApiError ? cause.problem.status : (cause as { status?: unknown })?.status
   return typeof status === 'number' && status >= 400 && status < 500

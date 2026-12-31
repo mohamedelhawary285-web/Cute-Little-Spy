@@ -28,11 +28,21 @@ export function RegionChoice({
   children: (row: RegionRow) => ReactNode
 }) {
   const [search, setSearch] = useState('')
+  // Chosen when the search was typed: such a row stays when it is unticked, or
+  // the box under the person's finger would vanish and take the focus with it.
+  const [stay, setStay] = useState<ReadonlySet<string>>(new Set())
   const found = new Set(findRegions(rows, search))
-  const shown = rows.filter((row) => found.has(row) || isChosen(row))
+  const shown = rows.filter((row) => found.has(row) || isChosen(row) || stay.has(row.id))
   return (
     <div className="flex flex-col gap-3">
-      <SearchField label={find} value={search} onSearch={setSearch} />
+      <SearchField
+        label={find}
+        value={search}
+        onSearch={(value) => {
+          setSearch(value)
+          setStay(new Set(rows.filter(isChosen).map((row) => row.id)))
+        }}
+      />
       {found.size ? null : (
         <p role="status" className="text-account-sm">
           {noMatch(search.trim())}

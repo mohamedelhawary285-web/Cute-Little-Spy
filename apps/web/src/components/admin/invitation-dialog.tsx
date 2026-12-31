@@ -170,6 +170,10 @@ export function InvitationDialog({
                     type="radio"
                     name="role"
                     value={name}
+                    // What is being sent stays on the page, with its answer.
+                    onClick={(event) => {
+                      if (pending) event.preventDefault()
+                    }}
                     onChange={() => {
                       setAs(name)
                       forget(['role', 'regions'])

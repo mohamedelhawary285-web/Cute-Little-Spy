@@ -68,6 +68,22 @@ describe('a call to the API', () => {
     expect(raw[0]).not.toContain('access_token')
   })
 
+  it('is written when something else answered in the place of the API', async () => {
+    const proxy = client(() => new Response('<html>404</html>', { status: 404 }))
+    await expect(proxy.call('read_me_me_get')).rejects.toBeInstanceOf(ApiError)
+    expect(lines()).toMatchObject([{ operation: 'read_me_me_get', status: 404 }])
+  })
+
+  it('never quotes a header that could not be sent', async () => {
+    const refused = client(() => {
+      new Headers({ 'X-Web-Proxy-Secret': 'proxy\nsecret' })
+      return new Response('{}')
+    })
+    await expect(refused.call('read_me_me_get')).rejects.toThrow('secret')
+    expect(raw).toHaveLength(1)
+    expect(raw[0]).not.toMatch(/secret/)
+  })
+
   it.each([401, 403, 404, 409, 422, 429])('is not written when the API says %i', async (status) => {
     await expect(client(problem(status, 'x')).call('read_me_me_get')).rejects.toThrow()
     expect(raw).toEqual([])
@@ -101,7 +117,10 @@ describe('a fault that a page caught', () => {
   })
 
   it('is not written for a refusal, or for the way Next.js leaves a function', () => {
-    logCaught('members', new ApiError(fallbackProblem(403)))
+    logCaught(
+      'members',
+      new ApiError({ type: '/problems/forbidden', title: 'Forbidden', status: 403 })
+    )
     logCaught('email', Object.assign(new Error('Auth session missing!'), { status: 400 }))
     logCaught('list', Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;/x' }))
     expect(raw).toEqual([])

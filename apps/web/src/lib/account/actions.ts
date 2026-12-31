@@ -212,7 +212,8 @@ async function endSession(): Promise<void> {
     try {
       // This session only. The cookies are cleared below whatever Supabase
       // answers: on a shared computer the next person must find nothing.
-      await supabase.auth.signOut({ scope: 'local' })
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) logCaught('account.sign-out', error)
     } catch (cause) {
       logCaught('account.sign-out', cause)
       // Cleared below regardless.

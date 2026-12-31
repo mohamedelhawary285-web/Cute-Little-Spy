@@ -195,6 +195,8 @@ def _read_filters(
         errors.append({"field": "action", "code": "invalid_format"})
     if entity_type is not None and not 0 < len(entity_type) <= _MAX_TEXT:
         errors.append({"field": "entity_type", "code": "invalid_length"})
+    elif entity_type is not None and "\x00" in entity_type:
+        errors.append({"field": "entity_type", "code": "invalid_format"})
 
     entity_uuid: UUID | None = None
     if entity_id is not None:

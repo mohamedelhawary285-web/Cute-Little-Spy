@@ -20,6 +20,7 @@ Committed, self-cleaning data under unique names, exactly as `test_members.py`
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -291,6 +292,39 @@ async def test_transfer_to_oneself_is_refused(
 # ---------------------------------------------------------------------------
 # The two emails (spec 002 T085; FR-049)
 # ---------------------------------------------------------------------------
+
+
+async def test_two_owners_who_change_each_other_get_a_conflict(
+    api, world, token_factory, problem_json
+) -> None:
+    """Each request locks one member and waits for the other, so the database
+    stops one of them. That is somebody else's change, not a fault of ours."""
+    people = world["people"]
+    lock = "select 1 from public.memberships where user_id = $1 for update"
+    other = await asyncpg.connect(ADMIN_DSN)
+    try:
+        # Only the API's side looks for the deadlock, so it is the one stopped.
+        await other.execute("set deadlock_timeout = '60s'")
+        async with other.transaction():
+            await other.execute(lock, people["owner"]["id"])
+            asked = asyncio.create_task(
+                _transfer(api, world, token_factory, people["analyst"]["id"])
+            )
+            # It has the analyst by the time it waits for the owner.
+            pid = other.get_server_pid()
+            waits = "select count(*) from pg_stat_activity where $1 = any(pg_blocking_pids(pid))"
+            async with asyncio.timeout(20):
+                while not await world["op"].fetchval(waits, pid):
+                    await asyncio.sleep(0.05)
+            await asyncio.wait_for(other.execute(lock, people["analyst"]["id"]), 20)
+            r = await asked
+    finally:
+        await other.close()
+    problem_json(r, 409, "conflict")
+    role = "select role::text from public.memberships where tenant_id = $1 and user_id = $2"
+    assert (
+        await world["op"].fetchval(role, world["a"], people["owner"]["id"]) == "owner"
+    )
 
 
 async def _speaks(op: asyncpg.Connection, person: dict[str, Any], locale: str) -> None:

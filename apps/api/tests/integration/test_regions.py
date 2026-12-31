@@ -199,6 +199,7 @@ async def test_writes_are_owner_admin_only(api, world, problem_json, role) -> No
         {"name_ar": "only-ar", "country": "SA"},
         {"name_en": "blank-ar", "name_ar": "   ", "country": "SA"},
         {"name_en": "x" * 161, "name_ar": "long", "country": "SA"},
+        {"name_en": "no\x00text", "name_ar": "n", "country": "SA"},
         {"name_en": "bad-country", "name_ar": "b", "country": "sa"},
         {"name_en": "extra", "name_ar": "e", "country": "SA", "geom": None},
     ],

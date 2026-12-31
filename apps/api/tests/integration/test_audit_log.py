@@ -228,6 +228,7 @@ async def test_filter_by_time_window(api, world, token_factory) -> None:
         ({"action": "Region.Created"}, "action"),
         ({"action": "region"}, "action"),
         ({"action": "region.created;drop"}, "action"),
+        ({"entity_type": "region\x00"}, "entity_type"),
         ({"entity_id": "not-a-uuid"}, "entity_id"),
         ({"from": "yesterday"}, "from"),
         ({"from": "2026-12-01T00:00:00"}, "from"),  # naive: no offset

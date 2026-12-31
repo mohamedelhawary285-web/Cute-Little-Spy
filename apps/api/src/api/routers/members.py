@@ -167,6 +167,7 @@ async def remove_member(
     summary="Transfer ownership to another member",
     status_code=204,
     response_class=Response,
+    openapi_extra={"x-problems": {"404": ["not_found"], "409": ["conflict"]}},
 )
 @contract("stable")
 async def transfer_ownership(

@@ -102,6 +102,12 @@ PROBLEMS: dict[str, int] = {
 # two spec 004 guard codes whose `constraint` field names the raising trigger).
 SQLSTATE_SLUGS: dict[str, str] = {
     "28000": "unauthenticated",
+    # Two requests that change the same records, each waiting for the other:
+    # the database stops one, and nothing of it is saved.
+    "40P01": "conflict",
+    # Text that Postgres cannot hold: a NUL, in a column or inside JSON.
+    "22021": "validation_failed",
+    "22P05": "validation_failed",
     # A definer guard's caller refusal (e.g. an Admin re-roling an Owner).
     # RLS itself refuses by returning nothing, so this is never a row filter.
     "42501": "forbidden",

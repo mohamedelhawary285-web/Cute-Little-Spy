@@ -7,7 +7,7 @@ import {
 } from '@cute-little-spy/api-client'
 
 import { requestVisitorHeaders } from '@/lib/account/visitor'
-import { logFault } from '@/lib/log'
+import { isRefusal, logFault } from '@/lib/log'
 
 import { ApiError, fallbackProblem, isProblemDetails } from './errors'
 
@@ -113,9 +113,9 @@ export function createApiClient(config: ApiClientConfig) {
       } catch (cause) {
         // 4. the typed error the UI branches on
         const error = toApiError(cause, retryAfter)
-        const problem = error instanceof ApiError ? error.problem : null
         // 5. no answer, one that is not what the contract says, or a 5xx.
-        if (!problem || problem.status >= 500) {
+        if (!isRefusal(error)) {
+          const problem = error instanceof ApiError ? error.problem : null
           logFault(
             'api_failed',
             {

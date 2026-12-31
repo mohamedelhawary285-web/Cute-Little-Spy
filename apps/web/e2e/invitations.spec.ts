@@ -353,6 +353,11 @@ test('while it sends, and when the connection drops', async ({ page }, info) => 
   await slow.send.click()
   await expect(slow.form.getByRole('button', { name: t.sending })).toBeDisabled()
   await expect(slow.email).not.toBeEditable()
+  // The role too stays what is being sent.
+  await slow.form.getByRole('radio', { name: new RegExp(`^${t.roles.admin}`) }).click()
+  await expect(
+    slow.form.getByRole('radio', { name: new RegExp(`^${t.roles.viewer}`) })
+  ).toBeChecked()
   await expect(notice(page, t.sent(at('sara')))).toBeVisible({ timeout: 15_000 })
 
   await open(page, info, 'lost')
