@@ -6,6 +6,7 @@ import { accountButton, AccountIntro, SmallText } from '@/components/account/acc
 import { SignOutForm } from '@/components/account/sign-out-form'
 import { redirect } from '@/i18n/navigation'
 import { getMyEmail, getSignedInAs } from '@/lib/account/me'
+import { getServerApiContext } from '@/lib/auth/server'
 
 // Per-person data: never a prerendered copy of somebody else's answer.
 export const dynamic = 'force-dynamic'
@@ -15,14 +16,20 @@ export default async function NoTenantPage({ params }: PageProps<'/[locale]/no-t
   const { locale } = await params
   setRequestLocale(locale)
   const t = await getTranslations('Account')
+  if (!(await getServerApiContext())) redirect({ href: '/enter', locale })
+  // An address that could not be read is not a reason to leave: `/enter` would
+  // send the person straight back here, without end.
   const email = await getMyEmail()
-  if (!email) redirect({ href: '/enter', locale })
   const person = await getSignedInAs()
 
   return (
     <AccountPage logo={<AccountLogo look={[-1, 0.2]} />}>
       <AccountIntro title={t('noTenantTitle')}>
-        <p>{t.rich('noTenantText', { address: () => <bdi dir="ltr">{email}</bdi> })}</p>
+        <p>
+          {email
+            ? t.rich('noTenantText', { address: () => <bdi dir="ltr">{email}</bdi> })
+            : t('noTenantTextNoAddress')}
+        </p>
       </AccountIntro>
       <div className="flex flex-col gap-2">
         {/* A plain anchor: `/enter` is a route, and must run again each time. */}
@@ -31,7 +38,9 @@ export default async function NoTenantPage({ params }: PageProps<'/[locale]/no-t
         </a>
         <SignOutForm />
       </div>
-      <SmallText>{t.rich('signedInAs', { person: () => <bdi>{person}</bdi> })}</SmallText>
+      {person ? (
+        <SmallText>{t.rich('signedInAs', { person: () => <bdi>{person}</bdi> })}</SmallText>
+      ) : null}
     </AccountPage>
   )
 }

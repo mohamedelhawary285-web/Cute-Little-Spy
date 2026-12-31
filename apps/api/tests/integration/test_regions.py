@@ -12,6 +12,8 @@ is append-only and RESTRICTs its actor) -- they hold only a throwaway address.
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import uuid
 from typing import Any
@@ -461,3 +463,25 @@ async def test_listing_pages_one_level_and_by_cursor(api, world, problem_json) -
         422,
         "validation_failed",
     )
+
+
+@pytest.mark.parametrize(
+    "made_up",
+    [
+        ["a\x00b", "00000000-0000-4000-8000-000000000001"],
+        ["\ud800", "00000000-0000-4000-8000-000000000001"],
+        [5, "00000000-0000-4000-8000-000000000001"],
+        ["a", "not-an-id"],
+        ["a", 5],
+    ],
+)
+async def test_a_made_up_cursor_is_refused_not_an_error(
+    api, world, problem_json, made_up
+) -> None:
+    """It decodes, but its parts are not a sort key and an id of this list."""
+    cursor = base64.urlsafe_b64encode(json.dumps(made_up).encode()).decode()
+    r = await api.get(
+        "/regions", headers=world["h"]["analyst"], params={"cursor": cursor.rstrip("=")}
+    )
+    body = problem_json(r, 422, "validation_failed")
+    assert body["errors"] == [{"field": "cursor", "code": "invalid_cursor"}]

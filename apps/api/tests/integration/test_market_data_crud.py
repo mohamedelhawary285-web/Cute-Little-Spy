@@ -375,3 +375,39 @@ async def test_prices_period_window_applies_in_editing_mode(api, md_world) -> No
     q = {"review_state": "any", "granularity": "month"}
     assert pid in await _ids(api, h, "prices", {**q, "period_start": "2026-12-01"})
     assert pid not in await _ids(api, h, "prices", {**q, "period_start": "2026-11-01"})
+
+
+# ---------------------------------------------------------------------------
+# The size of a body: a text as long as its field allows is not "too large"
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("ascii_only", [False, True], ids=["utf-8", "escaped"])
+async def test_the_longest_allowed_text_is_accepted(api, md_world, ascii_only) -> None:
+    text = "عطر " * 5_000
+    assert len(text) == 20_000
+    body = {**create_body("companies", md_world["refs"]), "notes": text}
+    r = await api.post(
+        PATHS["companies"],
+        headers={**md_world["h"]["analyst"], "Content-Type": "application/json"},
+        content=json.dumps(body, ensure_ascii=ascii_only).encode(),
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["notes"] == text
+
+
+async def test_a_text_over_its_limit_and_a_huge_body_are_refused(
+    api, md_world, problem_json
+) -> None:
+    body = create_body("companies", md_world["refs"])
+    h = md_world["h"]["analyst"]
+    long = await api.post(
+        PATHS["companies"], headers=h, json={**body, "notes": "x" * 20_001}
+    )
+    assert problem_json(long, 422, "validation_failed")["errors"] == [
+        {"field": "notes", "code": "invalid"}
+    ]
+    huge = await api.post(
+        PATHS["companies"], headers=h, json={**body, "notes": "x" * 600_000}
+    )
+    problem_json(huge, 413, "payload_too_large")

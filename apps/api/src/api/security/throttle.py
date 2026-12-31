@@ -21,7 +21,9 @@ The flow, per attempt:
    database connection (FR-021).
 3. A failed password keeps its reservation -- that IS the counted failure.
    Anything else (a success, a provider error, a magic link or a reset) calls
-   `refund`, again in its own transaction, never the request's.
+   `refund`, again in its own transaction, never the request's. A refund that
+   fails is logged and passed over: the answer is settled by then, and a right
+   password must not be refused for it. The attempt then counts for its hour.
 
 Windows expire on their own (and are pruned hourly), so a refusal clears with no
 administrator, support request or password reset (FR-021a). Every refusal is the
@@ -32,6 +34,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 from dataclasses import dataclass
 
 __all__ = [
@@ -48,6 +51,8 @@ __all__ = [
     "refund",
     "refund_origin",
 ]
+
+log = logging.getLogger("api.throttle")
 
 EMAIL_FAILURE_LIMIT = 10
 ORIGIN_FAILURE_LIMIT = 100
@@ -112,9 +117,16 @@ async def consult(email: str, origin: str) -> Decision:
     return Decision(True, 0, delay_for(row["prior_failures"]))
 
 
+async def _give_back(sql: str, *args) -> None:
+    try:
+        await own_transaction(sql, *args)
+    except Exception:
+        log.exception("a sign-in attempt could not be given back")
+
+
 async def refund(email: str, origin: str) -> None:
-    """Give back a reserved attempt that was not a failed password."""
-    await own_transaction(
+    """Give back a reserved attempt that was not a failed password. Never fails."""
+    await _give_back(
         "select app.throttle_refund($1, $2)", email_key(email), origin_key(origin)
     )
 
@@ -148,8 +160,9 @@ async def refund_origin(origin: str) -> None:
 
     The 0068 function accepts the two visitor scopes only, never `email`, so
     this cannot reset a password-guess cap; the count never drops below zero.
+    Like `refund`, it never fails.
     """
-    await own_transaction(
+    await _give_back(
         "select app.origin_attempt_refund($1, $2)", "origin", origin_key(origin)
     )
 

@@ -25,7 +25,9 @@ const PORT = 4010
  *   3 stale        figures kept, stale marker on (US12 sc.2)
  *   4 stale_error  figures kept, failure notice + error (FR-028)
  *   5 computing    no prior figure: figures null, skeletons
- *   7 no_competitors  /analysis/comparison answers 422 (US9 sc.7)
+ *
+ * Without `competitor_ids` the comparison answers 422, as the real API does
+ * (US9 sc.7).
  */
 
 const MODE_PREFIX = '00000000-0000-4000-8000-0000000000'
@@ -33,8 +35,7 @@ const MODES = {
   [`${MODE_PREFIX}02`]: 'forbidden',
   [`${MODE_PREFIX}03`]: 'stale',
   [`${MODE_PREFIX}04`]: 'stale_error',
-  [`${MODE_PREFIX}05`]: 'computing',
-  [`${MODE_PREFIX}07`]: 'no_competitors'
+  [`${MODE_PREFIX}05`]: 'computing'
 }
 
 const OWN = '11111111-1111-1111-1111-111111111111'
@@ -104,7 +105,7 @@ function modeOf(url) {
 
 function requested(url) {
   const ids = url.searchParams.getAll('competitor_ids')
-  return ids.length ? companies.filter((c) => c.is_own || ids.includes(c.company_id)) : companies
+  return companies.filter((c) => c.is_own || ids.includes(c.company_id))
 }
 
 function comparisonBody(url, mode) {
@@ -191,7 +192,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/analysis/comparison') {
-    if (mode === 'no_competitors' && url.searchParams.getAll('competitor_ids').length === 0) {
+    if (url.searchParams.getAll('competitor_ids').length === 0) {
       return problem(
         res,
         422,

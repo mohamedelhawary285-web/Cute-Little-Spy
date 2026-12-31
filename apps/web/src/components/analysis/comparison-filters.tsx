@@ -18,13 +18,9 @@ import { cn } from '@/lib/utils'
  * `__tests__/comparison-filters.test.tsx`.
  *
  * The period picker can only land on a whole period (FR-002a): it offers
- * whole-period starts computed by `periodStarts`, never a free date input.
- *
- * The company options arrive as a prop. The full tenant list is the
- * directory routes' to serve (spec 004's read paths); until they land the
- * page passes the companies the current comparison knows, which is exactly
- * the set a returning user can add to or remove from. Presentational
- * completeness is not faked with a dead dropdown.
+ * whole-period starts computed by `periodStarts`, never a free date input. A
+ * saved address can name an older one; that one is offered too, so the control
+ * shows the period that the figures are for and that a submit would send.
  */
 
 // Re-exported as a TYPE only. Types are erased, so a server importer gets
@@ -110,7 +106,11 @@ export function ComparisonFilters({
   const [ceiling, setCeiling] = useState(false)
 
   const selectable = companies.filter((company) => !company.isOwn)
-  const periods = periodStarts(granularity, new Date())
+  const latest = periodStarts(granularity, new Date())
+  const periods =
+    granularity === values.granularity && values.periodStart && !latest.includes(values.periodStart)
+      ? [...latest, values.periodStart].sort().reverse()
+      : latest
 
   function toggleCompetitor(event: ChangeEvent<HTMLInputElement>) {
     const id = event.target.value
@@ -193,10 +193,7 @@ export function ComparisonFilters({
           // An empty option list is a STATE, not an absence. Rendering `null`
           // here left a legend with nothing under it: the reader cannot tell a
           // tenant with no tracked competitors from a screen that failed to
-          // load them, and on the dashboard -- which has no company list to
-          // pass, because no endpoint serves one yet -- that silent gap was
-          // every visit. T038's note settled the principle for this control
-          // already: a dead dropdown is worse than an honest one.
+          // load them.
           <p className="text-sm text-muted-foreground">{labels.directoryPending}</p>
         ) : (
           <ul className="flex flex-wrap gap-sm">
@@ -250,7 +247,7 @@ export function ComparisonFilters({
         <label className="flex flex-col gap-xs text-sm">
           <span className="text-xs text-muted-foreground">{labels.periodStart}</span>
           <select
-            value={periods.includes(periodStart) ? periodStart : periods[0]}
+            value={periodStart}
             onChange={(event) => setPeriodStart(event.target.value)}
             className="rounded-md border border-input bg-background px-sm py-xs text-sm"
           >

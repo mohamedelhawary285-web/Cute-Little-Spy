@@ -19,12 +19,12 @@ import os
 import random
 import re
 import secrets
+import uuid
 from pathlib import Path
 
 import asyncpg
 import httpx
 import pytest
-
 from _gotrue import require_gotrue
 from api.routers import auth
 from api.security import security_events, throttle
@@ -343,3 +343,21 @@ def test_the_emails_link_to_our_own_page(template: str, kind: str) -> None:
         f"?token_hash={{{{ .TokenHash }}}}&type={kind}"
         for locale in ("en", "ar")
     ]
+
+
+async def test_a_link_works_even_when_the_attempt_cannot_be_given_back(
+    confirm, provider, monkeypatch, caplog
+) -> None:
+    """The link is spent by then, so an error would leave the person without one."""
+    real = throttle.own_transaction
+
+    async def no_refund(sql: str, *args):
+        if "refund" in sql:
+            raise ConnectionError("the database went away")
+        return await real(sql, *args)
+
+    monkeypatch.setattr(throttle, "own_transaction", no_refund)
+    provider.update(status=200, user=uuid.uuid4())
+    resp = await confirm("c" * 56, "recovery", _origin())
+    assert resp.status_code == 200, resp.text
+    assert "could not be given back" in caplog.text

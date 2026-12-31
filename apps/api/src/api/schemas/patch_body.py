@@ -56,7 +56,7 @@ def _code(error: dict[str, Any]) -> str:
     return "invalid"
 
 
-async def _bounded_body(request: Request) -> bytes:
+async def _bounded_body(request: Request, limit: int = MAX_PATCH_BYTES) -> bytes:
     """The body, refused as `payload_too_large` the moment it passes the cap.
 
     Checked while the chunks arrive -- and up front from `Content-Length` --
@@ -64,13 +64,13 @@ async def _bounded_body(request: Request) -> bytes:
     body never sits in memory whole.
     """
     declared = request.headers.get("content-length")
-    if declared and declared.isdigit() and int(declared) > MAX_PATCH_BYTES:
+    if declared and declared.isdigit() and int(declared) > limit:
         raise problem(request, "payload_too_large")
     chunks: list[bytes] = []
     size = 0
     async for chunk in request.stream():
         size += len(chunk)
-        if size > MAX_PATCH_BYTES:
+        if size > limit:
             raise problem(request, "payload_too_large")
         chunks.append(chunk)
     return b"".join(chunks)

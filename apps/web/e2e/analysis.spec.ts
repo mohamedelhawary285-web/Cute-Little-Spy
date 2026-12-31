@@ -16,6 +16,11 @@ import { expect, test, type Page } from '@playwright/test'
  * the mapping is documented in mock-api.mjs.
  */
 
+/** The four competitors of the mock: the API compares nothing until one is chosen. */
+const CHOSEN = [2, 3, 4, 5]
+  .map((n) => `competitor_ids=${'00000000-0000-0000-0000-000000000000'.replaceAll('0', String(n))}`)
+  .join('&')
+
 const mode = (n: number) => `00000000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`
 
 const T = {
@@ -28,7 +33,8 @@ const T = {
     holds: 'Holds',
     doesNotHold: 'Does not hold',
     notKnown: 'Not known',
-    comparison: 'Comparison'
+    comparison: 'Comparison',
+    loadFailed: 'The comparison could not be loaded.'
   },
   ar: {
     apply: 'تطبيق',
@@ -39,7 +45,8 @@ const T = {
     holds: 'متوفرة',
     doesNotHold: 'غير متوفرة',
     notKnown: 'غير معروفة',
-    comparison: 'مقارنة السوق'
+    comparison: 'مقارنة السوق',
+    loadFailed: 'تعذّر تحميل المقارنة.'
   }
 } as const
 
@@ -79,13 +86,15 @@ test.describe('US9 - the comparison', () => {
 
     const headers = page.locator('table').first().getByRole('columnheader')
     await expect(headers).toHaveCount(5) // feature + our company + the three chosen
-    // Inside the page: the navigation lists every company we follow.
-    await expect(page.locator('main').getByText('Epsilon')).toHaveCount(0)
+    // In no figure. The filter still offers it, and the navigation lists it.
+    await expect(page.locator('main section', { hasText: 'Delta' })).not.toHaveCount(0)
+    await expect(page.locator('main section', { hasText: 'Epsilon' })).toHaveCount(0)
+    await expect(page.getByRole('checkbox', { name: 'Epsilon', exact: true })).not.toBeChecked()
   })
 
   test('sc.2: not known is visibly distinct from does not hold', async ({ page }, testInfo) => {
     const l = locale(testInfo)
-    await signedIn(page, l, '/app/comparison')
+    await signedIn(page, l, `/app/comparison?${CHOSEN}`)
     const matrix = page.locator('section[aria-labelledby="matrix-heading"]')
 
     await expect(matrix.getByText(T[l].holds, { exact: true }).first()).toBeVisible()
@@ -102,7 +111,7 @@ test.describe('US9 - the comparison', () => {
     page
   }, testInfo) => {
     const l = locale(testInfo)
-    await signedIn(page, l, '/app/comparison')
+    await signedIn(page, l, `/app/comparison?${CHOSEN}`)
     const prices = page.locator('section[aria-labelledby="prices-heading"]')
     await expect(prices.getByText(money(l, 12), { exact: true }).first()).toBeVisible()
     await expect(prices.getByText(money(l, 15), { exact: true }).first()).toBeVisible()
@@ -112,7 +121,7 @@ test.describe('US9 - the comparison', () => {
     page
   }, testInfo) => {
     const l = locale(testInfo)
-    await signedIn(page, l, '/app/comparison')
+    await signedIn(page, l, `/app/comparison?${CHOSEN}`)
     const prices = page.locator('section[aria-labelledby="prices-heading"]')
     await expect(prices.getByText(number(l, 120), { exact: true })).toBeVisible()
     await expect(prices.getByText(number(l, 96), { exact: true })).toBeVisible()
@@ -120,7 +129,7 @@ test.describe('US9 - the comparison', () => {
 
   test('sc.5: presence counts per company in the filtered region', async ({ page }, testInfo) => {
     const l = locale(testInfo)
-    await signedIn(page, l, '/app/comparison')
+    await signedIn(page, l, `/app/comparison?${CHOSEN}`)
     const presence = page.locator('section[aria-labelledby="presence-heading"]')
     await expect(presence.getByText(number(l, 23), { exact: true })).toBeVisible()
     await expect(presence.getByText(number(l, 8), { exact: true })).toBeVisible()
@@ -132,7 +141,7 @@ test.describe('US9 - the comparison', () => {
     const l = locale(testInfo)
     // Explicit period: the page otherwise defaults to the CURRENT month, and
     // the assertion below would start failing on the first of the next one.
-    await signedIn(page, l, '/app/comparison?granularity=month&period_start=2026-12-01')
+    await signedIn(page, l, `/app/comparison?${CHOSEN}&granularity=month&period_start=2026-12-01`)
     const active = page.locator('section[aria-label="' + T[l].filters + '"]')
     await expect(active).toContainText(T[l].allRegions)
     await expect(active).toContainText('2026-12')
@@ -146,10 +155,31 @@ test.describe('US9 - the comparison', () => {
     page
   }, testInfo) => {
     const l = locale(testInfo)
-    await signedIn(page, l, `/app/comparison?project_id=${mode(7)}`)
+    await signedIn(page, l, '/app/comparison')
     await expect(page.getByText(T[l].selectAtLeastOne)).toBeVisible()
     // Scoped to main: Next's route announcer is itself role=alert.
     await expect(page.locator('main [role="alert"]')).toHaveCount(0)
+    // And they are there to select: the list is not the answer's own.
+    for (const name of ['Beta', 'Gamma', 'Delta', 'Epsilon']) {
+      await expect(page.getByRole('checkbox', { name, exact: true })).not.toBeChecked()
+    }
+  })
+
+  test('a refused comparison says so in the language of the page', async ({ page }, testInfo) => {
+    const l = locale(testInfo)
+    await signedIn(page, l, `/app/comparison?${CHOSEN}&project_id=${mode(2)}`)
+    await expect(page.locator('main [role="alert"]')).toHaveText(T[l].loadFailed)
+  })
+
+  test('the figures are dated in the timezone of the team', async ({ page }, testInfo) => {
+    const l = locale(testInfo)
+    await signedIn(page, l, `/app/comparison?${CHOSEN}`)
+    const at = new Intl.DateTimeFormat(l, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'Asia/Riyadh'
+    }).format(new Date('2026-06-10T10:00:00Z'))
+    await expect(page.getByRole('main')).toContainText(at)
   })
 })
 
@@ -174,10 +204,8 @@ test('SC-009: a comparison of at least three competitors in three interactions',
   await page.getByRole('button', { name: T[l].apply }).click() // 3: apply it
   interactions += 1
 
-  // The pre-Apply comparison already renders every fixture company, so an
-  // immediate count could pass without the submission. Wait for the URL the
-  // submit produces, then retry the count itself: minus the feature column and
-  // our own company, at least three competitor columns must survive.
+  // Minus the feature column and our own company, at least three competitor
+  // columns.
   await expect(page).toHaveURL(/competitor_ids=/)
   const headers = page.locator('table').first().getByRole('columnheader')
   await expect.poll(async () => (await headers.count()) - 2).toBeGreaterThanOrEqual(3)

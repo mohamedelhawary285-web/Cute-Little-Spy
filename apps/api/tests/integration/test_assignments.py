@@ -14,6 +14,8 @@ and removed afterwards; a person a refusal was recorded against is kept.
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import uuid
 from typing import Any
@@ -456,3 +458,41 @@ async def test_a_cross_tenant_id_is_answered_exactly_as_an_unknown_one(
         "/assignments", headers=world["h"]["owner"], params={"include_revoked": "true"}
     )
     assert str(foreign) not in _ids(listed)
+
+
+@pytest.mark.parametrize(
+    "made_up",
+    [
+        ["not-a-date", "00000000-0000-4000-8000-000000000001"],
+        ["2026-12-01\x00", "00000000-0000-4000-8000-000000000001"],
+        ["0001-01-01T00:00:00+14:00", "00000000-0000-4000-8000-000000000001"],
+        [5, "00000000-0000-4000-8000-000000000001"],
+        ["2026-12-01T00:00:00+00:00", 5],
+    ],
+)
+async def test_a_made_up_cursor_is_refused_not_an_error(
+    api, world, problem_json, made_up
+) -> None:
+    """It decodes, but its parts are not a sort key and an id of this list."""
+    cursor = base64.urlsafe_b64encode(json.dumps(made_up).encode()).decode()
+    r = await api.get(
+        "/assignments",
+        headers=world["h"]["admin"],
+        params={"cursor": cursor.rstrip("=")},
+    )
+    body = problem_json(r, 422, "validation_failed")
+    assert body["errors"] == [{"field": "cursor", "code": "invalid_cursor"}]
+
+
+async def test_the_list_pages_by_its_own_cursor(api, world) -> None:
+    region = await world["region"](world["a"], f"r-{world['tag']}")
+    granted = {
+        str(await _grant(world, who, region))
+        for who in ("field_supervisor", "supervisor_2")
+    }
+    h = world["h"]["admin"]
+    first = (await api.get("/assignments", headers=h, params={"limit": 1})).json()
+    after = {"limit": 1, "cursor": first["next_cursor"]}
+    second = (await api.get("/assignments", headers=h, params=after)).json()
+    assert {i["id"] for i in first["items"] + second["items"]} == granted
+    assert second["next_cursor"] is None

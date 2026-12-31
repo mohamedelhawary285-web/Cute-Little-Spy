@@ -2,7 +2,16 @@ import { expect, test, type Page } from '@playwright/test'
 
 const routes: { name: string; path: string; query?: string }[] = [
   { name: 'dashboard', path: '/app' },
-  { name: 'comparison', path: '/app/comparison' },
+  {
+    name: 'comparison',
+    path: '/app/comparison',
+    // The four competitors of the mock: nothing is compared until one is chosen.
+    query: [2, 3, 4, 5]
+      .map(
+        (n) => `&competitor_ids=${'00000000-0000-0000-0000-000000000000'.replaceAll('0', `${n}`)}`
+      )
+      .join('')
+  },
   { name: 'competitors', path: '/app/competitors' },
   {
     name: 'price-changes',

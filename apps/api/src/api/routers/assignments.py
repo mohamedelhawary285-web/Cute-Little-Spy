@@ -40,7 +40,7 @@ from pydantic import BaseModel, ConfigDict
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
-from api.pagination import DEFAULT_LIMIT, MAX_LIMIT, iso_z, page, parse_cursor
+from api.pagination import DEFAULT_LIMIT, MAX_LIMIT, iso_z, page, start_after
 from api.problems import problem
 from py_core.repositories.base import TenantRepository
 
@@ -154,13 +154,7 @@ async def list_assignments(
     somebody else yields an empty page -- never their rows, never a refusal
     that would confirm they exist.
     """
-    after_key: str | None = None
-    after_id: UUID | None = None
-    if cursor is not None:
-        decoded = parse_cursor(cursor)
-        if decoded is None:
-            raise problem(request, "validation_failed")
-        after_key, after_id = decoded
+    after_key, after_id = start_after(request, cursor)
     rows = await request.state.db.fetch(
         f"""
         select {", ".join("ua." + c for c in _COLUMNS)},
@@ -174,7 +168,7 @@ async def list_assignments(
            and (not $2::boolean or ua.user_id = app.current_uid())
            and ($3::uuid is null or ua.user_id = $3)
            and ($4::boolean or ua.revoked_at is null)
-           and ($5::text is null or (ua.created_at, ua.id) > ($5::timestamptz, $6::uuid))
+           and ($5::timestamptz is null or (ua.created_at, ua.id) > ($5, $6::uuid))
          order by ua.created_at, ua.id
          limit $7
         """,

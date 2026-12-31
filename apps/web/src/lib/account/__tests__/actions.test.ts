@@ -328,6 +328,17 @@ describe('setPassword', () => {
     ])
   })
 
+  it('goes back to the invitation when the second try finds the password saved', async () => {
+    // The first try saved it and could not end the other sessions. Supabase then
+    // refuses the same password without saying whose it is.
+    answers['PUT /auth/v1/user'] = () =>
+      Response.json({ code: 422, error_code: 'same_password', msg: 'x' }, { status: 422 })
+    answers['GET /auth/v1/user'] = () =>
+      Response.json({ ...USER, app_metadata: { created_by: 'invitation' } })
+    const to = await target(setPassword(form({ password: NEW })))
+    expect(to.pathname).toBe('/invite/accept')
+  })
+
   it('does not pass over other sessions that could not be ended', async () => {
     answers['POST /auth/v1/logout'] = () => Response.json({ msg: 'x' }, { status: 500 })
     expect(await setPassword(form({ password: NEW }))).toMatchObject({ problem: 'unavailable' })

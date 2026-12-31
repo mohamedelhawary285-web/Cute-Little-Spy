@@ -16,3 +16,19 @@ test('the start page leads into the app, in the active locale and direction', as
   await expect(page.locator('html')).toHaveAttribute('dir', direction)
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 })
+
+// Every test here is signed in without an address to read (E2E_AUTH_BYPASS).
+// `/enter` sends a person without a team to this page, so it must not send
+// them back: the browser would go round until it gives up.
+test('the page for a person without a team stays when their address cannot be read', async ({
+  page
+}, testInfo) => {
+  const locale = testInfo.project.name
+  await page.goto(`/${locale}/no-tenant`)
+
+  await expect(page).toHaveURL(new RegExp(`/${locale}/no-tenant$`))
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('main, body').first()).toContainText(
+    locale === 'ar' ? 'اطلب من أحد المسؤولين دعوتك' : 'Ask an administrator to invite you'
+  )
+})

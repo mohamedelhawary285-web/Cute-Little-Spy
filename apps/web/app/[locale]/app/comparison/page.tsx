@@ -21,9 +21,9 @@ import { SnapshotStateBanner, type SnapshotBannerState } from '@/components/anal
 import { directionFor } from '@/i18n/direction'
 import { MAX_COMPETITORS, periodStarts } from '@/lib/analysis/periods'
 import { loadAllCategories } from '@/lib/analysis/categories'
-import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
-import { getServerApiContext } from '@/lib/auth/server'
+import { getApi, getCompanies, getTenant } from '@/lib/records/server'
+import type { Company } from '@/lib/records/types'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
@@ -47,10 +47,12 @@ function normalizeOptionalId(value: string | string[] | undefined): string | nul
   return typeof raw === 'string' && UUID_PATTERN.test(raw) ? raw : null
 }
 
-function formatDateTime(locale: string, iso: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    new Date(iso)
-  )
+function formatDateTime(locale: string, iso: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone
+  }).format(new Date(iso))
 }
 
 export default async function ComparisonPage({
@@ -80,21 +82,16 @@ export default async function ComparisonPage({
     projectId: normalizeOptionalId(search.project_id)
   }
 
-  const context = await getServerApiContext()
+  const api = await getApi()
 
   let response: ComparisonResponse | null = null
-  let loadError: string | null = null
-  // spec 015 T019: the category control lists the tenant's used categories,
-  // served live by GET /product-categories, every page of it. A failed fetch
-  // leaves the list empty -- the control still renders with its "all
-  // categories" option -- rather than failing the whole screen.
-  let categories: FilterSelectOption[] = []
+  let loadFailed = false
   // US9 sc.7: no competitor selected is a named empty state, not an error.
   // The API refuses the empty set (comparison_no_competitors), so the route
   // recognises that one answer instead of rendering it as a failure.
   let noCompetitors = false
 
-  if (!context) {
+  if (!api) {
     return (
       <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
         <h1 className="text-xl font-semibold">{t('title')}</h1>
@@ -104,20 +101,15 @@ export default async function ComparisonPage({
     )
   }
 
+  // spec 015 T019: the category control lists the tenant's used categories,
+  // served live by GET /product-categories, every page of it. A failed fetch
+  // leaves the list empty -- the control still renders with its "all
+  // categories" option -- rather than failing the whole screen.
+  const [categories, listed, tenant]: [FilterSelectOption[], Company[], { timezone: string }] =
+    await Promise.all([loadAllCategories(api.client), getCompanies(), getTenant()])
+
   try {
-    const client = createApiClient({
-      baseUrl: process.env.API_BASE_URL ?? 'http://localhost:8000',
-      getAccessToken: context.getAccessToken,
-      getTenantId: context.getTenantId
-    })
-
-    try {
-      categories = await loadAllCategories(client)
-    } catch {
-      // Empty list, not a failed page: see the declaration above.
-    }
-
-    response = await client.call('comparison_analysis_comparison_get', {
+    response = await api.client.call('comparison_analysis_comparison_get', {
       query: {
         competitor_ids: filters.competitorIds,
         granularity: filters.granularity,
@@ -131,8 +123,8 @@ export default async function ComparisonPage({
     if (cause instanceof ApiError && cause.slug === 'comparison_no_competitors') {
       noCompetitors = true
     } else {
-      const problem = cause instanceof ApiError ? cause.problem : null
-      loadError = problem?.detail ?? problem?.title ?? t('loadFailed')
+      // Never the API's own words: they are not in the language of the page.
+      loadFailed = true
     }
   }
 
@@ -180,18 +172,25 @@ export default async function ComparisonPage({
     isOwn: row.isOwn
   }))
 
-  const responseCompanies = response?.figures?.companies ?? []
-  const filterOptions: FilterCompanyOption[] = companies.map((company) => ({
-    id: company.id,
-    name: company.name,
-    isOwn: company.isOwn,
-    archived: responseCompanies.find((entry) => entry.company_id === company.id)?.archived ?? false
-  }))
+  // The choice is every company the team follows, not only the answer's: there is
+  // no answer until one is chosen. An archived one that was chosen is not in the
+  // list any more, and must still be there to take away.
+  const filterOptions: FilterCompanyOption[] = [
+    ...listed.map(({ id, name, isOwn }) => ({ id, name, isOwn, archived: false })),
+    ...(response?.figures?.companies ?? [])
+      .filter((company) => !listed.some((c) => c.id === company.company_id))
+      .map((company) => ({
+        id: company.company_id,
+        name: company.name,
+        isOwn: company.is_own,
+        archived: company.archived ?? false
+      }))
+  ]
 
   const hasFigures = response !== null && response.figures !== null
-  const isComputing = !loadError && response?.state === 'computing'
+  const isComputing = !loadFailed && response?.state === 'computing'
 
-  const bannerState: SnapshotBannerState = loadError
+  const bannerState: SnapshotBannerState = loadFailed
     ? 'fresh'
     : response === null
       ? 'computing'
@@ -205,7 +204,7 @@ export default async function ComparisonPage({
 
   const computedAtText =
     response?.computed_at != null
-      ? t('asOf', { time: formatDateTime(locale, response.computed_at) })
+      ? t('asOf', { time: formatDateTime(locale, response.computed_at, tenant.timezone) })
       : null
   const granularityLabels: Record<Granularity, string> = {
     month: t('filters.month'),
@@ -235,9 +234,9 @@ export default async function ComparisonPage({
     <main className="mx-auto flex max-w-6xl flex-col gap-lg px-xl py-lg">
       <h1 className="text-xl font-semibold">{t('title')}</h1>
 
-      {loadError ? (
+      {loadFailed ? (
         <p className="text-sm text-destructive" role="alert">
-          {t('loadFailed')} <span className="text-muted-foreground">{loadError}</span>
+          {t('loadFailed')}
         </p>
       ) : noCompetitors ? null : (
         <SnapshotStateBanner
@@ -285,7 +284,7 @@ export default async function ComparisonPage({
 
       {noCompetitors ? (
         <p className="text-sm text-muted-foreground">{t('selectCompetitors')}</p>
-      ) : loadError ? null : isComputing ? (
+      ) : loadFailed ? null : isComputing ? (
         <div className="flex flex-col gap-md" aria-hidden="true">
           <div className="h-40 animate-pulse rounded-lg border bg-card" />
           <div className="h-64 animate-pulse rounded-lg border bg-card" />

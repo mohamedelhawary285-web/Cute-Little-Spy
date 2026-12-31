@@ -38,7 +38,14 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
-from api.pagination import DEFAULT_LIMIT, MAX_LIMIT, iso_z, page, parse_cursor
+from api.pagination import (
+    DEFAULT_LIMIT,
+    MAX_LIMIT,
+    iso_z,
+    page,
+    plain_text,
+    start_after,
+)
 from api.problems import problem
 from py_core.repositories.base import TenantRepository
 
@@ -150,13 +157,7 @@ async def list_regions(
 ) -> dict[str, Any]:
     """The whole tree, flat, ordered by English name; with `parent_region_id`,
     one level -- that region's direct children only."""
-    after_key: str | None = None
-    after_id: UUID | None = None
-    if cursor is not None:
-        decoded = parse_cursor(cursor)
-        if decoded is None:
-            raise problem(request, "validation_failed")
-        after_key, after_id = decoded
+    after_key, after_id = start_after(request, cursor, key=plain_text)
     rows = await request.state.db.fetch(
         f"""
         select {", ".join(_COLUMNS)}

@@ -34,9 +34,9 @@ __all__ = [
     "decode_cursor",
     "encode_cursor",
     "iso_z",
+    "moment",
     "page",
     "page_of",
-    "parse_cursor",
     "plain_text",
     "start_after",
 ]
@@ -71,10 +71,18 @@ def encode_cursor(key: Any, row_id: Any) -> str:
     return base64.urlsafe_b64encode(raw.encode()).decode().rstrip("=")
 
 
+def moment(value: Any) -> datetime:
+    """The sort key of a list ordered by time.
+
+    In UTC, as the database driver sends it: a made-up time that has no UTC
+    form (year 1, east of Greenwich) is refused here, not in the query."""
+    return datetime.fromisoformat(value).astimezone(UTC)
+
+
 def decode_cursor(
     request: Request,
     cursor: str,
-    key: Callable[[Any], Any] = datetime.fromisoformat,
+    key: Callable[[Any], Any] = moment,
     row_id: Callable[[Any], Any] = UUID,
 ) -> tuple[Any, Any]:
     """The (sort key, id) a cursor carries, parsed, or `validation_failed`."""
@@ -82,7 +90,8 @@ def decode_cursor(
         raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
         k, i = json.loads(raw)
         return key(k), row_id(i)
-    except (ValueError, TypeError, json.JSONDecodeError):
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        # AttributeError: `UUID` of something that is not text.
         raise problem(
             request,
             "validation_failed",
@@ -93,7 +102,7 @@ def decode_cursor(
 def start_after(
     request: Request,
     cursor: str | None,
-    key: Callable[[Any], Any] = datetime.fromisoformat,
+    key: Callable[[Any], Any] = moment,
 ) -> tuple[Any, Any]:
     """`decode_cursor`, or a pair of nulls for the first page: the two binds of
     a query whose keyset predicate begins `$n is null or ...`."""
@@ -103,10 +112,11 @@ def start_after(
 def plain_text(value: Any) -> str:
     """The sort key of a list ordered by name.
 
-    A NUL cannot be sent to Postgres as text: without this check a made-up
-    cursor would answer 500 instead of `validation_failed`."""
+    A NUL or half a surrogate pair cannot be sent to Postgres as text: without
+    this check a made-up cursor would answer 500 instead of `validation_failed`."""
     if not isinstance(value, str) or "\x00" in value:
         raise ValueError("not a text sort key")
+    value.encode()  # UnicodeEncodeError is a ValueError
     return value
 
 
@@ -114,7 +124,7 @@ def day_and_time(value: Any) -> tuple[date, datetime]:
     """The sort key of a list ordered by start date, then by time recorded."""
     if not isinstance(value, list) or len(value) != 2:
         raise ValueError("not a day and a time")
-    return date.fromisoformat(value[0]), datetime.fromisoformat(value[1])
+    return date.fromisoformat(value[0]), moment(value[1])
 
 
 def page_of(
@@ -128,22 +138,6 @@ def page_of(
         return rows, None
     last = rows[limit - 1]
     return rows[:limit], encode_cursor(key(last), row_id(last))
-
-
-def parse_cursor(cursor: str) -> tuple[str, UUID] | None:
-    """The raw (sort key, id) pair, or None when the cursor is not one of ours.
-
-    For routes that compare the key in SQL as text-cast values; `decode_cursor`
-    is the variant that parses the key and raises the problem itself.
-    """
-    try:
-        raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4))
-        key, row_id = json.loads(raw.decode("utf-8"))
-        if not isinstance(key, str):
-            return None
-        return key, UUID(row_id)
-    except (ValueError, TypeError, UnicodeError):
-        return None
 
 
 def iso_z(value: datetime | None) -> str | None:

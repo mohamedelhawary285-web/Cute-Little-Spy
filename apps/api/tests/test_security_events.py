@@ -233,3 +233,30 @@ async def test_the_response_does_not_depend_on_the_write(
     assert failed.content == recorded.content
     assert dict(failed.headers) == dict(recorded.headers)
     assert any("security event write failed" in m for m in caplog.messages)
+
+
+@pytest.mark.parametrize(
+    "path", ["/analysis/comparison", "/analysis/dashboard/executive"]
+)
+async def test_a_role_refused_the_analysis_is_recorded(
+    api, world, token_factory, path
+) -> None:
+    """These routes have a gate of their own, which must record as the shared one."""
+    await world["op"].execute(
+        "update public.memberships set role = 'field_supervisor' where user_id = $1",
+        world["p"]["vic"],
+    )
+    rid = f"se-{uuid.uuid4()}"
+    r = await api.get(
+        path,
+        params={"granularity": "month", "period_start": "2026-12-01"},
+        headers=_h(token_factory, world["p"]["vic"], world["t"]["a"], rid),
+    )
+    assert r.status_code == 403
+    assert r.json()["type"] == "/problems/role_not_permitted"
+    [ev] = await _events(world["op"], rid)
+    assert (ev["kind"], ev["target_tenant_id"], ev["route"]) == (
+        "role_refused",
+        world["t"]["a"],
+        path,
+    )

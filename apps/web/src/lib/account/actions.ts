@@ -179,7 +179,9 @@ export async function setPassword(form: FormData): Promise<AccountState> {
   // Back to the invitation (FR-026). An account made for one keeps its mark until
   // it joins (migration 0071), so in a browser that never saw the invitation the
   // page there says what to open.
-  const invited = data.user?.app_metadata?.created_by === 'invitation'
+  // A refused `same_password` names nobody, so the account is read again.
+  const user = data.user ?? (await supabase.auth.getUser()).data.user
+  const invited = user?.app_metadata?.created_by === 'invitation'
   const back = invited || (await readInviteToken()) !== null
   redirect({ href: back ? INVITATION_PATH : '/enter', locale: await getLocale() })
   return { problem: 'unavailable' }
