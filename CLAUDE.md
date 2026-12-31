@@ -195,7 +195,7 @@ uv run pytest apps/worker # worker gate — also scoped
 uv run pytest apps/api  # API gate — MUST be scoped. Bare `uv run pytest` gives 71 collection
                         # errors: the root pyproject has no [tool.pytest], and
                         # asyncio_mode="auto" lives in apps/api/pyproject.toml
-pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 83 files, 1,833 tests
+pnpm run db:test        # pgTAP only (supabase/tests/NNN_*.sql) — 77 files, 1,673 tests
 pnpm run db:check       # forward-only migration guard, no DB needed (exit 2 = could not check)
 pnpm run db:start       # local Supabase stack (required for reset/test)
 pnpm run db:provision   # re-create the api_user connection role (db reset drops it)
@@ -213,8 +213,8 @@ connects as. `db:verify` therefore re-provisions it (`db:provision`) after the r
 run `pnpm run db:reset` on its own, run `pnpm run db:provision` before the pytest gate or
 every test fails with `password authentication failed for user "api_user"`.
 
-As of 2026-12-30 the DB gate is **green** (83 files / 1,833 pgTAP tests). `apps/api` is **2342P/4S/0F**
-(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 656P, `pnpm e2e` 458P/16S, `pnpm e2e:prod` 98P/1S — the 4 API skips are the spec-009 `research_project_companies` cases,
+As of 2026-12-31 the DB gate is **green** (77 files / 1,673 pgTAP tests). `apps/api` is **2161P/4S/0F**
+(~40 min locally) and `apps/worker` is **24P/0F**; `pnpm test` 647P, `pnpm e2e` 460P/14S, `pnpm e2e:prod` 98P/1S — the 4 API skips are the spec-009 `research_project_companies` cases,
 which skip until that table lands.
 
 Settings that spec 002 added (`WEB_PROXY_SECRET`, `CLIENT_ADDRESS_HEADER`, `RESEND_API_KEY`, `MAIL_FROM`,

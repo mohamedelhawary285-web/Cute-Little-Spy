@@ -88,11 +88,11 @@ for (const [role, { read, change }] of Object.entries(MATRIX)) {
     await expect(page).toHaveURL((url) => url.pathname === base + (supervises ? '/my-area' : ''))
 
     const menu = page.getByRole('navigation', { name: t.Shell.main })
-    // The menu can arrive after the page does, and its Administration group is closed.
+    // The menu can arrive after the page does.
     await expect(menu).toBeVisible()
-    const group = menu.getByRole('button', { name: t.Shell.administration, exact: true })
-    if (read.length) await group.click()
-    else await expect(group).toHaveCount(0)
+    await expect(
+      menu.getByRole('heading', { name: t.Shell.administration, exact: true })
+    ).toHaveCount(read.length ? 1 : 0)
     await expect
       .poll(
         () =>
