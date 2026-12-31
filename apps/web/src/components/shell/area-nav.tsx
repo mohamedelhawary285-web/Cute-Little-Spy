@@ -22,7 +22,8 @@ export const ADMIN_ICONS: Record<BuiltAdminPage, IconName> = {
   members: 'people',
   invitations: 'mail',
   regions: 'pin',
-  assignments: 'covered'
+  assignments: 'covered',
+  audit: 'clock'
 }
 
 /**

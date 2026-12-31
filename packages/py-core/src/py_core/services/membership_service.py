@@ -35,6 +35,7 @@ __all__ = ["MemberChanged", "MembershipRepository", "MembershipService"]
 class MemberChanged(Exception):
     """The member no longer has the role the caller saw (spec 002, edge cases)."""
 
+
 #: What a member listing shows. Spec 002 amends 001 §2.4: `GET /members` and
 #: `PATCH /members/{user_id}` carry `email` (null only when the account has
 #: none). Addresses are joined ONLY through `app.member_emails` (migration

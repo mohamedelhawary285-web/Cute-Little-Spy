@@ -37,14 +37,13 @@ export async function sessionCookies(
   return [...jar.values()]
 }
 
-/** A cold snapshot answers `computing` first; reload until the chart is drawn. */
+/** A cold snapshot answers `computing` first; reload until the line is drawn. */
 export async function expectDashboard(page: Page) {
-  // The first chart of the dashboard of spec 016.
-  const chart = page.getByRole('application', { name: 'Price position' })
+  const line = page.locator('figure[aria-label="Price index by company"]')
   for (let attempt = 0; attempt < 10; attempt++) {
-    if (await chart.isVisible()) break
+    if (await line.isVisible()) break
     await page.waitForTimeout(1_000)
     await page.reload()
   }
-  await expect(chart).toBeVisible()
+  await expect(line).toBeVisible()
 }

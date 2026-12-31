@@ -61,11 +61,11 @@ describe('the words of the actions', () => {
   const actions = registry()
 
   it('finds the registry', () => {
-    expect(actions.length).toBeGreaterThanOrEqual(41)
+    expect(actions.length).toBeGreaterThanOrEqual(37)
     expect(new Set(actions).size).toBe(actions.length)
     // The first and the last of the file, so that neither end was cut off.
     expect(actions).toEqual(
-      expect.arrayContaining(['platform_admin.bootstrapped', 'price_tiers.updated'])
+      expect.arrayContaining(['platform_admin.bootstrapped', 'review.bulk_approved'])
     )
   })
 

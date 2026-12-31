@@ -21,10 +21,8 @@ export type Subject =
 const RECORD_KINDS = [
   'companies',
   'products',
-  'product_details',
   'prices',
   'locations',
-  'location_malls',
   'campaigns',
   'promotions',
   'store_images',

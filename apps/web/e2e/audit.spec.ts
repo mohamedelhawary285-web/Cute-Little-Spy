@@ -267,7 +267,7 @@ test('shows older entries, and keeps the others when they do not load', async ({
 
 test('says so when there is nothing to show', async ({ page }, info) => {
   const t = text(info)
-  await open(page, info, 'owner-tree', '?action=mall.deleted')
+  await open(page, info, 'owner-tree', '?action=review.reopened')
   await expect(page.getByRole('heading', { name: t.none })).toBeVisible()
   await expect(page.getByText(t.noneText)).toBeVisible()
   await expect(page.getByText(t.empty)).toHaveCount(0)
@@ -378,7 +378,7 @@ for (const size of [DESKTOP, PHONE]) {
     await expect(page.getByText(t.period)).toBeVisible()
     await isAccessible(page, 'a wrong period')
     expect(await overflow(page)).toBe(0)
-    await open(page, info, 'owner-tree', '?action=mall.deleted')
+    await open(page, info, 'owner-tree', '?action=review.reopened')
     await expect(page.getByRole('heading', { name: t.none })).toBeVisible()
     await isAccessible(page, 'no match')
     expect(await overflow(page)).toBe(0)

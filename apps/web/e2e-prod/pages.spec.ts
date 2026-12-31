@@ -60,7 +60,7 @@ test('every page is readable within its budget', async ({ page, context, request
   const slow: string[] = []
   // Each with something only its records can put there: a refusal has a heading too.
   for (const [name, path, record] of [
-    ['dashboard', dashboard, '[role="application"]'],
+    ['dashboard', dashboard, 'tbody th a'],
     ['competitors', '/en/app/competitors', 'tbody th a'],
     ['price changes', `/en/app/competitors/price-changes?month=${PERIOD}`, 'tbody tr'],
     ['products', products, 'tbody th a'],

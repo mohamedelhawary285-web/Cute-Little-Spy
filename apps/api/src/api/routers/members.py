@@ -118,7 +118,12 @@ async def list_members(
     summary="Change a member's role",
     # An id that is not a member of this tenant answers 404; the contract must
     # say so rather than let the response go undocumented.
-    openapi_extra={"x-problems": {"404": ["not_found"], "409": ["conflict", "last_owner_protected"]}},
+    openapi_extra={
+        "x-problems": {
+            "404": ["not_found"],
+            "409": ["conflict", "last_owner_protected"],
+        }
+    },
 )
 @contract("stable")
 async def change_member_role(
@@ -145,7 +150,12 @@ async def change_member_role(
     summary="Remove a member",
     status_code=204,
     response_class=Response,
-    openapi_extra={"x-problems": {"404": ["not_found"], "409": ["conflict", "last_owner_protected"]}},
+    openapi_extra={
+        "x-problems": {
+            "404": ["not_found"],
+            "409": ["conflict", "last_owner_protected"],
+        }
+    },
 )
 @contract("stable")
 async def remove_member(

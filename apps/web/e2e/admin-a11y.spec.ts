@@ -247,7 +247,7 @@ test('activity log: a wrong period, no match, nothing yet, not loaded', async ({
   await expect(entries(page).first()).toBeVisible()
   await meetsWcag(page, 'no file', alert(page, t.downloadFailed))
   for (const [mode, query, name] of [
-    ['owner-tree', '?action=mall.deleted', t.none],
+    ['owner-tree', '?action=review.reopened', t.none],
     ['owner-quiet', '', t.empty],
     ['owner-unread', '', t.broken]
   ] as const) {

@@ -76,12 +76,7 @@ export const GROUPS: { key: string; words: Words; actions: Record<string, Words>
       // T111, waiting for the product owner's check in T098.
       'audit_log.exported': ['Downloaded the activity log', 'تنزيل سجل النشاط'],
       'tenant.settings_changed': ['Changed the team’s settings', 'تغيير إعدادات الفريق'],
-      'tenant.auto_approval_changed': ['Changed automatic approval', 'تغيير الاعتماد التلقائي'],
-      'mall.created': ['Added a mall', 'إضافة مركز تجاري'],
-      'mall.updated': ['Edited a mall', 'تعديل مركز تجاري'],
-      'mall.deleted': ['Deleted a mall', 'حذف مركز تجاري'],
-      'price_tiers.created': ['Set the price tiers', 'تحديد فئات الأسعار'],
-      'price_tiers.updated': ['Changed the price tiers', 'تغيير فئات الأسعار']
+      'tenant.auto_approval_changed': ['Changed automatic approval', 'تغيير الاعتماد التلقائي']
     }
   }
 ]
@@ -99,10 +94,8 @@ export const OPERATOR: Record<string, Words> = {
 export const KINDS: Record<string, Words> = {
   companies: ['Company', 'شركة'],
   products: ['Product', 'منتج'],
-  product_details: ['Product details', 'تفاصيل منتج'],
   prices: ['Price', 'سعر'],
   locations: ['Branch', 'فرع'],
-  location_malls: ['Branch and mall', 'فرع ومركز تجاري'],
   campaigns: ['Campaign', 'حملة'],
   promotions: ['Offer', 'عرض'],
   store_images: ['Picture', 'صورة'],

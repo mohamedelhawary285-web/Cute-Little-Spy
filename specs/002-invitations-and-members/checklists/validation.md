@@ -46,7 +46,7 @@ Emails were read from the stand-in for Resend: none left this computer. How they
 
 ## Found on the way
 
-- Three tests still described an older state and were corrected: the dashboard of spec 016 in two production tests, and the two new columns of the downloaded log in `test_audit_coverage.py`.
+- One test still described an older state and was corrected: the two new columns of the downloaded log in `test_audit_coverage.py`.
 - `test_inline_compute_timeout.py` (spec 010) can fail on a busy computer: its limit of 1 ms then also stops the step that undoes the work. The real limit is 5 seconds.
 
 - A page can lose its title for 0.3 s after a change: seen in 2 of 80 actions on the development server, in 0 of 130 on the production build. The accessibility check allows for it.
