@@ -15,6 +15,7 @@ import { ApiError } from '@/lib/api/errors'
 import { changeOf, formatDay, scaleFor, todayIn } from '@/lib/records/format'
 import { getAccess, getApi, getCompany, getPictures, getTenant } from '@/lib/records/server'
 import { companyHref, UUID } from '@/lib/records/types'
+import { logCaught, orElse } from '@/lib/log'
 
 const CHANGES = ['up', 'down', 'none'] as const
 const CONTROL = 'min-h-11 w-full rounded-md border border-input bg-card px-3 text-base'
@@ -73,6 +74,7 @@ export default async function ProductsPage({
       })
     }
   } catch (cause) {
+    logCaught('products', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className="px-4 py-8 lg:px-12 lg:py-10">
@@ -87,7 +89,7 @@ export default async function ProductsPage({
     getTenant(),
     loadAllCategories(api.client),
     // Beside the names only, so the list does not wait for them to work.
-    getPictures({ company_id: id }).catch(() => [])
+    getPictures({ company_id: id }).catch(orElse('product-pictures', []))
   ])
   // Newest first, so the first of a product is the one to show.
   const pictureOf = (product: string) =>

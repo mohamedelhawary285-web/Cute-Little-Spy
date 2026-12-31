@@ -4,6 +4,7 @@ import { createServerClient, type CookieOptions } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 
 import { sessionCookieOptions } from '@/lib/auth/session-cookie'
+import { logFault } from '@/lib/log'
 
 /**
  * Session and protected cookies for the account flow (spec 002 T009, R4, R12).
@@ -128,6 +129,7 @@ export async function installSession(session: SessionAnswer): Promise<boolean> {
     // from the auth server, which is also what can refuse it.
   } as Parameters<typeof supabase.auth.setSession>[0])
   if (error) {
+    logFault('auth_failed', { where: 'account.install-session' }, error)
     await clearSessionCookies()
     return false
   }

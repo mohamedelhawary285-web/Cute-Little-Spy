@@ -13,6 +13,7 @@ import { buildTree, type RegionRow } from '@/lib/admin/region-tree'
 import { getAllRegions } from '@/lib/admin/server'
 import { ApiError } from '@/lib/api/errors'
 import { getAccess, getApi, getTenant } from '@/lib/records/server'
+import { logCaught } from '@/lib/log'
 
 // Per-person data: never a prerendered copy of somebody else's answer.
 export const dynamic = 'force-dynamic'
@@ -89,6 +90,7 @@ async function Regions({
   try {
     rows = buildTree(await getAllRegions(), locale)
   } catch (cause) {
+    logCaught('admin.regions', cause)
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (

@@ -24,6 +24,7 @@ import {
 import { sendForReview, type Dimension, type Saved } from './review'
 import { getRegions, getTenant } from './server'
 import { companyHref, UUID, type Region, type SaveState } from './types'
+import { logCaught } from '@/lib/log'
 
 /**
  * The writes of a company's pages (spec 015 T101, T112, T039).
@@ -86,6 +87,7 @@ async function save(
   try {
     record = await write(api.client)
   } catch (cause) {
+    if (!(cause instanceof Refused)) logCaught('records.save', cause)
     return explain(cause)
   }
   const sent = await sendForReview(api.client, dimension, record)
@@ -260,6 +262,7 @@ export async function removeRecord(form: FormData): Promise<SaveState> {
   try {
     await REMOVE[kind](api.client, id, { reason: reasonOf(form) })
   } catch (cause) {
+    logCaught('records.remove', cause)
     return explainRemoval(kind, cause)
   }
   const companyId = text(form, 'company_id')

@@ -8,12 +8,13 @@ import { UUID } from '@/lib/records/types'
 
 import { asRole } from './access'
 import { explainMember, readRoleChange, refused, type Answer } from './members'
+import { logCaught } from '@/lib/log'
 
 /**
  * Changing a member's role, removing a member and handing over ownership (spec
  * 002 T072, T088; FR-032 to FR-034). The API decides who may do what; these read a form, call it as the
- * signed-in user and say what happened. An answer never carries an address,
- * and nothing is logged. Every answer the API gave refreshes the list first,
+ * signed-in user and say what happened. Neither an answer nor the log carries an
+ * address. Every answer the API gave refreshes the list first,
  * so a notice never describes stale state (T067 C2). `from` is the role the page
  * showed: a member who has another by now is not changed.
  */
@@ -28,6 +29,7 @@ async function act(
   try {
     await write(api.client)
   } catch (cause) {
+    logCaught('admin.member', cause)
     refresh()
     return explainMember(cause, unknown)
   }

@@ -23,6 +23,7 @@ import {
   getMarket,
   getTenant
 } from '@/lib/records/server'
+import { logCaught } from '@/lib/log'
 
 const MAIN = 'flex flex-col gap-10 px-4 py-8 lg:gap-12 lg:px-12 lg:py-10'
 const INDEX_WAIT_MS = 1000
@@ -87,6 +88,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     ])
     if (!market.companies.length) index = { state: 'missing', what: 'competitors' }
   } catch (cause) {
+    logCaught('dashboard', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className={MAIN}>

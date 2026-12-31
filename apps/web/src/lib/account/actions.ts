@@ -16,6 +16,7 @@ import {
   type SessionAnswer
 } from './session'
 import { visitorHeaders } from './visitor'
+import { logCaught, logFault } from '@/lib/log'
 
 /**
  * Sign-in, email links, password reset and sign-out (spec 002 T013/T023;
@@ -43,14 +44,25 @@ export type AccountState = {
 const apiBase = () => process.env.API_BASE_URL ?? 'http://localhost:8000'
 
 async function apiPost(path: string, body: Record<string, unknown>): Promise<Response> {
-  return fetch(`${apiBase()}${path}`, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      ...(await visitorHeaders(await headers()))
-    },
-    body: JSON.stringify(body)
-  })
+  const operation = `POST ${path}`
+  try {
+    const answer = await fetch(`${apiBase()}${path}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(await visitorHeaders(await headers()))
+      },
+      body: JSON.stringify(body)
+    })
+    if (answer.status >= 500) {
+      const request_id = answer.headers.get('x-request-id')
+      logFault('api_failed', { operation, status: answer.status, request_id })
+    }
+    return answer
+  } catch (cause) {
+    logFault('api_failed', { operation }, cause)
+    throw cause
+  }
 }
 
 /** When to try again, from the `Retry-After` seconds the API sent. */
@@ -164,7 +176,10 @@ export async function setPassword(form: FormData): Promise<AccountState> {
     }
     // Already the password of this account: what the person asked for is true,
     // so go on, and still end the other sessions.
-    if (error.code !== 'same_password') return { problem: 'unavailable' }
+    if (error.code !== 'same_password') {
+      logFault('auth_failed', { where: 'account.set-password' }, error)
+      return { problem: 'unavailable' }
+    }
   }
 
   // R11: a reset often follows a stolen password, so every other session
@@ -172,8 +187,12 @@ export async function setPassword(form: FormData): Promise<AccountState> {
   // over: saving again finds the same password above and only tries this again.
   try {
     const { error: kept } = await supabase.auth.signOut({ scope: 'others' })
-    if (kept) return { problem: 'unavailable' }
-  } catch {
+    if (kept) {
+      logFault('auth_failed', { where: 'account.end-others' }, kept)
+      return { problem: 'unavailable' }
+    }
+  } catch (cause) {
+    logCaught('account.end-others', cause)
     return { problem: 'unavailable' }
   }
   // Back to the invitation (FR-026). An account made for one keeps its mark until
@@ -194,7 +213,8 @@ async function endSession(): Promise<void> {
       // This session only. The cookies are cleared below whatever Supabase
       // answers: on a shared computer the next person must find nothing.
       await supabase.auth.signOut({ scope: 'local' })
-    } catch {
+    } catch (cause) {
+      logCaught('account.sign-out', cause)
       // Cleared below regardless.
     }
   }

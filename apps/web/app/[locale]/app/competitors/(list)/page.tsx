@@ -12,6 +12,7 @@ import { ApiError } from '@/lib/api/errors'
 import { todayIn } from '@/lib/records/format'
 import { readMonth } from '@/lib/records/market'
 import { getAccess, getApi, getMarket, getTenant, getWaitingCompanies } from '@/lib/records/server'
+import { logCaught } from '@/lib/log'
 
 const MAIN = 'flex flex-col gap-8 px-4 py-8 lg:gap-10 lg:px-12 lg:py-10'
 
@@ -51,6 +52,7 @@ export default async function CompetitorsPage({
       access.canEdit ? getWaitingCompanies() : []
     ])
   } catch (cause) {
+    logCaught('competitors', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className={MAIN}>

@@ -6,6 +6,7 @@ import { getAuditFile } from '@/lib/admin/audit'
 import { dayOf, downloadFailedHref, readFilter } from '@/lib/admin/audit-text'
 import { ApiError } from '@/lib/api/errors'
 import { getAccess, getTenant } from '@/lib/records/server'
+import { logCaught } from '@/lib/log'
 
 const PRIVATE = { 'cache-control': 'private, no-store' }
 
@@ -44,6 +45,7 @@ export async function GET(
   try {
     file = await getAuditFile(filter, tenant.timezone)
   } catch (cause) {
+    logCaught('admin.audit-download', cause)
     // The role was taken away since: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return back()

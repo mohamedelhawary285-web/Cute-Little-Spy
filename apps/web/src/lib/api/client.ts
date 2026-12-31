@@ -7,17 +7,19 @@ import {
 } from '@cute-little-spy/api-client'
 
 import { requestVisitorHeaders } from '@/lib/account/visitor'
+import { logFault } from '@/lib/log'
 
 import { ApiError, fallbackProblem, isProblemDetails } from './errors'
 
 /**
- * The three concerns this layer owns, and nothing else
+ * The concerns this layer owns, and nothing else
  * (design/p0-auth-and-contract.md §7):
  *
  *   1. attach the caller's access token
  *   2. attach the active tenant
  *   3. attach the verified visitor address and proxy secret (R2)
  *   4. turn `application/problem+json` into a typed error
+ *   5. write it to the log when the API broke, not when it refused
  *
  * The request itself belongs to `packages/api-client`, which is GENERATED
  * from the frozen OpenAPI document and never hand-edited. Nothing about the
@@ -85,12 +87,15 @@ export function createApiClient(config: ApiClientConfig) {
 
       // The generated client hands over a refusal's body but not its headers.
       let retryAfter: number | null = null
+      let requestId: string | null = null
+      const started = performance.now()
       const client = new GeneratedApiClient({
         baseUrl: config.baseUrl,
         fetch: async (input, request) => {
           const answer = await (config.fetch ?? globalThis.fetch)(input, request)
           const wait = answer.headers?.get('retry-after')
           retryAfter = wait && /^\d+$/.test(wait) ? Number(wait) : null
+          requestId = answer.headers?.get('x-request-id') ?? null
           return answer
         }
       })
@@ -107,7 +112,24 @@ export function createApiClient(config: ApiClientConfig) {
         return await client.call(operation, requestInit)
       } catch (cause) {
         // 4. the typed error the UI branches on
-        throw toApiError(cause, retryAfter)
+        const error = toApiError(cause, retryAfter)
+        const problem = error instanceof ApiError ? error.problem : null
+        // 5. no answer, one that is not what the contract says, or a 5xx.
+        if (!problem || problem.status >= 500) {
+          logFault(
+            'api_failed',
+            {
+              operation,
+              status: problem?.status,
+              problem: problem?.type,
+              request_id: requestId ?? problem?.instance,
+              tenant_id: tenantId,
+              duration_ms: Math.round(performance.now() - started)
+            },
+            error
+          )
+        }
+        throw error
       }
     }
   }

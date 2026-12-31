@@ -362,7 +362,8 @@
       "again": "Load again",
       "notFound": "This page does not exist",
       "notFoundText": "The company or product may have been removed or archived.",
-      "toDashboard": "Go to the dashboard"
+      "toDashboard": "Go to the dashboard",
+      "code": "Error code: <code></code>"
     },
     "fieldErrors": {
       "amount": {

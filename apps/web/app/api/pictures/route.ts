@@ -6,6 +6,7 @@ import { ApiError, fallbackProblem, isProblemDetails } from '@/lib/api/errors'
 import { sendForReview } from '@/lib/records/review'
 import type { PictureAnswer } from '@/lib/records/types'
 import { getServerApiContext } from '@/lib/auth/server'
+import { logCaught } from '@/lib/log'
 
 /**
  * Passes one picture on to the API as the signed-in user (spec 015 T113).
@@ -83,6 +84,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     picture = await passOn(request, token, api.tenantId)
   } catch (cause) {
+    logCaught('pictures.upload', cause)
     // Without an answer it may have been added, so never "try again".
     if (!(cause instanceof ApiError)) return answer({ code: 'unknown' }, 502)
     return answer({ code: codeFor(cause) }, cause.problem.status)

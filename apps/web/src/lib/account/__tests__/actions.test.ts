@@ -93,6 +93,7 @@ const emptyJar = () => [...jar.keys()].forEach((name) => jar.delete(name))
 const sessionCookies = () => [...jar.keys()].filter((name) => name.startsWith('sb-'))
 
 beforeEach(() => {
+  vi.restoreAllMocks()
   emptyJar()
   calls = []
   vi.stubEnv('API_BASE_URL', API)
@@ -384,5 +385,29 @@ describe('signOut', () => {
     expect(to.pathname).toBe('/sign-in')
     expect(sessionCookies()).toHaveLength(0)
     expect(jar.get('active-tenant')).toBe('tenant-1')
+  })
+})
+
+describe('the log', () => {
+  it.each([
+    ['does not answer', down],
+    ['has an error', problem(500, 'internal_error')]
+  ])('says that sign-in broke when the API %s, and nothing about the person', async (_, answer) => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    answers['POST /auth/sign-in'] = answer
+    await signIn(form(RIGHT))
+    expect(write).toHaveBeenCalledTimes(1)
+    const line = String(write.mock.calls[0]![0])
+    expect(line).toContain('POST /auth/sign-in')
+    expect(line).not.toContain(RIGHT.email)
+    expect(line).not.toContain(RIGHT.password)
+  })
+
+  it('has nothing to say about a wrong password', async () => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    write.mockClear()
+    answers['POST /auth/sign-in'] = problem(401, 'unauthenticated')
+    await signIn(form(RIGHT))
+    expect(write).not.toHaveBeenCalled()
   })
 })

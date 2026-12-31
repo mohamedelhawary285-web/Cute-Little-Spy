@@ -35,6 +35,7 @@ import {
   getTenant
 } from '@/lib/records/server'
 import { companyHref, UUID } from '@/lib/records/types'
+import { logCaught } from '@/lib/log'
 
 const CELL = 'border-t border-border py-3.5 pe-3 align-middle'
 /** A record someone is reviewing cannot be changed (spec 005). */
@@ -104,6 +105,7 @@ export default async function ProductPage({
       waiting = (all as { items: Price[] }).items.filter((p) => p.review_state !== 'approved')
     }
   } catch (cause) {
+    logCaught('product', cause)
     const status = cause instanceof ApiError ? cause.problem.status : 0
     if (status === 404) notFound()
     return (

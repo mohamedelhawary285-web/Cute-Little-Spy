@@ -14,11 +14,12 @@ import {
   type InvitationStatus,
   type Problem
 } from './invitations'
+import { logCaught } from '@/lib/log'
 
 /**
  * Inviting, sending again and revoking (spec 002 T047; FR-014, FR-019). The API
  * decides who may do what; these read a form, call it as the signed-in user and
- * say what happened. An answer never carries an address, and nothing is logged.
+ * say what happened. Neither an answer nor the log carries an address.
  */
 
 /** After these the list on the page may be out of date. */
@@ -41,6 +42,7 @@ async function change(
   try {
     await write(api.client)
   } catch (cause) {
+    logCaught('admin.invitation', cause)
     const refusal = explain(cause)
     if (id && refusal.problems.includes('conflict')) {
       refusal.status = await statusOf(api.client, id)
@@ -69,7 +71,8 @@ async function statusOf(client: ApiClient, id: string): Promise<InvitationStatus
       cursor = page.next_cursor
       // A server that repeats a cursor must not hold the action forever.
     } while (cursor && !seen.has(cursor) && seen.add(cursor))
-  } catch {
+  } catch (cause) {
+    logCaught('admin.invitation-status', cause)
     // The change was refused either way; only the reason stays general.
   }
   return null

@@ -273,3 +273,22 @@ test('a Viewer reads the competitors and is offered no form', async ({ page }, i
   await expect(page.locator('main tbody tr')).toHaveCount(4)
   await expect(page.getByRole('button', { name: t.competitor.add })).toHaveCount(0)
 })
+
+test('a page that breaks says so, keeps the navigation and loads again', async ({ page }, info) => {
+  const t = words(info).Records.page
+  await open(page, info, '/app/competitors', 'garbled')
+  await expect(title(page)).toHaveText(t.failed)
+  await expect(main(page).getByRole('alert')).toContainText(t.failedText)
+  await expect(main(page)).toContainText(t.code.replace('<code></code>', '').trim())
+  // What broke is for the log, not for the visitor.
+  await expect(main(page)).not.toContainText('undefined')
+  await expect(page.getByRole('navigation').first()).toBeVisible()
+
+  await page
+    .context()
+    .addCookies([
+      { name: 'active-tenant', value: `analyst-${randomUUID()}`, url: info.project.use.baseURL! }
+    ])
+  await main(page).getByRole('button', { name: t.again }).click()
+  await expect(title(page)).toHaveText(words(info).Records.competitors.title)
+})

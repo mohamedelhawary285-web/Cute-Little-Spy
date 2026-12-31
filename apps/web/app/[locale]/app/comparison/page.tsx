@@ -24,6 +24,7 @@ import { loadAllCategories } from '@/lib/analysis/categories'
 import { ApiError } from '@/lib/api/errors'
 import { getApi, getCompanies, getTenant } from '@/lib/records/server'
 import type { Company } from '@/lib/records/types'
+import { logCaught } from '@/lib/log'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i
 
@@ -120,6 +121,7 @@ export default async function ComparisonPage({
       }
     })
   } catch (cause) {
+    logCaught('comparison', cause)
     if (cause instanceof ApiError && cause.slug === 'comparison_no_competitors') {
       noCompetitors = true
     } else {

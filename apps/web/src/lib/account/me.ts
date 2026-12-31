@@ -7,6 +7,7 @@ import { cache } from 'react'
 import { getApi } from '@/lib/records/server'
 
 import { membershipsIn, type Membership } from './enter'
+import { logCaught } from '@/lib/log'
 
 type Me = { name: string | null; memberships: Membership[] }
 
@@ -27,7 +28,8 @@ export const getMe = cache(async (): Promise<Me | null> => {
     const memberships = membershipsIn(me)
     if (!memberships) return null
     return { name: typeof me.full_name === 'string' ? me.full_name : null, memberships }
-  } catch {
+  } catch (cause) {
+    logCaught('account.me', cause)
     return null
   }
 })
@@ -47,9 +49,11 @@ export const getMyEmail = cache(async (): Promise<string | null> => {
     }
   })
   try {
-    const { data } = await supabase.auth.getUser()
+    const { data, error } = await supabase.auth.getUser()
+    if (error) logCaught('account.email', error)
     return data.user?.email ?? null
-  } catch {
+  } catch (cause) {
+    logCaught('account.email', cause)
     return null
   }
 })

@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils'
 import { DetailText, PersonText } from './audit-words'
 import { ShowMoreMembers } from './member-actions'
 import { PageMessage } from './page-parts'
+import { logCaught } from '@/lib/log'
 
 /** The entries by day: a table on a wide page, and lists where a table does not fit. */
 export async function AuditList({
@@ -46,6 +47,7 @@ export async function AuditList({
   try {
     ;[found, names] = await Promise.all([getAudit(filter, pages, timezone), getAuditNames(locale)])
   } catch (cause) {
+    logCaught('admin.audit', cause)
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (

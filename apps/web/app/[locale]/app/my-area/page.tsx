@@ -5,6 +5,7 @@ import { accountButton, AccountTitle, SmallText } from '@/components/account/acc
 import { AreaMain, AreaMessage } from '@/components/account/area-parts'
 import { Icon } from '@/components/ui/icon'
 import { getAccess, getMyAssignments } from '@/lib/records/server'
+import { orElse } from '@/lib/log'
 
 // Per-person data: never a prerendered copy of somebody else's answer.
 export const dynamic = 'force-dynamic'
@@ -33,7 +34,7 @@ export default async function MyAreaPage({ params }: PageProps<'/[locale]/app/my
     )
   }
 
-  const rows = known ? await getMyAssignments().catch(() => null) : null
+  const rows = known ? await getMyAssignments().catch(orElse('my-area', null)) : null
   if (!rows) {
     return (
       <AreaMessage title={t('broken')} text={t('brokenText')}>

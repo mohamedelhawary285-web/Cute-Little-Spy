@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { Address } from './invitation-words'
 import { MemberRowActions, ShowMoreMembers } from './member-actions'
 import { PageMessage } from './page-parts'
+import { logCaught } from '@/lib/log'
 
 /** The list: a table on a wide page, and a list where a table does not fit. */
 export async function MemberList({
@@ -41,6 +42,7 @@ export async function MemberList({
     const everybody = role === 'owner' && found.more ? await getEveryMember() : found.items
     transfer = toTransfer(everybody, { role, viewerId }, t('noEmail'))
   } catch (cause) {
+    logCaught('admin.members', cause)
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (

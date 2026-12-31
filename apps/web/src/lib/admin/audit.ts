@@ -11,6 +11,7 @@ import { getApi } from '@/lib/records/server'
 import type { Names } from './audit-detail'
 import { toQuery, type AuditFilter } from './audit-text'
 import { getAllRegions, getEveryMember } from './server'
+import { logCaught } from '@/lib/log'
 
 const isRefused = (cause: unknown) => cause instanceof ApiError && cause.problem.status === 403
 
@@ -35,6 +36,7 @@ export async function getAudit(
         query: { ...query, limit: '50', ...(cursor ? { cursor } : {}) }
       })
     } catch (cause) {
+      logCaught('admin.audit', cause)
       if (!page || isRefused(cause)) throw cause
       return { items, more: true, failed: true }
     }

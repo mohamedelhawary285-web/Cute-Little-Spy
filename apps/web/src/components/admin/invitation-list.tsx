@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { InviteButton, RowActions, ShowOlder } from './invitation-controls'
 import { Address } from './invitation-words'
 import { PageMessage } from './page-parts'
+import { logCaught } from '@/lib/log'
 
 /** The list: a table on a wide page, and a list where a table does not fit. */
 export async function InvitationList({
@@ -43,6 +44,7 @@ export async function InvitationList({
   try {
     found = await getInvitations(status, pages)
   } catch (cause) {
+    logCaught('admin.invitations', cause)
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (

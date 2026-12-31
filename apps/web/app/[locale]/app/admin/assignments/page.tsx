@@ -24,6 +24,7 @@ import { getAllRegions, getAssignments } from '@/lib/admin/server'
 import { ApiError } from '@/lib/api/errors'
 import { getAccess, getApi, getTenant } from '@/lib/records/server'
 import { cn } from '@/lib/utils'
+import { logCaught } from '@/lib/log'
 
 // Per-person data: never a prerendered copy of somebody else's answer.
 export const dynamic = 'force-dynamic'
@@ -116,6 +117,7 @@ async function Assignments({
     rows = buildTree(regions, locale)
     coverage = toCoverage({ ...found, rows }, { locale, timezone })
   } catch (cause) {
+    logCaught('admin.assignments', cause)
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (

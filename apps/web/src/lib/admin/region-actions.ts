@@ -8,6 +8,7 @@ import type { ApiClient } from '@/lib/api/client'
 import { UUID } from '@/lib/records/types'
 
 import { explainRegion, readRegion, refused, type Answer } from './regions'
+import { logCaught } from '@/lib/log'
 
 /**
  * Adding, changing and deleting a region (spec 002 T076; FR-035). The API
@@ -25,6 +26,7 @@ async function act(
   try {
     await write(api.client)
   } catch (cause) {
+    logCaught('admin.region', cause)
     refresh()
     return explainRegion(cause, deleting)
   }

@@ -26,6 +26,7 @@ import { asRole, type Role } from '@/lib/admin/access'
 import { getServerApiContext } from '@/lib/auth/server'
 
 import type { Choice, Company, Region } from './types'
+import { logCaught, orElse } from '@/lib/log'
 
 /** The API as the signed-in user, or null when nobody is signed in. */
 export const getApi = cache(async () => {
@@ -89,7 +90,8 @@ export const getAccess = cache(async (): Promise<Access> => {
     if (api && read) {
       usableTenant = teams.some((m) => m.tenant_id === api.tenantId && isUsable(m))
     }
-  } catch {
+  } catch (cause) {
+    logCaught('access', cause)
     // Read only: see above.
   }
   return {
@@ -111,7 +113,8 @@ export const getTenant = cache(async () => {
   let tenant: Record<string, unknown> = {}
   try {
     tenant = (await api?.client.call('read_tenant_tenant_get')) ?? {}
-  } catch {
+  } catch (cause) {
+    logCaught('tenant', cause)
     // The defaults below are the database's own.
   }
   return {
@@ -133,7 +136,8 @@ export const getCompanies = cache(async (): Promise<Company[]> => {
       api.client.call('list_companies_companies_get', { query: { ...query, approved_only: true } })
     )
     found = companies.map((c) => ({ id: c.id, name: c.name, isOwn: c.kind === 'own' }))
-  } catch {
+  } catch (cause) {
+    logCaught('companies', cause)
     // The page still works without the list of companies.
     return []
   }
@@ -162,7 +166,8 @@ export async function getWaitingCompanies(): Promise<
     return companies
       .filter((c) => c.kind === 'competitor' && !c.archived_at && c.review_state !== 'approved')
       .map((c) => ({ id: c.id, name: c.name, state: c.review_state }))
-  } catch {
+  } catch (cause) {
+    logCaught('waiting-companies', cause)
     // The page still works without them.
     return []
   }
@@ -192,7 +197,8 @@ export async function getComparison(
     return await api.client.call('comparison_analysis_comparison_get', {
       query: { competitor_ids: competitors, granularity: 'month', period_start: month }
     })
-  } catch {
+  } catch (cause) {
+    logCaught('dashboard.comparison', cause)
     // The rest of the dashboard does not depend on it.
     return null
   }
@@ -227,7 +233,8 @@ export const getRegions = cache(async (locale: string): Promise<Region[] | null>
         country: r.country
       }))
       .sort((a, b) => a.name.localeCompare(b.name, locale))
-  } catch {
+  } catch (cause) {
+    logCaught('regions', cause)
     return null
   }
 })
@@ -244,7 +251,8 @@ export async function getBranchRegions(companyId: string): Promise<Record<string
         }) as Promise<{ items: Location[]; next_cursor: string | null }>
     )
     return Object.fromEntries(rows.map((r) => [r.id, r.region_id]))
-  } catch {
+  } catch (cause) {
+    logCaught('branch-regions', cause)
     return {}
   }
 }
@@ -289,13 +297,13 @@ export async function getOfferSubjects(
   const [products, branches] = await Promise.all([
     everyPage<Product>((query) =>
       api.client.call('list_products_products_get', { query: { ...query, company_id: companyId } })
-    ).catch(() => []),
+    ).catch(orElse('offer-products', [])),
     everyPage<Location>(
       (query) =>
         api.client.call('list_locations_locations_get', {
           query: { ...query, company_id: companyId, ...(editor ? { review_state: 'any' } : {}) }
         }) as Promise<{ items: Location[]; next_cursor: string | null }>
-    ).catch(() => [])
+    ).catch(orElse('offer-branches', []))
   ])
   return { products: byName(products), branches: byName(branches) }
 }

@@ -7,6 +7,7 @@ import type { ApiClient } from '@/lib/api/client'
 import { UUID } from '@/lib/records/types'
 
 import { explainAssignment, readAssignment, refused, type Answer } from './assignments'
+import { logCaught } from '@/lib/log'
 
 /**
  * Assigning a region and withdrawing it (spec 002 T077; FR-036). The API
@@ -24,6 +25,7 @@ async function act(
   try {
     await write(api.client)
   } catch (cause) {
+    logCaught('admin.assignment', cause)
     refresh()
     return explainAssignment(cause, withdrawing)
   }

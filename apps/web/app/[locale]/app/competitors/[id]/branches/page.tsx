@@ -26,6 +26,7 @@ import {
 } from '@/lib/records/server'
 import { companyHref, UUID } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
+import { logCaught } from '@/lib/log'
 
 /** A record someone is reviewing cannot be changed (spec 005). */
 const OPEN = ['approved', 'draft', 'correction_requested']
@@ -70,6 +71,7 @@ export default async function BranchesPage({
       if (chosen) pictures = await getPictures({ location_id: chosen.id })
     }
   } catch (cause) {
+    logCaught('branches', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className="px-4 py-8 lg:px-12 lg:py-10">

@@ -18,6 +18,7 @@ import {
   type SessionAnswer
 } from './session'
 import { visitorHeaders } from './visitor'
+import { logCaught } from '@/lib/log'
 
 /**
  * Joining with an invitation (spec 002 T056; R4, R5; D80; FR-023 to FR-031). The
@@ -88,6 +89,7 @@ export async function lookAtInvitation(): Promise<AccountState> {
     })
     return { step: answer.outcome === 'account_required' ? 'new' : 'signIn' }
   } catch (cause) {
+    logCaught('invite.look', cause)
     return refusal(cause, false)
   }
 }
@@ -137,6 +139,7 @@ export async function acceptInvitation(form: FormData): Promise<AccountState> {
     tenantId = answer.tenant_id ?? null
     session = answer.session ?? null
   } catch (cause) {
+    logCaught('invite.join', cause)
     return refusal(cause, context !== null)
   }
   await clearInviteToken()
