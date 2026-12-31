@@ -16,10 +16,7 @@ export const isInvitationPath = (value: string | null | undefined, locale: strin
  */
 const SAFE_PATH = /^\/[A-Za-z0-9/_~?=&.-]+$/
 
-export function safeNextPath(
-  value: string | null | undefined,
-  locale: string
-): string {
+export function safeNextPath(value: string | null | undefined, locale: string): string {
   const fallback = `/${locale}/app`
   if (!value || typeof value !== 'string') return fallback
   const rest = value.startsWith(fallback) ? value.slice(fallback.length) : null

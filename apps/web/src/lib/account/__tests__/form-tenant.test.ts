@@ -45,9 +45,11 @@ const send = vi.fn<typeof fetch>()
 beforeEach(() => {
   browser.tenant = ACME
   browser.signedIn = true
-  send.mockReset().mockImplementation(async () =>
-    Response.json({ type: '/problems/forbidden', title: 'x', status: 403 }, { status: 403 })
-  )
+  send
+    .mockReset()
+    .mockImplementation(async () =>
+      Response.json({ type: '/problems/forbidden', title: 'x', status: 403 }, { status: 403 })
+    )
   vi.stubGlobal('fetch', send)
 })
 
@@ -67,11 +69,10 @@ const SAVES: Record<string, (tenant: string | null) => Promise<unknown>> = {
   product: (t) => saveProduct(form(t, { name: 'Latte', sku: 'L1', company_id: ID })),
   branch: (t) => saveBranch(form(t, { name: 'Olaya', company_id: ID, region_id: ID })),
   picture: (t) => savePicture(form(t, { id: ID, alt_text: 'The shop' })),
-  campaign: (t) => saveCampaign(form(t, { name: 'Winter', channel: 'tv', company_id: ID, ...DATES })),
+  campaign: (t) =>
+    saveCampaign(form(t, { name: 'Winter', channel: 'tv', company_id: ID, ...DATES })),
   offer: (t) =>
-    saveOffer(
-      form(t, { title: 'Two for one', company_id: ID, mechanic: 'bundle', ...DATES })
-    ),
+    saveOffer(form(t, { title: 'Two for one', company_id: ID, mechanic: 'bundle', ...DATES })),
   removal: (t) => removeRecord(form(t, { id: ID, kind: 'price' })),
   invitation: (t) => invite(form(t, { email: 'a@b.example', role: 'viewer', locale: 'en' })),
   'sending again': (t) => sendAgain(form(t, { id: ID })),

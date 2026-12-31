@@ -60,11 +60,7 @@ export const ACTION_GROUPS = [
   },
   {
     key: 'settings',
-    actions: [
-      'audit_log.exported',
-      'tenant.settings_changed',
-      'tenant.auto_approval_changed'
-    ]
+    actions: ['audit_log.exported', 'tenant.settings_changed', 'tenant.auto_approval_changed']
   }
 ] as const satisfies readonly { key: string; actions: readonly string[] }[]
 

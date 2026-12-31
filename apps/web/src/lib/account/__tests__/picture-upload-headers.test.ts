@@ -5,7 +5,9 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/auth/server', () => ({
   getServerApiContext: async () => ({ getAccessToken: () => 'token', getTenantId: () => 'tenant' })
 }))
-vi.mock('@/lib/records/server', () => ({ getApi: async () => ({ tenantId: 'tenant', client: {} }) }))
+vi.mock('@/lib/records/server', () => ({
+  getApi: async () => ({ tenantId: 'tenant', client: {} })
+}))
 vi.mock('@/lib/records/review', () => ({ sendForReview: vi.fn() }))
 
 import { POST } from '../../../../app/api/pictures/route'

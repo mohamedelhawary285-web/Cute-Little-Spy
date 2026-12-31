@@ -5,9 +5,7 @@ import { safeNextPath } from '../next-path'
 
 describe('the address followed after sign-in (FR-010)', () => {
   it('keeps an internal path of the current locale, with a query if present', () => {
-    expect(safeNextPath('/en/app/records?company=abc', 'en')).toBe(
-      '/en/app/records?company=abc'
-    )
+    expect(safeNextPath('/en/app/records?company=abc', 'en')).toBe('/en/app/records?company=abc')
     expect(safeNextPath('/ar/app/my-area', 'ar')).toBe('/ar/app/my-area')
   })
 
