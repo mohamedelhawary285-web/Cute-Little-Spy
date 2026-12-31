@@ -13,13 +13,13 @@ import {
   signIn,
   type Team
 } from './team'
+import { PASSWORD } from '../e2e-prod/people'
 
 /**
  * Steps 3 to 6 of `specs/002-invitations-and-members/quickstart.md`, "By hand":
  * an AI agent uses the pages as a person does, against the real API.
  */
 test.describe('inviting people to a team', { tags: ['invitations'] }, () => {
-  const NEW_PASSWORD = 'walk-through-2026'
   let team: Team
 
   test.beforeEach(async ({ app, browser, screen }) => {
@@ -71,7 +71,7 @@ test.describe('inviting people to a team', { tags: ['invitations'] }, () => {
     await app.open(second)
     await agent.act(
       'Accept the invitation as {name}, with the email {email} and the password {password}',
-      { params: { name: 'Nora New', email: unique(email), password: NEW_PASSWORD } }
+      { params: { name: 'Nora New', email: unique(email), password: PASSWORD } }
     )
 
     await browser.waitForURL(/\/en\/app$/)
@@ -100,7 +100,7 @@ test.describe('inviting people to a team', { tags: ['invitations'] }, () => {
     await app.open(linkIn((await mailsTo(email))[0]))
     await agent.act(
       'Accept the invitation as {name}, with the email {email} and the password {password}',
-      { params: { name: 'Sami Supervisor', email: unique(email), password: NEW_PASSWORD } }
+      { params: { name: 'Sami Supervisor', email: unique(email), password: PASSWORD } }
     )
 
     await browser.waitForURL(/\/en\/app\/my-area$/)

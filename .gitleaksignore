@@ -5,3 +5,8 @@
 # credential. The literal was replaced by a runtime-built value in the next
 # commit; this entry only clears the historical copy the full-history scan sees.
 f2db624baf314d959882eb1ee3d13c36ca4a270d:apps/api/tests/test_throttle.py:generic-api-key:49
+#
+# A made-up password for accounts that a test creates in the local database and
+# removes again. The test now uses the shared local one; this entry only clears
+# the historical copy.
+9aec5ac5123b0117c23c64f0f9849c18726f22e4:apps/web/tests-prod/invitations.e2e.ts:generic-api-key:22
