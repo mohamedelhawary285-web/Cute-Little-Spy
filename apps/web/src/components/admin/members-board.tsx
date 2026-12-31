@@ -1,36 +1,18 @@
 'use client'
 
-import { createContext, use, useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, use, useMemo, type ReactNode, type RefObject } from 'react'
 
-import type { Role } from '@/lib/admin/access'
-import type { Refusal, Transfer } from '@/lib/admin/members'
+import type { MemberTarget, Notice, Team, Transfer } from '@/lib/admin/members'
 
+import { useBoardState } from './board-parts'
 import { RemoveMemberDialog } from './remove-member-dialog'
 import { RoleChangeDialog } from './role-change-dialog'
 import { TransferDialog } from './transfer-dialog'
 
-/** The team the page was opened for: every change names it (FR-041). */
-export type Team = { id: string; name: string | null }
-
-/** A member that can be acted on, as the dialogs need them. */
-export type MemberTarget = {
-  id: string
-  person: string
-  role: Role
-  assignmentCount: number
-  self: boolean
-  offeredRoles: Role[]
-}
-
-export type Notice =
-  | { done: 'changed'; person: string; role: Role }
-  | { done: 'removed' | 'transferred'; person: string }
-  | { refusal: Refusal; person: string }
-
 type Board = {
   team: Team
   notice: Notice | null
-  noticeRef: React.RefObject<HTMLDivElement | null>
+  noticeRef: RefObject<HTMLDivElement | null>
   openChange: (opener: HTMLElement, target: MemberTarget) => void
   openRemove: (opener: HTMLElement, target: MemberTarget) => void
   openTransfer: (opener: HTMLElement, transfer: Transfer) => void
@@ -54,30 +36,10 @@ type Open =
  * message, and where the focus goes. The list itself stays on the server.
  */
 export function MembersBoard({ team, children }: { team: Team; children: ReactNode }) {
-  const [open, setOpen] = useState<Open | null>(null)
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const opener = useRef<HTMLElement | null>(null)
-  const noticeRef = useRef<HTMLDivElement>(null)
-
-  const keepFocus = useCallback(() => {
-    // After the page has changed: only then is it known whether the focus went.
-    setTimeout(() => {
-      if (document.activeElement === document.body) noticeRef.current?.focus()
-    })
-  }, [])
-
-  const show = useCallback((from: HTMLElement, next: Open) => {
-    opener.current = from
-    setNotice(null)
-    setOpen(next)
-  }, [])
-
-  const close = useCallback(() => {
-    setOpen(null)
-    // Said again here, because Safari does not focus a button that is pressed.
-    if (opener.current?.isConnected) opener.current.focus()
-    keepFocus()
-  }, [keepFocus])
+  const { open, notice, noticeRef, setNotice, show, close, keepFocus } = useBoardState<
+    Open,
+    Notice
+  >()
 
   const board = useMemo<Board>(
     () => ({
@@ -89,7 +51,7 @@ export function MembersBoard({ team, children }: { team: Team; children: ReactNo
       openTransfer: (from, transfer) => show(from, { kind: 'transfer', transfer }),
       keepFocus
     }),
-    [team, notice, show, keepFocus]
+    [team, notice, noticeRef, show, keepFocus]
   )
 
   return (

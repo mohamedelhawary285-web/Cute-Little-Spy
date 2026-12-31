@@ -197,52 +197,51 @@ async def _write(notes: list[Any], ctx: dict[str, Any]) -> None:
 
     try:
         pool = await get_pool()
-        async with pool.acquire() as conn:
-            async with conn.transaction():
-                await conn.execute("set local role security_event_writer")
-                for note in notes:
-                    if isinstance(note, _Refusal):
-                        await conn.execute(
-                            "select audit.write_security_event($1, $2, $3, $4, $5,"
-                            " null, null, $6::inet, $7)",
-                            ctx["actor"],
-                            note.target_tenant,
-                            note.kind,
-                            ctx["route"],
-                            ctx["method"],
-                            ctx["ip"],
-                            ctx["request_id"],
+        async with pool.acquire() as conn, conn.transaction():
+            await conn.execute("set local role security_event_writer")
+            for note in notes:
+                if isinstance(note, _Refusal):
+                    await conn.execute(
+                        "select audit.write_security_event($1, $2, $3, $4, $5,"
+                        " null, null, $6::inet, $7)",
+                        ctx["actor"],
+                        note.target_tenant,
+                        note.kind,
+                        ctx["route"],
+                        ctx["method"],
+                        ctx["ip"],
+                        ctx["request_id"],
+                    )
+                elif isinstance(note, _Session):
+                    if note.started:
+                        await session_service.record_started(
+                            conn,
+                            actor=note.actor,
+                            aal=note.aal or "aal1",
+                            ip=ctx["ip"],
+                            request_id=ctx["request_id"],
                         )
-                    elif isinstance(note, _Session):
-                        if note.started:
-                            await session_service.record_started(
-                                conn,
-                                actor=note.actor,
-                                aal=note.aal or "aal1",
-                                ip=ctx["ip"],
-                                request_id=ctx["request_id"],
-                            )
-                        else:
-                            await session_service.record_refused(
-                                conn,
-                                reason=note.reason,
-                                ip=ctx["ip"],
-                                request_id=ctx["request_id"],
-                            )
                     else:
-                        await conn.execute(
-                            "select audit.record_id_probe($1, $2, $3, $4, $5, $6, $7,"
-                            " $8::inet, $9)",
-                            ctx["actor"],
-                            note.acting_tenant,
-                            note.table,
-                            note.entity_id,
-                            note.write,
-                            ctx["route"],
-                            ctx["method"],
-                            ctx["ip"],
-                            ctx["request_id"],
+                        await session_service.record_refused(
+                            conn,
+                            reason=note.reason,
+                            ip=ctx["ip"],
+                            request_id=ctx["request_id"],
                         )
+                else:
+                    await conn.execute(
+                        "select audit.record_id_probe($1, $2, $3, $4, $5, $6, $7,"
+                        " $8::inet, $9)",
+                        ctx["actor"],
+                        note.acting_tenant,
+                        note.table,
+                        note.entity_id,
+                        note.write,
+                        ctx["route"],
+                        ctx["method"],
+                        ctx["ip"],
+                        ctx["request_id"],
+                    )
     except Exception:  # noqa: BLE001 -- FR-049: recording never changes a refusal
         log.warning(
             "security event write failed (request_id=%s); the refusal stands",

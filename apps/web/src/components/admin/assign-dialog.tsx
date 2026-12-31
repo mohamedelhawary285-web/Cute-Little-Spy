@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 import { AdminDialog, BOX, CloseCorner, DialogButtons, RADIO } from './admin-dialog'
 import { NameList } from './admin-fields'
-import { useAssignmentWords, usePersonName, type Notice, type Team } from './assignments-board'
+import { useAssignmentWords, usePersonName, type Notice, type Team } from './assignment-words'
 import { RegionChoice } from './region-choice'
 
 /** What the page says instead: after these there is nothing left to correct here. */

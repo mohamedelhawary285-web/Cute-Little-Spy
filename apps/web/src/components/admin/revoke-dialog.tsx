@@ -9,8 +9,7 @@ import { revoke } from '@/lib/admin/invitation-actions'
 import { refused, type Answer } from '@/lib/admin/invitations'
 
 import { AdminDialog, DialogButtons } from './admin-dialog'
-import { Address } from './invitation-words'
-import type { Notice, Target, Team } from './invitations-board'
+import { Address, type Notice, type Target, type Team } from './invitation-words'
 
 /** Asks first, because the link stops working at once (spec 002 T035). */
 export function RevokeDialog({

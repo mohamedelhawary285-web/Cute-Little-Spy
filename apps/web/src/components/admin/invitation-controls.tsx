@@ -1,17 +1,17 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useLayoutEffect, useOptimistic, useRef, useTransition } from 'react'
+import { useEffect, useOptimistic, useRef, useTransition } from 'react'
 
 import { ACCOUNT_LINK, accountButton } from '@/components/account/account-ui'
-import { ProblemAlert } from '@/components/account/problem-alert'
 import { Icon } from '@/components/ui/icon'
 import { Link, useRouter } from '@/i18n/navigation'
 import { invitationsHref, STATUSES, type InvitationStatus } from '@/lib/admin/invitations'
 import { cn } from '@/lib/utils'
 
-import { Address, useRefusalWords } from './invitation-words'
-import { useBoard, type Target } from './invitations-board'
+import { NoticeSlot, useKeptFocus } from './board-parts'
+import { Address, useRefusalWords, type Target } from './invitation-words'
+import { useBoard } from './invitations-board'
 
 /** The parts of the invitations page that answer a press. */
 
@@ -33,33 +33,24 @@ export function InviteButton({ className }: { className?: string }) {
   )
 }
 
-/** What the last press did. The status is always there, so that it is read out. */
 export function BoardNotice() {
   const t = useTranslations('Admin.invitations')
   const { notice, noticeRef, team } = useBoard()
   const words = useRefusalWords(team)
   const problem = notice && 'refusal' in notice ? notice.refusal.problems[0] : undefined
   return (
-    <div ref={noticeRef} tabIndex={-1} className="outline-none">
-      <div role="status">
-        {notice && 'done' in notice ? (
-          <p className="mt-5 flex items-start gap-2 rounded-account-group bg-muted px-4 py-3.5 text-account-sm font-semibold lg:mt-7">
-            <Icon name="done" className="mt-0.5 size-5" />
-            <span>
-              {t.rich(notice.dropped ? 'done.againDropped' : `done.${notice.done}`, {
-                address: () => <Address>{notice.email}</Address>,
-                count: notice.dropped ?? 0
-              })}
-            </span>
-          </p>
-        ) : null}
-      </div>
-      {notice && 'refusal' in notice && problem ? (
-        <div className="mt-5 lg:mt-7">
-          <ProblemAlert text={words(problem, notice)} />
-        </div>
-      ) : null}
-    </div>
+    <NoticeSlot
+      ref={noticeRef}
+      done={
+        notice && 'done' in notice
+          ? t.rich(notice.dropped ? 'done.againDropped' : `done.${notice.done}`, {
+              address: () => <Address>{notice.email}</Address>,
+              count: notice.dropped ?? 0
+            })
+          : null
+      }
+      problem={notice && 'refusal' in notice && problem ? words(problem, notice) : null}
+    />
   )
 }
 
@@ -106,16 +97,8 @@ export function RowActions({
 }) {
   const t = useTranslations('Admin.invitations')
   const { sending, resend, openRevoke, keepFocus } = useBoard()
-  const box = useRef<HTMLDivElement>(null)
+  const box = useKeptFocus<HTMLDivElement>(keepFocus)
   const busy = sending === target.id
-
-  useLayoutEffect(() => {
-    const here = box.current
-    // The row changed and these buttons go, one of them perhaps with the focus.
-    return () => {
-      if (here?.contains(document.activeElement)) keepFocus()
-    }
-  }, [keepFocus])
 
   const named = (action: string) => t('actionFor', { action, address: target.email })
   const again = busy ? t('sending') : t('again')

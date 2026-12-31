@@ -7,11 +7,10 @@ import { accountButton } from '@/components/account/account-ui'
 import { ProblemAlert } from '@/components/account/problem-alert'
 import { SubmitButton } from '@/components/account/submit-button'
 import { transferOwnership } from '@/lib/admin/member-actions'
-import { refused, type Answer, type Transfer } from '@/lib/admin/members'
+import { refused, type Answer, type Notice, type Team, type Transfer } from '@/lib/admin/members'
 
 import { AdminDialog, DialogButtons } from './admin-dialog'
 import { SelectField } from './admin-fields'
-import type { Notice, Team } from './members-board'
 
 /**
  * Hands the team over to another member (spec 002 T088; FR-034). Nobody is

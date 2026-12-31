@@ -17,12 +17,12 @@ import { sessionCookieOptions } from '@/lib/auth/session-cookie'
  * (httpOnly, Secure, SameSite=Lax, 24 hours) and is removed from the address
  * bar. R12: `active-tenant` is httpOnly, Secure, SameSite=Lax, one year.
  */
-export const ACTIVE_TENANT_COOKIE = 'active-tenant'
-export const INVITE_COOKIE = 'invite'
+const ACTIVE_TENANT_COOKIE = 'active-tenant'
+const INVITE_COOKIE = 'invite'
 
 const ONE_HOUR = 60 * 60
-export const ACTIVE_TENANT_MAX_AGE = 365 * 24 * ONE_HOUR
-export const INVITE_MAX_AGE = 24 * ONE_HOUR
+const ACTIVE_TENANT_MAX_AGE = 365 * 24 * ONE_HOUR
+const INVITE_MAX_AGE = 24 * ONE_HOUR
 
 const protectedCookie: CookieOptions = {
   httpOnly: true,
@@ -31,12 +31,12 @@ const protectedCookie: CookieOptions = {
   path: '/'
 }
 
-export const activeTenantOptions: CookieOptions = {
+const activeTenantOptions: CookieOptions = {
   ...protectedCookie,
   maxAge: ACTIVE_TENANT_MAX_AGE
 }
 
-export const inviteCookieOptions: CookieOptions = {
+const inviteCookieOptions: CookieOptions = {
   ...protectedCookie,
   maxAge: INVITE_MAX_AGE
 }

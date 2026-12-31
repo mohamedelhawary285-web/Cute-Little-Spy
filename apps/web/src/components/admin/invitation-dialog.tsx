@@ -21,8 +21,7 @@ import type { RegionRow } from '@/lib/admin/region-tree'
 import { cn } from '@/lib/utils'
 
 import { AdminDialog, BOX, CloseCorner, DialogButtons, RADIO } from './admin-dialog'
-import { useRefusalWords } from './invitation-words'
-import type { Notice, Team } from './invitations-board'
+import { useRefusalWords, type Notice, type Team } from './invitation-words'
 import { PlannedRegions, type Chosen } from './planned-regions'
 
 const EMAIL_PROBLEMS: readonly Problem[] = ['address', 'exists', 'member']

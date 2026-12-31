@@ -91,10 +91,9 @@ async def own_transaction(sql: str, *args):
     """Run one statement as `authenticated` in a short transaction of its own."""
     from api.db import get_pool
 
-    async with (await get_pool()).acquire() as conn:
-        async with conn.transaction():
-            await conn.execute("set local role authenticated")
-            return await conn.fetchrow(sql, *args)
+    async with (await get_pool()).acquire() as conn, conn.transaction():
+        await conn.execute("set local role authenticated")
+        return await conn.fetchrow(sql, *args)
 
 
 async def consult(email: str, origin: str) -> Decision:

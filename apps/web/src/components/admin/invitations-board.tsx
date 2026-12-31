@@ -1,40 +1,30 @@
 'use client'
 
-import { createContext, use, useCallback, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  use,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject
+} from 'react'
 
 import type { Role } from '@/lib/admin/access'
 import { sendAgain } from '@/lib/admin/invitation-actions'
-import {
-  refused,
-  type Answer,
-  type EmailLocale,
-  type InvitationRow,
-  type Refusal
-} from '@/lib/admin/invitations'
+import { refused, type Answer } from '@/lib/admin/invitations'
 import type { RegionRow } from '@/lib/admin/region-tree'
 
+import { useBoardState } from './board-parts'
 import { InvitationDialog } from './invitation-dialog'
+import type { Notice, Target, Team } from './invitation-words'
 import { RevokeDialog } from './revoke-dialog'
-
-/** The team the page was opened for: every change names it (FR-041). */
-export type Team = { id: string; name: string; timezone: string; defaultLocale: EmailLocale }
-
-/** An invitation that can be acted on: one whose address is known. */
-export type Target = Pick<InvitationRow, 'id' | 'planned'> & { email: string }
-
-export type Notice =
-  | {
-      done: 'invited' | 'again' | 'revoked'
-      email: string
-      /** Planned regions that no longer exist and were left out. */
-      dropped?: number
-    }
-  | { refusal: Refusal; email: string; revoking?: boolean }
 
 type Board = {
   team: Team
   notice: Notice | null
-  noticeRef: React.RefObject<HTMLDivElement | null>
+  noticeRef: RefObject<HTMLDivElement | null>
   /** The invitation being sent again. */
   sending: string | null
   openInvite: (opener: HTMLElement) => void
@@ -70,32 +60,12 @@ export function InvitationsBoard({
   regions: Promise<RegionRow[] | null>
   children: ReactNode
 }) {
-  const [open, setOpen] = useState<Open | null>(null)
-  const [notice, setNotice] = useState<Notice | null>(null)
+  const { open, notice, noticeRef, setNotice, show, close, keepFocus } = useBoardState<
+    Open,
+    Notice
+  >()
   const [sending, setSending] = useState<string | null>(null)
-  const opener = useRef<HTMLElement | null>(null)
-  const noticeRef = useRef<HTMLDivElement>(null)
   const busy = useRef(false)
-
-  const keepFocus = useCallback(() => {
-    // After the page has changed: only then is it known whether the focus went.
-    setTimeout(() => {
-      if (document.activeElement === document.body) noticeRef.current?.focus()
-    })
-  }, [])
-
-  const show = useCallback((from: HTMLElement, next: Open) => {
-    opener.current = from
-    setNotice(null)
-    setOpen(next)
-  }, [])
-
-  const close = useCallback(() => {
-    setOpen(null)
-    // Said again here, because Safari does not focus a button that is pressed.
-    if (opener.current?.isConnected) opener.current.focus()
-    keepFocus()
-  }, [keepFocus])
 
   const resend = useCallback(
     async (target: Target) => {
@@ -117,7 +87,7 @@ export function InvitationsBoard({
           : { refusal: answer, email: target.email }
       )
     },
-    [team.id]
+    [team.id, setNotice]
   )
 
   const board = useMemo<Board>(
@@ -131,7 +101,7 @@ export function InvitationsBoard({
       resend,
       keepFocus
     }),
-    [team, notice, sending, show, resend, keepFocus]
+    [team, notice, noticeRef, sending, show, resend, keepFocus]
   )
 
   return (

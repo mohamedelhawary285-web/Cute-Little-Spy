@@ -140,7 +140,7 @@ export type Answer = { done: true } | Refusal
 
 export const refused = (...problems: Problem[]): Refusal => ({ problems })
 
-export type NewAssignment = {
+type NewAssignment = {
   user_id: string
   scope_type: 'region'
   region_id: string

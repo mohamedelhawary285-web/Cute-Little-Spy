@@ -1,23 +1,28 @@
 import { randomUUID } from 'node:crypto'
 
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 
 import {
-  TEXT,
+  PATH,
   action,
+  all,
   at,
   choose,
   dialog,
   entries,
   focusIsIn,
+  heading,
   invite,
   isAccessible,
+  localeOf,
   notice,
+  open,
   overflow,
   row,
   rows,
   saved,
-  saysWhen
+  saysWhen,
+  words
 } from './invitations-page'
 
 /**
@@ -25,61 +30,6 @@ import {
  * languages. The words are those of the approved design
  * (checklists/design-approvals.md, T035). The mock is e2e/mock-admin.mjs.
  */
-
-const PATH = '/app/admin/invitations'
-
-const WORDS = {
-  en: {
-    title: 'Invitations',
-    administration: 'Administration',
-    invite: 'Invite someone',
-    again: 'Send again',
-    revoke: 'Revoke',
-    role: 'Role',
-    roles: {
-      owner: 'Owner',
-      admin: 'Admin',
-      analyst: 'Analyst',
-      viewer: 'Viewer',
-      field: 'Field Supervisor'
-    },
-    notFound: 'This page does not exist'
-  },
-  ar: {
-    title: 'الدعوات',
-    administration: 'الإدارة',
-    invite: 'دعوة شخص',
-    again: 'أعد الإرسال',
-    revoke: 'إلغاء الدعوة',
-    role: 'الدور',
-    roles: {
-      owner: 'مالك',
-      admin: 'مسؤول',
-      analyst: 'محلل',
-      viewer: 'مشاهد',
-      field: 'مشرف ميداني'
-    },
-    notFound: 'هذه الصفحة غير موجودة'
-  }
-}
-const localeOf = (info: TestInfo) => info.project.name as 'en' | 'ar'
-const words = (info: TestInfo) => WORDS[localeOf(info)]
-
-/** Opens a page as a person of the mock's `mode`, in a tenant of their own. */
-async function open(page: Page, info: TestInfo, mode: string, path = PATH) {
-  await page
-    .context()
-    .addCookies([
-      { name: 'active-tenant', value: `${mode}-${randomUUID()}`, url: info.project.use.baseURL! }
-    ])
-  const response = await page.goto(`/${localeOf(info)}${path}`)
-  await page.waitForFunction(
-    () => document.documentElement.getAttribute('data-hydrated') === 'true'
-  )
-  return response!
-}
-
-const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
 
 // ---------------------------------------------------------------------------
 // Who may open it (Claude Code's part: role checks)
@@ -150,8 +100,6 @@ test('an Admin cannot act on an Owner invitation', async ({ page }, info) => {
 // ---------------------------------------------------------------------------
 // The page and its two dialogs
 // ---------------------------------------------------------------------------
-
-const all = (info: TestInfo) => ({ ...words(info), ...TEXT[localeOf(info)] })
 
 test('the list says who was invited, by whom, and how it went', async ({ page }, info) => {
   const t = all(info)

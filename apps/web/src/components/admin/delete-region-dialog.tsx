@@ -10,7 +10,7 @@ import type { RegionRow } from '@/lib/admin/region-tree'
 import { refused, type Answer } from '@/lib/admin/regions'
 
 import { AdminDialog, DialogButtons } from './admin-dialog'
-import type { Notice, Team } from './regions-board'
+import type { Notice, Team } from './region-words'
 
 /** Asks first: a deleted region does not come back (spec 002 T076). */
 export function DeleteRegionDialog({

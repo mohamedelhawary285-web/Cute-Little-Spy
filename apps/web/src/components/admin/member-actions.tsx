@@ -1,52 +1,40 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { ACCOUNT_LINK } from '@/components/account/account-ui'
-import { ProblemAlert } from '@/components/account/problem-alert'
-import { Icon } from '@/components/ui/icon'
 import { Link } from '@/i18n/navigation'
-import type { MemberRow, Transfer } from '@/lib/admin/members'
+import type { MemberRow, MemberTarget, Transfer } from '@/lib/admin/members'
 import { cn } from '@/lib/utils'
 
-import { useMembersBoard, type MemberTarget } from './members-board'
+import { NoticeSlot, useKeptFocus } from './board-parts'
+import { useMembersBoard } from './members-board'
 
 /** The parts of the members page that answer a press. */
 
 const ROW_ACTION = cn(ACCOUNT_LINK, 'gap-1.5 text-account-sm whitespace-nowrap')
 
-/** What the last press did. The status is always there, so that it is read out. */
 export function MembersNotice() {
   const t = useTranslations('Admin.members')
   const role = useTranslations('Account.roles')
   const { notice, noticeRef } = useMembersBoard()
   const problem = notice && 'refusal' in notice ? notice.refusal.problems[0] : undefined
   return (
-    <div ref={noticeRef} tabIndex={-1} className="outline-none">
-      <div role="status">
-        {notice && 'done' in notice ? (
-          <p className="mt-5 flex items-start gap-2 rounded-account-group bg-muted px-4 py-3.5 text-account-sm font-semibold lg:mt-7">
-            <Icon name="done" className="mt-0.5 size-5" />
-            <span>
-              {'role' in notice
-                ? t.rich('done.changed', {
-                    person: () => <bdi>{notice.person}</bdi>,
-                    role: role(notice.role)
-                  })
-                : t.rich(`done.${notice.done}`, {
-                    person: () => <bdi>{notice.person}</bdi>
-                  })}
-            </span>
-          </p>
-        ) : null}
-      </div>
-      {notice && 'refusal' in notice && problem ? (
-        <div className="mt-5 lg:mt-7">
-          <ProblemAlert text={t(`problems.${problem}`)} />
-        </div>
-      ) : null}
-    </div>
+    <NoticeSlot
+      ref={noticeRef}
+      done={
+        notice && 'done' in notice
+          ? 'role' in notice
+            ? t.rich('done.changed', {
+                person: () => <bdi>{notice.person}</bdi>,
+                role: role(notice.role)
+              })
+            : t.rich(`done.${notice.done}`, { person: () => <bdi>{notice.person}</bdi> })
+          : null
+      }
+      problem={problem ? t(`problems.${problem}`) : null}
+    />
   )
 }
 
@@ -59,24 +47,11 @@ const targetOf = (row: MemberRow, noEmail: string): MemberTarget => ({
   offeredRoles: row.offeredRoles
 })
 
-/** Around controls that go once they have done their work, perhaps with the focus. */
-function useKeptFocus<T extends HTMLElement>() {
-  const { keepFocus } = useMembersBoard()
-  const box = useRef<T>(null)
-  useLayoutEffect(() => {
-    const here = box.current
-    return () => {
-      if (here?.contains(document.activeElement)) keepFocus()
-    }
-  }, [keepFocus])
-  return box
-}
-
 /** Gone after a handover, while the rest of the row stays. */
 function TransferButton({ transfer }: { transfer: Transfer }) {
   const t = useTranslations('Admin.members')
-  const { openTransfer } = useMembersBoard()
-  const button = useKeptFocus<HTMLButtonElement>()
+  const { openTransfer, keepFocus } = useMembersBoard()
+  const button = useKeptFocus<HTMLButtonElement>(keepFocus)
   return (
     <button
       ref={button}
@@ -100,8 +75,8 @@ export function MemberRowActions({
   transfer: Transfer | null
 }) {
   const t = useTranslations('Admin.members')
-  const { openChange, openRemove } = useMembersBoard()
-  const box = useKeptFocus<HTMLDivElement>()
+  const { openChange, openRemove, keepFocus } = useMembersBoard()
+  const box = useKeptFocus<HTMLDivElement>(keepFocus)
 
   const target = targetOf(row, t('noEmail'))
   const named = (action: string) => t('actionFor', { action, person: target.person })

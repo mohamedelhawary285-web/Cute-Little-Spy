@@ -6,22 +6,11 @@ import { createContext, use, useMemo, type ReactNode, type RefObject } from 'rea
 import { accountButton } from '@/components/account/account-ui'
 import { Icon } from '@/components/ui/icon'
 import type { RegionRow } from '@/lib/admin/region-tree'
-import type { Problem } from '@/lib/admin/regions'
 
 import { NoticeSlot, useBoardState } from './board-parts'
 import { DeleteRegionDialog } from './delete-region-dialog'
 import { RegionDialog } from './region-dialog'
-
-/** The team the page was opened for: every change names it (FR-041). */
-export type Team = { id: string; country: string }
-
-export type Notice =
-  | {
-      done: 'added' | 'addedInside' | 'moved' | 'movedTop' | 'saved' | 'deleted'
-      region: string
-      parent?: string
-    }
-  | { problem: Problem; region: string }
+import { useRegionWords, type Notice, type Team } from './region-words'
 
 type Open =
   { kind: 'add'; parentId: string | null } | { kind: 'edit' | 'delete'; region: RegionRow }
@@ -102,13 +91,4 @@ export function RegionsNotice() {
       problem={notice && 'problem' in notice ? words(notice.problem, notice.region) : null}
     />
   )
-}
-
-/** The words for a refusal. The API's own text is never shown. */
-export function useRegionWords() {
-  const t = useTranslations('Admin.regions')
-  return (problem: Problem, name: string): ReactNode =>
-    t.rich(`problems.${problem === 'nameEn' || problem === 'nameAr' ? 'names' : problem}`, {
-      region: () => <bdi>{name}</bdi>
-    })
 }

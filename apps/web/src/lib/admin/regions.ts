@@ -28,7 +28,7 @@ export type Problem =
 
 export type Refusal = { problems: Problem[] }
 export type Answer = { done: true } | Refusal
-export type RegionChange = {
+type RegionChange = {
   name_en?: string
   name_ar?: string
   parent_region_id?: string | null

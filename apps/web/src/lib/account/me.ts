@@ -8,7 +8,7 @@ import { getApi } from '@/lib/records/server'
 
 import { membershipsIn, type Membership } from './enter'
 
-export type Me = { name: string | null; memberships: Membership[] }
+type Me = { name: string | null; memberships: Membership[] }
 
 /**
  * The signed-in person's name, memberships and address (spec 002 T026/T027).

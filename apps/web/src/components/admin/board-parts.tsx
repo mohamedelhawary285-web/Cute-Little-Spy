@@ -1,11 +1,18 @@
 'use client'
 
-import { useCallback, useRef, useState, type ReactNode, type RefObject } from 'react'
+import {
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject
+} from 'react'
 
 import { ProblemAlert } from '@/components/account/problem-alert'
 import { Icon } from '@/components/ui/icon'
 
-/** What the boards of the regions and the assignments page have in common. */
+/** What the boards of the administration pages have in common. */
 
 /** The one dialog that is open, the last message, and where the focus goes. */
 export function useBoardState<Open, Notice>() {
@@ -35,6 +42,18 @@ export function useBoardState<Open, Notice>() {
   }, [keepFocus])
 
   return { open, notice, noticeRef, setNotice, show, close, keepFocus }
+}
+
+/** Around controls that go once they have done their work, perhaps with the focus. */
+export function useKeptFocus<T extends HTMLElement>(keepFocus: () => void) {
+  const box = useRef<T>(null)
+  useLayoutEffect(() => {
+    const here = box.current
+    return () => {
+      if (here?.contains(document.activeElement)) keepFocus()
+    }
+  }, [keepFocus])
+  return box
 }
 
 /** What the last press did. The status is always there, so that it is read out. */

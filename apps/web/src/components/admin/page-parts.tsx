@@ -5,7 +5,7 @@ import { ACCOUNT_TYPE, AccountTitle } from '@/components/account/account-ui'
 import { Logo } from '@/components/brand/logo'
 import { cn } from '@/lib/utils'
 
-/** The frame of the regions and the assignments page (spec 002 T073). */
+/** The frame of the administration pages and their messages (spec 002 T073). */
 
 export function AdminMain({ children }: { children: ReactNode }) {
   return (

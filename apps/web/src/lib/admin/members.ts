@@ -115,6 +115,24 @@ export type Problem =
 export type Refusal = { problems: Problem[] }
 export type Answer = { done: true } | Refusal
 
+/** The team the page was opened for: every change names it (FR-041). */
+export type Team = { id: string; name: string | null }
+
+/** A member that can be acted on, as the dialogs need them. */
+export type MemberTarget = {
+  id: string
+  person: string
+  role: Role
+  assignmentCount: number
+  self: boolean
+  offeredRoles: Role[]
+}
+
+export type Notice =
+  | { done: 'changed'; person: string; role: Role }
+  | { done: 'removed' | 'transferred'; person: string }
+  | { refusal: Refusal; person: string }
+
 export const refused = (...problems: Problem[]): Refusal => ({ problems })
 
 const text = (form: FormData, name: string) => {

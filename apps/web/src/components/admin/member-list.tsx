@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import type { ReactNode } from 'react'
 
 import { accountButton } from '@/components/account/account-ui'
 import { Link } from '@/i18n/navigation'
@@ -18,6 +17,7 @@ import { cn } from '@/lib/utils'
 
 import { Address } from './invitation-words'
 import { MemberRowActions, ShowMoreMembers } from './member-actions'
+import { PageMessage } from './page-parts'
 
 /** The list: a table on a wide page, and a list where a table does not fit. */
 export async function MemberList({
@@ -44,23 +44,23 @@ export async function MemberList({
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (
-      <ListMessage title={t('broken')} text={t('brokenText')}>
+      <PageMessage title={t('broken')} text={t('brokenText')}>
         {/* A plain anchor: it asks the server for the whole page again. */}
         <a href={`/${locale}${membersHref(pages)}`} className={accountButton('primary')}>
           {t('loadAgain')}
         </a>
-      </ListMessage>
+      </PageMessage>
     )
   }
 
   const rows = found.items.map((item) => toMemberRow(item, { role, viewerId, locale, timezone }))
   if (!rows.length) {
     return (
-      <ListMessage title={t('none')} text={t('noneText')}>
+      <PageMessage title={t('none')} text={t('noneText')}>
         <Link href="/app/admin/invitations" className={accountButton('quiet')}>
           {t('goInvitations')}
         </Link>
-      </ListMessage>
+      </PageMessage>
     )
   }
 
@@ -70,40 +70,6 @@ export async function MemberList({
       <MemberCards rows={rows} transfer={transfer} />
       <ShowMoreMembers href={found.more ? membersHref(pages + 1) : null} shown={rows.length} />
     </>
-  )
-}
-
-function ListMessage({
-  title,
-  text,
-  children
-}: {
-  title: string
-  text?: string
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col items-center gap-4 text-center">
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-account-lg font-semibold">{title}</h2>
-        {text ? <p>{text}</p> : null}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-export async function MembersLoading() {
-  const t = await getTranslations('Admin.members')
-  return (
-    <div className="flex flex-col gap-4">
-      <p role="status" className="sr-only">
-        {t('loading')}
-      </p>
-      {['h-7.5 w-9/20', 'h-11', 'h-11', 'h-11'].map((size, index) => (
-        <div key={index} aria-hidden="true" className={`rounded-md bg-muted ${size}`} />
-      ))}
-    </div>
   )
 }
 

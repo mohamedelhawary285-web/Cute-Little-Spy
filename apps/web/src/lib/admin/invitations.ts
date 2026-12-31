@@ -108,7 +108,7 @@ export function invitationsHref(status: InvitationStatus | null, pages = 1): str
   return `/app/admin/invitations${query.size ? `?${query}` : ''}`
 }
 
-export type FieldProblem = 'address' | 'role' | 'exists' | 'member' | 'regions'
+type FieldProblem = 'address' | 'role' | 'exists' | 'member' | 'regions'
 export type Problem =
   | FieldProblem
   | 'conflict'
@@ -144,7 +144,7 @@ const text = (form: FormData, name: string) => {
   return typeof value === 'string' ? value.trim() : ''
 }
 
-export type PlannedRegion = { scope_type: 'region'; region_id: string; can_submit: boolean }
+type PlannedRegion = { scope_type: 'region'; region_id: string; can_submit: boolean }
 
 /** The regions the dialog chose, as it wrote them, or null when they are not that. */
 function readPlanned(value: string): PlannedRegion[] | null {
@@ -165,7 +165,7 @@ function readPlanned(value: string): PlannedRegion[] | null {
   }
 }
 
-export type InviteBody = {
+type InviteBody = {
   email: string
   role: Role
   locale: EmailLocale

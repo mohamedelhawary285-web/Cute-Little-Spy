@@ -3,9 +3,28 @@
 import { useTranslations } from 'next-intl'
 import type { ReactNode } from 'react'
 
-import { formatClock, type Problem, type Refusal } from '@/lib/admin/invitations'
+import {
+  formatClock,
+  type EmailLocale,
+  type InvitationRow,
+  type Problem,
+  type Refusal
+} from '@/lib/admin/invitations'
 
-import type { Team } from './invitations-board'
+/** The team the page was opened for: every change names it (FR-041). */
+export type Team = { id: string; name: string; timezone: string; defaultLocale: EmailLocale }
+
+/** An invitation that can be acted on: one whose address is known. */
+export type Target = Pick<InvitationRow, 'id' | 'planned'> & { email: string }
+
+export type Notice =
+  | {
+      done: 'invited' | 'again' | 'revoked'
+      email: string
+      /** Planned regions that no longer exist and were left out. */
+      dropped?: number
+    }
+  | { refusal: Refusal; email: string; revoking?: boolean }
 
 /** An address reads from left to right in both languages. */
 export const Address = ({ children }: { children: ReactNode }) => (

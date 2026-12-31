@@ -7,10 +7,15 @@ import { accountButton } from '@/components/account/account-ui'
 import { SubmitButton } from '@/components/account/submit-button'
 import { useRouter } from '@/i18n/navigation'
 import { removeMember } from '@/lib/admin/member-actions'
-import { refused, type Answer } from '@/lib/admin/members'
+import {
+  refused,
+  type Answer,
+  type MemberTarget,
+  type Notice,
+  type Team
+} from '@/lib/admin/members'
 
 import { AdminDialog, DialogButtons } from './admin-dialog'
-import type { MemberTarget, Notice, Team } from './members-board'
 
 /** Asks first, because the member loses access at once (spec 002 T072). */
 export function RemoveMemberDialog({

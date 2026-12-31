@@ -18,7 +18,7 @@ export type Names = ReadonlyMap<string, string> | null
 export type Subject =
   { kind: 'named'; name: string } | { kind: 'gone'; code: string } | { kind: 'code'; code: string }
 
-export const RECORD_KINDS = [
+const RECORD_KINDS = [
   'companies',
   'products',
   'product_details',
@@ -36,7 +36,7 @@ export const RECORD_KINDS = [
   'headcount',
   'fx_rates'
 ] as const
-export type RecordKind = (typeof RECORD_KINDS)[number]
+type RecordKind = (typeof RECORD_KINDS)[number]
 
 export type AuditDetail =
   | { kind: 'roleChanged'; person: Subject; from: Role; to: Role }

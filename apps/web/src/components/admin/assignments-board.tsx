@@ -1,31 +1,17 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import {
-  createContext,
-  use,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  type ReactNode,
-  type RefObject
-} from 'react'
+import { createContext, use, useMemo, type ReactNode, type RefObject } from 'react'
 
 import { ACCOUNT_LINK } from '@/components/account/account-ui'
-import type { Held, Person, Problem } from '@/lib/admin/assignments'
+import type { Held, Person } from '@/lib/admin/assignments'
 import type { RegionRow } from '@/lib/admin/region-tree'
 import { cn } from '@/lib/utils'
 
 import { AssignDialog } from './assign-dialog'
-import { NoticeSlot, useBoardState } from './board-parts'
+import { useAssignmentWords, usePersonName, type Notice, type Team } from './assignment-words'
+import { NoticeSlot, useBoardState, useKeptFocus } from './board-parts'
 import { WithdrawDialog } from './withdraw-dialog'
-
-/** The team the page was opened for: every change names it (FR-041). */
-export type Team = { id: string }
-
-export type Notice =
-  | { done: 'assigned' | 'withdrawn'; person: string; region: string }
-  | { problem: Problem; person: string }
 
 type Open = { kind: 'assign'; person: Person } | { kind: 'withdraw'; held: Held }
 
@@ -101,29 +87,9 @@ export function AssignmentsNotice() {
   )
 }
 
-/** The words for a refusal. The API's own text is never shown. */
-export function useAssignmentWords() {
-  const t = useTranslations('Admin.assignments')
-  return (problem: Problem, person: string): ReactNode =>
-    t.rich(`problems.${problem}`, { person: () => <bdi>{person}</bdi> })
-}
-
-/** The name of a person, or their address, or words for a person without either. */
-export function usePersonName() {
-  const t = useTranslations('Admin.members')
-  return (person: string | null) => person ?? t('noEmail')
-}
-
 function RowButton({ label, name, open }: { label: string; name: string; open: Open }) {
   const { show, keepFocus } = useAssignmentsBoard()
-  const button = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => {
-    const here = button.current
-    // The row goes, and the focus perhaps with it.
-    return () => {
-      if (here === document.activeElement) keepFocus()
-    }
-  }, [keepFocus])
+  const button = useKeptFocus<HTMLButtonElement>(keepFocus)
   return (
     <button
       ref={button}

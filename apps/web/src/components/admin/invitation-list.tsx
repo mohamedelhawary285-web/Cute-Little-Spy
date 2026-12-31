@@ -1,10 +1,8 @@
 import { notFound } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment } from 'react'
 
-import { LogoTile } from '@/components/account/account-logo'
 import { accountButton } from '@/components/account/account-ui'
-import { Logo } from '@/components/brand/logo'
 import { Icon } from '@/components/ui/icon'
 import { Link } from '@/i18n/navigation'
 import type { Role } from '@/lib/admin/access'
@@ -21,6 +19,7 @@ import { cn } from '@/lib/utils'
 
 import { InviteButton, RowActions, ShowOlder } from './invitation-controls'
 import { Address } from './invitation-words'
+import { PageMessage } from './page-parts'
 
 /** The list: a table on a wide page, and a list where a table does not fit. */
 export async function InvitationList({
@@ -47,7 +46,7 @@ export async function InvitationList({
     // The role was taken away since the page began: the same answer as without it.
     if (cause instanceof ApiError && cause.problem.status === 403) notFound()
     return (
-      <ListMessage title={t('broken')} text={t('brokenText')}>
+      <PageMessage title={t('broken')} text={t('brokenText')}>
         {/* A plain anchor: it asks the server for the whole page again. */}
         <a
           href={`/${locale}${invitationsHref(status, pages)}`}
@@ -55,7 +54,7 @@ export async function InvitationList({
         >
           {t('loadAgain')}
         </a>
-      </ListMessage>
+      </PageMessage>
     )
   }
 
@@ -63,15 +62,15 @@ export async function InvitationList({
   const rows = found.items.map((item) => toRow(item, { role, locale, timezone }, names))
   if (!rows.length) {
     return status ? (
-      <ListMessage title={t(`noMatch.${status}`)}>
+      <PageMessage title={t(`noMatch.${status}`)}>
         <Link href={invitationsHref(null)} scroll={false} className={accountButton('quiet')}>
           {t('showAll')}
         </Link>
-      </ListMessage>
+      </PageMessage>
     ) : (
-      <ListMessage title={t('none')} text={t('noneText')} logo>
+      <PageMessage title={t('none')} text={t('noneText')} logo>
         <InviteButton />
-      </ListMessage>
+      </PageMessage>
     )
   }
 
@@ -84,47 +83,6 @@ export async function InvitationList({
         shown={rows.length}
       />
     </>
-  )
-}
-
-function ListMessage({
-  title,
-  text,
-  logo,
-  children
-}: {
-  title: string
-  text?: string
-  logo?: boolean
-  children: ReactNode
-}) {
-  return (
-    <div className="flex flex-col items-center gap-4 text-center">
-      {logo ? (
-        <LogoTile>
-          <Logo name={null} look={[0.9, -0.6]} className="h-auto w-37.5" />
-        </LogoTile>
-      ) : null}
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-account-lg font-semibold">{title}</h2>
-        {text ? <p>{text}</p> : null}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-export async function ListLoading() {
-  const t = await getTranslations('Admin.invitations')
-  return (
-    <div className="flex flex-col gap-4">
-      <p role="status" className="sr-only">
-        {t('loading')}
-      </p>
-      {['h-7.5 w-9/20', 'h-11', 'h-11', 'h-11'].map((size, index) => (
-        <div key={index} aria-hidden="true" className={`rounded-md bg-muted ${size}`} />
-      ))}
-    </div>
   )
 }
 

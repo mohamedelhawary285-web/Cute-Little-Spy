@@ -9,7 +9,7 @@ import { withdrawRegion } from '@/lib/admin/assignment-actions'
 import { refused, type Answer, type Held } from '@/lib/admin/assignments'
 
 import { AdminDialog, DialogButtons } from './admin-dialog'
-import { usePersonName, type Notice, type Team } from './assignments-board'
+import { usePersonName, type Notice, type Team } from './assignment-words'
 
 /** Asks first: the person loses the region at their next action (spec 002 T077). */
 export function WithdrawDialog({

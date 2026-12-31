@@ -1,252 +1,45 @@
 import { randomUUID } from 'node:crypto'
 
+import { expect, test } from '@playwright/test'
+
 import {
-  expect,
-  test,
-  type Browser,
-  type BrowserContext,
-  type Locator,
-  type Page,
-  type TestInfo
-} from '@playwright/test'
+  DOMAIN,
+  PATH,
+  api,
+  apiMe,
+  apiMembers,
+  asPersona,
+  at,
+  beginRoleChange,
+  confirm,
+  dialogOf,
+  expectNotice,
+  expectOwnerRefusal,
+  heading,
+  localeOf,
+  memberRow,
+  open,
+  tenant,
+  visitsEnter,
+  words
+} from './members-page'
 
 /**
  * The members page (spec 002 T068; US4 scenarios 1-6, SC-008, SC-010;
- * FR-032, FR-033), in both languages. The page is T072's to build, so these
- * journeys fail until it lands. The mock is e2e/mock-admin.mjs: sentinel
+ * FR-032, FR-033), in both languages. The mock is e2e/mock-admin.mjs: sentinel
  * members only, and persona tenants (`viewer-p1-<uuid>` and friends) sharing
  * one store so a changed member's *next action* can be watched from their
  * own signed-in context, without signing out (SC-008).
  *
  * T067 is approved (checklists/design-approvals.md), so the exact English
- * dialog titles, column names and "(you)" marker below are pinned from
- * it, and the Arabic counterparts are patterns to reconcile at T098.
+ * dialog titles, column names and "(you)" marker in members-page.ts are
+ * pinned from it, and the Arabic counterparts are patterns to reconcile at T098.
  * Everything else is found by role with en/ar name patterns, and state is
  * asserted on the row and through the API. Every string pinned beyond the
  * approved ones is flagged PINNED in the handoff report.
  *
  * Handing over ownership is in `ownership.spec.ts` (US7, T086).
  */
-
-const PATH = '/app/admin/members'
-const MOCK = 'http://127.0.0.1:4010'
-const DOMAIN = 'sentinel-members.example'
-
-const WORDS = {
-  en: {
-    // PINNED: proposed page title (Admin.members); pattern, not exact text.
-    title: /members/i,
-    // Frozen already (invitations page, T040).
-    administration: 'Administration',
-    notFound: 'This page does not exist',
-    roles: {
-      owner: 'Owner',
-      admin: 'Admin',
-      analyst: 'Analyst',
-      viewer: 'Viewer',
-      field_supervisor: 'Field Supervisor'
-    },
-    changeRole: /role/i,
-    remove: /remove/i,
-    loseAccess: /lose access|no longer|remove/i,
-    assignments: /assignment|region/i,
-    ownerNeeded: /owner.*(needs|must|at least|keep|last)|(needs|must|at least|keep|last).*owner/i,
-    year: /2026/,
-    // Approved at T067, exact in English.
-    changeTitle: 'Change role',
-    removeTitle: 'Remove member',
-    columns: ['Person', 'Email', 'Role', 'Joined', 'Actions'],
-    you: /\(you\)/
-  },
-  ar: {
-    title: /الأعضاء|أعضاء/,
-    administration: 'الإدارة',
-    notFound: 'هذه الصفحة غير موجودة',
-    roles: {
-      owner: 'مالك',
-      admin: 'مسؤول',
-      analyst: 'محلل',
-      viewer: 'مشاهد',
-      field_supervisor: 'مشرف ميداني'
-    },
-    changeRole: /الدور/,
-    remove: /إزالة|حذف/,
-    loseAccess: /يفقد|لن يعود|لم يعد|إزالة|حذف/,
-    assignments: /إسناد|منطقة|مناطق/,
-    ownerNeeded: /مالك.*(يحتاج|يجب|واحد|أخير)|(يحتاج|يجب).*مالك/,
-    year: /2026|٢٠٢٦/,
-    // Arabic patterns, not yet frozen (T098): felicitous equivalents of the
-    // approved English titles, columns and marker.
-    changeTitle: /تغيير الدور|غيّر الدور/,
-    removeTitle: /إزالة العضو|احذف العضو|إبعاد العضو/,
-    columns: [/الشخص|الاسم/, /البريد الإلكتروني/, /الدور/, /تاريخ الانضمام|الانضمام/, /الإجراءات/],
-    you: /\(أنت\)/
-  }
-}
-const localeOf = (info: TestInfo) => info.project.name as 'en' | 'ar'
-const words = (info: TestInfo) => WORDS[localeOf(info)]
-
-const at = (name: string) => `${name}@${DOMAIN}`
-
-/** A tenant for `mode`, sharing one store across its personas (last segment). */
-const tenant = (mode: string, middles: string[] = [], uuid = randomUUID()) =>
-  [mode, ...middles, uuid].join('-')
-
-/** Opens a page with `tenantValue` as the active tenant. */
-async function open(
-  page: Page,
-  info: TestInfo,
-  tenantValue: string,
-  path = PATH
-): Promise<{ tenant: string; status: number }> {
-  await page
-    .context()
-    .addCookies([{ name: 'active-tenant', value: tenantValue, url: info.project.use.baseURL! }])
-  const response = await page.goto(`/${localeOf(info)}${path}`)
-  await page.waitForFunction(
-    () => document.documentElement.getAttribute('data-hydrated') === 'true'
-  )
-  return { tenant: tenantValue, status: response!.status() }
-}
-
-/** A second signed-in context, as another member of the same store. */
-async function asPersona(
-  browser: Browser,
-  info: TestInfo,
-  personaTenant: string
-): Promise<{ context: BrowserContext; page: Page }> {
-  const context = await browser.newContext({ baseURL: info.project.use.baseURL! })
-  const page = await context.newPage()
-  await context.addCookies([
-    { name: 'active-tenant', value: personaTenant, url: info.project.use.baseURL! }
-  ])
-  return { context, page }
-}
-
-const heading = (page: Page, name: string | RegExp) => page.getByRole('heading', { level: 1, name })
-
-/** A table on a wide page, a list on a narrow one: whichever is shown. */
-const entries = (page: Page) =>
-  (page.getByRole('row').or(page.getByRole('listitem')) as Locator).filter({ visible: true })
-const memberRow = (page: Page, emailLocal: string) =>
-  // Exact: `owner@` is also the end of `secondowner@`.
-  entries(page).filter({ has: page.getByText(at(emailLocal), { exact: true }) })
-
-/**
- * The door for somebody without a usable team. Only the visit is watched: here
- * losing the last team brings back the default test team (`lib/auth/server.ts`),
- * so where `/enter` leads is proven with a real session (`e2e-prod/account.spec.ts`).
- */
-const visitsEnter = (page: Page, info: TestInfo) =>
-  page.waitForRequest(
-    (request) =>
-      request.isNavigationRequest() &&
-      new URL(request.url()).pathname === `/${localeOf(info)}/enter`
-  )
-
-/** The confirmation dialog, by its (approved) title where one is given. */
-const dialogOf = (page: Page, name?: string | RegExp) =>
-  (name
-    ? page.getByRole('dialog', { name }).or(page.getByRole('alertdialog', { name }))
-    : page.getByRole('dialog').or(page.getByRole('alertdialog'))
-  ).first()
-
-const CANCEL = /cancel|close|keep|back|تراجع|إغلاق|إبقاء|عودة/i
-
-/** The dialog's confirming button: the non-dismissing one. */
-async function confirm(dialog: Locator) {
-  const candidates = dialog.getByRole('button').filter({ hasNotText: CANCEL })
-  await expect(candidates.first()).toBeVisible()
-  await candidates.first().click()
-}
-
-/**
- * Starts a role change on `row` and picks `toLabel` (a frozen role label).
- * PINNED INTERACTION: a row action opens a confirmation naming the member
- * and the effect, with the new role chosen inside it (FR-033) — or, failing
- * that button, a role select on the row that then asks the same question.
- */
-async function beginRoleChange(page: Page, row: Locator, toLabel: string) {
-  const button = row.getByRole('button', { name: WORDS[localeOfPage(page)].changeRole })
-  if ((await button.count()) > 0) {
-    await button.first().click()
-  } else {
-    await row.getByRole('combobox').first().selectOption({ label: toLabel })
-  }
-  const dialog = dialogOf(page, WORDS[localeOfPage(page)].changeTitle)
-  await expect(dialog).toBeVisible()
-  const group = dialog.getByRole('group', { name: /role|الدور/i })
-  const radio = group.getByRole('radio', { name: new RegExp(toLabel) })
-  if ((await radio.count()) > 0) {
-    await radio.first().check()
-  } else {
-    await dialog.getByRole('combobox', { name: /role|الدور/i }).selectOption({ label: toLabel })
-  }
-  return dialog
-}
-
-// The locale is in the path the test opened; helpers above need it without
-// threading TestInfo through every call.
-function localeOfPage(page: Page): 'en' | 'ar' {
-  return page.url().includes('/ar/') ? 'ar' : 'en'
-}
-
-/** A refusal explanation naming the Owner rule is on screen (alert, status or dialog). */
-async function expectOwnerRefusal(page: Page, pattern: RegExp) {
-  await expect
-    .poll(
-      () =>
-        page.evaluate((source) => {
-          const rx = new RegExp(source, 'i')
-          return [
-            ...document.querySelectorAll(
-              '[role="alert"],[role="status"],[role="dialog"],[role="alertdialog"]'
-            )
-          ]
-            .filter((el) => el.getClientRects().length > 0)
-            .some((el) => rx.test(el.textContent ?? ''))
-        }, pattern.source),
-      { timeout: 10_000 }
-    )
-    .toBe(true)
-}
-
-/** A page notice (the invitations page's notice slot) naming `needle`. */
-async function expectNotice(page: Page, needle: RegExp) {
-  await expect
-    .poll(
-      () =>
-        page.evaluate((source) => {
-          const rx = new RegExp(source, 'i')
-          return ['status', 'alert']
-            .flatMap((role) => [...document.querySelectorAll(`[role="${role}"]`)])
-            .filter((el) => el.getClientRects().length > 0)
-            .some((el) => rx.test(el.textContent ?? ''))
-        }, needle.source),
-      { timeout: 10_000 }
-    )
-    .toBe(true)
-}
-
-/** What the mock holds for this tenant: the members, or one answer. */
-async function api(page: Page, tenantValue: string, path: string, method = 'GET', body?: unknown) {
-  return page.request.fetch(`${MOCK}${path}`, {
-    method,
-    headers: { 'x-tenant-id': tenantValue, 'content-type': 'application/json' },
-    data: body === undefined ? undefined : JSON.stringify(body)
-  })
-}
-const apiMembers = async (page: Page, tenantValue: string) =>
-  (await (await api(page, tenantValue, '/members')).json()).items as {
-    user_id: string
-    role: string
-    email: string
-    assignment_count: number
-  }[]
-const apiMe = async (page: Page, tenantValue: string) =>
-  (await (await api(page, tenantValue, '/me')).json()) as {
-    memberships: { role?: string }[]
-  }
 
 // ---------------------------------------------------------------------------
 // Who may open it (Claude Code's part: role checks)
@@ -300,7 +93,6 @@ test('an Analyst reads the list and has no controls anywhere', async ({ page }, 
 test('an Admin has no controls on an Owner row, and the API refuses both writes', async ({
   page
 }, info) => {
-  const t = words(info)
   const mine = tenant('admin')
   await open(page, info, mine)
   const owner = memberRow(page, 'owner')
@@ -310,7 +102,6 @@ test('an Admin has no controls on an Owner row, and the API refuses both writes'
   // Positive control: the same page does offer controls on other rows.
   const viewer = memberRow(page, 'viewer')
   await expect(viewer.getByRole('button').first()).toBeVisible()
-  void t
 
   const members = await apiMembers(page, mine)
   const ownerId = members.find((m) => m.email === at('owner'))!.user_id

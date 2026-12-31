@@ -15,7 +15,7 @@ import uuid
 
 import asyncpg
 import pytest
-from test_audit_log import (  # noqa: F401
+from _audit_fixtures import (  # noqa: F401
     COLUMNS,
     _as,
     _create_user,

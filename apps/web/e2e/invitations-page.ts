@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto'
+
 import AxeBuilder from '@axe-core/playwright'
-import { expect, type Locator, type Page } from '@playwright/test'
+import { expect, type Locator, type Page, type TestInfo } from '@playwright/test'
 
 /**
  * The words of the approved invitations page (checklists/design-approvals.md,
@@ -237,3 +239,61 @@ export async function meetsWcag(page: Page, where: string, shown: Locator) {
     await isAccessible(page, here, WCAG)
   }
 }
+
+export const PATH = '/app/admin/invitations'
+
+const WORDS = {
+  en: {
+    title: 'Invitations',
+    administration: 'Administration',
+    invite: 'Invite someone',
+    again: 'Send again',
+    revoke: 'Revoke',
+    role: 'Role',
+    roles: {
+      owner: 'Owner',
+      admin: 'Admin',
+      analyst: 'Analyst',
+      viewer: 'Viewer',
+      field: 'Field Supervisor'
+    },
+    notFound: 'This page does not exist'
+  },
+  ar: {
+    title: 'الدعوات',
+    administration: 'الإدارة',
+    invite: 'دعوة شخص',
+    again: 'أعد الإرسال',
+    revoke: 'إلغاء الدعوة',
+    role: 'الدور',
+    roles: {
+      owner: 'مالك',
+      admin: 'مسؤول',
+      analyst: 'محلل',
+      viewer: 'مشاهد',
+      field: 'مشرف ميداني'
+    },
+    notFound: 'هذه الصفحة غير موجودة'
+  }
+}
+export const localeOf = (info: TestInfo) => info.project.name as 'en' | 'ar'
+export const words = (info: TestInfo) => WORDS[localeOf(info)]
+
+/** Opens a page as a person of the mock's `mode`, in a tenant of their own. */
+export async function open(page: Page, info: TestInfo, mode: string, path = PATH) {
+  await page
+    .context()
+    .addCookies([
+      { name: 'active-tenant', value: `${mode}-${randomUUID()}`, url: info.project.use.baseURL! }
+    ])
+  const response = await page.goto(`/${localeOf(info)}${path}`)
+  await page.waitForFunction(
+    () => document.documentElement.getAttribute('data-hydrated') === 'true'
+  )
+  return response!
+}
+
+export const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
+
+/** The words of the page and those of its parts. */
+export const all = (info: TestInfo) => ({ ...words(info), ...TEXT[localeOf(info)] })

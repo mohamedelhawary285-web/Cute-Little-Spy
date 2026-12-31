@@ -92,41 +92,45 @@ export async function lookAtInvitation(): Promise<AccountState> {
   }
 }
 
+/** What the person typed, for the API, or the one field that is wrong. */
+function readJoin(
+  form: FormData,
+  signedIn: boolean
+): { body: { full_name?: string; email?: string; password?: string } } | { wrong: AccountState } {
+  // The name is asked for only when the API wants one, so it may not be there.
+  const typed = form.get('name')
+  const name = typeof typed === 'string' ? typed.trim() : null
+  const step = signedIn ? 'name' : 'new'
+  if (name === '') return { wrong: { step, problem: 'nameEmpty' } }
+  const length = name === null ? 0 : [...name].length
+  if (length > LONGEST_NAME) return { wrong: { step, problem: 'nameLong', length } }
+  const named = name ? { full_name: name } : {}
+
+  // Signed out, a new person joins with a password of their own.
+  const password = form.get('password')
+  if (signedIn || typeof password !== 'string') return { body: named }
+  const address = form.get('email')
+  const email = typeof address === 'string' ? address.trim() : ''
+  if (!email) return { wrong: { step, problem: 'emailEmpty' } }
+  const refused = passwordProblem(password)
+  if (refused) return { wrong: { step, ...refused } }
+  if (form.get('confirm') !== password) return { wrong: { step, problem: 'mismatch' } }
+  return { body: { ...named, email, password } }
+}
+
 export async function acceptInvitation(form: FormData): Promise<AccountState> {
   const token = await readInviteToken()
   if (!token) return { step: 'noLink' }
   const context = await getServerApiContext()
-
-  // The name is asked for only when the API wants one, so it may not be there.
-  const typed = form.get('name')
-  const name = typeof typed === 'string' ? typed.trim() : null
-  const step = context ? 'name' : 'new'
-  if (name === '') return { step, problem: 'nameEmpty' }
-  const length = name === null ? 0 : [...name].length
-  if (length > LONGEST_NAME) return { step, problem: 'nameLong', length }
-
-  // Signed out, a new person joins with a password of their own.
-  const chosen = form.get('password')
-  const password = !context && typeof chosen === 'string' ? chosen : null
-  const address = form.get('email')
-  const email = typeof address === 'string' ? address.trim() : ''
-  if (password !== null) {
-    if (!email) return { step: 'new', problem: 'emailEmpty' }
-    const refused = passwordProblem(password)
-    if (refused) return { step: 'new', ...refused }
-    if (form.get('confirm') !== password) return { step: 'new', problem: 'mismatch' }
-  }
+  const read = readJoin(form, context !== null)
+  if ('wrong' in read) return read.wrong
 
   let tenantId: string | null
   let session: SessionAnswer | null
   try {
     const client = await invitationClient(context)
     const answer = await client.call('accept_invitation_invitations_accept_post', {
-      body: {
-        token,
-        ...(name ? { full_name: name } : {}),
-        ...(password ? { email, password } : {})
-      }
+      body: { token, ...read.body }
     })
     if (answer.outcome === 'account_required') return { step: 'new' }
     if (answer.outcome === 'sign_in_required') return { step: 'signIn' }

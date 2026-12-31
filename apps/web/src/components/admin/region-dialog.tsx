@@ -13,7 +13,7 @@ import { COUNTRIES } from '@/lib/records/types'
 
 import { AdminDialog, CloseCorner, DialogButtons } from './admin-dialog'
 import { NameList, SelectField, TextField } from './admin-fields'
-import { useRegionWords, type Notice, type Team } from './regions-board'
+import { useRegionWords, type Notice, type Team } from './region-words'
 
 const NAMES: readonly Problem[] = ['nameEn', 'nameAr']
 const PLACES: readonly Problem[] = ['depth', 'cycle', 'parentGone']

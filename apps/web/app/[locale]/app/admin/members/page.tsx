@@ -5,9 +5,10 @@ import { Suspense } from 'react'
 
 import { ACCOUNT_TYPE, accountButton, AccountTitle } from '@/components/account/account-ui'
 import { AreaMessage } from '@/components/account/area-parts'
-import { MemberList, MembersLoading } from '@/components/admin/member-list'
+import { MemberList } from '@/components/admin/member-list'
 import { MembersNotice } from '@/components/admin/member-actions'
 import { MembersBoard } from '@/components/admin/members-board'
+import { PageLoading } from '@/components/admin/page-parts'
 import { canRead } from '@/lib/admin/access'
 import { readPages } from '@/lib/admin/invitations'
 import { membersHref } from '@/lib/admin/members'
@@ -74,7 +75,7 @@ export default async function MembersPage({
           </div>
           <MembersNotice />
         </div>
-        <Suspense key={pages} fallback={<MembersLoading />}>
+        <Suspense key={pages} fallback={<PageLoading label={t('loading')} />}>
           <MemberList
             pages={pages}
             role={access.role}

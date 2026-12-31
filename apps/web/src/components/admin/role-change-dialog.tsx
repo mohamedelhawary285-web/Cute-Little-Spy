@@ -9,11 +9,18 @@ import { SubmitButton } from '@/components/account/submit-button'
 import { useRouter } from '@/i18n/navigation'
 import type { Role } from '@/lib/admin/access'
 import { changeMemberRole } from '@/lib/admin/member-actions'
-import { readRoleChange, refused, type Answer, type Refusal } from '@/lib/admin/members'
+import {
+  readRoleChange,
+  refused,
+  type Answer,
+  type MemberTarget,
+  type Notice,
+  type Refusal,
+  type Team
+} from '@/lib/admin/members'
 import { cn } from '@/lib/utils'
 
 import { AdminDialog, BOX, DialogButtons, RADIO } from './admin-dialog'
-import type { MemberTarget, Notice, Team } from './members-board'
 
 /**
  * Changes one member's role (spec 002 T072; FR-033). No role is chosen in

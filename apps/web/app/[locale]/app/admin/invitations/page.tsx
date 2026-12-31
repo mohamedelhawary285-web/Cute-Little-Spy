@@ -6,8 +6,9 @@ import { Suspense } from 'react'
 import { ACCOUNT_TYPE, accountButton, AccountTitle } from '@/components/account/account-ui'
 import { AreaMessage } from '@/components/account/area-parts'
 import { BoardNotice, FilterSelect, InviteButton } from '@/components/admin/invitation-controls'
-import { InvitationList, ListLoading } from '@/components/admin/invitation-list'
+import { InvitationList } from '@/components/admin/invitation-list'
 import { InvitationsBoard } from '@/components/admin/invitations-board'
+import { PageLoading } from '@/components/admin/page-parts'
 import { Link } from '@/i18n/navigation'
 import { canRead, rolesToInvite } from '@/lib/admin/access'
 import { invitationsHref, readPages, readStatus, STATUSES } from '@/lib/admin/invitations'
@@ -112,7 +113,7 @@ export default async function InvitationsPage({
           ))}
         </nav>
         <FilterSelect status={status} />
-        <Suspense key={status ?? 'all'} fallback={<ListLoading />}>
+        <Suspense key={status ?? 'all'} fallback={<PageLoading label={t('loading')} />}>
           <InvitationList
             status={status}
             pages={pages}
