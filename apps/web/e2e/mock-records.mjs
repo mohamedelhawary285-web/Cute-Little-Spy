@@ -8,6 +8,8 @@
  *
  *   viewer-*     /me answers Viewer; approved records only
  *   supervisor-* /me answers Field Supervisor; no campaigns (mock-campaigns.mjs)
+ *   unassigned-*, dropped-*  Field Supervisor too (mock-regions.mjs)
+ *   owner-*, admin-*  /me answers that role
  *   empty-*      no products
  *   broken-*     the product list answers 500
  *   forbidden-*  the product list answers 403
@@ -16,6 +18,8 @@
  */
 
 import { randomUUID } from 'node:crypto'
+
+import { MEMBER_IDS, roleOf } from './mock-regions.mjs'
 
 const OWN = '11111111-1111-1111-1111-111111111111'
 const BETA = '22222222-2222-2222-2222-222222222222'
@@ -113,16 +117,57 @@ const page = (items) => ({ items, next_cursor: null, total: items.length })
 const NOT_FOUND = [404, 'not_found']
 
 /** `[status, body]`, `[status, slug]` for a refusal, or null when not ours. */
+/**
+ * `<role>-teams-<uuid>`: a person in three teams, whichever of them is open.
+ * With `teams2` they have left the second one by the next time `/me` is read.
+ */
+function teamsOf(tenant) {
+  const [, kind, ...rest] = tenant.split('-')
+  if (kind !== 'teams' && kind !== 'teams2') return null
+  const team = (role, tenant_name, tenant_status = 'active') => ({
+    tenant_id: `${role}-${kind}-${rest.join('-')}`,
+    tenant_name,
+    tenant_slug: role,
+    tenant_status,
+    role
+  })
+  const all = [
+    team('owner', 'Dune Coffee'),
+    team('viewer', 'Palm Bakery'),
+    team('admin', 'Cedar Market', 'suspended')
+  ]
+  if (kind === 'teams') return all
+  meReads.set(tenant, (meReads.get(tenant) ?? 0) + 1)
+  return meReads.get(tenant) > 1 ? [all[0], all[2]] : all
+}
+const meReads = new Map()
+
 export function answerRecords(method, url, tenant, body) {
   const path = url.pathname
   const mode = tenant.split('-')[0]
   const editor = mode !== 'viewer'
-  const role = { viewer: 'viewer', supervisor: 'field_supervisor' }[mode] ?? 'analyst'
+  const role = roleOf(tenant)
   const state = stateOf(tenant)
   const get = (name) => url.searchParams.get(name)
 
   if (path === '/me') {
-    return [200, { memberships: [{ tenant_id: tenant, role }] }]
+    const membership = {
+      tenant_id: tenant,
+      tenant_name: 'Dune Coffee',
+      tenant_slug: 'dune',
+      tenant_status: 'active',
+      role
+    }
+    const teams = teamsOf(tenant)
+    return [
+      200,
+      {
+        // One person, whichever of their teams is open.
+        user_id: MEMBER_IDS[teams ? 'owner' : role],
+        full_name: 'Sara Al-Otaibi',
+        memberships: teams ?? [membership]
+      }
+    ]
   }
   if (path === '/tenant') return [200, { base_currency: 'SAR', timezone: 'Asia/Riyadh' }]
   if (path === '/companies' && method === 'GET') {

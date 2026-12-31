@@ -15,6 +15,7 @@ from api.problems import (
     DEFAULT_LOCALE,
     DETAILS,
     PROBLEMS,
+    TITLES,
     ProblemException,
     localised_detail,
     negotiate_locale,
@@ -49,6 +50,45 @@ def test_no_detail_is_a_template(locale: str) -> None:
 def test_arabic_details_are_arabic() -> None:
     for slug, text in DETAILS["ar"].items():
         assert ARABIC.search(text), f"ar/{slug} holds no Arabic: {text!r}"
+
+
+@pytest.mark.parametrize(
+    ("slug", "title", "english"),
+    [
+        (
+            "invitation_exists",
+            "Invitation already exists",
+            "This address already has an invitation.",
+        ),
+        (
+            "already_member",
+            "Already a member",
+            "This person is already a member of this workspace.",
+        ),
+        (
+            "planned_regions_invalid",
+            "Planned regions invalid",
+            "Check the chosen regions.",
+        ),
+        ("name_required", "Name required", "Enter your name to continue."),
+        (
+            "invitation_email_mismatch",
+            "Another email address",
+            "This invitation was sent to another email address. Enter that one.",
+        ),
+        (
+            "password_refused",
+            "Password refused",
+            "This password is not safe to use. Choose another.",
+        ),
+    ],
+)
+def test_002_invitation_texts(slug: str, title: str, english: str) -> None:
+    """Spec 002: fixed words, so no answer can name an address or a tenant."""
+    assert TITLES[slug] == title
+    assert localised_detail(slug, "en") == english
+    # Not the English fallback.
+    assert ARABIC.search(localised_detail(slug, "ar"))
 
 
 @pytest.mark.parametrize(

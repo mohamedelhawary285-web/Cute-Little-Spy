@@ -1,7 +1,7 @@
 # CI for the Cute Little Spy monorepo -- P0.2a, satisfying action A17.
 #
 # Built from `docs/design/p0-monorepo-and-ci.md` §7, which specifies thirteen
-# jobs. ELEVEN are here. The two that are absent are absent because they cannot
+# jobs. ELEVEN are here, and `e2e-prod` (spec 002 T102) comes on top of them. The two that are absent are absent because they cannot
 # pass against the repository as it stands today, and a required check that
 # cannot go green is worse than a missing one -- it blocks every merge and
 # teaches the team to bypass the gate:
@@ -353,4 +353,51 @@ jobs:
         with:
           name: playwright-report
           path: apps/web/playwright-report/
+          retention-days: 7
+
+  # Real sign-in, invitations, roles and accessibility on the PRODUCTION build
+  # (spec 002 T102): the real API and Supabase, no sign-in bypass and no mock.
+  # Not a required check yet, like `e2e`. No key is needed: Resend is a stand-in
+  # on this runner, and links from Supabase's own emails are made in the database.
+  e2e-prod:
+    name: e2e-prod
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+      - uses: supabase/setup-cli@v1
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --all-packages
+      - name: Install Chromium
+        run: pnpm --filter @cute-little-spy/web exec playwright install --with-deps chromium
+      # A34: see `py-test`.
+      - name: Reserve the Supabase ports
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          sysctl net.ipv4.ip_local_reserved_ports
+      - name: Start Supabase
+        run: supabase start
+      - name: Reset the database
+        run: supabase db reset
+      # `db reset` drops the role the API connects as.
+      - name: Re-provision api_user
+        run: node scripts/provision_api_user.mjs
+      - name: Playwright on the production build, EN and AR
+        run: pnpm e2e:prod
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-prod-traces
+          path: apps/web/test-results/
           retention-days: 7

@@ -5,8 +5,12 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '@/components/ui/icon'
 import { Link, usePathname } from '@/i18n/navigation'
+import type { BuiltAdminPage } from '@/lib/admin/access'
 import { companyHref, tabsFor, type Company } from '@/lib/records/types'
 import { cn } from '@/lib/utils'
+
+import { ADMIN_ICONS, AreaNav } from './area-nav'
+import { TeamSwitch, type Teams } from './tenant-switch'
 
 /** `page` on the page itself, `true` on a page below it. */
 export function currentFor(path: string, href: string): 'page' | 'true' | undefined {
@@ -48,11 +52,26 @@ function Item({
 export function AppNav({
   companies,
   canAnalyse,
+  isFieldSupervisor = false,
+  person = null,
+  teams = { all: [], current: null },
+  adminPages = [],
+  signOut,
   logo
 }: {
   companies: Company[]
   /** False for a Field Supervisor, who has no dashboard, comparison or campaigns (D66). */
   canAnalyse: boolean
+  /** A Field Supervisor sees "My area" instead of the dashboard pages (spec 002 T030). */
+  isFieldSupervisor?: boolean
+  /** The name shown beside "Sign out" on the pages with the new look. */
+  person?: string | null
+  /** The person's teams and the one on screen (spec 002 T082). */
+  teams?: Teams
+  /** The Administration pages this person may read (spec 002 T046). */
+  adminPages?: BuiltAdminPage[]
+  /** The sign-out Server Action, passed by the server layout (spec 002 T032). */
+  signOut?: () => Promise<void>
   /** Drawn by the server layout, so the logo sends no script (ui-contract §5). */
   logo: { phone: ReactNode; rail: ReactNode }
 }) {
@@ -60,6 +79,23 @@ export function AppNav({
   const path = usePathname()
   const locale = useLocale()
   const other = locale === 'ar' ? 'en' : 'ar'
+
+  // Pages approved with the new look (spec 002 T012, T035) bring their own menu.
+  if ((isFieldSupervisor && path === '/app/my-area') || path.startsWith('/app/admin/')) {
+    return (
+      <AreaNav
+        key={path}
+        companies={companies}
+        canAnalyse={canAnalyse}
+        isFieldSupervisor={isFieldSupervisor}
+        adminPages={adminPages}
+        person={person}
+        teams={teams}
+        signOut={signOut}
+        logo={logo}
+      />
+    )
+  }
 
   const company = (c: Company) => {
     const open = path.startsWith(`/app/competitors/${c.id}/`)
@@ -107,6 +143,12 @@ export function AppNav({
   const list = (
     <>
       <nav aria-label={t('main')} className="flex flex-col gap-1 py-5">
+        {isFieldSupervisor ? (
+          <Item href="/app/my-area" current={currentFor(path, '/app/my-area')}>
+            <Icon name="pin" />
+            {t('myArea')}
+          </Item>
+        ) : null}
         {canAnalyse ? (
           <>
             <Item href="/app" current={path === '/app' ? 'page' : undefined}>
@@ -145,12 +187,39 @@ export function AppNav({
             <ul>{followed.map(company)}</ul>
           </>
         ) : null}
+        {adminPages.length ? (
+          <>
+            <h2 className="mt-5 ps-8 text-sm font-semibold">{t('administration')}</h2>
+            <ul>
+              {adminPages.map((page) => (
+                <li key={page}>
+                  <Item href={`/app/admin/${page}`} current={undefined}>
+                    <Icon name={ADMIN_ICONS[page]} />
+                    {t(`admin.${page}`)}
+                  </Item>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
       </nav>
+      {signOut ? (
+        <form action={signOut} className="mt-auto">
+          <button
+            type="submit"
+            className="flex min-h-11 w-full items-center px-8 text-sm text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+          >
+            {t('signOut')}
+          </button>
+        </form>
+      ) : (
+        <div className="mt-auto" />
+      )}
       <Link
         href={path}
         locale={other}
         lang={other}
-        className="mt-auto inline-flex min-h-11 items-center px-8 py-3 text-sm text-foreground underline underline-offset-4"
+        className="inline-flex min-h-11 items-center px-8 py-3 text-sm text-foreground underline underline-offset-4"
       >
         {t('otherLanguage')}
       </Link>
@@ -174,11 +243,17 @@ export function AppNav({
           </div>
         </details>
       </header>
+      <div className="bg-muted px-4 pb-3 lg:hidden">
+        <TeamSwitch {...teams} on="panel" />
+      </div>
       <div className="hidden w-62 shrink-0 bg-muted lg:block">
         <div className="sticky top-0 flex h-dvh flex-col overflow-y-auto">
           <Link href="/app" aria-label={t('home')} className="block bg-logo-tile px-8 py-6">
             {logo.rail}
           </Link>
+          <div className="px-3 pt-4">
+            <TeamSwitch {...teams} on="panel" />
+          </div>
           {list}
         </div>
       </div>

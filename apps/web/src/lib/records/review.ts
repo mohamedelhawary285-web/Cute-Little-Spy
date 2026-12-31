@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type { ApiClient } from '@/lib/api/client'
+import { logCaught } from '@/lib/log'
 
 export type Dimension =
   'companies' | 'prices' | 'products' | 'locations' | 'store-images' | 'campaigns' | 'promotions'
@@ -25,7 +26,8 @@ export async function sendForReview(
       body: { to_state: to }
     })
     return true
-  } catch {
+  } catch (cause) {
+    logCaught('records.review', cause)
     return false
   }
 }

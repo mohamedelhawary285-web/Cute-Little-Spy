@@ -164,6 +164,19 @@ def test_every_registry_member_is_well_shaped() -> None:
     assert all(is_audit_action(a) for a in AUDIT_ACTIONS)
 
 
+def test_the_invitation_actions_are_exactly_the_specified_ones() -> None:
+    """Spec 001 names the first two; spec 002 data-model adds the other five."""
+    assert {a for a in AUDIT_ACTIONS if a.startswith("invitation.")} == {
+        "invitation.created",
+        "invitation.accepted",
+        "invitation.resent",
+        "invitation.revoked",
+        "invitation.account_requested",
+        "invitation.account_created",
+        "invitation.addresses_erased",
+    }
+
+
 # ---------------------------------------------------------------------------
 # roles.py mirrors the database and the contract
 # ---------------------------------------------------------------------------

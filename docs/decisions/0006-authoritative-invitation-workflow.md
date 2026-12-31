@@ -26,6 +26,10 @@ creating the auth user — then Supabase's own recovery email lets the person se
 never handles passwords. Membership and assignments are created in one transaction with the row
 locked, so a double-submit cannot produce two memberships.
 
+*Changed by **D80** (product owner, 29 Dec 2026): a new person chooses the password on the invitation
+page, and no recovery email is sent. The API passes that password on to the sign-in service, and
+never stores or logs it. The service role still only creates the account.*
+
 Resend is configured in three places with separate dev and prod keys: Supabase SMTP (for Supabase's
 own emails), the FastAPI runtime (for invitations and notifications), and GitHub Actions
 environment secrets (to inject the key at deploy). The product owner enters all key values.

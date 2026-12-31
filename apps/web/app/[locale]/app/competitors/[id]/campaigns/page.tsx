@@ -38,6 +38,7 @@ import {
   getTenant
 } from '@/lib/records/server'
 import { companyHref } from '@/lib/records/types'
+import { logCaught } from '@/lib/log'
 
 /** A record someone is reviewing cannot be changed (spec 005). */
 const OPEN = ['approved', 'draft', 'correction_requested']
@@ -78,6 +79,7 @@ export default async function CampaignsPage({
     company = await getCompany(id)
     if (company) [campaigns, offers] = await Promise.all([getCampaigns(id), getOffers(id)])
   } catch (cause) {
+    logCaught('campaigns', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className="px-4 py-8 lg:px-12 lg:py-10">

@@ -145,6 +145,8 @@ select throws_ok(
   format($$select app.transition_record('companies', %L, 'correction_requested', 'please fix')$$, :'co'),
   '42501'::char(5), NULL::text,
   'a Field Supervisor cannot request a correction until spec 008 resolves scope'::text);
+-- Read as the reviewer: since 0074 a supervisor does not see this record.
+select tests.authenticate_as('rev@tm.example');
 select is((select review_state::text from public.companies where id = :'co'),
           'under_review',
           'and the record is untouched by the refusal');

@@ -37,6 +37,13 @@ TITLES: dict[str, str] = {
     "picture_subject_required": "Picture subject required",
     "picture_type_unsupported": "Picture type unsupported",
     "picture_too_large": "Picture too large",
+    # spec 002
+    "invitation_exists": "Invitation already exists",
+    "already_member": "Already a member",
+    "planned_regions_invalid": "Planned regions invalid",
+    "name_required": "Name required",
+    "password_refused": "Password refused",
+    "invitation_email_mismatch": "Another email address",
 }
 
 
@@ -97,6 +104,13 @@ DETAILS: dict[str, dict[str, str]] = {
         "picture_subject_required": "A picture belongs to one branch or one product.",
         "picture_type_unsupported": "This file is not a JPEG, PNG or WebP picture.",
         "picture_too_large": "The picture is too large. The limit is 10 MB.",
+        "invitation_exists": "This address already has an invitation.",
+        "already_member": "This person is already a member of this workspace.",
+        "planned_regions_invalid": "Check the chosen regions.",
+        "name_required": "Enter your name to continue.",
+        "password_refused": "This password is not safe to use. Choose another.",
+        "invitation_email_mismatch": "This invitation was sent to another email address."
+        " Enter that one.",
     },
     "ar": {
         "unauthenticated": "سجّل الدخول للمتابعة.",
@@ -144,6 +158,13 @@ DETAILS: dict[str, dict[str, str]] = {
         "picture_subject_required": "تنتمي الصورة إلى فرع واحد أو منتج واحد.",
         "picture_type_unsupported": "هذا الملف ليس صورة بصيغة JPEG أو PNG أو WebP.",
         "picture_too_large": "الصورة كبيرة جدًا. الحد الأقصى 10 ميغابايت.",
+        "invitation_exists": "توجد دعوة لهذا العنوان بالفعل.",
+        "already_member": "هذا الشخص عضو في مساحة العمل هذه بالفعل.",
+        "planned_regions_invalid": "تحقّق من المناطق المختارة.",
+        "name_required": "أدخل اسمك للمتابعة.",
+        "password_refused": "كلمة المرور هذه غير آمنة. اختر كلمة أخرى.",
+        "invitation_email_mismatch": "أُرسلت هذه الدعوة إلى عنوان بريد آخر."
+        " أدخل ذلك العنوان.",
     },
 }
 

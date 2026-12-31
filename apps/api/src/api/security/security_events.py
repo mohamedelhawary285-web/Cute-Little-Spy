@@ -31,7 +31,6 @@ are the complete set. None of them touches the targeted tenant's `audit_log`
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -40,10 +39,13 @@ from uuid import UUID
 from fastapi import Request
 from py_core.services import session_service
 
+from api.security.client_address import client_ip
+
 __all__ = [
     "RefusalKind",
     "dispatch",
     "drain",
+    "drain_tasks",
     "note_probe",
     "note_refusal",
     "note_session",
@@ -130,13 +132,8 @@ def note_session(
 
 
 def _client_ip(request: Request) -> str | None:
-    host = request.client.host if request.client else None
-    if not host:
-        return None
-    try:
-        return str(ipaddress.ip_address(host))
-    except ValueError:
-        return None  # e.g. the test client's "testclient"
+    # R2: the verified visitor address, not the web container's.
+    return client_ip(request)
 
 
 def _route_template(request: Request) -> str:
@@ -167,26 +164,29 @@ def dispatch(request: Request) -> None:
 
 
 async def drain() -> None:
-    """Wait for every background write to finish. For tests and shutdown.
+    """Wait for every background write to finish. For tests and shutdown."""
+    await drain_tasks(_pending, "security-event writes")
+
+
+async def drain_tasks(pending: set[asyncio.Task[None]], what: str) -> None:
+    """Wait for the tasks of `pending`, which their done callback empties.
 
     Only tasks of the running loop that are still running are awaited. A task
-    that has just finished is still in `_pending` until its `discard` callback
+    that has just finished is still in `pending` until its `discard` callback
     runs on the next loop iteration; gathering it returns at once without
-    yielding, so the callback never ran and `while _pending` spun forever (the
+    yielding, so the callback never ran and `while pending` spun forever (the
     CI py-test hang). A task of another, closed loop can never finish here,
     and gathering it raises. Both are dropped instead of awaited.
     """
     loop = asyncio.get_running_loop()
     while True:
-        live = [t for t in list(_pending) if not t.done() and t.get_loop() is loop]
-        stale = _pending.difference(live)
+        live = [t for t in list(pending) if not t.done() and t.get_loop() is loop]
+        stale = pending.difference(live)
         if stale:
-            _pending.difference_update(stale)
+            pending.difference_update(stale)
             orphaned = sum(1 for t in stale if not t.done())
             if orphaned:
-                log.warning(
-                    "dropped %d security-event writes of a closed loop", orphaned
-                )
+                log.warning("dropped %d %s of a closed loop", orphaned, what)
         if not live:
             return
         await asyncio.gather(*live, return_exceptions=True)
@@ -197,52 +197,51 @@ async def _write(notes: list[Any], ctx: dict[str, Any]) -> None:
 
     try:
         pool = await get_pool()
-        async with pool.acquire() as conn:
-            async with conn.transaction():
-                await conn.execute("set local role security_event_writer")
-                for note in notes:
-                    if isinstance(note, _Refusal):
-                        await conn.execute(
-                            "select audit.write_security_event($1, $2, $3, $4, $5,"
-                            " null, null, $6::inet, $7)",
-                            ctx["actor"],
-                            note.target_tenant,
-                            note.kind,
-                            ctx["route"],
-                            ctx["method"],
-                            ctx["ip"],
-                            ctx["request_id"],
+        async with pool.acquire() as conn, conn.transaction():
+            await conn.execute("set local role security_event_writer")
+            for note in notes:
+                if isinstance(note, _Refusal):
+                    await conn.execute(
+                        "select audit.write_security_event($1, $2, $3, $4, $5,"
+                        " null, null, $6::inet, $7)",
+                        ctx["actor"],
+                        note.target_tenant,
+                        note.kind,
+                        ctx["route"],
+                        ctx["method"],
+                        ctx["ip"],
+                        ctx["request_id"],
+                    )
+                elif isinstance(note, _Session):
+                    if note.started:
+                        await session_service.record_started(
+                            conn,
+                            actor=note.actor,
+                            aal=note.aal or "aal1",
+                            ip=ctx["ip"],
+                            request_id=ctx["request_id"],
                         )
-                    elif isinstance(note, _Session):
-                        if note.started:
-                            await session_service.record_started(
-                                conn,
-                                actor=note.actor,
-                                aal=note.aal or "aal1",
-                                ip=ctx["ip"],
-                                request_id=ctx["request_id"],
-                            )
-                        else:
-                            await session_service.record_refused(
-                                conn,
-                                reason=note.reason,
-                                ip=ctx["ip"],
-                                request_id=ctx["request_id"],
-                            )
                     else:
-                        await conn.execute(
-                            "select audit.record_id_probe($1, $2, $3, $4, $5, $6, $7,"
-                            " $8::inet, $9)",
-                            ctx["actor"],
-                            note.acting_tenant,
-                            note.table,
-                            note.entity_id,
-                            note.write,
-                            ctx["route"],
-                            ctx["method"],
-                            ctx["ip"],
-                            ctx["request_id"],
+                        await session_service.record_refused(
+                            conn,
+                            reason=note.reason,
+                            ip=ctx["ip"],
+                            request_id=ctx["request_id"],
                         )
+                else:
+                    await conn.execute(
+                        "select audit.record_id_probe($1, $2, $3, $4, $5, $6, $7,"
+                        " $8::inet, $9)",
+                        ctx["actor"],
+                        note.acting_tenant,
+                        note.table,
+                        note.entity_id,
+                        note.write,
+                        ctx["route"],
+                        ctx["method"],
+                        ctx["ip"],
+                        ctx["request_id"],
+                    )
     except Exception:  # noqa: BLE001 -- FR-049: recording never changes a refusal
         log.warning(
             "security event write failed (request_id=%s); the refusal stands",

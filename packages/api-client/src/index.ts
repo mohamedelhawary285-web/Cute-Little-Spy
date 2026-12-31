@@ -27,6 +27,8 @@ export type AssignmentOut = {
   "id": string
   "location_id": string | null
   "region_id": string | null
+  "region_name_ar": string | null
+  "region_name_en": string | null
   "revoked_at": string | null
   "scope_type": "region" | "location"
   "user_id": string
@@ -39,7 +41,9 @@ export type AssignmentPage = {
 
 export type AuditEntry = {
   "action": string
+  "actor_erased": boolean
   "actor_id": string | null
+  "actor_name": string | null
   "actor_type": string
   "created_at": string
   "entity_id": string | null
@@ -189,6 +193,11 @@ export type ComparisonResponse = {
   "unconvertible_prices"?: number
 }
 
+export type ConfirmRequest = {
+  "token_hash": string
+  "type": "email" | "recovery"
+}
+
 export type CurrentPrice = {
   "amount": string
   "currency": string
@@ -295,28 +304,38 @@ export type Invitation = {
   "accepted_at": string | null
   "created_at": string
   "email": string
+  "email_erased": boolean
+  "email_status": "sending" | "sent" | "failed"
   "expires_at": string
   "id": string
   "invited_by": string | null
+  "invited_by_name": string | null
+  "locale": "en" | "ar"
   "pending_assignments": Array<PendingAssignment>
   "revoked_at": string | null
   "role": MemberRole
+  "skipped_regions": number
   "status": "pending" | "accepted" | "revoked" | "superseded" | "expired"
   "superseded_by": string | null
 }
 
 export type InvitationAccept = {
+  "email"?: string | null
+  "full_name"?: string | null
+  "password"?: string | null
   "token": string
 }
 
 export type InvitationAcceptResult = {
-  "outcome": "accepted" | "password_setup_sent" | "sign_in_required"
+  "outcome": "accepted" | "account_required" | "sign_in_required"
   "role"?: MemberRole | null
+  "session"?: SessionResponse | null
   "tenant_id"?: string | null
 }
 
 export type InvitationCreate = {
   "email": string
+  "locale"?: "en" | "ar" | null
   "pending_assignments"?: Array<PendingAssignment>
   "role": MemberRole
 }
@@ -383,7 +402,7 @@ export type LocationsKpiItem = {
 
 export type MagicLinkRequest = {
   "email": string
-  "redirect_to": string
+  "redirect_to"?: string | null
 }
 
 export type MarketShare = {
@@ -427,7 +446,9 @@ export type MarketSummary = {
 }
 
 export type Member = {
+  "assignment_count": number
   "created_at": string
+  "email": string | null
   "full_name": string | null
   "role": "owner" | "admin" | "analyst" | "field_supervisor" | "viewer"
   "user_id": string
@@ -739,6 +760,7 @@ export type ReviewQueueItem = {
 }
 
 export type RoleChange = {
+  "expected_role"?: "owner" | "admin" | "analyst" | "field_supervisor" | "viewer" | null
   "role": "owner" | "admin" | "analyst" | "field_supervisor" | "viewer"
 }
 
@@ -836,6 +858,8 @@ export const assignmentOutSchema = z.object({
   id: z.string().uuid(),
   location_id: z.union([z.string().uuid(), z.null()]),
   region_id: z.union([z.string().uuid(), z.null()]),
+  region_name_ar: z.union([z.string(), z.null()]),
+  region_name_en: z.union([z.string(), z.null()]),
   revoked_at: z.union([z.string(), z.null()]),
   scope_type: z.enum(["region", "location"]),
   user_id: z.string().uuid()
@@ -848,7 +872,9 @@ export const assignmentPageSchema = z.object({
 
 export const auditEntrySchema = z.object({
   action: z.string(),
+  actor_erased: z.boolean(),
   actor_id: z.union([z.string(), z.null()]),
+  actor_name: z.union([z.string(), z.null()]),
   actor_type: z.string(),
   created_at: z.string(),
   entity_id: z.union([z.string(), z.null()]),
@@ -1049,6 +1075,11 @@ export const comparisonResponseSchema = z.object({
   unconvertible_prices: z.number().int().optional()
 })
 
+export const confirmRequestSchema = z.object({
+  token_hash: z.string(),
+  type: z.enum(["email", "recovery"])
+})
+
 export const currentPriceSchema = z.object({
   amount: z.string(),
   currency: z.string(),
@@ -1190,28 +1221,50 @@ export const invitationSchema = z.object({
   accepted_at: z.union([z.string().datetime(), z.null()]),
   created_at: z.string().datetime(),
   email: z.string(),
+  email_erased: z.boolean(),
+  email_status: z.enum(["sending", "sent", "failed"]),
   expires_at: z.string().datetime(),
   id: z.string().uuid(),
   invited_by: z.union([z.string().uuid(), z.null()]),
+  invited_by_name: z.union([z.string(), z.null()]),
+  locale: z.enum(["en", "ar"]),
   pending_assignments: z.array(pendingAssignmentSchema),
   revoked_at: z.union([z.string().datetime(), z.null()]),
   role: memberRoleSchema,
+  skipped_regions: z.number().int(),
   status: z.enum(["pending", "accepted", "revoked", "superseded", "expired"]),
   superseded_by: z.union([z.string().uuid(), z.null()])
 })
 
 export const invitationAcceptSchema = z.object({
+  email: z.union([z.string(), z.null()]).optional(),
+  full_name: z.union([z.string(), z.null()]).optional(),
+  password: z.union([z.string(), z.null()]).optional(),
   token: z.string()
 })
 
+export const sessionUserSchema = z.object({
+  id: z.string().uuid()
+})
+
+export const sessionResponseSchema = z.object({
+  access_token: z.string(),
+  expires_in: z.number().int(),
+  refresh_token: z.string(),
+  token_type: z.string(),
+  user: sessionUserSchema
+})
+
 export const invitationAcceptResultSchema = z.object({
-  outcome: z.enum(["accepted", "password_setup_sent", "sign_in_required"]),
+  outcome: z.enum(["accepted", "account_required", "sign_in_required"]),
   role: z.union([memberRoleSchema, z.null()]).optional(),
+  session: z.union([sessionResponseSchema, z.null()]).optional(),
   tenant_id: z.union([z.string().uuid(), z.null()]).optional()
 })
 
 export const invitationCreateSchema = z.object({
   email: z.string(),
+  locale: z.union([z.enum(["en", "ar"]), z.null()]).optional(),
   pending_assignments: z.array(pendingAssignmentSchema).optional(),
   role: memberRoleSchema
 })
@@ -1250,7 +1303,7 @@ export const locationSchema = z.object({
 
 export const magicLinkRequestSchema = z.object({
   email: z.string(),
-  redirect_to: z.string()
+  redirect_to: z.union([z.string(), z.null()]).optional()
 })
 
 export const marketShareSchema = z.object({
@@ -1304,7 +1357,9 @@ export const marketSummarySchema = z.object({
 })
 
 export const memberSchema = z.object({
+  assignment_count: z.number().int(),
   created_at: z.string().datetime(),
+  email: z.union([z.string(), z.null()]),
   full_name: z.union([z.string(), z.null()]),
   role: z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"]),
   user_id: z.string().uuid()
@@ -1567,19 +1622,8 @@ export const reviewPageSchema = z.object({
 })
 
 export const roleChangeSchema = z.object({
+  expected_role: z.union([z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"]), z.null()]).optional(),
   role: z.enum(["owner", "admin", "analyst", "field_supervisor", "viewer"])
-})
-
-export const sessionUserSchema = z.object({
-  id: z.string().uuid()
-})
-
-export const sessionResponseSchema = z.object({
-  access_token: z.string(),
-  expires_in: z.number().int(),
-  refresh_token: z.string(),
-  token_type: z.string(),
-  user: sessionUserSchema
 })
 
 export const signInRequestSchema = z.object({
@@ -1674,6 +1718,14 @@ export interface Operations {
     "region_id"?: string | null
     }
     response: ComparisonResponse
+    responseStatus: 200
+  }
+  confirm_auth_confirm_post: {
+    method: 'POST'
+    path: '/auth/confirm'
+    contractStatus: 'stable'
+    body: ConfirmRequest
+    response: SessionResponse
     responseStatus: 200
   }
   create_assignment_assignments_post: {
@@ -2657,6 +2709,9 @@ export interface Operations {
     method: 'DELETE'
     path: '/members/{user_id}'
     contractStatus: 'stable'
+    query: {
+    "expected_role"?: "owner" | "admin" | "analyst" | "field_supervisor" | "viewer" | null
+    }
     pathParams: {
     "user_id": string
     }
@@ -3104,6 +3159,7 @@ export const operationPaths = {
   bulk_approve_reviews_bulk_approve_post: {method: 'POST', path: '/reviews/bulk-approve'},
   change_member_role_members__user_id__patch: {method: 'PATCH', path: '/members/{user_id}'},
   comparison_analysis_comparison_get: {method: 'GET', path: '/analysis/comparison'},
+  confirm_auth_confirm_post: {method: 'POST', path: '/auth/confirm'},
   create_assignment_assignments_post: {method: 'POST', path: '/assignments'},
   create_campaign_campaigns_post: {method: 'POST', path: '/campaigns'},
   create_company_companies_post: {method: 'POST', path: '/companies'},

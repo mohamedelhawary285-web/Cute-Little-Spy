@@ -34,6 +34,7 @@ ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
 )
 BLOCK_TIMEOUT_S = 10.0
+ACCEPT = "select app.accept_invitation($1, 'New Member')"
 
 
 async def _connect() -> asyncpg.Connection:
@@ -141,13 +142,9 @@ async def test_two_concurrent_accepts_create_exactly_one_membership(world) -> No
         await _act_as(a, invitee, invitee_email)
         await _act_as(b, invitee, invitee_email)
 
-        assert (
-            await a.fetchval("select app.accept_invitation($1)", token_hash) == tenant
-        )
+        assert await a.fetchval(ACCEPT, token_hash) == tenant
         b_pid = await b.fetchval("select pg_backend_pid()")
-        second = asyncio.create_task(
-            b.fetchval("select app.accept_invitation($1)", token_hash)
-        )
+        second = asyncio.create_task(b.fetchval(ACCEPT, token_hash))
         await _wait_until_blocked(op, b_pid)
         await ta.commit()
 
@@ -174,6 +171,57 @@ async def test_two_concurrent_accepts_create_exactly_one_membership(world) -> No
         )
         == 1
     )
+
+
+@pytest.mark.parametrize("like_the_address", [False, True])
+async def test_two_invitations_at_once_keep_the_first_name(
+    world, like_the_address
+) -> None:
+    """A saved name never changes, also when two teams are joined together."""
+    op, tag = world["op"], world["tag"]
+    invitee, email = await world["user"]("two-teams")
+    first = email.split("@")[0] if like_the_address else "First Name"
+    other = await op.fetchval(
+        "insert into public.tenants (name, slug, country, base_currency)"
+        " values ('Other', $1, 'SA', 'SAR') returning id",
+        f"cc-other-{tag}",
+    )
+    hashes = [hashlib.sha256(f"{n}-{tag}".encode()).digest() for n in range(2)]
+    for tenant, token_hash in zip((world["tenant"], other), hashes, strict=True):
+        await op.execute(
+            "insert into public.invitations (tenant_id, email, role, token_hash,"
+            " expires_at) values ($1, $2, 'analyst', $3, now() + interval '1 day')",
+            tenant,
+            email,
+            token_hash,
+        )
+    accept = "select app.accept_invitation($1, $2)"
+    a, b = await _connect(), await _connect()
+    try:
+        ta, tb = a.transaction(), b.transaction()
+        await ta.start()
+        await tb.start()
+        await _act_as(a, invitee, email)
+        await _act_as(b, invitee, email)
+
+        await a.fetchval(accept, hashes[0], first)
+        b_pid = await b.fetchval("select pg_backend_pid()")
+        second = asyncio.create_task(b.fetchval(accept, hashes[1], "Second Name"))
+        await _wait_until_blocked(op, b_pid)
+        await ta.commit()
+        assert await second == other
+        await tb.commit()
+        saved = await op.fetchrow(
+            "select p.full_name, u.raw_user_meta_data ->> 'full_name' as account"
+            " from public.profiles p join auth.users u on u.id = p.user_id"
+            " where p.user_id = $1",
+            invitee,
+        )
+        assert tuple(saved) == (first, first)
+    finally:
+        await a.close()
+        await b.close()
+        await op.execute("delete from public.tenants where id = $1", other)
 
 
 async def test_two_concurrent_owner_downgrades_leave_exactly_one_owner(world) -> None:

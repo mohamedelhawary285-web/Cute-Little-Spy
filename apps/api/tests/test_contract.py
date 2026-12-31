@@ -265,7 +265,9 @@ def _drop_fuzz_tenant(tenant, user_id) -> None:
     asyncio.run(teardown())
 
 
-def test_schemathesis_over_the_stable_operations(token_factory, jwks) -> None:
+def test_schemathesis_over_the_stable_operations(
+    token_factory, jwks, monkeypatch
+) -> None:
     """No 5xx and every response matches the schema, for every stable operation.
 
     One generated case per operation: this is the contract's shape check, not a
@@ -286,6 +288,8 @@ def test_schemathesis_over_the_stable_operations(token_factory, jwks) -> None:
     # The readiness route reports an empty JWKS as unavailable, correctly; the
     # suite's own key set is what makes this process ready.
     set_jwks(jwks)
+    # A generated invitation must not become a real email.
+    monkeypatch.delenv("RESEND_API_KEY", raising=False)
 
     tenant, user_id, headers = _seed_fuzz_tenant(token_factory)
     try:
@@ -339,7 +343,7 @@ def test_schemathesis_over_the_stable_operations(token_factory, jwks) -> None:
                 response = case.call(headers=headers)
                 documented = case.operation.responses.get(str(response.status_code))
                 # 501 is the declared answer of a stable-but-unimplemented
-                # operation (the invitations until spec 002), not a server
+                # operation (`POST /invitations/accept` for now), not a server
                 # error; any other 5xx is a hard failure.
                 assert response.status_code < 500 or (
                     response.status_code == 501 and documented is not None

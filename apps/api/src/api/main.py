@@ -28,7 +28,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from py_core.repositories.base import RecordNotFound
 
-from api import picture_files
+from api import mail, picture_files
 from api.contract import openapi_document
 from api.db import close_pool, request_connection
 from api.deps.current_user import ensure_jwks, optional_current_user
@@ -55,6 +55,7 @@ from api.routers import (
     tenant,
 )
 from api.security import security_events
+from api.security.client_address import client_address
 
 __all__ = ["create_app"]
 
@@ -113,6 +114,9 @@ class _RollBack(Exception):
 
 #: The sign-in proxy's routes (spec 001 §2.2).
 _AUTH_PREFIX = "/auth/"
+#: Calls the sign-in service as well, and records its attempt before that and
+#: whatever follows (spec 002 R5), so it runs its own short transactions too.
+_ACCEPT_PATH = "/invitations/accept"
 
 #: The DML a method performs, for the context-sensitive SQLSTATE mappings.
 _OPERATION = {"POST": "INSERT", "PUT": "UPDATE", "PATCH": "UPDATE", "DELETE": "DELETE"}
@@ -162,6 +166,7 @@ async def _startup() -> None:
 
 
 async def _shutdown() -> None:
+    await mail.drain()
     await security_events.drain()
     await close_pool()
 
@@ -170,7 +175,7 @@ async def _db(request: Request, call_next: Callable) -> Any:
     """One transaction for the whole request, as the signed-in user."""
     if request.url.path in ("/healthz", "/readyz", "/openapi.json", "/docs"):
         return await call_next(request)
-    if request.url.path.startswith(_AUTH_PREFIX):
+    if request.url.path.startswith(_AUTH_PREFIX) or request.url.path == _ACCEPT_PATH:
         # The sign-in proxy opens NO request transaction: its throttle
         # counters run in short transactions of their own, and the
         # escalating delay must not hold a pooled connection (FR-021).
@@ -216,6 +221,9 @@ async def _db(request: Request, call_next: Callable) -> Any:
     finally:
         # Files follow their rows, so only once the rows are final.
         await picture_files.settle(request, saved=saved)
+    if saved:
+        # Emails follow their rows too: a refused request sends nothing (R8).
+        mail.dispatch(request)
     # After the transaction has closed and the response is decided, never
     # before: FR-049.
     security_events.dispatch(request)
@@ -231,8 +239,9 @@ async def _rate_limit(request: Request, call_next: Callable) -> Any:
     # The client ADDRESS, never the Authorization header. The header is
     # unverified at this point -- nothing has checked it against the
     # issuer -- so keying on it hands out a fresh quota for every new
-    # token value, and the limiter stops limiting anything.
-    key = request.client.host if request.client else "anonymous"
+    # token value, and the limiter stops limiting anything. R2: behind the
+    # web proxy this is the verified visitor address, not the web server's.
+    key = client_address(request)
     if _rate_limited(key[:200]):
         return _render(problem(request, "rate_limited", retry_after=60))
     return await call_next(request)

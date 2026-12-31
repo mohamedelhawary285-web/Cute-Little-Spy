@@ -106,6 +106,17 @@ async def _approve(w, table, row_id) -> None:
     )
 
 
+async def _give_region(w) -> None:
+    """Assign the Field Supervisor the region this world's branches are in."""
+    await w["op"].execute(
+        "insert into public.user_assignments (tenant_id, user_id, scope_type,"
+        " region_id) values ($1, $2, 'region', $3)",
+        w["a"],
+        w["users"]["field_supervisor"],
+        w["refs"]["region"],
+    )
+
+
 async def _branches(api, w, company, role="analyst") -> dict[str, Any]:
     r = await api.get(
         "/branches", params={"company_id": str(company)}, headers=w["h"][role]
@@ -158,6 +169,9 @@ async def test_v25_each_branch_with_its_distance_and_the_count_not_on_the_map(
     assert zahra["id"] == str(draft)
     assert (zahra["review_state"], zahra["nearest"]) == ("draft", None)
 
+    # ADR 0020: a Field Supervisor sees them once the region is theirs.
+    assert (await _branches(api, w, rival, "field_supervisor"))["items"] == []
+    await _give_region(w)
     for role in READ_ONLY:
         seen = await _branches(api, w, rival, role)
         assert [i["name"] for i in seen["items"]] == ["Olaya", "Rawdah"], role
@@ -207,8 +221,19 @@ async def test_an_editor_adds_a_picture_and_opens_it(role, api, w) -> None:
 @pytest.mark.parametrize("role", READ_ONLY)
 async def test_the_other_roles_add_none(role, api, w) -> None:
     r = await _upload(api, w, role, location_id=w["refs"]["location"])
-    assert (r.status_code, _slug(r)) == (403, "forbidden")
+    slug = "out_of_scope" if role == "field_supervisor" else "forbidden"
+    assert (r.status_code, _slug(r)) == (403, slug)
     assert await files_of(w["op"], w["a"]) == set()
+
+
+async def test_a_field_supervisor_adds_one_of_a_branch_in_their_region(api, w) -> None:
+    """ADR 0020: it enters review, and a picture of a product is refused."""
+    await _give_region(w)
+    made = await _added(api, w, "field_supervisor", location_id=w["refs"]["location"])
+    assert made["review_state"] == "submitted"
+    r = await _upload(api, w, "field_supervisor", product_id=w["refs"]["product"])
+    assert (r.status_code, _slug(r)) == (403, "out_of_scope")
+    assert await files_of(w["op"], w["a"]) == {f"{w['a']}/{made['id']}.jpg"}
 
 
 async def test_v27_a_text_file_and_a_file_over_10_mb_leave_nothing(api, w) -> None:

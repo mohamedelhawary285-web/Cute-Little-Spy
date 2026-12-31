@@ -1,4 +1,4 @@
-import { Noto_Sans_Arabic, Open_Sans } from 'next/font/google'
+import { Inter, Noto_Sans_Arabic, Open_Sans } from 'next/font/google'
 
 /**
  * The only place fonts are loaded (spec 015 FR-076). To change a font, change
@@ -24,4 +24,14 @@ const notoSansArabic = Noto_Sans_Arabic({
   preload: false
 })
 
-export const fontVariables = `${openSans.variable} ${notoSansArabic.variable}`
+// Inter is additive (spec 002 T012): the account pages' stack puts the Apple
+// system font first and Inter second; every other page keeps Open Sans. It is
+// not preloaded, so pages that never use it do not wait for it.
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  adjustFontFallback: false,
+  preload: false
+})
+
+export const fontVariables = `${openSans.variable} ${notoSansArabic.variable} ${inter.variable}`

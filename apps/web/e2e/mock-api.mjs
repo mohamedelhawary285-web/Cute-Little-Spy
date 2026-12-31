@@ -1,9 +1,11 @@
 import http from 'node:http'
 
+import { answerAdmin } from './mock-admin.mjs'
 import { answerBranches, servePublic } from './mock-branches.mjs'
 import { answerCampaigns } from './mock-campaigns.mjs'
 import { answerMarket, comparisonFor } from './mock-market.mjs'
 import { answerRecords } from './mock-records.mjs'
+import { answerRegions } from './mock-regions.mjs'
 
 const PORT = 4010
 
@@ -23,7 +25,9 @@ const PORT = 4010
  *   3 stale        figures kept, stale marker on (US12 sc.2)
  *   4 stale_error  figures kept, failure notice + error (FR-028)
  *   5 computing    no prior figure: figures null, skeletons
- *   7 no_competitors  /analysis/comparison answers 422 (US9 sc.7)
+ *
+ * Without `competitor_ids` the comparison answers 422, as the real API does
+ * (US9 sc.7).
  */
 
 const MODE_PREFIX = '00000000-0000-4000-8000-0000000000'
@@ -31,8 +35,7 @@ const MODES = {
   [`${MODE_PREFIX}02`]: 'forbidden',
   [`${MODE_PREFIX}03`]: 'stale',
   [`${MODE_PREFIX}04`]: 'stale_error',
-  [`${MODE_PREFIX}05`]: 'computing',
-  [`${MODE_PREFIX}07`]: 'no_competitors'
+  [`${MODE_PREFIX}05`]: 'computing'
 }
 
 const OWN = '11111111-1111-1111-1111-111111111111'
@@ -102,7 +105,7 @@ function modeOf(url) {
 
 function requested(url) {
   const ids = url.searchParams.getAll('competitor_ids')
-  return ids.length ? companies.filter((c) => c.is_own || ids.includes(c.company_id)) : companies
+  return companies.filter((c) => c.is_own || ids.includes(c.company_id))
 }
 
 function comparisonBody(url, mode) {
@@ -151,19 +154,20 @@ function filtersOf(url) {
   }
 }
 
-function problem(res, status, slug, title) {
-  return send(res, status, { type: `/problems/${slug}`, title, status })
+function problem(res, status, slug, title, headers, more) {
+  return send(res, status, { type: `/problems/${slug}`, title, status, ...more }, headers)
 }
 
-function send(res, status, body) {
+function send(res, status, body, headers = {}) {
   if (status === 204) return res.writeHead(204).end()
-  const json = JSON.stringify(body)
+  const json = typeof body === 'string' ? body : JSON.stringify(body)
   res.writeHead(status, {
     'content-type': status >= 400 ? 'application/problem+json' : 'application/json; charset=utf-8',
     'content-length': Buffer.byteLength(json),
     'access-control-allow-origin': '*',
     'access-control-allow-headers': 'authorization,content-type,x-tenant-id',
-    'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS'
+    'access-control-allow-methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+    ...headers
   })
   res.end(json)
 }
@@ -188,7 +192,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (url.pathname === '/analysis/comparison') {
-    if (mode === 'no_competitors' && url.searchParams.getAll('competitor_ids').length === 0) {
+    if (url.searchParams.getAll('competitor_ids').length === 0) {
       return problem(
         res,
         422,
@@ -228,13 +232,19 @@ const server = http.createServer(async (req, res) => {
       ? JSON.parse(raw)
       : {}
   const answer =
+    answerRegions(req.method, url, tenant, body) ??
+    (await answerAdmin(req.method, url, tenant, body)) ??
     answerMarket(req.method, url, tenant) ??
     answerCampaigns(req.method, url, tenant, body) ??
     (await answerBranches(req.method, url, tenant, body)) ??
     answerRecords(req.method, url, tenant, body)
   if (answer) {
-    const [status, content] = answer
-    return status >= 400 ? problem(res, status, content, content) : send(res, status, content)
+    const [status, content, headers, more] = answer
+    // A connection that drops before the answer (mock-admin.mjs).
+    if (status === 0) return res.destroy()
+    return status >= 400
+      ? problem(res, status, content, content, headers, more)
+      : send(res, status, content, headers)
   }
 
   return problem(res, 404, 'not_found', `No mock for ${url.pathname}`)

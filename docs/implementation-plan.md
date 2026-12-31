@@ -113,7 +113,7 @@ three local implementers, and the consequences both produced.
 | Membership role enum | "6-value" | **Five** values; Platform Super Admin is a `platform_admins` row (**D36**) |
 | Audit | One `audit_log` | **`audit_log` + `platform_audit_log`**, because Principle I forbids a nullable `tenant_id` (**D37**) |
 | Membership helpers | `is_member`, `has_role`, `in_assigned_scope`, `is_platform_admin` | Adds **`has_membership`**, so 403 and 423 are distinguishable (**D38**) |
-| Invitation acceptance | One transaction | **Two calls** for a person with no account; D21's service-role exception is not widened (**D39**) |
+| Invitation acceptance | One transaction | One call, also for a person with no account, who sends the password they chose; the service role only creates the account (**D80**, which replaced D39) |
 | Assignment scope in P1 | Region **and** store | **Region only** until P2 brings `locations` (**D40**, conflict **C10**, approved 2 Dec) |
 | Supabase surface | Not specified | **Data API disabled**, `anon` holds no privileges in `public` (**D41**, approved 2 Dec) |
 | Auth emails | "bilingual" | **One bilingual template** for Supabase-sent mail; API-owned mail localised per recipient (**D42**, approved 2 Dec) |
@@ -319,8 +319,8 @@ brief and its technical shape from the architecture documents.
 | Spec | Scope | Phase | Briefs |
 |---|---|---|---|
 | `001-foundation-tenancy-roles` | tenancy, six roles, regions, assignments, RLS core, auth config | P0–P1 | FB-001 |
-| `002-invitations-and-members` | invitation workflow, members, assignments administration, audit | P1 | FB-001, FB-008 |
-| `003-app-shell-i18n` | `/[locale]` shell, RTL, role-driven navigation, auth screens | P1 | FB-001 |
+| `002-invitations-and-members` | auth screens, invitation workflow, members and ownership, regions and assignments administration, "My area", tenant switch, audit | P1 | FB-001, FB-008 |
+| `003-app-shell-i18n` | what is left of the `/[locale]` shell: profile page and theme choice. Spec `002` already built the auth screens, the tenant switch, RTL for them, and the role-driven navigation of Administration and "My area" | P1 | FB-001 |
 | `004-market-data-model` | all market dimensions, provenance, history, FX, approved views | P2 | FB-002, FB-003 |
 | `005-review-lifecycle` | state machine, transitions, self-approval ban, corrections | P2 | FB-005, FB-011 |
 | `006-ingestion-and-mapping` | uploads, parsers, mapping templates, job status | P2 | FB-004 |

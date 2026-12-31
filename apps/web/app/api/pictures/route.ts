@@ -1,10 +1,12 @@
 import type { StoreImage } from '@cute-little-spy/api-client'
 
+import { apiForForm } from '@/lib/account/form-tenant'
+import { visitorHeaders } from '@/lib/account/visitor'
 import { ApiError, fallbackProblem, isProblemDetails } from '@/lib/api/errors'
 import { sendForReview } from '@/lib/records/review'
-import { getApi } from '@/lib/records/server'
 import type { PictureAnswer } from '@/lib/records/types'
 import { getServerApiContext } from '@/lib/auth/server'
+import { logCaught } from '@/lib/log'
 
 /**
  * Passes one picture on to the API as the signed-in user (spec 015 T113).
@@ -47,6 +49,7 @@ async function passOn(
   tenantId: string | null
 ): Promise<StoreImage> {
   const headers = new Headers({
+    ...visitorHeaders(request.headers),
     'content-type': request.headers.get('content-type') ?? '',
     authorization: `Bearer ${token}`
   })
@@ -72,13 +75,16 @@ export async function POST(request: Request): Promise<Response> {
   }
   const context = await getServerApiContext()
   const token = await context?.getAccessToken()
-  const api = await getApi()
-  if (!token || !api) return answer({ code: 'signedOut' }, 401)
+  // The form names its team in the address: the body is passed on unread.
+  const api = await apiForForm(new URL(request.url).searchParams)
+  if (!token || api === 'signedOut') return answer({ code: 'signedOut' }, 401)
+  if (api === 'teamChanged') return answer({ code: api }, 409)
 
   let picture: StoreImage
   try {
     picture = await passOn(request, token, api.tenantId)
   } catch (cause) {
+    logCaught('pictures.upload', cause)
     // Without an answer it may have been added, so never "try again".
     if (!(cause instanceof ApiError)) return answer({ code: 'unknown' }, 502)
     return answer({ code: codeFor(cause) }, cause.problem.status)

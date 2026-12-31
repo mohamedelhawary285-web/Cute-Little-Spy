@@ -17,8 +17,8 @@
 -- and turns into a plain failure-to-fix the moment spec 008 lands.
 --
 -- "A submitted field observation cannot be edited or deleted by its submitter"
--- is exercised with an Analyst as the submitter: a Field Supervisor cannot
--- create a record until spec 008, and the guard — `app.tg_reviewed_row_lock`
+-- is exercised with an Analyst as the submitter. A Field Supervisor's own
+-- records (0074) are `574_supervisor_scope.sql`'s, and the guard — `app.tg_reviewed_row_lock`
 -- — is the same function whoever submitted.
 
 begin;

@@ -33,6 +33,16 @@ arrives by invitation (`invitations.md`). Email confirmation on; OTP and magic-l
 Redirect allow-list limited to `localhost:3000`, `dev.littlecutespy.app`, `staging.littlecutespy.app`
 and `littlecutespy.app`. JWTs are verified against the project JWKS using asymmetric keys.
 
+A sign-in lasts until 7 days without use, and never longer than 30 days (**D74**). A new password
+signs out every other device (**D75**).
+
+**The visitor's address.** Sign-in and invitation limits count per internet address, but every
+request reaches the API from the web server. So the web server reads the address from the one header
+the edge overwrites (`CLIENT_ADDRESS_HEADER`) and forwards it as `X-Client-Address`, together with
+`X-Web-Proxy-Secret`. The API believes it only when that secret matches and the value is an IP
+address; otherwise it uses the connecting address. Neither header is ever logged. On each hosted
+project, confirm that a made-up header from outside is ignored (`infrastructure.md`).
+
 ## 3. Authorization
 
 Three independent layers (Next.js server-side, FastAPI dependencies, Postgres RLS) as set out in
@@ -47,7 +57,7 @@ one already checked.** Tests exercise the API and SQL layers directly, not only 
 | `api_user` database password | API runtime env | repository, logs |
 | Resend API keys (dev, prod) | Supabase SMTP field, API runtime env, GitHub environment secrets | repository, chat, logs |
 | AI provider keys | runtime env (platform) or Supabase Vault (per tenant) | application tables, logs, API responses |
-| Invitation raw tokens | the recipient's email only | database (hash only), logs, audit rows, API responses |
+| Invitation raw tokens | the recipient's email; after the link is opened, an httpOnly cookie of that browser (D73) | database (hash only), logs, audit rows, API responses. `apps/api/tests/_secret_watch.py` checks every API test for it |
 
 `.env*` is git-ignored; a pre-commit secret scan and a CI scan both run. The product owner enters
 Resend and provider keys personally; Claude never handles key values.
@@ -116,7 +126,8 @@ limits. CORS restricted to the known web origins.
 Data at rest in Supabase `eu-central-1` (Frankfurt), encrypted by the platform; TLS in transit.
 Compute in Bunny Magic Containers Frankfurt. Personal data in scope: user names and emails,
 invitation emails, uploaded files, field photos (which may show people and carry GPS), and IP
-addresses in the audit log. Retention: exports 30 days, soft-deleted uploads 30 days, audit log
+addresses in the audit log. Retention: the address of an invitation nobody accepted 90 days after it
+ended, when a nightly job erases it (**D76**; audit entries never hold it, FR-047), exports 30 days, soft-deleted uploads 30 days, audit log
 retained for the life of the tenant, tenant data deleted on request by Owner or Platform Super
 Admin with an audited confirmation.
 

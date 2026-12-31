@@ -108,6 +108,13 @@ async def test_redirect_outside_the_allow_list_is_refused(api, problem_json) -> 
         )
 
 
+async def test_a_sign_in_link_needs_no_callback_address(api) -> None:
+    """The emails open our own page (spec 002 R3), so the web sends none."""
+    ghost = f"nobody-{uuid.uuid4().hex[:8]}@nowhere.example"
+    a = await api("/auth/magic-link", {"email": ghost}, _origin())
+    assert a.status_code == 204 and a.content == b"", a.text
+
+
 async def test_password_reset_answers_204_whether_or_not_the_address_exists(
     api,
 ) -> None:

@@ -28,6 +28,7 @@ from api.schemas.analysis import (
     ExecutiveResponse,
     ReviewQueueItem,
 )
+from api.security.security_events import note_refusal
 from py_core.domain.analysis import (
     GRANULARITIES,
     MAX_COMPETITORS,
@@ -81,6 +82,7 @@ async def _analysis_tenant(
         list(ANALYSIS_ROLES),
     )
     if not ok:
+        note_refusal(request, "role_refused", target_tenant=tenant.tenant_id)
         raise problem(request, "role_not_permitted")
     return tenant
 

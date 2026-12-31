@@ -13,6 +13,7 @@
  *   computing-*, stale-*, failed-*  the states of the price index
  *   slow-*       the comparison takes 4 s, the rest does not
  *   noindex-*    the comparison answers 500, the rest works
+ *   garbled-*    the market summary answers 200 with nothing in it
  */
 
 const OWN = '11111111-1111-1111-1111-111111111111'
@@ -174,6 +175,7 @@ export function answerMarket(method, url, tenant) {
   const mode = tenant.split('-')[0]
   if (mode === 'supervisor') return [403, 'role_not_permitted']
   if (mode === 'broken') return [500, 'internal_error']
+  if (mode === 'garbled' && url.pathname === '/market-summary') return [200, {}]
   const month = url.searchParams.get('month')
   if (!list) return [200, summary(month, mode)]
   const items = changesIn(month)

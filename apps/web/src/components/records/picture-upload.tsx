@@ -184,14 +184,19 @@ export function PictureUpload({
   const router = useRouter()
   const [drafts, setDrafts] = useState<PictureDraft[]>([])
 
-  async function save(): Promise<SaveState> {
+  async function save(form: FormData): Promise<SaveState> {
     if (!drafts.length) return { status: 'error', fields: {}, code: 'noPictures' }
     const marked = undescribed(drafts)
     if (marked) {
       setDrafts(marked)
       return { status: 'error', fields: {}, code: 'describe' }
     }
-    const { refused, sent } = await sendPictures(drafts, subject, locale)
+    const { refused, sent } = await sendPictures(
+      drafts,
+      subject,
+      locale,
+      String(form.get('tenant') ?? '')
+    )
     setDrafts(refused)
     if (refused.length < drafts.length) router.refresh()
     return refused.length

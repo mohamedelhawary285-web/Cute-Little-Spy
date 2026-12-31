@@ -109,8 +109,12 @@ class Dimension:
     that no client body may name: the database trigger or the service is their
     only writer (`products.category_id`, `market_share.category_id`).
 
-    `analysis_only` marks what a Field Supervisor may not read (D66): their
-    areas cannot be enforced on it yet, and its row-level security agrees.
+    `analysis_only` marks what a Field Supervisor may not read (D66, D78):
+    campaigns and company-wide figures, which belong to no region. Row-level
+    security agrees.
+
+    `has_place` marks what a Field Supervisor may send in for a region assigned
+    to them (D79, ADR 0020). The database decides which region that is.
     """
 
     slug: str
@@ -126,6 +130,7 @@ class Dimension:
     request_only: tuple[str, ...] = ()
     server_managed: tuple[str, ...] = ()
     analysis_only: bool = False
+    has_place: bool = False
 
     def __post_init__(self) -> None:
         for name in (
@@ -244,6 +249,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                     "overall",
                 ),
                 decimals=("value",),
+                has_place=True,
             ),
             # `public.revenue` exists but is parked (D68, A35): deliberately not
             # registered here, so no route, model or review action reaches it.
@@ -254,6 +260,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 fields=("product_id", "rating", "title", "body"),
                 create_only=("product_id",),
                 filters=(*_PRODUCT_CHILD_FILTERS, "category_id"),
+                analysis_only=True,
             ),
             Dimension(
                 slug="messaging",
@@ -262,6 +269,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 fields=("product_id", "channel", "content", "published_at"),
                 create_only=("product_id",),
                 filters=_PRODUCT_CHILD_FILTERS,
+                analysis_only=True,
             ),
             Dimension(
                 slug="headcount",
@@ -270,6 +278,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 fields=("company_id", "count", "as_of"),
                 create_only=("company_id",),
                 filters=("company_id", "latest"),
+                analysis_only=True,
             ),
             Dimension(
                 slug="locations",
@@ -284,6 +293,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                     "geom",
                 ),
                 geo=True,
+                has_place=True,
             ),
             Dimension(
                 slug="store-images",
@@ -296,6 +306,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 # has replaced it. No client body names it.
                 read_only=("src",),
                 filters=(*_PRODUCT_CHILD_FILTERS, "location_id"),
+                has_place=True,
             ),
             Dimension(
                 slug="fx-rates",
@@ -347,7 +358,7 @@ DIMENSIONS: Mapping[str, Dimension] = MappingProxyType(
                 create_only=("company_id",),
                 filters=("company_id", "campaign_id", "product_id", *_PERIOD),
                 decimals=("value",),
-                analysis_only=True,
+                has_place=True,
             ),
         )
     }

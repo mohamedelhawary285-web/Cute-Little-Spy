@@ -6,15 +6,20 @@ import {
   type Operations
 } from '@cute-little-spy/api-client'
 
+import { requestVisitorHeaders } from '@/lib/account/visitor'
+import { isRefusal, logFault } from '@/lib/log'
+
 import { ApiError, fallbackProblem, isProblemDetails } from './errors'
 
 /**
- * The three concerns this layer owns, and nothing else
+ * The concerns this layer owns, and nothing else
  * (design/p0-auth-and-contract.md §7):
  *
  *   1. attach the caller's access token
  *   2. attach the active tenant
- *   3. turn `application/problem+json` into a typed error
+ *   3. attach the verified visitor address and proxy secret (R2)
+ *   4. turn `application/problem+json` into a typed error
+ *   5. write it to the log when the API broke, not when it refused
  *
  * The request itself belongs to `packages/api-client`, which is GENERATED
  * from the frozen OpenAPI document and never hand-edited. Nothing about the
@@ -24,6 +29,8 @@ export type ApiClientConfig = {
   baseUrl: string
   getAccessToken: () => string | null | Promise<string | null>
   getTenantId: () => string | null
+  /** Defaults to the current request's verified visitor headers. */
+  getVisitorHeaders?: () => Record<string, string> | Promise<Record<string, string>>
   fetch?: typeof globalThis.fetch
 }
 
@@ -35,17 +42,18 @@ export type ApiClientConfig = {
 export type RequestOptions<K extends OperationId> = OperationInit<K>
 
 /** A non-problem body is still an answer; it becomes the fallback problem. */
-export function toApiError(cause: unknown): Error {
+export function toApiError(cause: unknown, retryAfter: number | null = null): Error {
   if (cause instanceof ApiError) return cause
   if (cause instanceof ApiHttpError) {
-    return new ApiError(isProblemDetails(cause.body) ? cause.body : fallbackProblem(cause.status))
+    return new ApiError(
+      isProblemDetails(cause.body) ? cause.body : fallbackProblem(cause.status),
+      retryAfter
+    )
   }
   return cause instanceof Error ? cause : new Error('The request could not be completed.')
 }
 
 export function createApiClient(config: ApiClientConfig) {
-  const client = new GeneratedApiClient({ baseUrl: config.baseUrl, fetch: config.fetch })
-
   return {
     async call<K extends OperationId>(
       operation: K,
@@ -66,6 +74,32 @@ export function createApiClient(config: ApiClientConfig) {
         headers['X-Tenant-Id'] = tenantId
       }
 
+      // 3. the visitor's address, with the secret that lets the API trust it.
+      // A caller's own values are dropped first, so they cannot stand in for a
+      // missing verified address.
+      for (const name of Object.keys(headers)) {
+        if (/^x-(client-address|web-proxy-secret)$/i.test(name)) delete headers[name]
+      }
+      Object.assign(
+        headers,
+        config.getVisitorHeaders ? await config.getVisitorHeaders() : await requestVisitorHeaders()
+      )
+
+      // The generated client hands over a refusal's body but not its headers.
+      let retryAfter: number | null = null
+      let requestId: string | null = null
+      const started = performance.now()
+      const client = new GeneratedApiClient({
+        baseUrl: config.baseUrl,
+        fetch: async (input, request) => {
+          const answer = await (config.fetch ?? globalThis.fetch)(input, request)
+          const wait = answer.headers?.get('retry-after')
+          retryAfter = wait && /^\d+$/.test(wait) ? Number(wait) : null
+          requestId = answer.headers?.get('x-request-id') ?? null
+          return answer
+        }
+      })
+
       try {
         // The cast is the price of a GENERIC operation: TypeScript cannot
         // prove that a spread of `OperationInit<K>` plus a headers record is
@@ -77,8 +111,25 @@ export function createApiClient(config: ApiClientConfig) {
         const requestInit = { ...init, headers } as OperationInit<K>
         return await client.call(operation, requestInit)
       } catch (cause) {
-        // 3. the typed error the UI branches on
-        throw toApiError(cause)
+        // 4. the typed error the UI branches on
+        const error = toApiError(cause, retryAfter)
+        // 5. no answer, one that is not what the contract says, or a 5xx.
+        if (!isRefusal(error)) {
+          const problem = error instanceof ApiError ? error.problem : null
+          logFault(
+            'api_failed',
+            {
+              operation,
+              status: problem?.status,
+              problem: problem?.type,
+              request_id: requestId ?? problem?.instance,
+              tenant_id: tenantId,
+              duration_ms: Math.round(performance.now() - started)
+            },
+            error
+          )
+        }
+        throw error
       }
     }
   }

@@ -116,6 +116,10 @@ The database trigger on each market-data table is the **sole audit writer** for 
   them") is binding and is **not** enforced by this spec's `select` policies. Spec `005` owns the
   narrowing, together with the matching update to `280_market_data_isolation`'s Viewer assertion,
   because it owns the lifecycle that defines which states exist and who may preview them.
+- **Field Supervisor region scope landed early, in migration `0074` (ADR 0020, 2026-12-28)**, which
+  narrows the reads, adds the scoped write path and replaces the body of `app.in_assigned_scope`.
+  §4's statements that a Field Supervisor reads the whole tenant are history from then on. The
+  original deferral follows.
 - **Field Supervisor region/store scope is spec `008`'s deliverable.** It depends on the
   `app.in_assigned_scope` body that `008` replaces and on the locations model it introduces, and it
   must be designed together with a Field Supervisor's need to see their own submissions. Neither

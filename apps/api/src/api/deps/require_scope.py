@@ -21,7 +21,14 @@ from api.deps.active_tenant import TenantContext, active_tenant
 from api.problems import problem
 from api.security.security_events import note_refusal
 
-__all__ = ["require_scope"]
+__all__ = ["refuse_out_of_scope", "require_scope"]
+
+
+def refuse_out_of_scope(request: Request, tenant: TenantContext) -> Exception:
+    """The one answer, recorded once, for whatever lies outside the caller's
+    regions: also when the database is what found it (0074)."""
+    note_refusal(request, "out_of_scope", target_tenant=tenant.tenant_id)
+    return problem(request, "out_of_scope")
 
 
 async def require_scope(
@@ -42,9 +49,7 @@ async def require_scope(
     if region_id is None:
         # A scope-limited caller on a route that names no region cannot be
         # placed inside or outside scope, so the route itself is not theirs.
-        note_refusal(request, "out_of_scope", target_tenant=tenant.tenant_id)
-        raise problem(request, "out_of_scope")
+        raise refuse_out_of_scope(request, tenant)
     if region_id not in tenant.assignments:
-        note_refusal(request, "out_of_scope", target_tenant=tenant.tenant_id)
-        raise problem(request, "out_of_scope")
+        raise refuse_out_of_scope(request, tenant)
     return tenant

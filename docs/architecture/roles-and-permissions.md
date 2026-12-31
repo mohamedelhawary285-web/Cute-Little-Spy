@@ -1,7 +1,10 @@
 # Roles, Permissions and Assignment Scope
 
-**Version:** 1.1 · **Date:** 2026-12-02 · Decisions: D24, D25, D27, **D36**, **D40**. ADR 0002.
+**Version:** 1.2 · **Date:** 2026-12-28 · Decisions: D24, D25, D27, **D36**, **D40**, **D77–D79**. ADR 0002, ADR 0020.
 Supersedes the four-role model in `docs/feature-briefs/001-foundation-tenancy-auth.md`.
+
+**v1.2 (28 Dec)** gives the Field Supervisor their regions: scoped reads and writes of market data
+(ADR 0020), and a row for regions and assignments.
 
 **v1.1 (2 Dec)** removes the "(if project member)" qualifier that made project membership a
 condition of access, contrary to **D25** (rule 6 in §2); records the P1/P2 split of assignment
@@ -23,7 +26,7 @@ ordinally; authorization always uses `app.has_role(tenant, roles[])` with an exp
 | **Company Owner** | One tenant | Everything in the tenant, including ownership transfer and deletion of tenant data |
 | **Company Admin** | One tenant | Members, invitations, tenant settings, all business data, approvals |
 | **Analyst** | One tenant | All business data, uploads, approvals, research projects, reports |
-| **Field Supervisor** | Assigned regions and/or stores | Store visits and observations; submits for review; requests corrections. Cannot approve |
+| **Field Supervisor** | Assigned regions and/or stores | Store visits, observations and market data of those regions; submits for review; requests corrections. Cannot approve |
 | **Viewer** | One tenant | Read approved data, view dashboards, export |
 
 A user holds exactly one role per tenant, and may hold different roles in different tenants.
@@ -37,13 +40,18 @@ assigned scope · `own` only rows the user created
 |---|---|---|---|---|---|---|
 | **Tenant-level access** (settings, currency, locale, AI toggles) | lifecycle only (create, suspend, reactivate) | R U | R U | R | — | R |
 | **Company management** (our company profile) | — | R C U D | R C U D | R C U | R | R |
-| **Competitor management** | — | R C U D | R C U D | R C U D | R S | R |
+| **Competitor management** | — | R C U D | R C U D | R C U D | R approved | R |
+| **Products, features and prices** | — | R C U D | R C U D | R C U D | R approved | R |
+| **Branches, branch pictures, regional market share** | — | R C U D | R C U D | R C U D | R S, C S, R own, U own on correction | R |
+| **Headcount, messaging, reviews, revenue** | — | R C U D | R C U D | R C U D | — | R |
 | **Uploads** | metadata + job status (all tenants) | R C U D | R C U D | R C U D | C S, R own | R |
 | **Field submissions** (visits, observations) | — | R C U D | R C U D | R C U D | C S, U own drafts, submit; no U/D after submit | R |
 | **Approval and rejection** | — | A | A | A | — | — |
 | **Correction requests** | — | C R | C R | C R | C (in scope), respond on own | R |
 | **Research projects** | — | R C U D | R C U D | R C U D | R S | R |
-| **Campaigns and promotions** | — | R C U D | R C U D | R C U D | — | R |
+| **Campaigns** | — | R C U D | R C U D | R C U D | — | R |
+| **Promotions** | — | R C U D | R C U D | R C U D | with a region or branch: R S, C S, R own, U own on correction | R |
+| **Regions and assignments** | R | R C U D | R C U D | R | own assignments | — |
 | **Reports** | — | R C U D | R C U D | R C U D | R S | R, export |
 | **Member management** | users across tenants (disable, resend invite) | R C U D + transfer ownership | R C U D (not Owners) | R | — | — |
 | **Platform administration** | full | — | — | — | — | — |

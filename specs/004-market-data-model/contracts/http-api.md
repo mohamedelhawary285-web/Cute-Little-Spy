@@ -6,7 +6,11 @@ web → api → Postgres and passes the shared pipeline from spec `001` (`curren
 `application/problem+json` using the slug map in `../contracts` + spec `001` `problems.py`.
 
 **Minimum role** uses the FR-008 set: **write = Owner/Admin/Analyst**, **read = any member**
-(Viewer and Field Supervisor included). `X-Tenant-Id` is required on every route below.
+(Viewer included). A **Field Supervisor** (ADR 0020) reads what D78 lists, and gets
+`role_not_permitted` 403 on `campaigns`, `headcount`, `messaging` and `reviews`. They may `POST` and
+`PATCH` `locations`, `store-images`, `promotions` and `market-share` inside a region assigned to them
+with `can_submit`: a create answers `review_state: "submitted"`; an edit needs their own record in
+`correction_requested`; anything outside their regions is `out_of_scope` 403. `X-Tenant-Id` is required on every route below.
 
 **Stability**: all routes start `draft` and become `stable` only after this spec's migrations + pgTAP
 land (constitution Development Workflow). They extend — never re-freeze — the spec `001` OpenAPI.

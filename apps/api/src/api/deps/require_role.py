@@ -30,6 +30,7 @@ __all__ = [
     "ROLES",
     "WRITERS",
     "AnalysisReader",
+    "FieldWriter",
     "Member",
     "Writer",
     "require_role",
@@ -81,11 +82,15 @@ def require_role(*roles: str, refusal: str = "forbidden") -> Callable:
 #: Who may read market data, and what only editors see or change.
 READERS = ("owner", "admin", "analyst", "viewer", "field_supervisor")
 WRITERS = ("owner", "admin", "analyst")
-#: The dashboard, campaigns and promotions: no Field Supervisor (015 D66).
+#: Records with a place: a Field Supervisor too, in their regions (ADR 0020).
+FIELD_WRITERS = (*WRITERS, "field_supervisor")
+#: The dashboard, campaigns and company-wide figures: no Field Supervisor
+#: (015 D66, D78).
 ANALYSIS_READERS = ("owner", "admin", "analyst", "viewer")
 
 Member = Annotated[TenantContext, Depends(require_role(*READERS))]
 Writer = Annotated[TenantContext, Depends(require_role(*WRITERS))]
+FieldWriter = Annotated[TenantContext, Depends(require_role(*FIELD_WRITERS))]
 AnalysisReader = Annotated[
     TenantContext,
     Depends(require_role(*ANALYSIS_READERS, refusal="role_not_permitted")),

@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server'
 import { CompanyHeader } from '@/components/records/company-header'
 import { getAccess, getApi, getCompanies, getCompany } from '@/lib/records/server'
 import { UUID } from '@/lib/records/types'
+import { logCaught } from '@/lib/log'
 
 /** The pages of one company share its header. */
 export default async function CompanyLayout({
@@ -19,7 +20,8 @@ export default async function CompanyLayout({
   let company
   try {
     company = await getCompany(id)
-  } catch {
+  } catch (cause) {
+    logCaught('company', cause)
     return children
   }
   if (!company) notFound()

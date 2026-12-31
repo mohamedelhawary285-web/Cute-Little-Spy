@@ -77,6 +77,25 @@ def test_015_constraint_names(sqlstate, constraint, slug) -> None:
     assert map_sqlstate(sqlstate, constraint, "INSERT") == slug
 
 
+@pytest.mark.parametrize(
+    ("sqlstate", "constraint", "slug", "status"),
+    [
+        # spec 002, contracts/sql-interface.md "Error codes"
+        ("P0002", "", "invitation_invalid", 400),
+        ("P0025", "", "name_required", 422),
+        ("P0026", "", "already_member", 409),
+        ("P0027", "", "planned_regions_invalid", 422),
+        ("23505", "invitations_one_live_per_email", "invitation_exists", 409),
+        # Another unique rule of the same table keeps the generic outcome.
+        ("23505", "invitations_token_hash_key", "conflict", 409),
+    ],
+)
+def test_002_invitation_errors(sqlstate, constraint, slug, status) -> None:
+    assert map_sqlstate(sqlstate, constraint, "INSERT") == slug
+    assert PROBLEMS[slug] == status
+    assert reason_for_sqlstate(sqlstate, constraint, "INSERT") is None
+
+
 def test_no_problem_is_about_sales() -> None:
     """D68: the product has no sales, so no error may mention them."""
     slugs = {

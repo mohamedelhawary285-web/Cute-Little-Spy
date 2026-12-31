@@ -3,6 +3,10 @@ import { NextIntlClientProvider } from 'next-intl'
 import type { ReactNode } from 'react'
 
 import en from '../../../../messages/en.json'
+import { FormTeamProvider } from '../form-team'
+
+/** The team of the page every form here is drawn on. */
+export const TEAM = 'team-1'
 
 /** jsdom has no modal dialogs and no object addresses; these stand in. */
 export function standIns() {
@@ -20,7 +24,7 @@ export function standIns() {
 export const show = (ui: ReactNode) =>
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      {ui}
+      <FormTeamProvider id={TEAM}>{ui}</FormTeamProvider>
     </NextIntlClientProvider>
   )
 

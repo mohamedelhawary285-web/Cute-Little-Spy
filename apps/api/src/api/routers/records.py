@@ -6,9 +6,11 @@ which would shadow `/tenant`, `/healthz` and `/readyz` by router order and
 publish one useless operation (see `market_data.py`'s module docstring).
 
 * **Read = any member, write = Owner/Admin/Analyst** (http-api.md, FR-008),
-  through `require_role`. Campaigns and promotions are read by the analysis
-  readers only (spec 015 D66), so a Field Supervisor is refused. `require_scope` is not used, for the reason
-  `market_data.py` records.
+  through `require_role`, except for a **Field Supervisor** (ADR 0020). They
+  are refused what belongs to no region (`analysis_only`), and they send in and
+  correct their own records with a place (`has_place`), never delete. Which
+  rows and which regions is row-level security's to say (0074); `require_scope`
+  is not used, for the reason `market_data.py` records.
 * **Lists read the base tables under RLS**, newest first by `(created_at, id)`
   with spec 001 cursor pagination, and accept exactly the parent ids the T042
   table names for the dimension -- any other parameter is undeclared and so
@@ -35,12 +37,17 @@ from fastapi import APIRouter, Header, Query, Request, Response
 from py_core.domain.analysis import GRANULARITIES
 from py_core.domain.market_data import DIMENSIONS, Dimension
 from py_core.repositories.reviews import InvalidTransition, ReviewValidationFailed
-from py_core.services.market_data_service import MarketDataService
+from py_core.services.market_data_service import (
+    MarketDataService,
+    NotCorrectable,
+    OutOfScope,
+)
 
 from api import picture_files
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
-from api.deps.require_role import AnalysisReader, Member, Writer
+from api.deps.require_role import AnalysisReader, FieldWriter, Member, Writer
+from api.deps.require_scope import refuse_out_of_scope
 from api.pagination import DEFAULT_LIMIT, Cursor, Limit, decode_cursor, page_of
 from api.problems import problem
 from api.schemas.market_data import MODELS, DeleteReason, out, read_body
@@ -163,10 +170,14 @@ def _declare(func: Any, extra: dict[str, Any]) -> None:
 
 
 @contextmanager
-def _review_refusals(request: Request) -> Iterator[None]:
-    """The two refusals of the approved-record functions, as problems."""
+def _review_refusals(request: Request, tenant: TenantContext) -> Iterator[None]:
+    """The refusals of the review rules and of a supervisor's area, as problems."""
     try:
         yield
+    except OutOfScope:
+        raise refuse_out_of_scope(request, tenant) from None
+    except NotCorrectable:
+        raise problem(request, "forbidden") from None
     except ReviewValidationFailed:
         # `app.edit_approved_record` or `app.delete_approved_record` refused
         # the request's own shape: reachable here only as the missing reason
@@ -195,6 +206,7 @@ class _Records:
         self.path = f"/{dim.slug}"
         self.item = f"{self.path}/{{{id_param}}}"
         self.reader = AnalysisReader if dim.analysis_only else Member
+        self.writer = FieldWriter if dim.has_place else Writer
         self.added: list[str] = []
 
     def _add(self, func: Any, name: str, method: str, route: str, **kw: Any) -> None:
@@ -290,11 +302,20 @@ class _Records:
     def add_create(self) -> None:
         dim = self.dim
 
-        async def create_row(request: Request, tenant: Writer) -> dict[str, Any]:
+        async def create_row(
+            request: Request,
+            tenant: self.writer,  # type: ignore[name-defined]
+        ) -> dict[str, Any]:
             body = await read_body(request, self.models.create)
-            row = await self._service(request, tenant).create(
-                dim, _values(dim, body), expected_base_currency=_expected(body)
-            )
+            service = self._service(request, tenant)
+            values = _values(dim, body)
+            if tenant.is_scope_limited:
+                with _review_refusals(request, tenant):
+                    row = await service.submit(dim, values)
+            else:
+                row = await service.create(
+                    dim, values, expected_base_currency=_expected(body)
+                )
             return (await self._present(row))[0]
 
         self._add(
@@ -304,7 +325,12 @@ class _Records:
             self.path,
             status_code=201,
             response_model=self.models.out,
-            summary=f"Create one of {dim.slug} (always draft)",
+            summary=f"Create one of {dim.slug} "
+            + (
+                "(draft; submitted from a Field Supervisor)"
+                if dim.has_place
+                else "(always draft)"
+            ),
             openapi_extra=body_extra(dim, self.models.create, create=True),
         )
 
@@ -312,7 +338,9 @@ class _Records:
         dim = self.dim
 
         async def update_row(
-            request: Request, tenant: Writer, **kw: Any
+            request: Request,
+            tenant: self.writer,  # type: ignore[name-defined]
+            **kw: Any,
         ) -> dict[str, Any]:
             body = await read_body(
                 request, self.models.update, read_only=frozenset(dim.create_only)
@@ -324,14 +352,18 @@ class _Records:
                     "validation_failed",
                     errors=[{"field": "", "code": "empty_patch"}],
                 )
-            with _review_refusals(request):
-                row = await self._service(request, tenant).update(
-                    dim,
-                    kw[self.id_param],
-                    values,
-                    expected_base_currency=_expected(body),
-                    reason=getattr(body, "reason", None),
-                )
+            service, row_id = self._service(request, tenant), kw[self.id_param]
+            with _review_refusals(request, tenant):
+                if tenant.is_scope_limited:
+                    row = await service.correct(dim, row_id, values)
+                else:
+                    row = await service.update(
+                        dim,
+                        row_id,
+                        values,
+                        expected_base_currency=_expected(body),
+                        reason=getattr(body, "reason", None),
+                    )
             return (await self._present(row))[0]
 
         _declare(update_row, {self.id_param: UUID})
@@ -362,7 +394,7 @@ class _Records:
             await picture_files.note_removed(
                 request, tenant.tenant_id, dim.slug, kw[self.id_param]
             )
-            with _review_refusals(request):
+            with _review_refusals(request, tenant):
                 await self._service(request, tenant).delete(
                     dim,
                     kw[self.id_param],

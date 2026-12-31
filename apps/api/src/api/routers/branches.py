@@ -3,10 +3,11 @@ US13, contracts/http-api.md §3).
 
 `app.branch_distances` (migration 0064) measures; nothing here recalculates it.
 
-**Who sees what**, as in `products.py`: every member may read. Owners, Admins
+**Who sees what** is row level security's to say (0032, 0074): Owners, Admins
 and Analysts also see branches and pictures that are not approved yet, without
-a distance. The route applies that rule itself, because row level security
-hides unapproved rows from a Viewer but not from a Field Supervisor.
+a distance; a Viewer the approved ones; a Field Supervisor the approved ones in
+their regions and those they sent in. For a Field Supervisor `own`, and so the
+nearest branch of ours, is the nearest one in their regions.
 
 An archived company answers an empty list, and an id of another tenant answers
 exactly what an unknown one does.
@@ -20,7 +21,7 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request
 
 from api.contract import contract
-from api.deps.require_role import WRITERS, Member
+from api.deps.require_role import Member
 from api.schemas.branches import BranchList
 
 router = APIRouter(tags=["market-data"])
@@ -38,10 +39,8 @@ select l.id, l.name, l.address,
  cross join lateral (
    select count(*) as pictures, max(i.taken_on) as latest_picture_on
      from public.store_images i
-    where i.tenant_id = l.tenant_id and i.location_id = l.id
-      and ($3::boolean or i.review_state = 'approved')) s
+    where i.tenant_id = l.tenant_id and i.location_id = l.id) s
  where l.tenant_id = $1 and l.company_id = $2 and c.archived_at is null
-   and ($3::boolean or l.review_state = 'approved')
  order by l.name, l.id
 """
 
@@ -69,9 +68,7 @@ async def list_branches(
     """Every branch by name, on the map or not. `own` holds our approved
     branches that are on the map; `unplaced` counts the items that are not."""
     conn = request.state.db
-    rows = await conn.fetch(
-        _BRANCHES, tenant.tenant_id, company_id, tenant.role in WRITERS
-    )
+    rows = await conn.fetch(_BRANCHES, tenant.tenant_id, company_id)
     own = await conn.fetch(_OWN, tenant.tenant_id, company_id)
     same = ("id", "name", "address", "lat", "lng", "review_state")
     return {

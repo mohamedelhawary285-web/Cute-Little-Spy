@@ -56,6 +56,10 @@ __all__ = ["MODELS", "DeleteReason", "DimensionModels", "out", "read_body"]
 
 M = TypeVar("M", bound=BaseModel)
 
+#: A record has at most one text of 20,000 characters, and JSON may write one
+#: character in up to 12 bytes; the rest of the record is small beside it.
+MAX_RECORD_BYTES = 256 * 1024
+
 
 def _money(value: Decimal) -> Decimal:
     if not amount_fits(value):
@@ -405,14 +409,15 @@ async def read_body(
     request: Request, model: type[M], *, read_only: frozenset[str] = frozenset()
 ) -> M:
     """`read_patch`'s contract (spec 001) for a create or an update body, plus
-    the two things a market-data body needs that it does not do:
+    what a market-data body needs that it does not do:
 
     * `review_state` anywhere in the body is `review_state_not_writable` 422,
       decided before validation and long before SQL (http-api.md);
     * numbers are decoded as `Decimal`, never as a binary float, so an amount
-      reaches its precision check exactly as the caller wrote it.
+      reaches its precision check exactly as the caller wrote it;
+    * the cap is `MAX_RECORD_BYTES`, so it never refuses a text its field allows.
     """
-    raw = await _bounded_body(request)
+    raw = await _bounded_body(request, MAX_RECORD_BYTES)
     try:
         data = json.loads(raw, parse_float=Decimal) if raw else None
     except (ValueError, UnicodeDecodeError):

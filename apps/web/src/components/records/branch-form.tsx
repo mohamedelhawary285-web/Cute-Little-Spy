@@ -74,7 +74,12 @@ export function BranchForm({
       if (answer.status === 'error' || !drafts.length || !answer.id) return answer
       made = { id: answer.id, sent: answer.sent }
     }
-    const { refused, sent } = await sendPictures(drafts, { location_id: made.id }, locale)
+    const { refused, sent } = await sendPictures(
+      drafts,
+      { location_id: made.id },
+      locale,
+      String(form.get('tenant') ?? '')
+    )
     setDrafts(refused)
     router.refresh()
     if (refused.length) {

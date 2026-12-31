@@ -37,7 +37,7 @@ export async function sessionCookies(
   return [...jar.values()]
 }
 
-/** A cold snapshot answers `computing` first; reload until the index is drawn. */
+/** A cold snapshot answers `computing` first; reload until the line is drawn. */
 export async function expectDashboard(page: Page) {
   const line = page.locator('figure[aria-label="Price index by company"]')
   for (let attempt = 0; attempt < 10; attempt++) {

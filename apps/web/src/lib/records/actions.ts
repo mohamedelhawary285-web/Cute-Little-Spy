@@ -4,6 +4,7 @@ import { refresh } from 'next/cache'
 import { getLocale } from 'next-intl/server'
 
 import { redirect } from '@/i18n/navigation'
+import { apiForForm } from '@/lib/account/form-tenant'
 import type { ApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
 
@@ -21,8 +22,9 @@ import {
   type Refusal
 } from './form-values'
 import { sendForReview, type Dimension, type Saved } from './review'
-import { getApi, getRegions, getTenant } from './server'
+import { getRegions, getTenant } from './server'
 import { companyHref, UUID, type Region, type SaveState } from './types'
+import { logCaught } from '@/lib/log'
 
 /**
  * The writes of a company's pages (spec 015 T101, T112, T039).
@@ -73,17 +75,19 @@ function explain(cause: unknown): Refusal {
   }
 }
 
-/** Writes a record as the signed-in user, then sends it for review. */
+/** Writes a record as the signed-in user, in the team its form was drawn for, then sends it for review. */
 async function save(
+  form: FormData,
   dimension: Dimension,
   write: (client: ApiClient) => Promise<Saved>
 ): Promise<SaveState> {
-  const api = await getApi()
-  if (!api) return refused({}, 'signedOut')
+  const api = await apiForForm(form)
+  if (typeof api === 'string') return refused({}, api)
   let record: Saved
   try {
     record = await write(api.client)
   } catch (cause) {
+    if (!(cause instanceof Refused)) logCaught('records.save', cause)
     return explain(cause)
   }
   const sent = await sendForReview(api.client, dimension, record)
@@ -95,7 +99,7 @@ async function save(
 export async function saveCompetitor(form: FormData): Promise<SaveState> {
   const read = readCompetitor(form)
   if ('status' in read) return read
-  return save('companies', (client) =>
+  return save(form, 'companies', (client) =>
     client.call('create_company_companies_post', { body: read.body })
   )
 }
@@ -104,7 +108,7 @@ export async function savePrice(form: FormData): Promise<SaveState> {
   const read = readPrice(form)
   if ('status' in read) return read
   const { target, body } = read
-  return save('prices', (client) =>
+  return save(form, 'prices', (client) =>
     'id' in target
       ? client.call('update_price_prices__price_id__patch', {
           pathParams: { price_id: target.id },
@@ -118,7 +122,7 @@ export async function saveProduct(form: FormData): Promise<SaveState> {
   const read = readProduct(form)
   if ('status' in read) return read
   const { target, body } = read
-  return save('products', (client) =>
+  return save(form, 'products', (client) =>
     'id' in target
       ? client.call('update_product_products__id__patch', {
           pathParams: { id: target.id },
@@ -154,7 +158,7 @@ export async function saveBranch(form: FormData): Promise<SaveState> {
   const read = readBranch(form)
   if ('status' in read) return read
   const { target } = read
-  return save('locations', async (client) => {
+  return save(form, 'locations', async (client) => {
     const region = await regionFor(client, read.region)
     const body = { ...read.body, region_id: region.id, country: region.country }
     return 'id' in target
@@ -172,7 +176,7 @@ export async function saveBranch(form: FormData): Promise<SaveState> {
 export async function savePicture(form: FormData): Promise<SaveState> {
   const read = readPicture(form)
   if ('status' in read) return read
-  return save('store-images', (client) =>
+  return save(form, 'store-images', (client) =>
     client.call('update_store_image_store_images__id__patch', {
       pathParams: { id: read.id },
       body: read.body
@@ -184,7 +188,7 @@ export async function saveCampaign(form: FormData): Promise<SaveState> {
   const read = readCampaign(form)
   if ('status' in read) return read
   const { target, body } = read
-  return save('campaigns', (client) =>
+  return save(form, 'campaigns', (client) =>
     'id' in target
       ? client.call('update_campaign_campaigns__id__patch', {
           pathParams: { id: target.id },
@@ -200,7 +204,7 @@ export async function saveOffer(form: FormData): Promise<SaveState> {
   const read = readOffer(form)
   if ('status' in read) return read
   const { target, body } = read
-  return save('promotions', (client) =>
+  return save(form, 'promotions', (client) =>
     'id' in target
       ? client.call('update_promotion_promotions__id__patch', {
           pathParams: { id: target.id },
@@ -253,11 +257,12 @@ export async function removeRecord(form: FormData): Promise<SaveState> {
   const asked = text(form, 'kind')
   if (!UUID.test(id) || !Object.hasOwn(REMOVE, asked)) return refused({}, 'failed')
   const kind = asked as Removable
-  const api = await getApi()
-  if (!api) return refused({}, 'signedOut')
+  const api = await apiForForm(form)
+  if (typeof api === 'string') return refused({}, api)
   try {
     await REMOVE[kind](api.client, id, { reason: reasonOf(form) })
   } catch (cause) {
+    logCaught('records.remove', cause)
     return explainRemoval(kind, cause)
   }
   const companyId = text(form, 'company_id')

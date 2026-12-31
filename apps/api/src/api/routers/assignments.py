@@ -40,7 +40,7 @@ from pydantic import BaseModel, ConfigDict
 from api.contract import contract
 from api.deps.active_tenant import TenantContext
 from api.deps.require_role import require_role
-from api.pagination import DEFAULT_LIMIT, MAX_LIMIT, iso_z, page, parse_cursor
+from api.pagination import DEFAULT_LIMIT, MAX_LIMIT, iso_z, page, start_after
 from api.problems import problem
 from py_core.repositories.base import TenantRepository
 
@@ -92,6 +92,12 @@ class AssignmentOut(BaseModel):
     assigned_by: UUID | None
     created_at: str
     revoked_at: str | None
+    # R15 (spec 002): the region's names ride with the row, so a Field
+    # Supervisor -- refused by `GET /regions` -- can show "My area" by name.
+    # Present on every row; null when the row names no region (a location
+    # row, when store-level scope lands, or a region since removed).
+    region_name_en: str | None
+    region_name_ar: str | None
 
 
 class AssignmentPage(BaseModel):
@@ -104,6 +110,14 @@ def _out(row: Any) -> dict[str, Any]:
     out["scope_type"] = str(row["scope_type"])
     out["created_at"] = iso_z(row["created_at"])
     out["revoked_at"] = iso_z(row["revoked_at"])
+    # Rows read by the list query carry the names (joined there); rows from
+    # an INSERT ... RETURNING do not, until the caller adds them. Either way
+    # the keys are present on the wire -- null, never absent (see the model).
+    for name in ("region_name_en", "region_name_ar"):
+        try:
+            out[name] = row[name]
+        except (KeyError, IndexError):
+            out[name] = None
     return out
 
 
@@ -140,23 +154,22 @@ async def list_assignments(
     somebody else yields an empty page -- never their rows, never a refusal
     that would confirm they exist.
     """
-    after_key: str | None = None
-    after_id: UUID | None = None
-    if cursor is not None:
-        decoded = parse_cursor(cursor)
-        if decoded is None:
-            raise problem(request, "validation_failed")
-        after_key, after_id = decoded
+    after_key, after_id = start_after(request, cursor)
     rows = await request.state.db.fetch(
         f"""
-        select {", ".join(_COLUMNS)}
-          from public.user_assignments
-         where tenant_id = $1
-           and (not $2::boolean or user_id = app.current_uid())
-           and ($3::uuid is null or user_id = $3)
-           and ($4::boolean or revoked_at is null)
-           and ($5::text is null or (created_at, id) > ($5::timestamptz, $6::uuid))
-         order by created_at, id
+        select {", ".join("ua." + c for c in _COLUMNS)},
+               region.name_en as region_name_en,
+               region.name_ar as region_name_ar
+          from public.user_assignments ua
+          left join public.regions region
+            on region.id = ua.region_id
+           and region.tenant_id = ua.tenant_id
+         where ua.tenant_id = $1
+           and (not $2::boolean or ua.user_id = app.current_uid())
+           and ($3::uuid is null or ua.user_id = $3)
+           and ($4::boolean or ua.revoked_at is null)
+           and ($5::timestamptz is null or (ua.created_at, ua.id) > ($5, $6::uuid))
+         order by ua.created_at, ua.id
          limit $7
         """,
         tenant.tenant_id,
@@ -212,7 +225,19 @@ async def create_assignment(
         body.can_submit,
     )
     await _audit(request, tenant, "assignment.granted", row)
-    return _out(row)
+    # The 201 answers the same shape as a list row (R15): look the region's
+    # names up in this tenant, so the granted row never answers null names
+    # for a region that exists.
+    names = await request.state.db.fetchrow(
+        "select name_en, name_ar from public.regions"
+        " where tenant_id = $1 and id = $2",
+        tenant.tenant_id,
+        body.region_id,
+    )
+    out = _out(row)
+    out["region_name_en"] = names["name_en"] if names else None
+    out["region_name_ar"] = names["name_ar"] if names else None
+    return out
 
 
 @router.delete("/assignments/{id}", summary="Revoke an assignment", status_code=204)

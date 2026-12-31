@@ -249,3 +249,47 @@ describe('the competitor control with no options', () => {
     expect(screen.queryAllByRole('checkbox').length).toBeGreaterThan(0)
   })
 })
+
+describe('a period older than the ones on offer', () => {
+  function renderOld() {
+    render(
+      <ComparisonFilters
+        companies={companies}
+        values={{
+          competitorIds: ['company-1'],
+          granularity: 'month',
+          periodStart: '2020-03-01',
+          regionId: null,
+          productCategoryId: null,
+          projectId: null
+        }}
+        labels={labels}
+      />
+    )
+    return screen.getByLabelText('Period') as HTMLSelectElement
+  }
+  const applied = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    return new URLSearchParams(String(push.mock.calls.at(-1)?.[0]).split('?')[1])
+  }
+
+  it('is the one shown, and the one applied', () => {
+    const period = renderOld()
+    expect(period.value).toBe('2020-03-01')
+    expect(applied().get('period_start')).toBe('2020-03-01')
+  })
+
+  it('can be left for a newer one, and come back to', () => {
+    const period = renderOld()
+    const newest = periodStarts('month', new Date())[0]!
+    fireEvent.change(period, { target: { value: newest } })
+    expect(applied().get('period_start')).toBe(newest)
+    expect([...period.options].map((o) => o.value)).toContain('2020-03-01')
+  })
+
+  it('is not offered as a year', () => {
+    const period = renderOld()
+    fireEvent.click(screen.getByRole('radio', { name: 'Year' }))
+    expect([...period.options].map((o) => o.value)).toEqual(periodStarts('year', new Date()))
+  })
+})

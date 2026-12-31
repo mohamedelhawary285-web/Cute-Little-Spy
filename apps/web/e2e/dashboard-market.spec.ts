@@ -104,7 +104,11 @@ test('sc.4: a Field Supervisor is refused, and is not offered the pages (V30)', 
   page
 }, info) => {
   const t = words(info)
-  for (const path of [DECEMBER, '/app/competitors', '/app/competitors/price-changes']) {
+  // The dashboard is not theirs either: it sends them to "My area" (spec 002 FR-002).
+  await open(page, info, DECEMBER, 'supervisor')
+  await expect(page).toHaveURL(/\/app\/my-area$/)
+  await expect(page.locator('tfoot')).toHaveCount(0)
+  for (const path of ['/app/competitors', '/app/competitors/price-changes']) {
     await open(page, info, path, 'supervisor')
     await expect(title(page)).toHaveText(t.Records.page.forbidden)
     await expect(page.locator('tfoot')).toHaveCount(0)
@@ -268,4 +272,23 @@ test('a Viewer reads the competitors and is offered no form', async ({ page }, i
   await open(page, info, '/app/competitors', 'viewer')
   await expect(page.locator('main tbody tr')).toHaveCount(4)
   await expect(page.getByRole('button', { name: t.competitor.add })).toHaveCount(0)
+})
+
+test('a page that breaks says so, keeps the navigation and loads again', async ({ page }, info) => {
+  const t = words(info).Records.page
+  await open(page, info, '/app/competitors', 'garbled')
+  await expect(title(page)).toHaveText(t.failed)
+  await expect(main(page).getByRole('alert')).toContainText(t.failedText)
+  await expect(main(page)).toContainText(t.code.replace('<code></code>', '').trim())
+  // What broke is for the log, not for the visitor.
+  await expect(main(page)).not.toContainText('undefined')
+  await expect(page.getByRole('navigation').first()).toBeVisible()
+
+  await page
+    .context()
+    .addCookies([
+      { name: 'active-tenant', value: `analyst-${randomUUID()}`, url: info.project.use.baseURL! }
+    ])
+  await main(page).getByRole('button', { name: t.again }).click()
+  await expect(title(page)).toHaveText(words(info).Records.competitors.title)
 })

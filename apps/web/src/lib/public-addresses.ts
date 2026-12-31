@@ -27,7 +27,9 @@ export function contentPolicy(): string {
     `connect-src 'self' ${originOf(mapTilesUrl())}`,
     `img-src 'self' data: blob: ${originOf(env().NEXT_PUBLIC_SUPABASE_URL)}`,
     "font-src 'self'",
-    "worker-src 'self' blob:"
+    "worker-src 'self' blob:",
+    // No other site may show the app in a frame and have its buttons pressed.
+    "frame-ancestors 'none'"
   ]
     .map((rule) => rule.trim())
     .join('; ')

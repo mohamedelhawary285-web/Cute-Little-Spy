@@ -1,14 +1,14 @@
 """Cross-tenant sweep over the whole route table (spec 001 T043, T074; FR-002,
 FR-003, FR-013, SC-001).
 
-**Covered: 93 operations** -- the figure SC-001 is claimed against, asserted by
+**Covered: 117 operations** -- the figure SC-001 is claimed against, asserted by
 `test_operation_count` and printed with `-s` (arithmetic at `EXPECTED_OPERATIONS`). It is every operation of
 `iter_api_routes(create_app())` except:
 
 - `GET /healthz`, `GET /readyz` -- no authentication, no tenant;
-- `POST /auth/*` (three) -- no authentication, no tenant (RD-01);
-- the five invitation operations, declared `contract(..., implemented=False)`:
-  they answer 501 until spec 002, so there is no behaviour to sweep yet.
+- `POST /auth/*` (four) -- no authentication, no tenant (RD-01);
+- a route declared `contract(..., implemented=False)`: it answers 501, so there
+  is no behaviour to sweep yet.
 
 The sweep is GENERATED from the route table, and `PROBES` says how to aim each
 operation at tenant B. A route with no entry fails `test_every_route_is_swept`
@@ -39,18 +39,15 @@ users the security-event writer recorded (ON DELETE RESTRICT) are left in place.
 from __future__ import annotations
 
 import asyncio
-import io
 import os
 import random
 import sys
 import uuid
-from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import asyncpg
 import pytest
-from PIL import Image
 
 from api.contract import is_implemented, iter_api_routes
 from api.main import create_app
@@ -58,6 +55,7 @@ from api.main import create_app
 # The spec-004 contract tables live beside the market-data integration tests.
 sys.path.insert(0, str(Path(__file__).with_name("integration")))
 import _market_data_fixtures as md  # noqa: E402
+from _sweep_probes import _AQ, PROBES, Req  # noqa: E402
 
 ADMIN_DSN = os.environ.get(
     "SUPABASE_DB_URL", "postgresql://postgres:postgres@localhost:54322/postgres"
@@ -75,10 +73,9 @@ ADMIN_DSN = os.environ.get(
 #: + 2 (spec 015 US13): a company's branches and the picture upload.
 #: + 10 (spec 015 US2): campaigns and promotions, five operations each.
 #: + 2 (spec 015 US14): the dashboard and the price changes of a month.
-EXPECTED_OPERATIONS = 93
-
-Req = tuple[str, str, dict[str, Any] | None]
-Build = Callable[[dict[str, str]], Req]
+#: + 4 (spec 002): list, send, send again and revoke an invitation.
+#: + 1 (spec 002): accept one.
+EXPECTED_OPERATIONS = 98
 
 
 def _skipped(path: str, route: Any) -> bool:
@@ -100,179 +97,6 @@ def _route_table() -> dict[str, Any]:
 
 ROUTES = _route_table()
 SWEPT = sorted(op for op, route in ROUTES.items() if not _skipped(route.path, route))
-
-
-@dataclass(frozen=True)
-class Probe:
-    """How to aim one operation at tenant B. `ids` builders receive either
-    tenant B's identifiers or unknown ones; `plain` receives tenant A's."""
-
-    plain: Build | None = None
-    expect_own: str | None = None
-    ids: tuple[Build, ...] = field(default_factory=tuple)
-    headers: dict[str, str] = field(default_factory=dict)
-
-
-def _r(method: str, url: str, body: dict[str, Any] | None = None) -> Build:
-    """A request template; `{name}` in the url or a body string takes an id."""
-    return lambda i: (
-        method,
-        url.format(**i),
-        None
-        if body is None
-        else {k: v.format(**i) if isinstance(v, str) else v for k, v in body.items()},
-    )
-
-
-_AQ = "granularity=month&period_start=2026-12-01"
-#: A real picture, so the upload reaches the row it must refuse.
-_png = io.BytesIO()
-Image.new("RGB", (1, 1)).save(_png, "PNG")
-_PICTURE = _png.getvalue()
-_REGION = {"name_en": "Swept", "name_ar": "Swept", "country": "SA"}
-
-PROBES: dict[str, Probe] = {
-    # /me needs no X-Tenant-Id; it is sent anyway and ignored.
-    "GET /me": Probe(plain=_r("GET", "/me"), expect_own="tenant"),
-    "PATCH /me": Probe(ids=(_r("PATCH", "/me", {"last_tenant_id": "{tenant}"}),)),
-    "GET /tenant": Probe(plain=_r("GET", "/tenant"), expect_own="tenant"),
-    "PATCH /tenant": Probe(
-        plain=_r("PATCH", "/tenant", {"default_locale": "en"}), expect_own="tenant"
-    ),
-    "GET /members": Probe(plain=_r("GET", "/members?limit=200"), expect_own="member"),
-    "PATCH /members/{user_id}": Probe(
-        ids=(_r("PATCH", "/members/{member}", {"role": "viewer"}),)
-    ),
-    "DELETE /members/{user_id}": Probe(ids=(_r("DELETE", "/members/{member}"),)),
-    "POST /members/transfer-ownership": Probe(
-        ids=(_r("POST", "/members/transfer-ownership", {"to_user_id": "{member}"}),)
-    ),
-    "GET /regions": Probe(
-        plain=_r("GET", "/regions?limit=200"),
-        expect_own="region",
-        ids=(_r("GET", "/regions?parent_region_id={region}"),),
-    ),
-    "POST /regions": Probe(
-        ids=(_r("POST", "/regions", {**_REGION, "parent_region_id": "{region}"}),)
-    ),
-    "PATCH /regions/{id}": Probe(
-        ids=(_r("PATCH", "/regions/{region}", {"name_en": "Swept"}),)
-    ),
-    "DELETE /regions/{id}": Probe(ids=(_r("DELETE", "/regions/{region}"),)),
-    "GET /assignments": Probe(
-        plain=_r("GET", "/assignments?limit=200"),
-        expect_own="assignment",
-        ids=(_r("GET", "/assignments?user_id={supervisor}"),),
-    ),
-    "POST /assignments": Probe(
-        ids=(
-            _r(
-                "POST",
-                "/assignments",
-                {
-                    "user_id": "{supervisor}",
-                    "scope_type": "region",
-                    "region_id": "{region}",
-                },
-            ),
-        )
-    ),
-    "DELETE /assignments/{id}": Probe(ids=(_r("DELETE", "/assignments/{assignment}"),)),
-    "GET /audit-log": Probe(
-        plain=_r("GET", "/audit-log?limit=200"),
-        ids=(_r("GET", "/audit-log?entity_id={region}"),),
-    ),
-    # Market data (spec 004) and analysis (spec 010) share the route table.
-    "GET /prices": Probe(
-        plain=_r("GET", "/prices"),
-        expect_own="price",
-        ids=(_r("GET", "/prices?company_id={company}"),),
-    ),
-    "GET /prices/{price_id}": Probe(ids=(_r("GET", "/prices/{price}"),)),
-    "GET /locations": Probe(
-        plain=_r("GET", "/locations"),
-        expect_own="location",
-        ids=(
-            _r("GET", "/locations?company_id={company}"),
-            _r("GET", "/locations?region_id={region}"),
-        ),
-    ),
-    "GET /locations/{location_id}": Probe(ids=(_r("GET", "/locations/{location}"),)),
-    # spec 015: a read of the tenant's in-use product categories.
-    "GET /product-categories": Probe(plain=_r("GET", "/product-categories")),
-    "GET /product-prices": Probe(
-        ids=(_r("GET", "/product-prices?company_id={company}"),)
-    ),
-    "GET /products/{id}/price-history": Probe(
-        ids=(_r("GET", "/products/{product}/price-history"),)
-    ),
-    "GET /branches": Probe(ids=(_r("GET", "/branches?company_id={company}"),)),
-    # Neither takes an id: each answers tenant A's own records only.
-    "GET /market-summary": Probe(plain=_r("GET", "/market-summary?month=2026-12-01")),
-    "GET /price-changes": Probe(plain=_r("GET", "/price-changes?month=2026-12-01")),
-    "POST /store-images/upload": Probe(
-        ids=tuple(
-            _r(
-                "POST",
-                "/store-images/upload",
-                {"file": _PICTURE, "alt_text": "x", key: hole},
-            )
-            for key, hole in (
-                ("location_id", "{location}"),
-                ("product_id", "{product}"),
-            )
-        )
-    ),
-    # Region is probed on the dashboard: /analysis/comparison refuses an
-    # empty competitor set (422) before it ever looks at the region, so a
-    # region probe there would test the competitor gate instead.
-    "GET /analysis/comparison": Probe(
-        ids=(_r("GET", f"/analysis/comparison?{_AQ}&competitor_ids={{company}}"),)
-    ),
-    "GET /analysis/dashboard/executive": Probe(
-        ids=(
-            _r(
-                "GET", f"/analysis/dashboard/executive?{_AQ}&competitor_ids={{company}}"
-            ),
-            _r("GET", f"/analysis/dashboard/executive?{_AQ}&region_id={{region}}"),
-        )
-    ),
-    # Spec 005: the review lifecycle. The queue and the bulk action carry
-    # no identifier (the queue answers A's own pending rows -- none, in the
-    # sweep's stock -- and the bulk body names a dimension, not a row);
-    # the transition route is aimed at a tenant-B record like every other
-    # item operation (B's stock price is approved, so the pair asked for
-    # is refused as P0002 -- indistinguishable from an unknown id).
-    "GET /reviews/queue": Probe(plain=_r("GET", "/reviews/queue?limit=200")),
-    "POST /reviews/bulk-approve": Probe(
-        plain=_r(
-            "POST",
-            "/reviews/bulk-approve",
-            {"dimension": "prices", "confidence_min": "0.90"},
-        )
-    ),
-    "POST /reviews/{dimension}/{id}/transition": Probe(
-        ids=(
-            _r(
-                "POST",
-                "/reviews/prices/{price}/transition",
-                {"to_state": "under_review"},
-            ),
-        )
-    ),
-}
-# Spec 004 market data: every operation from the contract tables. The four
-# spec-010 entries above are kept as written (setdefault).
-for _op, (_plain, _own, _ids, _hdr) in md.sweep_requests().items():
-    PROBES.setdefault(
-        _op,
-        Probe(
-            plain=_r(*_plain) if _plain else None,
-            expect_own=_own,
-            ids=tuple(_r(*x) for x in _ids),
-            headers=_hdr,
-        ),
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -312,6 +136,16 @@ async def _stock(op: asyncpg.Connection, label: str, tag: str, users: list) -> d
         ids["tenant"],
         ids["supervisor"],
         ids["region"],
+    )
+    # Pending, so tenant B's could be sent again or revoked if it were reached.
+    ids["invitation_token"] = f"{label}-invited-{tag}@sweep.example"
+    ids["invitation"] = await op.fetchval(
+        "insert into public.invitations (tenant_id, email, role, token_hash,"
+        " invited_by, expires_at) values ($1, $2, 'viewer', sha256($2::text::bytea),"
+        " $3, now() + interval '1 day') returning id",
+        ids["tenant"],
+        ids["invitation_token"],
+        people["owner"]["id"],
     )
     return {"ids": {k: str(v) for k, v in ids.items()}, "owner": people["owner"]}
 

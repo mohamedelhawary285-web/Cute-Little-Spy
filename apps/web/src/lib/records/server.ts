@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type {
+  AssignmentOut,
   Campaign,
   CompanyPage,
   ComparisonResponse,
@@ -13,24 +14,32 @@ import type {
   StoreImage,
   StoreImagePage
 } from '@cute-little-spy/api-client'
+import { headers } from 'next/headers'
 import { cache } from 'react'
 
+import { isUsable, membershipsIn, type Membership } from '@/lib/account/enter'
+import { visitorHeaders } from '@/lib/account/visitor'
 import { createApiClient } from '@/lib/api/client'
 import { ApiError } from '@/lib/api/errors'
+import { everyPage } from '@/lib/api/every-page'
+import { asRole, type Role } from '@/lib/admin/access'
 import { getServerApiContext } from '@/lib/auth/server'
 
 import type { Choice, Company, Region } from './types'
+import { logCaught, orElse } from '@/lib/log'
 
 /** The API as the signed-in user, or null when nobody is signed in. */
 export const getApi = cache(async () => {
   const context = await getServerApiContext()
   if (!context) return null
+  const incoming = await headers()
   return {
     tenantId: context.getTenantId(),
     client: createApiClient({
       baseUrl: process.env.API_BASE_URL ?? 'http://localhost:8000',
       getAccessToken: context.getAccessToken,
-      getTenantId: context.getTenantId
+      getTenantId: context.getTenantId,
+      getVisitorHeaders: () => visitorHeaders(incoming)
     })
   }
 })
@@ -42,6 +51,21 @@ export type Access = {
   canRemoveApproved: boolean
   /** Everyone but a Field Supervisor: may read campaigns and offers (D66). */
   canAnalyse: boolean
+  /** The role in the active tenant, or null when it could not be read. */
+  role: Role | null
+  /** The role in the active tenant is Field Supervisor (spec 002 T030). */
+  isFieldSupervisor: boolean
+  /**
+   * The active tenant is one the person may still use (spec 002 T031), or
+   * null when the memberships could not be read — unknown is not "none".
+   */
+  usableTenant: boolean | null
+  /** Every team of the person, suspended ones too; empty when unread (spec 002 T082). */
+  teams: Membership[]
+  /** The person's own name, when they gave one. */
+  name: string | null
+  /** The signed-in person's own id, as `/me` gives it, or null when unread. */
+  userId: string | null
 }
 
 /**
@@ -52,57 +76,55 @@ export type Access = {
 export const getAccess = cache(async (): Promise<Access> => {
   const api = await getApi()
   let role: unknown = null
+  let usableTenant: boolean | null = null
+  let teams: Membership[] = []
+  let name: string | null = null
+  let userId: string | null = null
   try {
     const me = await api?.client.call('read_me_me_get')
-    const memberships = Array.isArray(me?.memberships) ? me.memberships : []
-    role = memberships.find((m) => m?.tenant_id === api?.tenantId)?.role
-  } catch {
+    const read = membershipsIn(me)
+    teams = read ?? []
+    role = teams.find((m) => m.tenant_id === api?.tenantId)?.role
+    if (typeof me?.full_name === 'string') name = me.full_name
+    if (typeof me?.user_id === 'string' && me.user_id) userId = me.user_id
+    if (api && read) {
+      usableTenant = teams.some((m) => m.tenant_id === api.tenantId && isUsable(m))
+    }
+  } catch (cause) {
+    logCaught('access', cause)
     // Read only: see above.
   }
   return {
     canEdit: role === 'owner' || role === 'admin' || role === 'analyst',
     canRemoveApproved: role === 'owner' || role === 'admin',
-    canAnalyse: ['owner', 'admin', 'analyst', 'viewer'].includes(role as string)
+    canAnalyse: ['owner', 'admin', 'analyst', 'viewer'].includes(role as string),
+    role: asRole(role),
+    isFieldSupervisor: role === 'field_supervisor',
+    usableTenant,
+    teams,
+    name,
+    userId
   }
 })
 
-/** The customer's currency and timezone, for the first values of a form. */
+/** The customer's settings, for the first values of a form. The name is null when unread. */
 export const getTenant = cache(async () => {
   const api = await getApi()
   let tenant: Record<string, unknown> = {}
   try {
     tenant = (await api?.client.call('read_tenant_tenant_get')) ?? {}
-  } catch {
+  } catch (cause) {
+    logCaught('tenant', cause)
     // The defaults below are the database's own.
   }
   return {
+    name: typeof tenant.name === 'string' && tenant.name ? tenant.name : null,
+    defaultLocale: tenant.default_locale === 'ar' ? ('ar' as const) : ('en' as const),
     country: typeof tenant.country === 'string' ? tenant.country : 'SA',
     currency: typeof tenant.base_currency === 'string' ? tenant.base_currency : 'SAR',
     timezone: typeof tenant.timezone === 'string' ? tenant.timezone : 'Asia/Riyadh'
   }
 })
-
-/** All the rows of a list the API gives in pages. */
-async function everyPage<T>(
-  read: (query: {
-    limit: number
-    cursor?: string
-  }) => Promise<{ items: T[]; next_cursor: string | null }>
-): Promise<T[]> {
-  const found: T[] = []
-  const seen = new Set<string>()
-  let cursor: string | null = null
-  do {
-    const page: { items: T[]; next_cursor: string | null } = await read({
-      limit: 200,
-      ...(cursor ? { cursor } : {})
-    })
-    found.push(...page.items)
-    cursor = page.next_cursor
-    // A server that repeats a cursor must not hold the page forever.
-  } while (cursor && !seen.has(cursor) && seen.add(cursor))
-  return found
-}
 
 /** Every approved company that is not archived, ours first. */
 export const getCompanies = cache(async (): Promise<Company[]> => {
@@ -114,12 +136,22 @@ export const getCompanies = cache(async (): Promise<Company[]> => {
       api.client.call('list_companies_companies_get', { query: { ...query, approved_only: true } })
     )
     found = companies.map((c) => ({ id: c.id, name: c.name, isOwn: c.kind === 'own' }))
-  } catch {
+  } catch (cause) {
+    logCaught('companies', cause)
     // The page still works without the list of companies.
     return []
   }
   return found.sort((a, b) => Number(b.isOwn) - Number(a.isOwn) || a.name.localeCompare(b.name))
 })
+
+/** The regions given to a Field Supervisor: the API returns their own rows only (R15). */
+export async function getMyAssignments(): Promise<AssignmentOut[]> {
+  const api = await getApi()
+  if (!api) return []
+  return everyPage<AssignmentOut>((query) =>
+    api.client.call('list_assignments_assignments_get', { query })
+  )
+}
 
 /** Competitors an editor added that nobody has approved yet. */
 export async function getWaitingCompanies(): Promise<
@@ -134,7 +166,8 @@ export async function getWaitingCompanies(): Promise<
     return companies
       .filter((c) => c.kind === 'competitor' && !c.archived_at && c.review_state !== 'approved')
       .map((c) => ({ id: c.id, name: c.name, state: c.review_state }))
-  } catch {
+  } catch (cause) {
+    logCaught('waiting-companies', cause)
     // The page still works without them.
     return []
   }
@@ -164,7 +197,8 @@ export async function getComparison(
     return await api.client.call('comparison_analysis_comparison_get', {
       query: { competitor_ids: competitors, granularity: 'month', period_start: month }
     })
-  } catch {
+  } catch (cause) {
+    logCaught('dashboard.comparison', cause)
     // The rest of the dashboard does not depend on it.
     return null
   }
@@ -199,7 +233,8 @@ export const getRegions = cache(async (locale: string): Promise<Region[] | null>
         country: r.country
       }))
       .sort((a, b) => a.name.localeCompare(b.name, locale))
-  } catch {
+  } catch (cause) {
+    logCaught('regions', cause)
     return null
   }
 })
@@ -216,7 +251,8 @@ export async function getBranchRegions(companyId: string): Promise<Record<string
         }) as Promise<{ items: Location[]; next_cursor: string | null }>
     )
     return Object.fromEntries(rows.map((r) => [r.id, r.region_id]))
-  } catch {
+  } catch (cause) {
+    logCaught('branch-regions', cause)
     return {}
   }
 }
@@ -261,13 +297,13 @@ export async function getOfferSubjects(
   const [products, branches] = await Promise.all([
     everyPage<Product>((query) =>
       api.client.call('list_products_products_get', { query: { ...query, company_id: companyId } })
-    ).catch(() => []),
+    ).catch(orElse('offer-products', [])),
     everyPage<Location>(
       (query) =>
         api.client.call('list_locations_locations_get', {
           query: { ...query, company_id: companyId, ...(editor ? { review_state: 'any' } : {}) }
         }) as Promise<{ items: Location[]; next_cursor: string | null }>
-    ).catch(() => [])
+    ).catch(orElse('offer-branches', []))
   ])
   return { products: byName(products), branches: byName(branches) }
 }

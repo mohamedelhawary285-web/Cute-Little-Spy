@@ -38,7 +38,13 @@ async function globalSetup(config: FullConfig) {
       : [
           '/app/competitors/22222222-2222-2222-2222-222222222222/products',
           '/app/competitors/22222222-2222-2222-2222-222222222222/products/aaaaaaaa-0000-4000-8000-000000000001',
-          '/app/competitors/22222222-2222-2222-2222-222222222222/branches'
+          '/app/competitors/22222222-2222-2222-2222-222222222222/branches',
+          '/app/admin/members',
+          '/app/admin/invitations',
+          '/app/admin/regions',
+          '/app/admin/assignments',
+          '/app/admin/audit',
+          '/app/admin/audit/download'
         ]
   const paths = [
     '',
@@ -66,7 +72,11 @@ async function globalSetup(config: FullConfig) {
     // aborts the response itself, so it covers the body, not just the
     // handshake.
     const res = await fetch(url, {
-      headers: { 'cache-control': 'no-cache' },
+      headers: {
+        'cache-control': 'no-cache',
+        // The mock's own team is an Analyst's, who may not open every admin page.
+        ...(url.includes('/app/admin/') ? { cookie: 'active-tenant=owner-warmup' } : {})
+      },
       signal: AbortSignal.timeout(WARMUP_TIMEOUT_MS)
     }).catch((cause: unknown) => {
       throw new Error(

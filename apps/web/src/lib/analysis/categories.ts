@@ -1,3 +1,5 @@
+import { logCaught } from '@/lib/log'
+
 /**
  * The category control's options (spec 015 T019).
  *
@@ -55,7 +57,8 @@ export async function loadAllCategories(client: CategoryClient): Promise<Categor
       seen.add(next)
       cursor = next
     }
-  } catch {
+  } catch (cause) {
+    logCaught('analysis.categories', cause)
     return []
   }
 }

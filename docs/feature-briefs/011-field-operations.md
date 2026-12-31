@@ -62,6 +62,10 @@ the interface.
 Obligations this brief's spec (`008-field-operations`) inherits from earlier specs. Each is one
 item with its source; none is a requirement to implement in this brief.
 
-- **FR-006's in-scope Field Supervisor correction through `app.in_assigned_scope`** (pgTAP `todo` at `supabase/tests/430_self_approval_scope.sql:117`; `apps/api/tests/integration/test_review_roles.py:254-272` pins today's 403).
+- **From ADR 0020:** region scope for market data is built (`0074`). Spec `008` adds visits and
+  observations under the same rules, the Field Supervisor's screens, and reading the note of a
+  correction request on one's own record.
+
+- **FR-006's in-scope Field Supervisor correction through `app.in_assigned_scope`** (pgTAP `todo` at `supabase/tests/430_self_approval_scope.sql:117`; `test_a_field_supervisor_correction_request_is_refused_today` in `apps/api/tests/integration/test_review_roles.py` pins today's 404).
 - **Re-run spec 005 quickstart V2**, which closes the rest of T028 (`specs/005-review-lifecycle/quickstart.md:14-21`; spec 005 T028, `specs/005-review-lifecycle/tasks.md`).
 - **This is the other reason spec 005's review routes stay `draft`** (spec 005 T030, `specs/005-review-lifecycle/tasks.md`).

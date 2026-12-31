@@ -15,6 +15,8 @@ import {
 import { buttonClass } from '@/components/ui/button'
 import type { SaveState } from '@/lib/records/types'
 
+import { useFormTeam } from './form-team'
+
 type Problem = Extract<SaveState, { status: 'error' }>
 
 /**
@@ -52,6 +54,9 @@ export function FormDialog({
   const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
+  const team = useFormTeam()
+  // The team when it was opened: the page behind may be drawn again for another.
+  const [drawnFor, setDrawnFor] = useState(team)
   const [saved, setSaved] = useState<string | null>(null)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [pending, start] = useTransition()
@@ -95,6 +100,7 @@ export function FormDialog({
         onClick={() => {
           setSaved(null)
           setProblem(null)
+          setDrawnFor(team)
           onOpen?.()
           setOpen(true)
         }}
@@ -112,6 +118,7 @@ export function FormDialog({
           className="m-auto max-h-dvh w-96 overflow-y-auto rounded-md border border-input bg-card p-5 text-start text-base font-normal whitespace-normal text-foreground backdrop:bg-background/80"
         >
           <form onSubmit={send} noValidate className="flex flex-col gap-4">
+            <input type="hidden" name="tenant" value={drawnFor ?? ''} />
             <div>
               <h2 id={titleId} className="text-lg font-semibold">
                 {title}

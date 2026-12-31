@@ -4,6 +4,127 @@ Newest first. A promotion is recorded here in the same pull request that
 changes the decorator, `stable.txt`, `not_implemented.txt` or
 `openapi.foundation.json`.
 
+## 2026-12-30 - names in the audit log (spec 002 US8, T093)
+
+- **Two new fields on `AuditEntry`**, in `GET /audit-log`: `actor_name` (the
+  person's name at reading time, never stored with the entry) and
+  `actor_erased`. Both are always present. The name is null for an erased
+  person, who is marked with `actor_erased: true`, and for an entry that no
+  person made. A former member keeps their name.
+- **The CSV gains the same two columns at the end**, so no older column moves.
+  `actor_erased` is `true` or `false`, a null name is an empty cell, and a name
+  that a spreadsheet would run as a formula gets a leading `'`.
+- **Compatibility**: additive only. The roles that may read the log are
+  unchanged: Owner and Admin. `packages/api-client` regenerated.
+
+## 2026-12-29 - joining in one step (spec 002 US3, D80)
+
+- **New optional fields on `InvitationAccept`**, for a person with no account:
+  `password` (10 characters to 72 bytes) and `email`, which must be the invited
+  address. With them and `full_name`, one signed-out call makes the account, joins the tenant and answers `accepted`.
+- **New field on `InvitationAcceptResult`**: `session`, the body of
+  `POST /auth/sign-in`, for that person only. Null in every other answer.
+- **Changed**: signed out and without a password, an address with no account
+  answers `account_required`, and nothing changes. **Removed**: the outcome
+  `password_setup_sent` and the password email behind it. An account nobody has
+  used answers `sign_in_required`, as every account that exists.
+- **New published refusals**: `422 password_refused`, when the sign-in service
+  does not take the password, and `422 invitation_email_mismatch`, which counts
+  towards the 20 failures in an hour.
+- **Compatibility**: not additive, because an outcome is gone. The only client is
+  `apps/web`, changed in the same commit. `packages/api-client` regenerated.
+
+## 2026-12-28 - a Field Supervisor's regions (ADR 0020, D78, D79)
+
+- **A Field Supervisor may `POST` and `PATCH`** `locations`, `store-images` (and
+  `/store-images/upload`), `promotions` and `market-share` inside a region
+  assigned to them with `can_submit`. Their new record answers
+  `review_state: "submitted"`; they edit only their own, once a correction is
+  requested. New published refusal: `403 out_of_scope`.
+- **Narrowed for a Field Supervisor only**: those four, and `/branches`, answer
+  their regions' approved records and their own; `companies`, `products`,
+  `features` and `prices` answer approved records; `headcount`, `messaging` and
+  `reviews` answer `403 role_not_permitted`, as `campaigns` does. `promotions`
+  no longer does.
+- **Compatibility**: no field or parameter changed, and nothing changed for the
+  other roles. `packages/api-client` regenerated.
+
+## 2026-12-28 - members (spec 002 US4, T071)
+
+- **Two new fields on `Member`**, in `GET /members` and
+  `PATCH /members/{user_id}`: `email` (null only when the account has none) and
+  `assignment_count` (the current assignments of a Field Supervisor, 0 for every
+  other role). Both are always present.
+- **New optional `expected_role`**, in the body of `PATCH` and the query of
+  `DELETE /members/{user_id}`: when the member has another role by now, the
+  answer is `409 conflict` and nothing changes. Without it nothing is checked.
+- **Compatibility**: additive only. The roles that may read members are
+  unchanged: Owner, Admin and Analyst. `packages/api-client` regenerated.
+
+## 2026-12-27 - joining a tenant (spec 002 US3, T055)
+
+- **`POST /invitations/accept` is built** and leaves
+  `contracts/not_implemented.txt`. It was `stable` already and no longer
+  answers `501`.
+- **New optional field on `InvitationAccept`**: `full_name` (at most 200
+  characters, trimmed). Saved when the person has no name yet, ignored
+  otherwise.
+- **Published refusals**: `400 invitation_invalid`, one identical body for every
+  link that cannot be used; `422 name_required`; `429 rate_limited` with
+  `Retry-After` after 20 such links in an hour from one visitor.
+- **Compatibility**: additive only. `packages/api-client` regenerated.
+
+## 2026-12-27 - invitations (spec 002 US2, T045)
+
+- **Four operations are built** and leave `contracts/not_implemented.txt`:
+  `GET /invitations`, `POST /invitations`, `POST /invitations/{id}/resend` and
+  `DELETE /invitations/{id}`. They were `stable` already and no longer answer
+  `501`. `POST /invitations/accept` is unchanged and still answers `501`.
+- The list is newest first. A new or resent invitation is emailed after the
+  answer; its `email_status` starts as `sending`.
+- **New optional field on `InvitationCreate`**: `locale` (`en`, `ar`), the
+  language of the email. Without it: the tenant's default.
+- **New fields on `Invitation`**: `locale`, `email_status` (`sending`, `sent`,
+  `failed`), `invited_by_name` (null when unknown), `skipped_regions` and
+  `email_erased` (true: `email` is a placeholder, not an address).
+- **Published refusals**: `403 forbidden` (also an Admin and an Owner
+  invitation), `404 not_found`, `409` `invitation_exists`, `already_member` or
+  `conflict`, `422` `planned_regions_invalid` or
+  `assignment_target_not_yet_supported`, and `429 rate_limited` with
+  `Retry-After` after 50 emails in an hour.
+- `email` is trimmed before it is checked, and its pattern now refuses a NUL
+  character, which the database cannot store.
+- **Compatibility**: additive only. `packages/api-client` regenerated
+  (104 operations, 97 schemas).
+
+## 2026-12-27 - sign-in links and region names (spec 002 US1, T022, T029)
+
+- **One new operation, promoted to `stable` in the same change:
+  `POST /auth/confirm`** (spec 002 T022, R3). No session. Body:
+  `token_hash` (a secret -- never logged, hidden from validation errors)
+  and `type` (`email` for a sign-in link, `recovery` for a password link).
+  Answers `200` with the same session body as `POST /auth/sign-in`; `401
+  unauthenticated` with one identical body for a used, old or unknown
+  link; `429 rate_limited` with `Retry-After` when the visitor's origin
+  limit (100 failures an hour) is spent -- failures are counted per
+  visitor, a success is given back. The outcome is recorded as a password
+  sign-in is (`session.started` / `session.refused`). Added to
+  `contracts/stable.txt`; it was never in `not_implemented.txt`.
+- **Additive fields on `AssignmentOut`** (spec 002 T029, R15):
+  `region_name_en` and `region_name_ar` -- required-but-nullable, present
+  on every row and null only when the row names no region. They ride with
+  the rows a role may already read (a Field Supervisor sees their own
+  rows only, a Viewer is still refused), so "My area" can show names
+  without opening `GET /regions` to that role. The `201` grant answer
+  carries them too.
+- **`redirect_to` is now optional on `POST /auth/magic-link`** (R3). The
+  emails open our own `/auth/confirm` page, so the web sends none. One that
+  is sent must still be on the allow-list.
+- **Compatibility**: additive only. One new operation, one request field
+  made optional and two new nullable response fields; no field removed, renamed or retyped, the
+  envelope (`{items, next_cursor}`) unchanged. `packages/api-client`
+  regenerated (104 operations, 97 schemas).
+
 ## 2026-12-24 - dashboard (spec 015 US14, T119)
 
 - **Two new operations, promoted to `stable` in the same change**, because

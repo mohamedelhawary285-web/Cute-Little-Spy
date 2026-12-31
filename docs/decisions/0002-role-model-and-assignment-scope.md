@@ -28,6 +28,9 @@ Field Supervisors may submit observations and request corrections. They may neve
 may not edit or delete a submission once it is submitted. No role — including Owner — may approve
 its own submission.
 
+**Extended 2026-12-28 by ADR 0020:** the same scope now covers market data, for reading and for
+sending records in.
+
 ## Consequences
 
 - New tables: `regions`, `user_assignments`. New column `locations.region_id`.

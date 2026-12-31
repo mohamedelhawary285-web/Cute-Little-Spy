@@ -31,11 +31,13 @@ Fixtures
 from __future__ import annotations
 
 import json
+import logging
 import os
 import uuid
 from typing import Any, Callable
 
 import pytest
+from _secret_watch import SecretWatch
 
 # The api_user credentials are runtime-supplied: `create_api_user.sql` (P0.9)
 # takes the password as a parameter so it never enters the change history.
@@ -46,6 +48,20 @@ import pytest
 DEFAULT_DSN = "postgresql://api_user:local_dev_password@localhost:54322/postgres"
 
 TEST_KID = "spec-001-test-key"
+
+
+@pytest.fixture(autouse=True)
+def secret_watch(monkeypatch):
+    """No test may put an invitation secret in an answer or a log (SC-007)."""
+    watch, root, ours = SecretWatch(), logging.getLogger(), logging.getLogger("api")
+    watch.install(monkeypatch)
+    level = ours.level
+    root.addHandler(watch)
+    ours.setLevel(logging.DEBUG)
+    yield watch
+    root.removeHandler(watch)
+    ours.setLevel(level)
+    assert not watch.leaks(), watch.leaks()
 
 
 @pytest.fixture(autouse=True)

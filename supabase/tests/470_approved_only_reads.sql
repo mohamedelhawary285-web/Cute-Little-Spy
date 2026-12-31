@@ -67,16 +67,14 @@ select is((select count(*) from public.companies where tenant_id = :'acme'),
           'and so does an Owner');
 
 -- ---------------------------------------------------------------------------
--- 6. the Field Supervisor is deliberately UNCHANGED. Rule 3 names Viewers;
--- a Field Supervisor submits records, so an approved-only rule would hide
--- their own submissions, and the question is entangled with the assigned scope
--- spec 008 owns. This assertion is a marker: when spec 008 settles their read
--- model it should change here, on purpose, not by accident.
+-- 6. the Field Supervisor, FLIPPED by migration 0074 (ADR 0020): a record with
+-- no region, such as a company, is theirs to read once approved. Records with a
+-- region, and their own submissions, are `574_supervisor_scope.sql`'s.
 -- ---------------------------------------------------------------------------
 select tests.authenticate_as('fs@ao.example');
 select is((select count(*) from public.companies where tenant_id = :'acme'),
-          4::bigint,
-          'a Field Supervisor''s visibility is unchanged -- deferred to spec 008, by decision');
+          1::bigint,
+          'a Field Supervisor reads the approved company only (ADR 0020)');
 
 -- ---------------------------------------------------------------------------
 -- 7. fx_rates is excluded from the narrowing: review-exempt, and a Viewer who

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import en from '../../../../messages/en.json'
+import { FormTeamProvider } from '../form-team'
 import { PriceForm } from '../price-form'
 import { ProductForm } from '../product-form'
 import { RemoveForm } from '../remove-form'
@@ -33,7 +34,7 @@ afterEach(cleanup)
 const show = (ui: ReactNode) =>
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      {ui}
+      <FormTeamProvider id="team-1">{ui}</FormTeamProvider>
     </NextIntlClientProvider>
   )
 const type = (label: RegExp, value: string) =>
@@ -74,6 +75,7 @@ describe('PriceForm', () => {
     )
     expect(screen.queryByLabelText(/^Price$/)).toBeNull()
     expect(sent(actions.savePrice)).toEqual({
+      tenant: 'team-1',
       product_id: 'p1',
       amount: '46',
       currency: 'SAR',
@@ -164,6 +166,7 @@ describe('ProductForm', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save product' }))
     await waitFor(() => expect(actions.saveProduct).toHaveBeenCalled())
     expect(sent(actions.saveProduct)).toEqual({
+      tenant: 'team-1',
       company_id: 'c1',
       name: 'Drip bags',
       sku: 'NR-4',

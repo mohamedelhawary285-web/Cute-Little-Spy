@@ -12,6 +12,7 @@ GET /readyz
 
 # §2.2 Authentication — no authentication (RD-01)
 POST /auth/sign-in
+POST /auth/confirm
 POST /auth/magic-link
 POST /auth/password-reset
 

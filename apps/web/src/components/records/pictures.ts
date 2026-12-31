@@ -41,13 +41,17 @@ export function undescribed(drafts: ReadonlyArray<PictureDraft>): PictureDraft[]
 export async function sendPictures(
   drafts: ReadonlyArray<PictureDraft>,
   subject: PictureSubject,
-  locale: string
+  locale: string,
+  /** What the form says it was drawn for; the upload is refused elsewhere (R12). */
+  tenant: string
 ): Promise<{ refused: PictureDraft[]; sent: boolean }> {
   const refused: PictureDraft[] = []
   let sent = true
   // The upload address is outside proxy.ts, which renews an old session, so a
   // page that was open for an hour asks for an ordinary page first.
   await fetch(`/${locale}`, { method: 'HEAD' }).catch(() => null)
+  // In the address, because the server passes the body on without reading it.
+  const address = `/api/pictures?${new URLSearchParams({ tenant })}`
   for (const draft of drafts) {
     let answer: PictureAnswer
     if (draft.file.size > MAX_PICTURE_BYTES) answer = { code: 'tooLarge' }
@@ -58,7 +62,7 @@ export async function sendPictures(
       for (const [name, id] of Object.entries(subject)) form.set(name, id)
       form.set('file', draft.file)
       try {
-        answer = await (await fetch('/api/pictures', { method: 'POST', body: form })).json()
+        answer = await (await fetch(address, { method: 'POST', body: form })).json()
       } catch {
         answer = { code: 'unknown' }
       }

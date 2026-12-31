@@ -10,6 +10,7 @@ import { PriceHeadline } from '@/components/records/price-headline'
 import { PriceStanding } from '@/components/records/price-standing'
 import { WorkList } from '@/components/records/work-list'
 import { buttonClass } from '@/components/ui/button'
+import { redirect } from '@/i18n/navigation'
 import { periodStarts } from '@/lib/analysis/periods'
 import { ApiError } from '@/lib/api/errors'
 import { formatMoment, formatMonth, todayIn } from '@/lib/records/format'
@@ -22,6 +23,7 @@ import {
   getMarket,
   getTenant
 } from '@/lib/records/server'
+import { logCaught } from '@/lib/log'
 
 const MAIN = 'flex flex-col gap-10 px-4 py-8 lg:gap-12 lg:px-12 lg:py-10'
 const INDEX_WAIT_MS = 1000
@@ -60,6 +62,9 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   }
 
   const [tenant, companies, access] = await Promise.all([getTenant(), getCompanies(), getAccess()])
+
+  // A Field Supervisor's first page is "My area" (spec 002 T030; FR-002).
+  if (access.isFieldSupervisor) redirect({ href: '/app/my-area', locale })
   const today = todayIn(tenant.timezone)
   const month = readMonth(asked, today)
   const rivals = companies.filter((c) => !c.isOwn)
@@ -83,6 +88,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     ])
     if (!market.companies.length) index = { state: 'missing', what: 'competitors' }
   } catch (cause) {
+    logCaught('dashboard', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className={MAIN}>

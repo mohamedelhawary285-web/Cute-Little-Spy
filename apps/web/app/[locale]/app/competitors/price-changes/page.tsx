@@ -11,6 +11,7 @@ import { formatDay, formatMonth, todayIn } from '@/lib/records/format'
 import { readMonth } from '@/lib/records/market'
 import { getApi, getPriceChanges, getTenant } from '@/lib/records/server'
 import { companyHref } from '@/lib/records/types'
+import { logCaught } from '@/lib/log'
 
 const MAIN = 'flex flex-col gap-8 px-4 py-8 lg:px-12 lg:py-10'
 const CELL = 'block py-1 align-middle lg:table-cell lg:border-t lg:py-3.5 lg:pe-4'
@@ -48,6 +49,7 @@ export default async function PriceChangesPage({
   try {
     changes = await getPriceChanges(month, cursor)
   } catch (cause) {
+    logCaught('price-changes', cause)
     const forbidden = cause instanceof ApiError && cause.problem.status === 403
     return (
       <main className={MAIN}>

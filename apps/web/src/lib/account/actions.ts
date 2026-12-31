@@ -1,0 +1,237 @@
+'use server'
+
+import { cookies, headers } from 'next/headers'
+import { getLocale } from 'next-intl/server'
+
+import { redirect } from '@/i18n/navigation'
+
+import { INVITATION_PATH, isInvitationPath, safeNextPath } from './next-path'
+import { passwordProblem } from './password-rule'
+import {
+  clearInviteToken,
+  clearSessionCookies,
+  createWritableSessionClient,
+  installSession,
+  readInviteToken,
+  type SessionAnswer
+} from './session'
+import { visitorHeaders } from './visitor'
+import { logCaught, logFault } from '@/lib/log'
+
+/**
+ * Sign-in, email links, password reset and sign-out (spec 002 T013/T023;
+ * R1, R3, R11; FR-006 to FR-011).
+ *
+ * Sign-in runs on the web server (R1): a Server Action calls
+ * `POST /auth/sign-in` on the API (D48 — never Supabase directly), then
+ * installs the returned session with `setSession` on the server client, which
+ * writes the cookies. A link is confirmed through `POST /auth/confirm` (R3).
+ * Every API call carries the verified visitor headers (R2). A refusal is
+ * returned as a problem slug for the form to name; a success redirects.
+ */
+
+export type AccountState = {
+  problem?: string
+  retryAt?: string
+  /** Minutes until `retryAt`, stamped by the form when the answer arrives. */
+  minutes?: string
+  length?: number
+  sent?: string
+  /** What `/invite/accept` shows next (`invite.ts`). */
+  step?: 'new' | 'signIn' | 'name' | 'unusable' | 'noLink'
+}
+
+const apiBase = () => process.env.API_BASE_URL ?? 'http://localhost:8000'
+
+async function apiPost(path: string, body: Record<string, unknown>): Promise<Response> {
+  const operation = `POST ${path}`
+  try {
+    const answer = await fetch(`${apiBase()}${path}`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(await visitorHeaders(await headers()))
+      },
+      body: JSON.stringify(body)
+    })
+    if (answer.status >= 500) {
+      const request_id = answer.headers.get('x-request-id')
+      logFault('api_failed', { operation, status: answer.status, request_id })
+    }
+    return answer
+  } catch (cause) {
+    logFault('api_failed', { operation }, cause)
+    throw cause
+  }
+}
+
+/** When to try again, from the `Retry-After` seconds the API sent. */
+function retryAtOf(response: Response): string {
+  const seconds = Number(response.headers.get('retry-after'))
+  const wait = Number.isFinite(seconds) && seconds > 0 ? seconds : 60
+  return new Date(Date.now() + wait * 1000).toISOString()
+}
+
+const text = (form: FormData, name: string) => {
+  const value = form.get(name)
+  return typeof value === 'string' ? value : ''
+}
+
+export async function signIn(form: FormData): Promise<AccountState> {
+  const email = text(form, 'email').trim()
+  const password = text(form, 'password')
+  if (!email) return { problem: 'emailEmpty' }
+  if (!password) return { problem: 'passwordEmpty' }
+
+  let response: Response
+  try {
+    response = await apiPost('/auth/sign-in', { email, password })
+  } catch {
+    return { problem: 'unavailable' }
+  }
+  if (response.status === 429) return { problem: 'tooMany', retryAt: retryAtOf(response) }
+  if (response.status === 401) return { problem: 'credentials' }
+  if (!response.ok) return { problem: 'unavailable' }
+
+  const session = (await response.json()) as SessionAnswer
+  if (!(await installSession(session))) return { problem: 'unavailable' }
+
+  const locale = await getLocale()
+  const asked = text(form, 'next')
+  // Back to the invitation the person came from (FR-025).
+  if (isInvitationPath(asked, locale)) redirect({ href: INVITATION_PATH, locale })
+  const fallback = `/${locale}/app`
+  const next = safeNextPath(asked || null, locale)
+  redirect({
+    href: next !== fallback ? `/enter?next=${encodeURIComponent(next)}` : '/enter',
+    locale
+  })
+  return { problem: 'unavailable' }
+}
+
+export async function requestLink(form: FormData): Promise<AccountState> {
+  const email = text(form, 'email').trim()
+  if (!email) return { problem: 'emailEmpty' }
+  const path = text(form, 'kind') === 'password' ? '/auth/password-reset' : '/auth/magic-link'
+
+  let response: Response
+  try {
+    response = await apiPost(path, { email })
+  } catch {
+    return { problem: 'unavailable' }
+  }
+  if (response.status === 429) return { problem: 'tooMany', retryAt: retryAtOf(response) }
+  if (!response.ok) return { problem: 'unavailable' }
+  // The same answer for every address: whether an account exists is never said.
+  return { sent: email }
+}
+
+export async function confirmLink(form: FormData): Promise<AccountState> {
+  const tokenHash = text(form, 'token_hash')
+  const type = text(form, 'type') === 'recovery' ? 'recovery' : 'email'
+  if (!tokenHash) return { problem: 'link' }
+
+  let response: Response
+  try {
+    response = await apiPost('/auth/confirm', { token_hash: tokenHash, type })
+  } catch {
+    return { problem: 'unavailable' }
+  }
+  if (response.status === 429) return { problem: 'tooMany', retryAt: retryAtOf(response) }
+  if (response.status >= 400 && response.status < 500) return { problem: 'link' }
+  if (!response.ok) return { problem: 'unavailable' }
+
+  const session = (await response.json()) as SessionAnswer
+  if (!(await installSession(session))) return { problem: 'unavailable' }
+  // The browser that opened an invitation goes back to it, signed in.
+  const signedIn = (await readInviteToken()) ? INVITATION_PATH : '/enter'
+  redirect({
+    href: type === 'recovery' ? '/reset-password' : signedIn,
+    locale: await getLocale()
+  })
+  return { problem: 'unavailable' }
+}
+
+export async function setPassword(form: FormData): Promise<AccountState> {
+  const password = text(form, 'password')
+  const refused = passwordProblem(password)
+  if (refused) return refused
+
+  // Nobody signed in (no session cookies): the recovery link is spent. The
+  // update below is checked by Supabase itself; this only avoids asking it.
+  const store = await cookies()
+  if (!store.getAll().some((cookie) => cookie.name.startsWith('sb-'))) {
+    return { problem: 'link' }
+  }
+
+  const supabase = await createWritableSessionClient()
+  if (!supabase) return { problem: 'unavailable' }
+
+  const { data, error } = await supabase.auth.updateUser({ password })
+  if (error) {
+    if (error.code === 'weak_password') return { problem: 'leaked' }
+    // The session behind the link has ended since: only a new link helps.
+    if (error.name === 'AuthSessionMissingError' || error.status === 401 || error.status === 403) {
+      return { problem: 'link' }
+    }
+    // Already the password of this account: what the person asked for is true,
+    // so go on, and still end the other sessions.
+    if (error.code !== 'same_password') {
+      logFault('auth_failed', { where: 'account.set-password' }, error)
+      return { problem: 'unavailable' }
+    }
+  }
+
+  // R11: a reset often follows a stolen password, so every other session
+  // ends and this one stays. The page promised it, so a failure is not passed
+  // over: saving again finds the same password above and only tries this again.
+  try {
+    const { error: kept } = await supabase.auth.signOut({ scope: 'others' })
+    if (kept) {
+      logFault('auth_failed', { where: 'account.end-others' }, kept)
+      return { problem: 'unavailable' }
+    }
+  } catch (cause) {
+    logCaught('account.end-others', cause)
+    return { problem: 'unavailable' }
+  }
+  // Back to the invitation (FR-026). An account made for one keeps its mark until
+  // it joins (migration 0071), so in a browser that never saw the invitation the
+  // page there says what to open.
+  // A refused `same_password` names nobody, so the account is read again.
+  const user = data.user ?? (await supabase.auth.getUser()).data.user
+  const invited = user?.app_metadata?.created_by === 'invitation'
+  const back = invited || (await readInviteToken()) !== null
+  redirect({ href: back ? INVITATION_PATH : '/enter', locale: await getLocale() })
+  return { problem: 'unavailable' }
+}
+
+async function endSession(): Promise<void> {
+  const supabase = await createWritableSessionClient()
+  if (supabase) {
+    try {
+      // This session only. The cookies are cleared below whatever Supabase
+      // answers: on a shared computer the next person must find nothing.
+      const { error } = await supabase.auth.signOut({ scope: 'local' })
+      if (error) logCaught('account.sign-out', error)
+    } catch (cause) {
+      logCaught('account.sign-out', cause)
+      // Cleared below regardless.
+    }
+  }
+  await clearSessionCookies()
+  // The remembered team stays (US6 scenario 3): signing in again on this device
+  // opens it. It is an id that grants nothing; `/enter` reads `/me` first.
+}
+
+export async function signOut(): Promise<void> {
+  await endSession()
+  await clearInviteToken()
+  redirect({ href: '/sign-in', locale: await getLocale() })
+}
+
+/** Signs out on the invitation page, which keeps the invitation for the right person. */
+export async function signOutToInvitation(): Promise<void> {
+  await endSession()
+  redirect({ href: INVITATION_PATH, locale: await getLocale() })
+}

@@ -88,6 +88,13 @@ PROBLEMS: dict[str, int] = {
     "picture_subject_required": 422,
     "picture_type_unsupported": 415,
     "picture_too_large": 413,
+    # spec 002 -- invitations (contracts/sql-interface.md "Error codes")
+    "invitation_exists": 409,
+    "already_member": 409,
+    "planned_regions_invalid": 422,
+    "name_required": 422,
+    "password_refused": 422,
+    "invitation_email_mismatch": 422,
 }
 
 # SQLSTATEs that identify their condition on their own: each code is raised by
@@ -95,6 +102,12 @@ PROBLEMS: dict[str, int] = {
 # two spec 004 guard codes whose `constraint` field names the raising trigger).
 SQLSTATE_SLUGS: dict[str, str] = {
     "28000": "unauthenticated",
+    # Two requests that change the same records, each waiting for the other:
+    # the database stops one, and nothing of it is saved.
+    "40P01": "conflict",
+    # Text that Postgres cannot hold: a NUL, in a column or inside JSON.
+    "22021": "validation_failed",
+    "22P05": "validation_failed",
     # A definer guard's caller refusal (e.g. an Admin re-roling an Owner).
     # RLS itself refuses by returning nothing, so this is never a row filter.
     "42501": "forbidden",
@@ -114,6 +127,12 @@ SQLSTATE_SLUGS: dict[str, str] = {
     "P0024": "expected_base_currency_required",
     # 0023: `tenants.timezone` names no IANA zone -- bad input, not a fault.
     "P0020": "validation_failed",
+    # spec 002 -- contracts/sql-interface.md "Error codes"
+    "P0025": "name_required",
+    "P0026": "already_member",
+    "P0027": "planned_regions_invalid",
+    # 0074: a Field Supervisor's record outside their assigned regions
+    "P0028": "out_of_scope",
 }
 
 # 23503/23505/23514 are shared by several conditions; the functions below resolve
@@ -128,6 +147,9 @@ def _slug_for_23505(constraint: str) -> str:
         return "duplicate_sku"
     if constraint.startswith("fx_rates_") and constraint.endswith("_key"):
         return "duplicate_fx_rate"
+    # spec 002: a unique index, not a table constraint; the error names it alike.
+    if constraint == "invitations_one_live_per_email":
+        return "invitation_exists"
     # Unrelated 23505 keeps the existing generic outcome (spec 001 §5).
     return "conflict"
 

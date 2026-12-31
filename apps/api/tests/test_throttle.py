@@ -286,3 +286,24 @@ async def test_a_concurrent_burst_is_not_admitted_past_the_cap(
     statuses = sorted(r.status_code for r in responses)
     assert calls <= 10, f"{calls} attempts reached the password check"
     assert statuses.count(429) >= 1 and set(statuses) <= {401, 429}
+
+
+async def test_a_right_password_signs_in_even_when_the_attempt_cannot_be_given_back(
+    sign_in, monkeypatch, caplog
+) -> None:
+    """The password was right: an error would refuse a person who may come in."""
+    real = throttle.own_transaction
+
+    async def no_refund(sql: str, *args):
+        if "refund" in sql:
+            raise ConnectionError("the database went away")
+        return await real(sql, *args)
+
+    monkeypatch.setattr(throttle, "own_transaction", no_refund)
+    email = _addr()
+    sign_in.known[email] = RIGHT
+    r = await sign_in(email, RIGHT, _origin())
+    assert r.status_code == 200, r.text
+    assert r.json()["access_token"] == _FAKE_TOKEN
+    assert "could not be given back" in caplog.text
+    assert email not in caplog.text

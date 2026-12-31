@@ -22,7 +22,7 @@
 
 - A **segment** is a product category (D62). It is built, and the existing comparison uses it.
 - The branch map uses **self-hosted map tiles** (D64).
-- **Field Supervisors cannot read campaigns or promotions** (D66) until their assigned areas can be enforced.
+- **Field Supervisors cannot read campaigns or promotions** (D66) until their assigned areas can be enforced. Since 28 December they can: D78 opens promotions that name a region or branch of theirs; campaigns stay closed.
 
 ## Canonical Terms
 

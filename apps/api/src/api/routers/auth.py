@@ -29,7 +29,7 @@ import base64
 import json
 import logging
 import os
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import httpx
@@ -39,9 +39,15 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from api.contract import contract
 from api.problems import problem
 from api.security import throttle
+from api.security.client_address import client_address
 from api.security.security_events import note_session
 
-__all__ = ["REDIRECT_ALLOW_LIST", "router"]
+__all__ = [
+    "REDIRECT_ALLOW_LIST",
+    "SessionResponse",
+    "router",
+    "session_aal",
+]
 
 log = logging.getLogger("api.auth")
 
@@ -82,11 +88,20 @@ class SignInRequest(_Body):
 
 class MagicLinkRequest(_Body):
     email: _Email
-    redirect_to: str = Field(max_length=2048)
+    # Optional: the emails open our own `/auth/confirm` page (spec 002 R3), so
+    # the web sends none. One that is sent must still be on the list.
+    redirect_to: str | None = Field(default=None, max_length=2048)
 
 
 class PasswordResetRequest(_Body):
     email: _Email
+
+
+class ConfirmRequest(_Body):
+    # A link secret (R3): a `SecretStr`, so neither a repr nor a validation
+    # error can carry it; `/auth/*` bodies are excluded from the request log.
+    token_hash: SecretStr = Field(min_length=1, max_length=512)
+    type: Literal["email", "recovery"]
 
 
 class SessionUser(BaseModel):
@@ -114,7 +129,8 @@ def _gotrue() -> tuple[str, str]:
 
 
 def _origin(request: Request) -> str:
-    return (request.client.host if request.client else "") or "unknown"
+    # R2: the visitor's address behind the web proxy, never the web server's.
+    return client_address(request)
 
 
 async def _post(
@@ -155,7 +171,7 @@ async def _admit(request: Request, email: str) -> None:
     await throttle.pause(decision)
 
 
-def _aal(access_token: str) -> str:
+def session_aal(access_token: str) -> str:
     """The session's assurance level, read from the token GoTrue just issued
     over the server-to-server call. Not a trust decision: every later request
     verifies the token in full (`current_user`)."""
@@ -201,7 +217,9 @@ async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
             token_type=data.get("token_type", "bearer"),
             user=SessionUser(id=data["user"]["id"]),
         )
-        note_session(request, actor=session.user.id, aal=_aal(session.access_token))
+        note_session(
+            request, actor=session.user.id, aal=session_aal(session.access_token)
+        )
         return session
 
     if resp.status_code == 400:
@@ -219,10 +237,74 @@ async def sign_in(body: SignInRequest, request: Request) -> SessionResponse:
     raise problem(request, "internal_error")
 
 
+@router.post("/confirm", response_model=SessionResponse)
+@contract("stable")
+async def confirm(body: ConfirmRequest, request: Request) -> SessionResponse:
+    """Exchange an email link (R3): `200` the session `sign-in` returns.
+
+    The visitor's origin slot is reserved FIRST and given back on a success
+    or a provider problem; only a dead link keeps it, so failures are counted
+    per visitor (`throttle.consult_origin`). Used, old and unknown links are
+    one `401` body and one `invalid_credentials` audit reason: the answer
+    never says which. The outcome is recorded as a password sign-in is
+    (`note_session`); the body -- the token hash -- is never logged.
+    """
+    origin = _origin(request)
+    decision = await throttle.consult_origin(origin)
+    if not decision.allowed:
+        note_session(request, reason="rate_limited")
+        raise problem(request, "rate_limited", retry_after=decision.retry_after)
+    try:
+        resp = await _post(
+            request,
+            "/auth/v1/verify",
+            {
+                "type": body.type,
+                "token_hash": body.token_hash.get_secret_value(),
+            },
+        )
+    except httpx.HTTPError:
+        await throttle.refund_origin(origin)
+        note_session(request, reason="provider_unavailable")
+        raise problem(request, "internal_error") from None
+
+    if resp.status_code == 200:
+        await throttle.refund_origin(origin)
+        data = resp.json()
+        session = SessionResponse(
+            access_token=data["access_token"],
+            refresh_token=data["refresh_token"],
+            expires_in=int(data["expires_in"]),
+            token_type=data.get("token_type", "bearer"),
+            user=SessionUser(id=data["user"]["id"]),
+        )
+        note_session(
+            request, actor=session.user.id, aal=session_aal(session.access_token)
+        )
+        return session
+
+    if resp.status_code == 429:
+        # The provider's own cap, not this visitor's failure: slot given back.
+        await throttle.refund_origin(origin)
+        note_session(request, reason="rate_limited")
+        raise problem(request, "rate_limited", retry_after=60)
+
+    if 400 <= resp.status_code < 500:
+        # GoTrue refuses a used, old or unknown link with a 4xx (400/403):
+        # one body, one count -- the reservation kept above.
+        note_session(request, reason="invalid_credentials")
+        raise problem(request, "unauthenticated")
+
+    log.error("auth provider answered confirm with HTTP %s", resp.status_code)
+    await throttle.refund_origin(origin)
+    note_session(request, reason="provider_unavailable")
+    raise problem(request, "internal_error")
+
+
 @router.post("/magic-link", status_code=204, response_class=Response)
 @contract("stable")
 async def magic_link(body: MagicLinkRequest, request: Request) -> Response:
-    if body.redirect_to not in REDIRECT_ALLOW_LIST:
+    if body.redirect_to is not None and body.redirect_to not in REDIRECT_ALLOW_LIST:
         raise problem(request, "redirect_not_allowed")
     await _admit(request, body.email)
     try:
@@ -231,7 +313,7 @@ async def magic_link(body: MagicLinkRequest, request: Request) -> Response:
             "/auth/v1/otp",
             # `create_user: false`: a link is never a way to make an account.
             {"email": body.email, "create_user": False},
-            params={"redirect_to": body.redirect_to},
+            params={"redirect_to": body.redirect_to} if body.redirect_to else None,
         )
         if resp.status_code >= 500:
             log.error(

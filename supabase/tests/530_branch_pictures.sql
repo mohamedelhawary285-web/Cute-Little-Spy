@@ -193,7 +193,7 @@ select throws_ok(
 select tests.authenticate_as('fs@bp.example');
 select throws_ok(
   format('select * from app.add_stored_picture(%L, %L, null, ''jpg'', ''x'', null)', :'t', :'near_west'),
-  '42501', null, 'nor a Field Supervisor');
+  'P0028', null, 'nor a Field Supervisor outside their regions (0074)');
 select tests.act_as_operator();
 select ok(not has_function_privilege('anon',
     'app.add_stored_picture(uuid,uuid,uuid,text,text,date)', 'EXECUTE'),
